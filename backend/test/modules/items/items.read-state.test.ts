@@ -77,7 +77,7 @@ async function mark(userId: string, itemId: string, isRead: boolean) {
 }
 
 async function isRead(userId: string, itemId: string): Promise<boolean> {
-    return (await getItem(testDb.db, userId, itemId, { kind: 'all' }, NOW)).item.isRead;
+    return (await getItem(testDb.db, userId, { id: itemId }, { kind: 'all' }, NOW)).item.isRead;
 }
 
 // The reader's stored marks, sorted by item id so tests can compare them.

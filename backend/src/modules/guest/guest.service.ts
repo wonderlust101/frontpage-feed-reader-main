@@ -1,7 +1,7 @@
 import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import type { GuestFeedSummary, ItemCount, ItemCountsResponse, ItemOrder, ItemListResponse, ItemResponse } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
-import { GUEST_WINDOW_DAYS } from '@frontpage/shared';
+import { GUEST_WINDOW_DAYS, slugify } from '@frontpage/shared';
 import type { Database } from '../../db';
 import { databaseNow, microsecondUtcText } from '../../db/time';
 import { NotFoundError } from '../../errors';
@@ -12,6 +12,8 @@ import { resolveUrl } from '../../lib/feed/urls';
 import { encodeCursor } from '../items/items.cursor';
 import { items } from '../items/items.schema';
 import { feedHasPictures, KEYSET, SUMMARY_COLUMNS, toItemDetail, toItemNeighbour, toItemSummary } from '../items/items.service';
+import { itemMatch } from '../items/items.queries';
+import type { ItemRef } from '../items/items.types';
 import type { GuestListQuery, GuestScope } from './guest.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -48,14 +50,14 @@ export async function listGuestItems(db: Database, query: GuestListQuery, now = 
  * unread.
  *
  * @param db - Database to read.
- * @param id - The item's id.
+ * @param ref - The item's id or short id.
  * @param scope - The list the visitor came from.
  * @param now - The time the window and its feed's health are judged at.
  * @returns The item, and the next newer and older item in the scope (null at an end, or when it isn't in the scope).
  * @throws {NotFoundError} `item_not_found` (404) unless its feed is in the catalogue and it is inside the window;
  * checked first. `feed_not_found` (404) when `scope` is a feed that isn't in the catalogue.
  */
-export async function getGuestItem(db: Database, id: string, scope: GuestScope, now = new Date()): Promise<ItemResponse> {
+export async function getGuestItem(db: Database, ref: ItemRef, scope: GuestScope, now = new Date()): Promise<ItemResponse> {
     const since = new Date(now.getTime() - GUEST_WINDOW_DAYS * DAY_MS);
     const [row] = await db
         .select({
@@ -76,7 +78,8 @@ export async function getGuestItem(db: Database, id: string, scope: GuestScope, 
         .from(items)
         .innerJoin(starterFeeds, eq(starterFeeds.feedId, items.feedId))
         .innerJoin(feeds, eq(feeds.id, items.feedId))
-        .where(and(eq(items.id, id), sql`${items.sortAt} >= ${since.toISOString()}::timestamptz`));
+        .where(and(itemMatch(ref), sql`${items.sortAt} >= ${since.toISOString()}::timestamptz`))
+        .then((rows) => rows.map(withFeedSlug));
 
     if (!row)
         throw new NotFoundError('item_not_found', 'Item not found');
@@ -88,7 +91,7 @@ export async function getGuestItem(db: Database, id: string, scope: GuestScope, 
         await assertCatalogueFeed(db, scope.feedId);
 
     const neighbour = async (order: ItemOrder) => {
-        const [next] = await selectGuestPage(db, { scope, order, limit: 1, cursor: { order, sortAt: row.cursorSortAt, id } }, since);
+        const [next] = await selectGuestPage(db, { scope, order, limit: 1, cursor: { order, sortAt: row.cursorSortAt, id: row.id } }, since);
 
         return next ? toItemNeighbour(next) : null;
     };
@@ -161,6 +164,7 @@ function selectGuestPage(db: Database, query: GuestListQuery, since: Date) {
             categoryId: starterFeeds.categoryId,
             ...FEED_HEALTH_COLUMNS,
             id: feedItems.id,
+            shortId: feedItems.shortId,
             title: feedItems.title,
             url: feedItems.url,
             author: feedItems.author,
@@ -180,7 +184,18 @@ function selectGuestPage(db: Database, query: GuestListQuery, since: Date) {
         .crossJoinLateral(feedItems)
         .where(guestScopeCondition(query.scope))
         .orderBy(direction(feedItems.sortAt), direction(feedItems.id))
-        .limit(pageSize);
+        .limit(pageSize)
+        .then((rows) => rows.map(withFeedSlug));
+}
+
+/**
+ * A catalogue row with its feed's address part: the catalogue title slugged, as GET /api/guest/feeds gives it.
+ *
+ * @param row - A row whose `customTitle` is the catalogue title.
+ * @returns The row with `feedSlug`.
+ */
+function withFeedSlug<T extends { customTitle: string }>(row: T): T & { feedSlug: string } {
+    return { ...row, feedSlug: slugify(row.customTitle, 'feed') };
 }
 
 /**
@@ -253,6 +268,7 @@ export async function listGuestFeeds(db: Database): Promise<GuestFeedSummary[]> 
         .map(({ id, title, categoryId, url, siteUrl, iconHash }) => ({
             id,
             title,
+            slug: slugify(title, 'feed'),
             categoryId,
             siteUrl: resolveUrl(siteUrl ?? CATALOGUE_SITE_URLS.get(url)),
             iconUrl: iconLink(id, iconHash),

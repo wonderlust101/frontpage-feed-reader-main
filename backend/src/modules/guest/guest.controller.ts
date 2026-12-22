@@ -1,8 +1,8 @@
 import type { GuestFeedListResponse, ItemCountsResponse, ItemListResponse, ItemResponse } from '@frontpage/shared';
 import type { Database } from '../../db';
-import { requireId } from '../../lib/validation';
 import type { ApiHandler } from '../../types/api-request';
 import { countGuestItems, getGuestItem, listGuestFeeds, listGuestItems } from './guest.service';
+import { parseItemRef } from '../items/items.validation';
 import { parseGuestCountsQuery, parseGuestListQuery, parseGuestScopeQuery } from './guest.validation';
 
 /**
@@ -30,8 +30,7 @@ export function listGuestItemsController(db: Database): ApiHandler<ItemListRespo
  */
 export function getGuestItemController(db: Database): ApiHandler<ItemResponse, { id: string }> {
     return async (req, res) => {
-        const id = requireId(req.params.id, 'item_not_found', 'Item not found');
-        const response = await getGuestItem(db, id, parseGuestScopeQuery(req.query));
+        const response = await getGuestItem(db, parseItemRef(req.params.id), parseGuestScopeQuery(req.query));
 
         res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
         res.json(response);

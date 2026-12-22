@@ -131,7 +131,7 @@ describe('listGuestItems', () => {
 });
 
 describe('getGuestItem', () => {
-    const read = (id: string, query: unknown = {}) => getGuestItem(testDb.db, id, parseGuestScopeQuery(query), NOW);
+    const read = (id: string, query: unknown = {}) => getGuestItem(testDb.db, { id: id }, parseGuestScopeQuery(query), NOW);
 
     test('returns a catalogue item with content and neighbours', async () => {
         const [oldest, middle, newest] = [

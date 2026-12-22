@@ -10,7 +10,7 @@ import { parseInput } from '../../lib/validation';
 import { currentUser } from '../../middleware/require-auth';
 import type { ApiHandler } from '../../types/api-request';
 import { createCategory, deleteCategories, getCategory, listCategories, reorderCategories, restoreCategories, updateCategory } from './categories.service';
-import { parseCategoryId } from './categories.validation';
+import { parseCategoryId, parseCategoryRef } from './categories.validation';
 
 /**
  * GET /api/categories: the reader's categories in sidebar order.
@@ -36,7 +36,7 @@ export function listCategoriesController(db: Database): ApiHandler<CategoryListR
  */
 export function getCategoryController(db: Database): ApiHandler<CategoryResponse, { id: string }> {
     return async (req, res) => {
-        const category = await getCategory(db, currentUser(res).id, parseCategoryId(req.params.id));
+        const category = await getCategory(db, currentUser(res).id, parseCategoryRef(req.params.id));
 
         res.json({ category });
     };

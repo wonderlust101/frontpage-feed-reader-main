@@ -171,21 +171,21 @@ describe('getCategory', () => {
         const reader = await newUser(testDb.db);
         const created = await createCategory(testDb.db, reader, { name: 'Design', color: 'coral' });
 
-        expect(await getCategory(testDb.db, reader, created.id)).toEqual(created);
+        expect(await getCategory(testDb.db, reader, { id: created.id })).toEqual(created);
     });
 
     test("another reader's category → 404 category_not_found, as if it didn't exist", async () => {
         const owner = await newUser(testDb.db);
         const categoryId = await newCategory(testDb.db, owner);
 
-        const err = await httpErrorFrom(getCategory(testDb.db, await newUser(testDb.db), categoryId));
+        const err = await httpErrorFrom(getCategory(testDb.db, await newUser(testDb.db), { id: categoryId }));
 
         expect(err.status).toBe(404);
         expect(err.code).toBe('category_not_found');
     });
 
     test('a missing category → 404 category_not_found', async () => {
-        const err = await httpErrorFrom(getCategory(testDb.db, await newUser(testDb.db), SAMPLE_UUID));
+        const err = await httpErrorFrom(getCategory(testDb.db, await newUser(testDb.db), { id: SAMPLE_UUID }));
 
         expect(err.status).toBe(404);
         expect(err.code).toBe('category_not_found');
@@ -527,8 +527,8 @@ describe('restoreCategories', () => {
 
         await restoreCategories(testDb.db, reader, { deleted: [undo!] });
 
-        expect((await getCategory(testDb.db, reader, design.id)).pinPosition).toBe(0);
-        expect((await getCategory(testDb.db, reader, news.id)).pinPosition).toBe(1);
+        expect((await getCategory(testDb.db, reader, { id: design.id })).pinPosition).toBe(0);
+        expect((await getCategory(testDb.db, reader, { id: news.id })).pinPosition).toBe(1);
     });
 
     test('a pinned category whose place was taken since comes back after the last pin, so no two pins share one', async () => {
@@ -545,7 +545,7 @@ describe('restoreCategories', () => {
         await reorderPins(testDb.db, reader, [a, c].map(({ id }) => ({ type: 'category' as const, id })));
         await restoreCategories(testDb.db, reader, undo!);
 
-        const pinPositions = await Promise.all([a, b, c].map(async ({ id }) => (await getCategory(testDb.db, reader, id)).pinPosition));
+        const pinPositions = await Promise.all([a, b, c].map(async ({ id }) => (await getCategory(testDb.db, reader, { id })).pinPosition));
 
         expect(pinPositions).toEqual([0, 2, 1]);
     });
@@ -566,7 +566,7 @@ describe('restoreCategories', () => {
         await reorderPins(testDb.db, reader, [first!, fourth!].map(({ id }) => ({ type: 'category' as const, id })));
         await restoreCategories(testDb.db, reader, undo!);
 
-        const pinPositions = await Promise.all(created.map(async ({ id }) => (await getCategory(testDb.db, reader, id)).pinPosition));
+        const pinPositions = await Promise.all(created.map(async ({ id }) => (await getCategory(testDb.db, reader, { id })).pinPosition));
 
         expect(pinPositions).toEqual([0, 2, 3, 1]);
     });
@@ -587,7 +587,7 @@ describe('restoreCategories', () => {
         );
         await restoreCategories(testDb.db, reader, undo!);
 
-        expect((await getCategory(testDb.db, reader, design.id)).pinPosition).toBeNull();
+        expect((await getCategory(testDb.db, reader, { id: design.id })).pinPosition).toBeNull();
     });
 
     test.each([

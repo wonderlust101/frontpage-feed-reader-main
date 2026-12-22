@@ -247,6 +247,8 @@ export interface ItemListParams {
 export interface ItemFeed {
     id: string;
     title: string;
+    // Its address part (/feed/the-verge): the reader's subscription slug; for guests, the catalogue title slugged.
+    slug: string;
     iconUrl: string | null;
     categoryId: string | null;
     health: FeedHealth;
@@ -254,6 +256,8 @@ export interface ItemFeed {
 
 export interface ItemSummary {
     id: string;
+    // Its address part (/feed/the-verge/x7Kp2mQa): 8 base58 characters, never changes.
+    shortId: string;
     feed: ItemFeed;
     title: string;
     url: string | null;
@@ -285,10 +289,11 @@ export interface ItemDetail extends ItemSummary {
 // The article next to another in a list; just enough for a row and a loading byline.
 export interface ItemNeighbour {
     id: string;
+    shortId: string;
     title: string;
     sortAt: string;
     isRead: boolean;
-    feed: { id: string; title: string; iconUrl: string | null };
+    feed: { id: string; title: string; slug: string; iconUrl: string | null };
 }
 
 export interface ItemListResponse {
@@ -395,6 +400,8 @@ export function isReadableName(text: string): boolean {
 export interface GuestFeedSummary {
     id: string;
     title: string;
+    // Its address part (/feed/bon-appetit): the catalogue title slugged; the 97 titles give 97 slugs.
+    slug: string;
     categoryId: string;
     siteUrl: string | null;
     iconUrl: string | null;

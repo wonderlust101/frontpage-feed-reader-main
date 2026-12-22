@@ -9,9 +9,9 @@ import { iconLink, prepareArticleHtml, proxiedLink } from '../images/images.link
 import { hasNothingToRead } from '../../lib/feed/nothing-to-read';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { encodeCursor } from './items.cursor';
-import { assertScopeBelongsToReader, IS_READ, readStateJoin, scopeCondition } from './items.queries';
+import { assertScopeBelongsToReader, IS_READ, itemMatch, readStateJoin, scopeCondition } from './items.queries';
 import { itemReadStates, items } from './items.schema';
-import type { ItemListQuery, ItemScope } from './items.types';
+import type { ItemListQuery, ItemRef, ItemScope } from './items.types';
 
 type PageRow = Awaited<ReturnType<typeof selectPage>>[number];
 type SummaryRow = Omit<PageRow, 'cursorSortAt'>;
@@ -26,6 +26,7 @@ const FEED_COLUMNS = {
     feedId: feeds.id,
     feedTitle: feeds.title,
     customTitle: subscriptions.customTitle,
+    feedSlug: subscriptions.slug,
     iconHash: feeds.iconHash,
     categoryId: subscriptions.categoryId,
     ...FEED_HEALTH_COLUMNS,
@@ -34,6 +35,7 @@ const FEED_COLUMNS = {
 // The item's own columns for a list row. Never content_html: lists don't need it, and leaving it out keeps Postgres from reading it.
 export const SUMMARY_COLUMNS = {
     id: items.id,
+    shortId: items.shortId,
     title: items.title,
     url: items.url,
     author: items.author,
@@ -108,14 +110,14 @@ export async function feedHasPictures(db: Database, feedId: string): Promise<boo
  * item whose feed sends only the opening shows that opening, with `hasFullContent` false.
  * @param db - Database to read.
  * @param userId - The signed-in reader.
- * @param id - The item's id.
+ * @param ref - The item's id or short id.
  * @param scope - The list the reader came from.
  * @param now - The time to judge its feed's health at.
  * @returns The item, and the next newer and older item in the scope (null at an end, or when it isn't in the scope).
  * @throws {NotFoundError} `item_not_found` (404) unless the reader follows the item's feed; checked first.
  * `feed_not_found` / `category_not_found` (404) when `scope` isn't the reader's.
  */
-export async function getItem(db: Database, userId: string, id: string, scope: ItemScope, now = new Date()): Promise<ItemResponse> {
+export async function getItem(db: Database, userId: string, ref: ItemRef, scope: ItemScope, now = new Date()): Promise<ItemResponse> {
     const [row] = await db
         .select({
             ...FEED_COLUMNS,
@@ -131,7 +133,7 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
         .innerJoin(subscriptions, and(eq(subscriptions.feedId, items.feedId), eq(subscriptions.userId, userId)))
         .innerJoin(feeds, eq(feeds.id, items.feedId))
         .leftJoin(itemReadStates, readStateJoin(userId))
-        .where(eq(items.id, id));
+        .where(itemMatch(ref));
 
     if (!row)
         throw new NotFoundError('item_not_found', 'Item not found');
@@ -143,7 +145,7 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
         await assertScopeBelongsToReader(db, userId, scope);
 
     const neighbour = async (order: ItemListQuery['order']) => {
-        const cursor = { order, sortAt: row.cursorSortAt, id };
+        const cursor = { order, sortAt: row.cursorSortAt, id: row.id };
         const [next] = await selectPage(db, userId, { scope, unreadOnly: false, order, limit: 1, cursor });
 
         return next ? toItemNeighbour(next) : null;
@@ -186,6 +188,7 @@ function selectPage(db: Database, userId: string, query: ItemListQuery) {
         .select({
             ...FEED_COLUMNS,
             id: feedItems.id,
+            shortId: feedItems.shortId,
             title: feedItems.title,
             url: feedItems.url,
             author: feedItems.author,
@@ -218,9 +221,11 @@ function selectPage(db: Database, userId: string, query: ItemListQuery) {
 export function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
     return {
         id: row.id,
+        shortId: row.shortId,
         feed: {
             id: row.feedId,
             title: row.customTitle ?? row.feedTitle,
+            slug: row.feedSlug,
             iconUrl: iconLink(row.feedId, row.iconHash),
             categoryId: row.categoryId,
             health: deriveRowHealth(row, now),
@@ -278,9 +283,10 @@ export function toItemDetail(
 export function toItemNeighbour(row: PageRow): ItemNeighbour {
     return {
         id: row.id,
+        shortId: row.shortId,
         title: row.title,
         sortAt: row.sortAt.toISOString(),
         isRead: row.isRead,
-        feed: { id: row.feedId, title: row.customTitle ?? row.feedTitle, iconUrl: iconLink(row.feedId, row.iconHash) },
+        feed: { id: row.feedId, title: row.customTitle ?? row.feedTitle, slug: row.feedSlug, iconUrl: iconLink(row.feedId, row.iconHash) },
     };
 }

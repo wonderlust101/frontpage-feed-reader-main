@@ -6,7 +6,17 @@ import { assertOwnCategory } from '../categories/categories.queries';
 import { assertFollowsFeed } from '../subscriptions/subscriptions.queries';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { itemReadStates, items } from './items.schema';
-import type { ItemScope } from './items.types';
+import type { ItemRef, ItemScope } from './items.types';
+
+/**
+ * Picks the item an address names, by its id or by its short id (both unique indexes).
+ *
+ * @param ref - The item's id or short id.
+ * @returns The condition.
+ */
+export function itemMatch(ref: ItemRef): SQL {
+    return 'id' in ref ? eq(items.id, ref.id) : eq(items.shortId, ref.shortId);
+}
 
 /** An item's state without a mark of its own: read if first seen before the reader's cutoff. Needs `subscriptions`. */
 export const READ_BY_CUTOFF = sql<boolean>`(${subscriptions.readCutoff} is not null and ${items.firstSeenAt} < ${subscriptions.readCutoff})`;

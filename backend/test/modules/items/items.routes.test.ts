@@ -133,6 +133,32 @@ describe('/api/items signed in', () => {
         expect(((await res.json()) as ItemResponse).item).toMatchObject({ id, contentHtml: expect.any(String) });
     });
 
+    test('GET /:shortId → the same item as GET /:id, with its neighbours; list rows carry shortId and feed.slug', async () => {
+        const reader = await signUp(server.url);
+        const posts = ['2026-01-02', '2026-01-01'].map((day) => `<item><guid>${day}</guid><title>Post ${day}</title><link>https://two.example/${day}</link><pubDate>${new Date(day).toUTCString()}</pubDate></item>`);
+
+        upstream.serve('/two.xml', `<?xml version="1.0"?><rss version="2.0"><channel><title>Two Posts</title><link>https://two.example/</link>${posts.join('')}</channel></rss>`);
+        await reader.send('POST', '/api/subscriptions', { url: `${upstream.url}/two.xml` });
+
+        const [first, second] = ((await (await reader.get('/api/items')).json()) as ItemListResponse).items;
+
+        expect(first).toMatchObject({ shortId: expect.stringMatching(/^[1-9A-HJ-NP-Za-km-z]{8}$/), feed: { slug: 'two-posts' } });
+
+        const byShortId = (await (await reader.get(`/api/items/${second!.shortId}`)).json()) as ItemResponse;
+        const byId = (await (await reader.get(`/api/items/${second!.id}`)).json()) as ItemResponse;
+
+        expect(byShortId).toEqual(byId);
+        expect(byShortId.newer).toMatchObject({ id: first!.id, shortId: first!.shortId, feed: { slug: 'two-posts' } });
+    });
+
+    test('GET /<look-alike short id> → 404 item_not_found, not a 500', async () => {
+        const { reader } = await readerWithItems();
+        const res = await reader.get('/api/items/0OIl0OIl');
+
+        expect(res.status).toBe(404);
+        expect(await res.json()).toMatchObject({ error: { code: 'item_not_found' } });
+    });
+
     test('GET /:id?category=<id> → 200 with newer and older; feed and category together → 400', async () => {
         const { reader, page } = await readerWithItems();
         const id = page.items[0]!.id;

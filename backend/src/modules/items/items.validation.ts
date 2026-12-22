@@ -2,9 +2,10 @@ import { ITEM_PAGE_SIZE, MAX_ITEM_PAGE_SIZE, UNCATEGORIZED } from '@frontpage/sh
 import { markAllReadBody } from '@frontpage/shared/requests';
 import { z } from 'zod';
 import { BadRequestError } from '../../errors';
+import { SHORT_ID_PATTERN } from '../../lib/short-id';
 import { parseInput, requireId } from '../../lib/validation';
 import { decodeCursor } from './items.cursor';
-import type { ItemListQuery, ItemScope, MarkAllReadCommand } from './items.types';
+import type { ItemListQuery, ItemRef, ItemScope, MarkAllReadCommand } from './items.types';
 
 // Digits only, so "1.5", "1e2", "-1", " 5" and "" are refused.
 const WHOLE_NUMBER = /^\d+$/;
@@ -98,4 +99,15 @@ function toScope(feed: string | undefined, category: string | undefined): ItemSc
         return { kind: 'category', categoryId: null };
 
     return { kind: 'category', categoryId: requireId(category, 'category_not_found', 'Category not found') };
+}
+
+/**
+ * Reads an item from an address part: its id, or its short id. Guest reads use it too.
+ *
+ * @param value - The id or short id as the URL has it.
+ * @returns The reference to look up.
+ * @throws {NotFoundError} `item_not_found` (404) when it's neither: the same answer as an item the reader can't see.
+ */
+export function parseItemRef(value: string): ItemRef {
+    return SHORT_ID_PATTERN.test(value) ? { shortId: value } : { id: requireId(value, 'item_not_found', 'Item not found') };
 }

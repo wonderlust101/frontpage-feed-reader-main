@@ -25,6 +25,7 @@ import { restoredPinPositions } from '../pins/pins.queries';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { categoryNotFoundError } from './categories.queries';
 import { categories } from './categories.schema';
+import type { CategoryRef } from './categories.types';
 
 /** How one entry of a restore went: back now, back already (a repeated restore), or why it can't come back. */
 type RestoreOutcome = 'restored' | 'already_restored' | RestoreCategoriesResponse['failed'][number]['code'];
@@ -73,15 +74,16 @@ export async function listCategories(db: Database, userId: string): Promise<Cate
  *
  * @param db - Database to read.
  * @param userId - The signed-in reader.
- * @param id - The category's id.
+ * @param ref - The category's id or slug.
  * @returns The category.
  * @throws {NotFoundError} `category_not_found` (404) unless it's the reader's.
  */
-export async function getCategory(db: Database, userId: string, id: string): Promise<Category> {
+export async function getCategory(db: Database, userId: string, ref: CategoryRef): Promise<Category> {
+    const match = 'id' in ref ? eq(categories.id, ref.id) : eq(categories.slug, ref.slug);
     const [category] = await db
         .select(CATEGORY_COLUMNS)
         .from(categories)
-        .where(and(eq(categories.id, id), eq(categories.userId, userId)));
+        .where(and(match, eq(categories.userId, userId)));
 
     if (!category)
         throw categoryNotFoundError();

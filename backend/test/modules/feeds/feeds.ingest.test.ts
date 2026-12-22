@@ -139,7 +139,7 @@ describe('first ingest', () => {
 
         const late = (await itemsOf(feedId)).get('b')!;
 
-        expect((await getItem(testDb.db, reader, late.id, { kind: 'all' })).item.isRead).toBe(false);
+        expect((await getItem(testDb.db, reader, { id: late.id }, { kind: 'all' })).item.isRead).toBe(false);
     });
 
     test("stores the blocks a feed repeats in its articles (a membership plea), to drop when they're read", async () => {
