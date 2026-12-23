@@ -6,6 +6,7 @@ import { Icon } from '@/components/ui/icon';
 import { PasswordField } from '@/components/ui/password-field';
 import { CategoryTag, NewTag } from '@/components/ui/tags';
 import { TextField } from '@/components/ui/text-field';
+import { VerifyEmailNotice } from '@/features/auth/components/verify-email-notice';
 import { CATEGORIES } from '../../_data/sample-data';
 import { AddFeedDemo } from '../demos/add-feed-demo';
 import { AccountOfferDemo } from '../demos/guest-states-demo';
@@ -76,6 +77,16 @@ export function ComponentsSection() {
                     description="Ends a guest's list and article: the sidebar's locked-preview panel with what an account adds, Create an account and Sign in as plain links, so the header's Create account stays the one Lemon primary."
                 >
                     <AccountOfferDemo />
+                </Specimen>
+
+                <Specimen
+                    title="Verify-email notice"
+                    description="Above the home's title until the reader verifies or dismisses it: a Lemon mail tile, then an outlined link, since Add feed is the Lemon action. Stacked under 32em of its own text, on one row from there."
+                >
+                    {/* Inert: Dismiss here would write the real cookie, over a reader's own. */}
+                    <div inert className="max-w-3xl">
+                        <VerifyEmailNotice userId="sample-reader" />
+                    </div>
                 </Specimen>
 
                 <Specimen

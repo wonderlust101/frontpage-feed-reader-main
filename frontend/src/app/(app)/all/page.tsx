@@ -2,9 +2,12 @@
 // the first page streamed in with the HTML.
 
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import { Suspense } from 'react';
+import { VerifyEmailNotice } from '@/features/auth/components/verify-email-notice';
 import { readVisitor } from '@/features/auth/read-visitor';
 import { requireUser } from '@/features/auth/require-user';
+import { parseVerifyDismissed, VERIFY_DISMISSED_COOKIE } from '@/features/auth/verify-dismissed';
 import { readGuestFirstPage } from '@/features/guest/guest-server';
 import { readFirstPage, readUnreadOnly } from '@/features/items/items-server';
 import { READER_HOME } from '@/lib/routes';
@@ -34,7 +37,13 @@ async function AllItems() {
 
     const firstPage = readFirstPage('all', null);
 
-    await requireUser(READER_HOME);
+    const user = await requireUser(READER_HOME);
+    const isDismissed = parseVerifyDismissed((await cookies()).get(VERIFY_DISMISSED_COOKIE)?.value, user.id);
 
-    return <ReaderListPage {...ALL_ITEMS} firstPage={firstPage} unreadOnly={unreadOnly} />;
+    return (
+        <>
+            {!user.emailVerified && !isDismissed && <VerifyEmailNotice userId={user.id} />}
+            <ReaderListPage {...ALL_ITEMS} firstPage={firstPage} unreadOnly={unreadOnly} />
+        </>
+    );
 }
