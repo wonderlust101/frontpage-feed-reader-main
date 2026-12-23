@@ -34,9 +34,16 @@ const ACTION_CLASSES = 'flex h-9 flex-none items-center gap-2 rounded-toggle px-
 export const UNDO_WINDOW_MS = 10_000;
 
 // Place it in a live region (the app shell's: polite for done, an alert for an error), so screen readers hear it.
-// The feed glyph grows from its bottom-left corner: 12px (important, over the icon's own size) and nudged up and right, it
-// looks centred and clears the ring by about 3px.
-const FEED_GLYPH = 'size-3! translate-x-[0.75px] -translate-y-[0.75px]';
+// Important, over the icon's own size-4 (later in the built CSS), so a glyph fills 14px of the sticker's 20px inside. A glyph
+// whose ink sits off the sticker's centre (measured) moves back by its offset; the feed glyph, which grows from its
+// bottom-left corner, is 12px and nudged up and right so it looks centred and clears the ring by about 3px.
+const GLYPH = 'size-3.5!';
+const GLYPHS: Partial<Record<IconName, string>> = {
+    feed: 'size-3! translate-x-[0.75px] -translate-y-[0.75px]',
+    categories: `${GLYPH} translate-x-[0.5px] translate-y-[0.5px]`,
+    'mark-all-read': `${GLYPH} -translate-x-[0.5px] -translate-y-[0.5px]`,
+    'sign-out': `${GLYPH} translate-x-px`,
+};
 
 export function Toast({ tone, lead, children, spoken, icon = 'undo', disc, onUndo, onRetry, action, onDismiss, windowMs = UNDO_WINDOW_MS }: ToastProps) {
     const isError = tone === 'error';
@@ -69,7 +76,7 @@ export function Toast({ tone, lead, children, spoken, icon = 'undo', disc, onUnd
             ) : (
                 // Lemon in both themes (or the toast's own field), ringed in ink so it stands off the toast.
                 <span className="grid size-6.5 flex-none -rotate-10 place-items-center rounded-full border-[3px] border-ink bg-field-lemon text-on-field" style={disc ? { backgroundColor: disc } : undefined}>
-                    <Icon name={icon} size="inline" className={icon === 'feed' ? FEED_GLYPH : 'size-3.5'} />
+                    <Icon name={icon} size="inline" className={GLYPHS[icon] ?? GLYPH} />
                 </span>
             )}
             {/* Two names a reader typed ("Filed X under Y") wrap anywhere rather than run past the toast's edge. In the phone

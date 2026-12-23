@@ -23,7 +23,8 @@ export function BrokenFeedMenu({ subscription, status, ...menu }: BrokenFeedMenu
 
     function report(outcome: RetryOutcome) {
         if (outcome.kind === 'back') {
-            toasts.show({ tone: 'done', icon: 'healthy', lead: 'Feed is back', message: subscription.title });
+            // A plain check: the healthy mark's circled one doubles the toast's round sticker.
+            toasts.show({ tone: 'done', icon: 'mark-read', lead: 'Feed is back', message: subscription.title });
         } else if (outcome.kind === 'still-failing') {
             toasts.show({ tone: 'error', lead: "Still can't reach it", message: subscription.title, onRetry: () => void retry() });
         } else {
