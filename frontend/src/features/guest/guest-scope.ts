@@ -4,7 +4,7 @@
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import type { ScopeIds } from '@/lib/query/keys';
 
-export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const CATEGORY_IDS = new Set(CATALOGUE.map((category) => category.id));
 

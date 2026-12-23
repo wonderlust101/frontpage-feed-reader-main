@@ -28,7 +28,7 @@ export async function readGuestItem(scope: ScopeIds, shortId: string): Promise<I
 }
 
 // Whether the scope is one of the catalogue's lists: All items, one of its categories, or one of its feeds.
-export async function isGuestList(scope: ScopeIds): Promise<boolean> {
+async function isGuestList(scope: ScopeIds): Promise<boolean> {
     if (!isGuestScope(scope))
         return false;
 

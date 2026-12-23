@@ -18,9 +18,9 @@ export const readCategories = cache(async (): Promise<CategoryListResponse | nul
     return getCategories((await headers()).get('cookie') ?? '');
 });
 
-// null when the reader has no such category; throws when the API can't say. Private, as an article's list check. `ref`
-// is an id or a slug: the API takes either.
-export const readCategory = cache(async (ref: string): Promise<Category | null> => {
+// null when the reader has no such category; throws when the API can't say. Private to the reader. `ref` is an id or a
+// slug: the API takes either.
+const readCategory = cache(async (ref: string): Promise<Category | null> => {
     'use cache: private';
 
     cacheLife('reader');
