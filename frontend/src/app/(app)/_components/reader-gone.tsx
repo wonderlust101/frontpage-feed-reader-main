@@ -7,7 +7,7 @@ import type { ItemScope } from '@/features/items/items-query';
 import { readerListHref } from '@/lib/routes';
 import { useReaderList } from '../_hooks/use-reader-list';
 import { useLibrarySource } from '../_lib/library-source';
-import { MissingStage } from './missing-stage';
+import { MissingStage, NewestIn } from './missing-stage';
 import { ReaderBackRow } from './reader-back-row';
 
 export function ReaderGone({ scope, shortId }: { scope: ItemScope; shortId: string }) {
@@ -24,9 +24,9 @@ export function ReaderGone({ scope, shortId }: { scope: ItemScope; shortId: stri
                 title="This article isn’t here"
                 why={why}
                 link={{ href: readerListHref(scope), label: `Go to ${list.name}` }}
-                newestIn={scope}
-                missing={shortId}
-            />
+            >
+                <NewestIn scope={scope} missing={shortId} />
+            </MissingStage>
         </div>
     );
 }

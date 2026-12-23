@@ -78,6 +78,7 @@ import {
     Rss,
     Search,
     SearchX,
+    Shuffle,
     Settings,
     Share2,
     SlidersHorizontal,
@@ -166,6 +167,7 @@ export const ICONS = {
     more: Ellipsis,
     filter: ListFilter,
     sort: ArrowDownUp,
+    shuffle: Shuffle,
 
     'mark-read': Check,
     'mark-unread': CircleDot,
