@@ -1,6 +1,7 @@
 // VerifyEmailNotice: its link, and Dismiss, which is remembered for this reader and hands focus to this page's title.
 
 import { withDom } from '../../../helpers/dom';
+import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { renderToString } from 'react-dom/server';
@@ -10,6 +11,7 @@ import { isVerifyDismissedInBrowser, verifyDismissedCookie } from '../../../../s
 withDom();
 
 afterEach(() => {
+    restoreGlobals();
     document.cookie = 'frontpage-verify-dismissed=; max-age=0; path=/';
 });
 
@@ -56,7 +58,9 @@ describe('VerifyEmailNotice', () => {
         expect(notice()).not.toBeNull();
     });
 
-    test("is in the server's HTML", () => {
+    test("is in the server's HTML, where there is no document", () => {
+        setGlobal('document', undefined);
+
         expect(renderToString(<VerifyEmailNotice userId="reader-a" />)).toContain('Verify your email');
     });
 });
