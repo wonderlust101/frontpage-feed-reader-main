@@ -22,13 +22,14 @@ import type { ReaderCategory } from '../../../../../../src/features/categories/r
 import { categoryKey, feedKey } from '../../../../../../src/app/(app)/settings/subscriptions/_lib/focus-library-row';
 
 function category(id: string, name: string, position: number, unread = 0): ReaderCategory {
-    return { id, name, color: null, position, pinPosition: null, layout: null, unread };
+    return { id, slug: id, name, color: null, position, pinPosition: null, layout: null, unread };
 }
 
 function feed(id: string, title: string, categoryId: string | null, overrides: Partial<Subscription> = {}): Subscription {
     return {
         id,
         feedId: `feed-${id}`,
+        slug: `feed-${id}`,
         url: `https://${id}.example/feed.xml`,
         title,
         customTitle: null,

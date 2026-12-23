@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { check, index, integer, pgTable, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import type { PageLayout } from '@frontpage/shared';
 import { users } from '../auth/auth.schema';
 import { categories } from '../categories/categories.schema';
@@ -21,6 +21,8 @@ export const subscriptions = pgTable(
             .references(() => feeds.id, { onDelete: 'restrict' }),
         categoryId: uuid('category_id').references(() => categories.id, { onDelete: 'set null' }),
         customTitle: text('custom_title'),
+        /** Its address part (/feed/the-verge), from its title as the reader sees it; never follows the feed's own title. */
+        slug: text('slug').notNull(),
         /** Overrides its parent's layout; null = same as its category (or Uncategorized). */
         layout: text('layout').$type<PageLayout>(),
         readCutoff: timestamp('read_cutoff', { withTimezone: true }),
@@ -34,6 +36,8 @@ export const subscriptions = pgTable(
     },
     (t) => [
         unique('subscriptions_user_id_feed_id_unique').on(t.userId, t.feedId),
+        uniqueIndex('subscriptions_user_id_slug_unique').on(t.userId, t.slug),
+        check('subscriptions_slug_check', sql`${t.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(${t.slug}) <= 64`),
         index('subscriptions_category_id_idx').on(t.categoryId),
         index('subscriptions_feed_id_idx').on(t.feedId),
         check('subscriptions_layout_check', sql`${t.layout} in ('list', 'media', 'cards')`),

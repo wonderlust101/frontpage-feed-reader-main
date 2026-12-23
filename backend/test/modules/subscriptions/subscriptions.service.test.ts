@@ -611,6 +611,33 @@ describe('retrySubscription', () => {
     });
 });
 
+describe('subscription slugs', () => {
+    test('come from the feed title; the same title twice gets -2', async () => {
+        const reader = await newUser(testDb.db);
+
+        expect((await subscribe(testDb.db, reader, { url: serveFeed('/slug-a.xml', 'The Verge') }, T1)).subscription.slug).toBe('the-verge');
+        expect((await subscribe(testDb.db, reader, { url: serveFeed('/slug-b.xml', 'The Verge!') }, T1)).subscription.slug).toBe('the-verge-2');
+    });
+
+    test('follow a custom title, and the feed title again when it is cleared', async () => {
+        const reader = await newUser(testDb.db);
+        const { subscription } = await subscribe(testDb.db, reader, { url: serveFeed('/slug-rename.xml', 'CSS-Tricks') }, T1);
+
+        expect((await updateSubscription(testDb.db, reader, subscription.id, { customTitle: 'My CSS' }, T1)).slug).toBe('my-css');
+        expect((await updateSubscription(testDb.db, reader, subscription.id, { categoryId: null }, T1)).slug).toBe('my-css');
+        expect((await updateSubscription(testDb.db, reader, subscription.id, { customTitle: null }, T1)).slug).toBe('css-tricks');
+    });
+
+    test("the feed renaming itself upstream leaves the reader's slug alone", async () => {
+        const reader = await newUser(testDb.db);
+        const { subscription } = await subscribe(testDb.db, reader, { url: serveFeed('/slug-upstream.xml', 'Old Name') }, T1);
+
+        await testDb.db.update(feeds).set({ title: 'New Name' }).where(eq(feeds.id, subscription.feedId));
+
+        expect((await listSubscriptions(testDb.db, reader, T1))[0]).toMatchObject({ title: 'New Name', slug: 'old-name' });
+    });
+});
+
 describe('updateSubscription', () => {
     test("renames, then clearing the custom title shows the feed's own title again", async () => {
         const reader = await newUser(testDb.db);

@@ -28,7 +28,7 @@ const SAMPLE_UUID = '0b6f7e7c-3a4d-4f1e-9b8a-2c5d6e7f8a9b';
 
 const OTHER_UUID = '9b2d6c1e-4f3a-4e8b-a1c2-d3e4f5a6b7c8';
 
-const UNDO: CategoryUndo = { category: { id: SAMPLE_UUID, name: 'Design', color: 'sky', position: 2, pinPosition: null, layout: null }, feedIds: [] };
+const UNDO: CategoryUndo = { category: { id: SAMPLE_UUID, name: 'Design', slug: 'design', color: 'sky', position: 2, pinPosition: null, layout: null }, feedIds: [] };
 
 const UNDO_AS_OF = '2026-03-01T10:20:00.000Z';
 
@@ -36,6 +36,7 @@ const REMOVED: RemovedSubscription = {
     id: SAMPLE_UUID,
     feedId: OTHER_UUID,
     customTitle: 'Mine',
+    slug: 'mine',
     categoryId: null,
     readCutoff: '2026-03-01T10:00:00.123456Z',
     createdAt: '2026-02-01T09:00:00.000000Z',
@@ -206,6 +207,14 @@ describe('categoryIdsBody (reorder and delete)', () => {
         ['the same id twice, in different case', [SAMPLE_UUID, SAMPLE_UUID.toUpperCase()]],
     ])('refuses %s', (_case, ids) => {
         expect(isRefused(categoryIdsBody, { ids })).toBe(true);
+    });
+});
+
+describe('undo snapshots and slugs', () => {
+    test.each(['../x', 'Tech', 'a b', '', 'x'.repeat(65)])('refuse the slug %p, and a missing one', (slug) => {
+        expect(isRefused(categoriesUndoBody, { deleted: [{ ...UNDO, category: { ...UNDO.category, slug } }] })).toBe(true);
+        expect(isRefused(subscriptionUndoBody, { subscriptions: [{ ...REMOVED, slug }], marks: [] })).toBe(true);
+        expect(isRefused(categoriesUndoBody, { deleted: [{ ...UNDO, category: { ...UNDO.category, slug: undefined } }] })).toBe(true);
     });
 });
 

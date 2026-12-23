@@ -3,6 +3,7 @@
 import { describe, expect, test } from 'bun:test';
 import data from '../data/frontpage-sample-feeds.json';
 import { CATALOGUE } from '../src/catalogue';
+import { SLUG_PATTERN, slugify } from '../src/slug';
 
 const PRESETS = ['coral', 'sky', 'leaf', 'lilac', 'tangerine', 'aqua', 'rose'];
 const feedUrls = CATALOGUE.flatMap((category) => category.feeds.map((feed) => feed.feedUrl));
@@ -20,6 +21,15 @@ describe('CATALOGUE', () => {
 
         for (const id of ids)
             expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+    });
+
+    test('feed titles give unique slugs (the guest feed addresses)', () => {
+        const slugs = CATALOGUE.flatMap((category) => category.feeds.map((feed) => slugify(feed.title, 'feed')));
+
+        expect(new Set(slugs).size).toBe(97);
+
+        for (const slug of slugs)
+            expect(slug).toMatch(SLUG_PATTERN);
     });
 
     test('feed URLs are unique and https', () => {

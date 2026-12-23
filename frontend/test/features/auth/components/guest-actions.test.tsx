@@ -10,12 +10,12 @@ import { GuestRow } from '../../../../src/features/auth/components/guest-row';
 withDom();
 
 afterEach(() => {
-    path.name = '/feed';
+    path.name = '/all';
 });
 
 describe('a guest\'s Sign in', () => {
     test('the header\'s and the drawer\'s both keep the way back, as the account offer\'s does', () => {
-        path.name = '/c/technology';
+        path.name = '/category/technology';
         render(
             <>
                 <GuestActions />
@@ -23,6 +23,6 @@ describe('a guest\'s Sign in', () => {
             </>,
         );
 
-        expect(screen.getAllByRole('link', { name: 'Sign in' }).map((link) => link.getAttribute('href'))).toEqual(['/sign-in?next=%2Fc%2Ftechnology', '/sign-in?next=%2Fc%2Ftechnology']);
+        expect(screen.getAllByRole('link', { name: 'Sign in' }).map((link) => link.getAttribute('href'))).toEqual(['/sign-in?next=%2Fcategory%2Ftechnology', '/sign-in?next=%2Fcategory%2Ftechnology']);
     });
 });

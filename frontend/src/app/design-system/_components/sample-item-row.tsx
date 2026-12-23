@@ -66,7 +66,8 @@ function sampleTarget(item: SampleItem): ArticleTarget {
 function toSummary(item: SampleItem): ItemSummary {
     return {
         id: item.id,
-        feed: { id: item.source, title: item.source, iconUrl: null, categoryId: item.category, health: 'active' },
+        shortId: item.id,
+        feed: { id: item.source, title: item.source, slug: item.source, iconUrl: null, categoryId: item.category, health: 'active' },
         title: item.title,
         url: item.url,
         author: null,

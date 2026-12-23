@@ -1,11 +1,11 @@
 // What a layout change says aloud: the page that changed, and the pages that follow it and changed with it.
 
 import { UNCATEGORIZED, type PageLayout } from '@frontpage/shared';
-import type { ItemScope } from '@/features/items/items-query';
+import type { ScopeIds } from '@/features/items/items-query';
 import { ALL_ITEMS_NAME, layoutName, pageName, possessive, resolveLayout, type LayoutSources } from './resolve-layout';
 
 // Each announcement says which page changed, and which pages that follow it changed with it (the clause goes when none do).
-export function doneWords(scope: ItemScope, layout: PageLayout | null, sources: LayoutSources): { lead: string; message: string } {
+export function doneWords(scope: ScopeIds, layout: PageLayout | null, sources: LayoutSources): { lead: string; message: string } {
     const { layout: shown, parent } = resolveLayout(scope, sources);
 
     if (scope.kind === 'all')

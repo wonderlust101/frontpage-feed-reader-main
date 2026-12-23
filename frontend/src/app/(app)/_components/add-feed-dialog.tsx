@@ -3,7 +3,7 @@
 // The add-feed dialog: the form, then the new feed's card. Pinned from the top, so the title never moves: what changes
 // height (the card, a new category's fields) moves only its bottom, and past the screen's bottom it scrolls inside.
 
-import { MAX_CATEGORY_NAME_LENGTH, UNCATEGORIZED, type SubscriptionDetail } from '@frontpage/shared';
+import { MAX_CATEGORY_NAME_LENGTH, type SubscriptionDetail } from '@frontpage/shared';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
@@ -20,6 +20,7 @@ import { readerFeedHref } from '@/lib/routes';
 import type { ReaderLibrary } from '../_hooks/use-reader-library';
 import { useScreenMotion } from '../_hooks/use-screen-motion';
 import { focusPageHeading } from '../_lib/focus-page-heading';
+import { articleFromPath, scopeFromPath } from '../_lib/page-scope';
 import type { FeedReplace } from '../_lib/replace-feed';
 import type { AddFeedOptions } from './add-feed';
 import { AddedFeedCard } from './added-feed';
@@ -39,7 +40,7 @@ interface AddFeedDialogProps {
     onClosed: (added: AddedFeed[], replace?: FeedReplace) => void;
 }
 
-interface Feed { feedId: string; title: string; categoryId: string | null }
+interface Feed { feedId: string; slug: string; title: string; categoryId: string | null }
 
 type Step =
     // `followed`: the address is a feed the reader follows, which the main button opens. `nameProblem`: why the new
@@ -79,7 +80,7 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
     const feeds = library.subscriptions.state.subscriptions;
     const [address, setAddress] = useState(startAddress ?? '');
     // A category's id, null (Uncategorized) or NEW_CATEGORY.
-    const [categoryId, setCategoryId] = useState(() => (startOn !== undefined ? startOn : pageCategory(pathname, feeds)));
+    const [categoryId, setCategoryId] = useState(() => (startOn !== undefined ? startOn : pageCategory(pathname, library.categories.state.categories, feeds)));
     const [newName, setNewName] = useState('');
     // Null until the reader picks one: the least used color, as New category in the sidebar starts on.
     const [pickedField, setPickedField] = useState<FieldId | null>(null);
@@ -238,7 +239,7 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
                                 <AlreadyFollowed category={category} />
                             </span>
                         ),
-                    }, followed: followed ? { feedId: followed.feedId, title: followed.title, categoryId: followed.categoryId } : null },
+                    }, followed: followed ? { feedId: followed.feedId, slug: followed.slug, title: followed.title, categoryId: followed.categoryId } : null },
                 `${lead}${alreadyFollowedSentence(category.name)}`,
             );
 
@@ -296,9 +297,9 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
         if (replace.current)
             replace.current.isReading = true;
 
-        router.push(readerFeedHref(feed.feedId));
+        router.push(readerFeedHref(feed.slug));
         dialogRef.current?.close();
-        focusPageHeading({ href: readerFeedHref(feed.feedId), title: feed.title });
+        focusPageHeading({ href: readerFeedHref(feed.slug), title: feed.title });
     }
 
     function addAnother() {
@@ -433,12 +434,13 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
     );
 }
 
-// The category a page is about: a category's page, or a feed's page (its category); null elsewhere and for Uncategorized.
-function pageCategory(pathname: string, feeds: { feedId: string; categoryId: string | null }[]): string | null {
-    const [, kind, id] = pathname.match(/^\/([cf])\/([^/]+)$/) ?? [];
+// The category a list page is about: a category's page, or a feed's page (its category); null elsewhere (an article
+// too) and for Uncategorized, whose reserved slug no category has.
+function pageCategory(pathname: string, categories: { id: string; slug: string }[], feeds: { slug: string; categoryId: string | null }[]): string | null {
+    const scope = articleFromPath(pathname) ? null : scopeFromPath(pathname);
 
-    if (kind === 'c')
-        return id === UNCATEGORIZED ? null : (id ?? null);
+    if (scope?.kind === 'category')
+        return categories.find((category) => category.slug === scope.slug)?.id ?? null;
 
-    return feeds.find((feed) => feed.feedId === id)?.categoryId ?? null;
+    return scope?.kind === 'feed' ? (feeds.find((feed) => feed.slug === scope.slug)?.categoryId ?? null) : null;
 }

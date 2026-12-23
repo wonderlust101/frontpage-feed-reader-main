@@ -88,8 +88,8 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     // only while focus is nowhere: Undo may have sent it to its own control.
     useLayoutEffect(() => {
         const anchor = readerNav.getState().takeLayoutAnchor();
-        const title = (id: string) => listRef.current?.querySelector<HTMLElement>(`article h3 a[href$="/a/${CSS.escape(id)}"]`);
-        const article = anchor && title(anchor.itemId)?.closest('article');
+        const title = (shortId: string) => listRef.current?.querySelector<HTMLElement>(`article h3 a[href$="/${CSS.escape(shortId)}"]`);
+        const article = anchor && title(anchor.shortId)?.closest('article');
         const focused = anchor?.focusedId && title(anchor.focusedId);
 
         // A page still at its top stays there: the new layout starts from its header, not mid-list.
@@ -132,7 +132,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     // came back to, so the next Tab carries on from it. Only while focus is nowhere: it never takes focus from elsewhere.
     useEffect(() => {
         const nav = readerNav.getState();
-        const link = nav.returnTo === null ? null : listRef.current?.querySelector<HTMLElement>(`article h3 a[href$="/a/${CSS.escape(nav.returnTo)}"]`);
+        const link = nav.returnTo === null ? null : listRef.current?.querySelector<HTMLElement>(`article h3 a[href$="/${CSS.escape(nav.returnTo)}"]`);
 
         if (!link)
             return;

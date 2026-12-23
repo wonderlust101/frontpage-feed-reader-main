@@ -105,14 +105,14 @@ describe('ArticleView', () => {
     test('the byline links the feed to the page it is given', () => {
         render(<ArticleViewByline feed={FEED} feedHref={readerFeedHref('elsewhere')} color="var(--color-field-coral)" author={null} />);
 
-        expect(screen.getByRole('link', { name: 'The Verge' }).getAttribute('href')).toBe('/f/elsewhere');
+        expect(screen.getByRole('link', { name: 'The Verge' }).getAttribute('href')).toBe('/feed/elsewhere');
     });
 
     // The article's ⋯ lives in the reader's bars (FR-17): the byline carries no button.
     test('the byline links the feed to its page and carries no menu, with no Postmark', () => {
         renderArticle({ hasFullContent: true });
 
-        expect(screen.getByRole('link', { name: 'The Verge' }).getAttribute('href')).toBe('/f/f1');
+        expect(screen.getByRole('link', { name: 'The Verge' }).getAttribute('href')).toBe('/feed/f1');
         expect(screen.queryByRole('button')).toBeNull();
         expect(screen.queryByRole('link', { name: /Open original/ })).toBeNull();
         expect(screen.getByText('Jane Doe')).toBeTruthy();

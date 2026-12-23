@@ -27,9 +27,9 @@ afterEach(() => {
     api.restore();
 });
 
-const PHOTOS: ItemScope = { kind: 'category', id: 'photos' };
+const PHOTOS: ItemScope = { kind: 'category', id: 'photos', slug: 'photos' };
 
-const DESIGN: ItemScope = { kind: 'category', id: 'design' };
+const DESIGN: ItemScope = { kind: 'category', id: 'design', slug: 'design' };
 
 const GONE_CATEGORY = { status: 404, body: { error: { code: 'category_not_found', message: 'Category not found', retryable: false } } };
 
@@ -151,7 +151,7 @@ describe('setPageLayout', () => {
 
         const { result } = render();
 
-        expect(await press(result, { kind: 'feed', id: 'f-css' }, 'media')).toBe(false);
+        expect(await press(result, { kind: 'feed', id: 'f-css', slug: 'f-css' }, 'media')).toBe(false);
 
         expect(toast(result)).toMatchObject({ lead: 'Layout not saved', message: 'You no longer follow that feed.' });
         expect(toast(result)?.onRetry).toBeUndefined();
@@ -176,7 +176,7 @@ describe('setPageLayout', () => {
 
         const { result } = render({ uncategorized: 'media' });
 
-        await press(result, { kind: 'category', id: 'uncategorized' }, null);
+        await press(result, { kind: 'category', id: 'uncategorized', slug: 'uncategorized' }, null);
 
         expect(patches()).toEqual([{ path: '/api/preferences', body: { uncategorizedLayout: null } }]);
         expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'list', uncategorizedLayout: null } });
@@ -232,12 +232,12 @@ describe('setPageLayout keeps the reader\'s place', () => {
     afterEach(() => {
         rects?.mockRestore();
         document.body.innerHTML = '';
-        history.replaceState(null, '', '/feed');
+        history.replaceState(null, '', '/all');
     });
 
     test('a press anchors the row at the top of the list on screen, before the layout changes', async () => {
         api.answer('PATCH', '/api/categories/photos', {});
-        rects = showList('/c/photos');
+        rects = showList('/category/photos');
 
         const { result } = render();
         const { taken, unsubscribe } = recordAnchors(result);
@@ -246,13 +246,13 @@ describe('setPageLayout keeps the reader\'s place', () => {
         unsubscribe();
 
         // Photos' own layout was still its old one (null, as All items') when the anchor was taken.
-        expect(taken).toEqual([{ anchor: { itemId: 'a1', top: 130, focusedId: null, atTop: true }, photos: null, design: null }]);
+        expect(taken).toEqual([{ anchor: { shortId: 'a1', top: 130, focusedId: null, atTop: true }, photos: null, design: null }]);
         expect(categoryLayout(result.current.client, 'photos')).toBe('media');
     });
 
     test('a failed save anchors the list again before the page goes back to its saved layout', async () => {
         api.answer('PATCH', '/api/categories/photos', { networkError: true });
-        rects = showList('/c/photos');
+        rects = showList('/category/photos');
 
         const { result } = render();
         const { taken, unsubscribe } = recordAnchors(result);
@@ -262,13 +262,13 @@ describe('setPageLayout keeps the reader\'s place', () => {
 
         // The press's anchor, then the revert's, taken while Photos still showed Media.
         expect(taken.map(({ photos }) => photos)).toEqual([null, 'media']);
-        expect(taken[1]?.anchor).toEqual({ itemId: 'a1', top: 130, focusedId: null, atTop: true });
+        expect(taken[1]?.anchor).toEqual({ shortId: 'a1', top: 130, focusedId: null, atTop: true });
         expect(categoryLayout(result.current.client, 'photos')).toBeNull();
     });
 
     test('a press that redraws nothing leaves no anchor behind a frame later', async () => {
         api.answer('PATCH', '/api/categories/photos', {});
-        rects = showList('/c/photos');
+        rects = showList('/category/photos');
 
         const { result } = render({ photos: 'list' });
 

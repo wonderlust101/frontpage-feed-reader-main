@@ -14,10 +14,10 @@ beforeEach(() => {
 
 describe('endSession', () => {
     test('loads /signed-out with this page, path and search, as next', () => {
-        window.history.pushState({}, '', '/c/design?filter=unread');
+        window.history.pushState({}, '', '/category/design?filter=unread');
 
         endSession();
 
-        expect(fullLoads).toEqual(['/signed-out?next=%2Fc%2Fdesign%3Ffilter%3Dunread']);
+        expect(fullLoads).toEqual(['/signed-out?next=%2Fcategory%2Fdesign%3Ffilter%3Dunread']);
     });
 });

@@ -22,7 +22,7 @@ const KIT: RowKit = {
     destinations: [],
 };
 
-const DESIGN = { id: 'design', name: 'Design', color: null, position: 0, pinPosition: null, layout: null, unread: 0 };
+const DESIGN = { id: 'design', slug: 'design', name: 'Design', color: null, position: 0, pinPosition: null, layout: null, unread: 0 };
 
 // UX Collective is broken, so Design's heading says it needs attention.
 const GROUPS = [

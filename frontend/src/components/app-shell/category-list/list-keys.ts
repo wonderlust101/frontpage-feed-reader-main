@@ -2,7 +2,7 @@
 // type-ahead on the rows' names, and → / ← in the tree of categories and their feeds (hooks/use-list-keys.ts acts on them).
 
 import { rowKey, type RowGroup } from '../arrange/arrange-kit';
-import type { ShellCategory } from '../nav-entries';
+import { rowId, type ShellCategory } from '../nav-entries';
 
 // A row as the list draws it: its key, its group, and what it shows.
 export interface Entry { key: string; group: RowGroup; row: ShellCategory }
@@ -74,8 +74,8 @@ export function treeStep(
     if (isRight && isOpen(entry.row)) {
         const first = entry.row.feeds[0];
 
-        return first ? { focus: rowKey('feeds', first.href) } : null;
+        return first ? { focus: rowKey('feeds', rowId(first)) } : null;
     }
 
-    return isRight !== isOpen(entry.row) ? { toggle: entry.row.href } : null;
+    return isRight !== isOpen(entry.row) ? { toggle: rowId(entry.row) } : null;
 }

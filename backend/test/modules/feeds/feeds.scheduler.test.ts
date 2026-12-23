@@ -10,7 +10,7 @@ import * as feedsIngest from '../../../src/modules/feeds/feeds.ingest';
 import { refreshDueFeeds, startFeedScheduler } from '../../../src/modules/feeds/feeds.scheduler';
 import { hostLimiter } from '../../../src/modules/feeds/feeds.fetch';
 import { ETAG, startFeedServer } from '../../helpers/feed-server';
-import { newFeed, newUser } from '../../helpers/factories';
+import { newFeed, newUser, uniqueSlug } from '../../helpers/factories';
 import { createTestDb } from '../../helpers/test-db';
 import { startTestServer } from '../../helpers/test-server';
 
@@ -45,7 +45,7 @@ async function followedFeed(path: string, nextFetchAt = new Date(T1.getTime() - 
     const feedId = await newFeed(testDb.db, { url: `${server.url}${path}`, nextFetchAt });
     const userId = await newUser(testDb.db);
 
-    await testDb.db.insert(subscriptions).values({ userId, feedId });
+    await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId, feedId });
 
     return feedId;
 }

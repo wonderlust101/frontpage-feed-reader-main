@@ -103,6 +103,24 @@ describe('/api/categories signed in', () => {
         expect(((await res.json()) as CategoryResponse).category).toMatchObject({ id: categoryId, name: 'Design' });
     });
 
+    test('GET /:slug → the same category as GET /:id; an uppercase or another reader\'s slug → 404', async () => {
+        const { reader, categoryId } = await readerWithCategory('Tech News');
+        const stranger = await signUp(server.url);
+
+        const bySlug = await reader.get('/api/categories/tech-news');
+
+        expect(bySlug.status).toBe(200);
+        expect(((await bySlug.json()) as CategoryResponse).category).toMatchObject({ id: categoryId, slug: 'tech-news' });
+        expect((await reader.get('/api/categories/Tech-News')).status).toBe(404);
+        expect(await (await stranger.get('/api/categories/tech-news')).json()).toMatchObject({ error: { code: 'category_not_found' } });
+    });
+
+    test('PATCH /:slug → 404: changes take the id only', async () => {
+        const { reader } = await readerWithCategory('Tech News');
+
+        expect((await reader.send('PATCH', '/api/categories/tech-news', { name: 'X' })).status).toBe(404);
+    });
+
     test('PATCH /:id → 200 with the new name', async () => {
         const { reader, categoryId } = await readerWithCategory();
 

@@ -3,12 +3,11 @@
 
 import { MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED } from '@frontpage/shared';
 import { rowKey, type RowGroup } from '@/components/app-shell/arrange/arrange-kit';
-import type { ShellCategory } from '@/components/app-shell/nav-entries';
+import { rowId, type ShellCategory } from '@/components/app-shell/nav-entries';
 import type { ComponentProps } from 'react';
 import { CategoryRowEditor } from '@/features/categories/components/category-row-editor';
 import { fieldOrNone, type FieldId } from '@/features/categories/fields';
 import type { FormProblem } from '@/features/categories/reader-categories';
-import { readerCategoryHref } from '@/lib/routes';
 import { focusCategoryRow } from '../_lib/focus-category-row';
 import { revealRow } from '../_lib/reveal-row';
 import { isSidebarBusy, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
@@ -20,7 +19,8 @@ interface SidebarRenameOptions {
     library: ReaderLibrary;
     lookups: SidebarLookups;
     // "Saved" on the row, said aloud, and focus back to it (`focusAt`: its key, where its href shows twice).
-    showSaved: (href: string, message: string, focusAt?: string) => void;
+    // `id`: the row's rowId; `focusAt`: the rows to focus, the first one on screen.
+    showSaved: (id: string, message: string, ...focusAt: string[]) => void;
 }
 
 export function useSidebarRename({ library, lookups, showSaved }: SidebarRenameOptions) {
@@ -28,12 +28,12 @@ export function useSidebarRename({ library, lookups, showSaved }: SidebarRenameO
     const sidebar = useSidebarStore();
     const { actions } = sidebar.getState();
     // Which row is being renamed: it changes only as a rename starts or ends, so typing in the field doesn't redraw the screen.
-    const editingKey = useSidebar((state) => (state.rename ? rowKey(state.rename.group, state.rename.href) : null));
+    const editingKey = useSidebar((state) => (state.rename ? rowKey(state.rename.group, state.rename.id) : null));
     const refuse = useRefusedRename(() => isSidebarBusy(sidebar.getState()));
 
     // A category's name, or a feed's own title for this reader (empty goes back to the feed's title).
     function renameForm(row: ShellCategory, group: RowGroup) {
-        if (rowKey(group, row.href) !== editingKey)
+        if (rowKey(group, rowId(row)) !== editingKey)
             return null;
 
         const category = lookups.category(row);
@@ -44,12 +44,12 @@ export function useSidebarRename({ library, lookups, showSaved }: SidebarRenameO
 
         // Back to the row renamed, by its key: a pinned feed's copy under its category shares its href with the pin.
         function done(message?: string) {
-            const key = rowKey(group, row.href);
+            const key = rowKey(group, rowId(row));
 
             actions.endRename();
 
             if (message)
-                showSaved(row.href, message, key);
+                showSaved(rowId(row), message, key, row.href);
             else
                 focusCategoryRow(key, row.href);
         }
@@ -118,12 +118,12 @@ export function useSidebarRename({ library, lookups, showSaved }: SidebarRenameO
     }
 
     function startRename(row: ShellCategory, group: RowGroup) {
-        actions.startRename(row.href, group, row.name);
+        actions.startRename(rowId(row), group, row.name);
     }
 
     // The row's "Saved" goes; its field reopens with what was typed and why, or a toast offers to.
     function refuseRename(row: ShellCategory, group: RowGroup, typed: string, problem: FormProblem, oldName: string) {
-        actions.takeBackSaved(row.href);
+        actions.takeBackSaved(rowId(row));
         refuse(oldName, problem.message, () => reopenRename(row, group, typed, problem));
     }
 
@@ -133,9 +133,9 @@ export function useSidebarRename({ library, lookups, showSaved }: SidebarRenameO
 
         revealRow(() => {
             if (group === 'feeds' && feed)
-                actions.expand(readerCategoryHref(feed.categoryId ?? UNCATEGORIZED));
+                actions.expand(feed.categoryId ?? UNCATEGORIZED);
         });
-        actions.reopenRename({ href: row.href, group, draft: typed, problem });
+        actions.reopenRename({ id: rowId(row), group, draft: typed, problem });
     }
 
     return { renameForm, startRename, editingKey };

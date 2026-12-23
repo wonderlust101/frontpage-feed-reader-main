@@ -20,13 +20,13 @@ import { resetMedia, setMedia } from '../../../helpers/media';
 
 withDom();
 
-const FEED_A: GuestFeedSummary = { id: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', title: 'BBC News', categoryId: 'world-news', siteUrl: 'https://bbc.co.uk', iconUrl: null };
+const FEED_A: GuestFeedSummary = { id: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', title: 'BBC News', slug: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', categoryId: 'world-news', siteUrl: 'https://bbc.co.uk', iconUrl: null };
 
-const FEED_B: GuestFeedSummary = { id: '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32', title: 'The Verge', categoryId: 'technology', siteUrl: 'https://theverge.com', iconUrl: null };
+const FEED_B: GuestFeedSummary = { id: '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32', title: 'The Verge', slug: '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32', categoryId: 'technology', siteUrl: 'https://theverge.com', iconUrl: null };
 
 const NOW = new Date().toISOString();
 
-const WORLD_NEWS = { kind: 'category', id: 'world-news' } as const;
+const WORLD_NEWS = { kind: 'category', id: 'world-news', slug: 'world-news' } as const;
 
 let api: ApiStub;
 
@@ -51,7 +51,8 @@ function settled<T>(value: T): Promise<T> {
 function item(id: string, feed: GuestFeedSummary): ItemSummary {
     return {
         id,
-        feed: { id: feed.id, title: feed.title, categoryId: feed.categoryId, iconUrl: null, health: 'active' },
+        shortId: id,
+        feed: { id: feed.id, title: feed.title, slug: feed.id, categoryId: feed.categoryId, iconUrl: null, health: 'active' },
         title: `Story ${id}`,
         url: null,
         author: null,
@@ -107,7 +108,7 @@ describe('GuestListPage', () => {
     });
 
     test('a feed without a layout of its own follows its category\'s from the cookie', () => {
-        const html = renderToString(guestPage({ scope: { kind: 'feed', id: FEED_A.id }, title: 'BBC News' }, 'all:c,c/world-news:m'));
+        const html = renderToString(guestPage({ scope: { kind: 'feed', id: FEED_A.id, slug: FEED_A.id }, title: 'BBC News' }, 'all:c,c/world-news:m'));
 
         expect(html).toContain('data-layout="media"');
     });
@@ -173,14 +174,14 @@ describe('GuestListPage', () => {
 
     test('a feed\'s ⋯ offers only the Layout group', async () => {
         answerCounts();
-        await show(guestPage({ scope: { kind: 'feed', id: FEED_A.id }, title: 'BBC News' }));
+        await show(guestPage({ scope: { kind: 'feed', id: FEED_A.id, slug: FEED_A.id }, title: 'BBC News' }));
 
         expect(menuItems('BBC News')).toEqual(['Listfrom World News', 'Media', 'Cards', 'Create an account']);
     });
 
     test('a category the feed list has no feed for waits calmly, with nothing a reader adds or moves', async () => {
         answerCounts();
-        await show(guestPage({ scope: { kind: 'category', id: 'science' }, title: 'Science', firstPage: settled({ ...PAGE, items: [] }) }));
+        await show(guestPage({ scope: { kind: 'category', id: 'science', slug: 'science' }, title: 'Science', firstPage: settled({ ...PAGE, items: [] }) }));
 
         expect(screen.getByRole('heading', { name: 'No articles yet' })).toBeTruthy();
         expect(screen.getByText('New articles will show up here as their sites post them.')).toBeTruthy();
@@ -221,7 +222,7 @@ describe('GuestListPage', () => {
         api.answer('GET', '/api/guest/items/counts', {
             body: { total: { items: 0, unread: 0 }, categories: [{ categoryId: 'world-news', items: 0, unread: 0 }], feeds: [{ feedId: FEED_A.id, items: 0, unread: 0 }] },
         });
-        await show(guestPage({ scope: { kind: 'feed', id: FEED_A.id }, title: 'BBC News', firstPage: settled({ ...PAGE, items: [] }) }));
+        await show(guestPage({ scope: { kind: 'feed', id: FEED_A.id, slug: FEED_A.id }, title: 'BBC News', firstPage: settled({ ...PAGE, items: [] }) }));
 
         await waitFor(() => expect(screen.queryByText('No articles in the last 30 days') !== null).toBeTrue());
         expect(screen.getByText('Quiet lately')).toBeTruthy();
@@ -240,7 +241,7 @@ describe('GuestListPage', () => {
             body: { total: { items: 2, unread: 0 }, categories: [{ categoryId: 'world-news', items: 2, unread: 0 }], feeds: [{ feedId: FEED_A.id, items: 2, unread: 0 }] },
         });
         api.answer('GET', '/api/guest/items', { body: { ...PAGE, items: [] } });
-        await show(guestPage({ scope: { kind: 'feed', id: FEED_A.id }, title: 'BBC News', firstPage: settled(null), unreadOnly: true }));
+        await show(guestPage({ scope: { kind: 'feed', id: FEED_A.id, slug: FEED_A.id }, title: 'BBC News', firstPage: settled(null), unreadOnly: true }));
 
         await waitFor(() => expect(screen.queryByRole('heading', { name: 'You\'re all caught up' }) !== null).toBeTrue());
         expect(screen.queryByText('Quiet lately')).toBeNull();
@@ -253,7 +254,7 @@ describe('GuestListPage', () => {
             body: { total: { items: 0, unread: 0 }, categories: [{ categoryId: 'world-news', items: 0, unread: 0 }], feeds: [{ feedId: FEED_A.id, items: 0, unread: 0 }] },
         });
         api.answer('GET', '/api/guest/items', { body: { ...PAGE, items: [] } });
-        await show(guestPage({ scope: { kind: 'feed', id: FEED_A.id }, title: 'BBC News', firstPage: settled(null), unreadOnly: true }));
+        await show(guestPage({ scope: { kind: 'feed', id: FEED_A.id, slug: FEED_A.id }, title: 'BBC News', firstPage: settled(null), unreadOnly: true }));
 
         await waitFor(() => expect(screen.queryByText('Quiet lately') !== null).toBeTrue());
         expect(screen.queryByRole('heading', { name: 'You\'re all caught up' })).toBeNull();

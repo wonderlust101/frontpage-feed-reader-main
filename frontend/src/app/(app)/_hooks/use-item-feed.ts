@@ -3,7 +3,7 @@
 // An article's feed as the reader's lists hold it now (its live name and category), and that category's name and colour.
 // One lookup for the byline, Media and Cards, so a rename, retry or move shows the same in every view.
 
-import type { ItemSummary } from '@frontpage/shared';
+import { UNCATEGORIZED, type ItemSummary } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
 import { fieldOrNone } from '@/features/categories/fields';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
@@ -20,7 +20,7 @@ export function useItemFeed(item: ItemSummary) {
         select: (list) => {
             const found = categoryId === null ? undefined : list.categories.find((entry) => entry.id === categoryId);
 
-            return found && { id: found.id, name: found.name, color: found.color };
+            return found && { id: found.id, slug: found.slug, name: found.name, color: found.color };
         },
     });
     // A guest's colour choices on this device; a reader's are the account's, in the category itself.
@@ -30,5 +30,9 @@ export function useItemFeed(item: ItemSummary) {
     // The source's colour (a guest's CSS variable, as the list header's), and the id of the choice, so No color is ink.
     const field = category ? { ...chosen, color: source.categoryColor(category) } : preset;
 
-    return { feed, title: feed?.title ?? item.feed.title, categoryId, category, field };
+    // The addresses as the live lists have them, so a rename shows in links at once; a category's once it loads.
+    const feedSlug = feed?.slug ?? item.feed.slug;
+    const categorySlug = categoryId === null ? UNCATEGORIZED : category?.slug;
+
+    return { feed, title: feed?.title ?? item.feed.title, feedSlug, categoryId, categorySlug, category, field };
 }

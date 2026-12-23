@@ -4,14 +4,14 @@
 import type { ItemCountsResponse, ItemListResponse, ItemResponse, ItemSummary } from '@frontpage/shared';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import { apiQuery } from '@/lib/api/browser';
-import { ITEM_COUNTS_KEY, itemKey, itemsKey, type ItemScope } from '@/lib/query/keys';
+import { ITEM_COUNTS_KEY, itemKey, itemsKey, type ItemScope, type ScopeIds } from '@/lib/query/keys';
 import { itemListPath, itemPath } from './item-list-path';
 
-export { itemsKey, type ItemScope };
+export { itemsKey, type ItemScope, type ScopeIds };
 
 // `firstPage` is the server's read of the first page (null: the browser reads it). The list keeps still: reads on focus,
 // reconnect or remount would push rows down, and an offline read must fail at once, not wait.
-export function itemsQuery(scope: ItemScope, firstPage: ItemListResponse | null, unreadOnly = false) {
+export function itemsQuery(scope: ScopeIds, firstPage: ItemListResponse | null, unreadOnly = false) {
     return infiniteQueryOptions({
         queryKey: itemsKey(scope, unreadOnly),
         queryFn: ({ pageParam, signal }) => apiQuery<ItemListResponse>(itemListPath(scope, pageParam, unreadOnly), signal),
@@ -33,10 +33,10 @@ export function itemsQuery(scope: ItemScope, firstPage: ItemListResponse | null,
 
 // One article and its neighbours in the list. `first` is the server's read (null: none). It keeps still as the list
 // does; a reload of the lists (reloadList) reads it again, now or when it next shows.
-export function itemQuery(scope: ItemScope, itemId: string, first: ItemResponse | null = null) {
+export function itemQuery(scope: ScopeIds, shortId: string, first: ItemResponse | null = null) {
     return queryOptions({
-        queryKey: itemKey(scope, itemId),
-        queryFn: ({ signal }) => apiQuery<ItemResponse>(itemPath(scope, itemId), signal),
+        queryKey: itemKey(scope, shortId),
+        queryFn: ({ signal }) => apiQuery<ItemResponse>(itemPath(scope, shortId), signal),
         ...(first && { initialData: first }),
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,

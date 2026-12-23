@@ -3,12 +3,12 @@
 
 import type { ItemSummary, PageLayout } from '@frontpage/shared';
 import { createContext, use } from 'react';
-import type { ItemScope } from '@/features/items/items-query';
+import type { ScopeIds } from '@/features/items/items-query';
 import type { LibraryFocus, ReaderLibrary, SharedLibrary } from '../_hooks/use-reader-library';
 
 export interface ReadActions {
     setRead: (items: ItemSummary[], isRead: boolean) => Promise<boolean>;
-    markAllRead: (scope: ItemScope, name: string, refocus?: () => void) => Promise<boolean>;
+    markAllRead: (scope: ScopeIds, name: string, refocus?: () => void) => Promise<boolean>;
 }
 
 // For a screen that places focus itself (a header's rename, a layout's refocus): the library's changes move none.
@@ -16,7 +16,7 @@ export const NO_FOCUS: LibraryFocus = { categories: () => {}, feeds: () => {}, h
 
 // A page's layout change: the one library write a list screen makes besides reading, so a shell can provide its own.
 export interface LayoutActions {
-    setPageLayout: (scope: ItemScope, layout: PageLayout | null, refocus?: () => void) => Promise<boolean>;
+    setPageLayout: (scope: ScopeIds, layout: PageLayout | null, refocus?: () => void) => Promise<boolean>;
 }
 
 export const SharedLibraryContext = createContext<SharedLibrary | null>(null);

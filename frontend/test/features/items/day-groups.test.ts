@@ -10,7 +10,8 @@ const friday = new Date('2026-12-04T17:00:00Z'); // 10:00 local
 function item(sortAt: string): ItemSummary {
     return {
         id: sortAt,
-        feed: { id: 'f', title: 'Feed', iconUrl: null, categoryId: null, health: 'active' },
+        shortId: sortAt,
+        feed: { id: 'f', title: 'Feed', slug: 'f', iconUrl: null, categoryId: null, health: 'active' },
         title: sortAt,
         url: null,
         author: null,

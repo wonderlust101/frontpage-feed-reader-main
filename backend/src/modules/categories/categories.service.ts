@@ -5,6 +5,8 @@ import { and, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
 import {
     MAX_CATEGORIES,
     MAX_UNDO_ENTRIES,
+    UNCATEGORIZED,
+    slugify,
     type CategoriesUndo,
     type Category,
     type CategoryListResponse,
@@ -16,21 +18,25 @@ import {
 } from '@frontpage/shared';
 import type { Database, Transaction } from '../../db';
 import { ConflictError } from '../../errors';
-import { isConstraintViolation } from '../../lib/error-code';
+import { isConstraintViolation, retryOnClash } from '../../lib/error-code';
+import { isFreeSlug, pickFreeSlug } from '../../lib/slug';
 import { countItems } from '../items/items.queries';
 import { restoredPinPositions } from '../pins/pins.queries';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { categoryNotFoundError } from './categories.queries';
 import { categories } from './categories.schema';
+import type { CategoryRef } from './categories.types';
 
 /** How one entry of a restore went: back now, back already (a repeated restore), or why it can't come back. */
 type RestoreOutcome = 'restored' | 'already_restored' | RestoreCategoriesResponse['failed'][number]['code'];
 
 const NAME_UNIQUE_INDEX = 'categories_user_id_name_unique';
+const SLUG_UNIQUE_INDEX = 'categories_user_id_slug_unique';
 
 const CATEGORY_COLUMNS = {
     id: categories.id,
     name: categories.name,
+    slug: categories.slug,
     color: categories.color,
     position: categories.position,
     pinPosition: categories.pinPosition,
@@ -68,15 +74,16 @@ export async function listCategories(db: Database, userId: string): Promise<Cate
  *
  * @param db - Database to read.
  * @param userId - The signed-in reader.
- * @param id - The category's id.
+ * @param ref - The category's id or slug.
  * @returns The category.
  * @throws {NotFoundError} `category_not_found` (404) unless it's the reader's.
  */
-export async function getCategory(db: Database, userId: string, id: string): Promise<Category> {
+export async function getCategory(db: Database, userId: string, ref: CategoryRef): Promise<Category> {
+    const match = 'id' in ref ? eq(categories.id, ref.id) : eq(categories.slug, ref.slug);
     const [category] = await db
         .select(CATEGORY_COLUMNS)
         .from(categories)
-        .where(and(eq(categories.id, id), eq(categories.userId, userId)));
+        .where(and(match, eq(categories.userId, userId)));
 
     if (!category)
         throw categoryNotFoundError();
@@ -100,17 +107,39 @@ export async function createCategory(db: Database, userId: string, { name, color
 
     const endOfList = sql<number>`(select coalesce(max(${categories.position}) + 1, 0) from ${categories} where ${categories.userId} = ${userId})`;
 
-    // The name's unique index is the only conflict a fresh row can hit.
-    const [created] = await db
-        .insert(categories)
-        .values({ userId, name, color, position: endOfList })
-        .onConflictDoNothing()
-        .returning(CATEGORY_COLUMNS);
+    return retryOnClash(async () => {
+        const slug = pickFreeSlug(slugify(name, 'category'), await takenSlugs(db, userId));
+        const [created] = await db
+            .insert(categories)
+            .values({ userId, name, slug, color, position: endOfList })
+            .returning(CATEGORY_COLUMNS)
+            .catch((err: unknown) => {
+                throw isConstraintViolation(err, NAME_UNIQUE_INDEX) ? nameTakenError() : err;
+            });
 
-    if (!created)
-        throw nameTakenError();
+        if (!created)
+            throw new Error('Inserting the category returned no row');
 
-    return created;
+        return created;
+    }, SLUG_UNIQUE_INDEX);
+}
+
+/**
+ * The slugs a category of the reader's can't take: their others' (all of them, at most MAX_CATEGORIES) and
+ * "uncategorized", the Uncategorized page's.
+ *
+ * @param db - Database or transaction to read.
+ * @param userId - The signed-in reader.
+ * @param exceptId - A category whose own slug stays free to it (the one being renamed).
+ * @returns The taken slugs.
+ */
+async function takenSlugs(db: Database | Transaction, userId: string, exceptId?: string): Promise<Set<string>> {
+    const rows = await db
+        .select({ slug: categories.slug })
+        .from(categories)
+        .where(and(eq(categories.userId, userId), exceptId ? ne(categories.id, exceptId) : undefined));
+
+    return new Set([UNCATEGORIZED, ...rows.map((row) => row.slug)]);
 }
 
 /**
@@ -125,14 +154,20 @@ export async function createCategory(db: Database, userId: string, { name, color
  * @throws {ConflictError} `category_name_taken` (409).
  */
 export async function updateCategory(db: Database, userId: string, id: string, changes: UpdateCategoryRequest): Promise<Category> {
-    const [updated] = await db
-        .update(categories)
-        .set(changes)
-        .where(and(eq(categories.id, id), eq(categories.userId, userId)))
-        .returning(CATEGORY_COLUMNS)
-        .catch((err: unknown) => {
-            throw isConstraintViolation(err, NAME_UNIQUE_INDEX) ? nameTakenError() : err;
-        });
+    const updated = await retryOnClash(async () => {
+        // The slug follows a new name; the category's own slug counts as free, so a change of case keeps it.
+        const slug = changes.name === undefined ? undefined : pickFreeSlug(slugify(changes.name, 'category'), await takenSlugs(db, userId, id));
+        const [row] = await db
+            .update(categories)
+            .set({ ...changes, ...(slug && { slug }) })
+            .where(and(eq(categories.id, id), eq(categories.userId, userId)))
+            .returning(CATEGORY_COLUMNS)
+            .catch((err: unknown) => {
+                throw isConstraintViolation(err, NAME_UNIQUE_INDEX) ? nameTakenError() : err;
+            });
+
+        return row;
+    }, SLUG_UNIQUE_INDEX);
 
     if (!updated)
         throw categoryNotFoundError();
@@ -290,9 +325,12 @@ export async function restoreCategories(db: Database, userId: string, { deleted 
  * @returns 'restored', or why it wasn't ({@link classifyInsertConflict}).
  */
 async function insertInPlace(tx: Transaction, userId: string, category: Category): Promise<RestoreOutcome> {
+    // Its old slug if still free, else the next free one its name gives. The old slug comes from the browser's undo.
+    const taken = await takenSlugs(tx, userId);
+    const slug = isFreeSlug(category.slug, taken) ? category.slug : pickFreeSlug(slugify(category.name, 'category'), taken);
     const [inserted] = await tx
         .insert(categories)
-        .values({ ...category, userId })
+        .values({ ...category, slug, userId })
         .onConflictDoNothing()
         .returning({ id: categories.id });
 
@@ -319,6 +357,8 @@ async function insertInPlace(tx: Transaction, userId: string, category: Category
 async function classifyInsertConflict(tx: Transaction, userId: string, id: string): Promise<RestoreOutcome> {
     const [owner] = await tx.select({ userId: categories.userId }).from(categories).where(eq(categories.id, id));
 
+    // shortcut: a slug another write took between takenSlugs and the insert also lands here; it needs two writes in the
+    // same instant on one reader's categories. Check the name too if it ever shows up.
     if (!owner)
         return 'category_name_taken';
 

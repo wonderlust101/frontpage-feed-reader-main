@@ -1,7 +1,6 @@
 // One article as a card: the List row's read dot, menu and title, its picture in its category's colour (its pattern
 // when it has none; a band on a text feed's page) and its feed line. Plain inputs, so the minute tick draws only changed cards.
 
-import { UNCATEGORIZED } from '@frontpage/shared';
 import Link from 'next/link';
 import { memo } from 'react';
 import { FeedSticker } from '@/components/ui/feed-sticker';
@@ -29,10 +28,10 @@ const MEETS_ABOVE = 'before:-top-[max(0.25rem,calc(12px-0.5lh))]';
 export const CardListItem = memo(function CardListItem({ item, scope, timeLabel, dateTime, fullTime, variant, priority }: ItemViewProps) {
     const time = { label: timeLabel, dateTime, full: fullTime };
     const { target, hasOriginal, onOpen, onToggleRead } = useArticleRowActions(item, scope);
-    const { feed, title, categoryId, category, field } = useItemFeed(item);
+    const { feed, title, feedSlug, categoryId, categorySlug, category, field } = useItemFeed(item);
     const isBand = variant === 'band';
     const sticker = { feedId: item.feed.id, title, iconUrl: item.feed.iconUrl };
-    const categoryHref = scope.kind === 'all' ? readerCategoryHref(categoryId ?? UNCATEGORIZED) : undefined;
+    const categoryHref = scope.kind === 'all' && categorySlug ? readerCategoryHref(categorySlug) : undefined;
 
     return (
         <ArticleCard
@@ -43,7 +42,7 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
             onOpen={onOpen}
             variant={isBand ? 'band' : 'picture'}
             status={<ReadDot isRead={item.isRead} />}
-            actions={<ArticleMenu item={item} onToggleRead={onToggleRead} feedHref={scope.kind === 'feed' ? undefined : readerFeedHref(item.feed.id)} categoryHref={categoryHref} />}
+            actions={<ArticleMenu item={item} onToggleRead={onToggleRead} feedHref={scope.kind === 'feed' ? undefined : readerFeedHref(feedSlug)} categoryHref={categoryHref} />}
             // All items names each card's category under its feed (F28), by more than its picture's tint, as a link like the
             // feed's (out of the Tab order too; its ⋯ holds Go to category). Its dot is centred in the feed icon's width (1.5em),
             // so the two names start together, and its hit area reaches up to meet the feed link's: the gap opens neither.
@@ -62,7 +61,7 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
             {/* The byline's link, out of the Tab order (G15: the card's stops are its title and ⋯, which holds Go to feed). */}
             {scope.kind !== 'feed' && (
                 <>
-                    <Link href={readerFeedHref(item.feed.id)} tabIndex={-1} title={title} className={`group/feed ${LINK} ${MEETS_BELOW} z-10`}>
+                    <Link href={readerFeedHref(feedSlug)} tabIndex={-1} title={title} className={`group/feed ${LINK} ${MEETS_BELOW} z-10`}>
                         <FeedSticker feedId={item.feed.id} title={title} size="byline" iconUrl={item.feed.iconUrl} seed={item.id} />
                         <span className={FEED_NAME}>{title}</span>
                     </Link>

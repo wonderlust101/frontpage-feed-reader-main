@@ -134,7 +134,7 @@ describe("a broken feed's ⋯", () => {
         open('feeds', { subscriptions: BROKEN });
         act(() => screen.getByRole('button', { name: 'Actions for CSS-Tricks' }).click());
 
-        expect(screen.getByRole('menuitem', { name: "See what's wrong" }).getAttribute('href')).toBe('/f/f-css');
+        expect(screen.getByRole('menuitem', { name: "See what's wrong" }).getAttribute('href')).toBe('/feed/f-css');
     });
 
     test("a working feed's ⋯ has no Retry", () => {

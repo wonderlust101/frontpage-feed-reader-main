@@ -11,7 +11,7 @@ import { SectionBar } from '../../../../../src/app/(app)/settings/_components/se
 withDom();
 
 afterEach(() => {
-    path.name = '/feed';
+    path.name = '/all';
 });
 
 describe('SectionBar', () => {
@@ -34,7 +34,7 @@ describe('SectionBar', () => {
         );
         const back = screen.getByRole('link', { name: 'Back to Photos' });
 
-        expect(back.getAttribute('href')).toBe('/c/photos');
+        expect(back.getAttribute('href')).toBe('/category/photos');
         expect(container.querySelector('.field-dot')).not.toBeNull();
     });
 
@@ -43,6 +43,6 @@ describe('SectionBar', () => {
 
         render(<SectionBar />);
 
-        expect(screen.getByRole('link', { name: 'Back to All items' }).getAttribute('href')).toBe('/feed');
+        expect(screen.getByRole('link', { name: 'Back to All items' }).getAttribute('href')).toBe('/all');
     });
 });

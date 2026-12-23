@@ -14,7 +14,7 @@ import { useReaderLibrary } from '../../../../src/app/(app)/_hooks/use-reader-li
 import type { FeedReplace } from '../../../../src/app/(app)/_lib/replace-feed';
 import { announcementText, FeedbackProvider, useFeedback } from '../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { trackNavigations } from '../../../helpers/navigation';
+import { path, trackNavigations } from '../../../helpers/navigation';
 import { CATEGORY_LIST, found, navigations, recordingFocus, subscription, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
 
 withDom();
@@ -37,7 +37,10 @@ beforeEach(() => {
     api.answer('GET', '/api/categories', ...Array.from({ length: 5 }, () => ({ body: CATEGORY_LIST })));
 });
 
-afterEach(() => api.restore());
+afterEach(() => {
+    api.restore();
+    path.name = '/all';
+});
 
 function Session({ children }: { children: ReactNode }) {
     return (
@@ -113,6 +116,25 @@ describe('AddFeedDialog', () => {
         expect(document.activeElement).toBe(address());
         expect(category().value).toBe('design');
         expect(Array.from(category().options, (option) => option.text)).toEqual(['Design', 'Film', 'Uncategorized', 'New category…']);
+    });
+
+    test('with no category given, opens on the page\'s: a category\'s, a feed\'s own; none on an article or All items', () => {
+        const startsOn = (pathname: string) => {
+            path.name = pathname;
+
+            const { unmount } = open();
+            const value = category().value;
+
+            unmount();
+
+            return value;
+        };
+
+        expect(startsOn('/category/film')).toBe('film');
+        expect(startsOn('/feed/f-css')).toBe('design');
+        expect(startsOn('/category/uncategorized')).toBe('');
+        expect(startsOn('/category/film/x7Kp2mQa')).toBe('');
+        expect(startsOn('/all')).toBe('');
     });
 
     // A broken feed's Add new address… fills in its site: selected, so a pasted address replaces it, and never sent by itself.
@@ -205,7 +227,7 @@ describe('AddFeedDialog', () => {
 
         await act(async () => fireEvent.click(button('Open feed')));
 
-        expect(navigations).toEqual(['/f/f-css']);
+        expect(navigations).toEqual(['/feed/f-css']);
         expect(closed).toEqual([[]]);
     });
 
@@ -351,7 +373,7 @@ describe('AddFeedDialog', () => {
         await addFeed('https://www.nngroup.com/feed/rss/');
         await act(async () => fireEvent.click(button(/Start reading/)));
 
-        expect(navigations).toEqual(['/f/f-nng']);
+        expect(navigations).toEqual(['/feed/f-nng']);
         expect(closed).toEqual([[{ feedId: 'f-nng', categoryId: 'design' }]]);
     });
 
@@ -374,12 +396,12 @@ describe('AddFeedDialog', () => {
 
         page.innerHTML = '<h1 tabindex="-1">NN/g latest articles</h1>';
         document.body.append(page);
-        history.replaceState(null, '', '/f/f-nng');
+        history.replaceState(null, '', '/feed/f-nng');
 
         // A boolean, not the elements: formatting a happy-dom element for a failed check can block the event loop for seconds.
         await waitFor(() => expect(document.activeElement === page.querySelector('h1')).toBe(true));
         page.remove();
-        history.replaceState(null, '', '/feed');
+        history.replaceState(null, '', '/all');
         globalThis.requestAnimationFrame = frame;
     });
 
@@ -418,7 +440,7 @@ describe('AddFeedDialog', () => {
     });
 
     test('New category…: creates it with its color, then adds the feed there', async () => {
-        const MUSIC = { id: 'music', name: 'Music', color: 'leaf', position: 2, pinPosition: null, unread: 0 };
+        const MUSIC = { id: 'music', slug: 'music', name: 'Music', color: 'leaf', position: 2, pinPosition: null, unread: 0 };
 
         api.answer('POST', '/api/categories', { status: 201, body: { category: MUSIC } });
         api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: { ...NNG, categoryId: 'music' }, foundOn: null } });
@@ -451,7 +473,7 @@ describe('AddFeedDialog', () => {
     });
 
     test('New category…: when the feed then fails, the category stays and the note says so', async () => {
-        const MUSIC = { id: 'music', name: 'Music', color: 'leaf', position: 2, pinPosition: null, unread: 0 };
+        const MUSIC = { id: 'music', slug: 'music', name: 'Music', color: 'leaf', position: 2, pinPosition: null, unread: 0 };
 
         api.answer('POST', '/api/categories', { status: 201, body: { category: MUSIC } });
         api.answer('POST', '/api/subscriptions', { status: 422, body: { error: { code: 'not_a_feed', message: '', retryable: false } } });
@@ -512,7 +534,7 @@ describe('AddFeedDialog', () => {
     });
 
     test('New category…: a feed already followed says the category was still created', async () => {
-        const MUSIC = { id: 'music', name: 'Music', color: 'leaf', position: 2, pinPosition: null, unread: 0 };
+        const MUSIC = { id: 'music', slug: 'music', name: 'Music', color: 'leaf', position: 2, pinPosition: null, unread: 0 };
 
         api.answer('POST', '/api/categories', { status: 201, body: { category: MUSIC } });
         api.answer('POST', '/api/subscriptions', { status: 409, body: { error: { code: 'already_subscribed', message: '', retryable: false, subscriptionId: 's-css' } } });

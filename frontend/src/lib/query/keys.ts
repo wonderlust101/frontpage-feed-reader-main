@@ -16,18 +16,22 @@ export const ITEM_COUNTS_KEY = ['item-counts'] as const;
 // meets an article. Reloaded with them (reloadList), so renames and unsubscribes reach cached articles.
 export const ITEM_KEY = ['item'] as const;
 
-// What an article list shows: everything, one category (Uncategorized is the id UNCATEGORIZED) or one feed.
-export type ItemScope = { kind: 'all' } | { kind: 'category'; id: string } | { kind: 'feed'; id: string };
+// What an article list shows: everything, one category (Uncategorized is the id and slug UNCATEGORIZED) or one feed.
+// `id` names it everywhere inside the app (keys, storage, requests); `slug` only in its address.
+export type ItemScope = { kind: 'all' } | { kind: 'category'; id: string; slug: string } | { kind: 'feed'; id: string; slug: string };
+
+// A scope as keys, storage and requests name it, without its address. Every ItemScope is one.
+export type ScopeIds = { kind: 'all' } | { kind: 'category' | 'feed'; id: string };
 
 // The filtered list is its own entry under the full list's key, so a prefix match (mark all, say) reaches both.
-export function itemsKey(scope: ItemScope, unreadOnly = false) {
+export function itemsKey(scope: ScopeIds, unreadOnly = false) {
     const key = scope.kind === 'all' ? [...ITEMS_KEY, 'all'] : [...ITEMS_KEY, scope.kind, scope.id];
 
     return unreadOnly ? [...key, 'unread'] : key;
 }
 
-export function itemKey(scope: ItemScope, itemId: string) {
-    return [...ITEM_KEY, scope.kind, scope.kind === 'all' ? null : scope.id, itemId] as const;
+export function itemKey(scope: ScopeIds, shortId: string) {
+    return [...ITEM_KEY, scope.kind, scope.kind === 'all' ? null : scope.id, shortId] as const;
 }
 
 export type ListKey = typeof CATEGORIES_KEY | typeof SUBSCRIPTIONS_KEY | typeof PREFERENCES_KEY | typeof ITEMS_KEY | typeof ITEM_COUNTS_KEY;

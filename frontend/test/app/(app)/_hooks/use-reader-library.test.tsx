@@ -156,7 +156,7 @@ describe('useReaderLibrary tells the shell when an Undo brings back a page', () 
         await act(async () => void (await result.current.library.subscriptions.unsubscribe([feed], (href) => restored.push(href))));
         await act(async () => result.current.feedback.getState().queue.shown?.onUndo?.());
 
-        await waitFor(() => expect(restored).toEqual(['/f/f-css']));
+        await waitFor(() => expect(restored).toEqual(['/feed/f-css']));
     });
 
     test('a refused Undo of an unsubscribe does not call onRestored', async () => {
@@ -190,7 +190,7 @@ describe('useReaderLibrary tells the shell when an Undo brings back a page', () 
         await act(async () => void (await result.current.library.categories.remove([found(CATEGORY_LIST.categories[0])], (href) => restored.push(href))));
         await act(async () => result.current.feedback.getState().queue.shown?.onUndo?.());
 
-        await waitFor(() => expect(restored).toEqual(['/c/design']));
+        await waitFor(() => expect(restored).toEqual(['/category/design']));
     });
 
     test('a refused Undo of a category delete does not call onRestored', async () => {

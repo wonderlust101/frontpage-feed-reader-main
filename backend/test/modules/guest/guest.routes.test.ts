@@ -2,7 +2,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import type { GuestFeedListResponse, ItemCountsResponse, ItemListResponse, ItemResponse } from '@frontpage/shared';
+import { slugify, type GuestFeedListResponse, type ItemCountsResponse, type ItemListResponse, type ItemResponse } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
 import { feedIdByUrl, newGuestItem } from '../../helpers/guest-seed';
@@ -75,6 +75,14 @@ describe('/api/guest/items/:id', () => {
         expect(res.headers.get('cache-control')).toBe('public, s-maxage=300, stale-while-revalidate=600');
         expect(res.headers.get('x-robots-tag')).toBe('noindex');
         expect(res.headers.get('set-cookie')).toBeNull();
+    });
+
+    test('the short id gives the same item, with shortId and the feed slug from its catalogue title', async () => {
+        const byId = (await (await getItem(itemId)).json()) as ItemResponse;
+        const byShortId = (await (await getItem(byId.item.shortId)).json()) as ItemResponse;
+
+        expect(byShortId).toEqual(byId);
+        expect(byId.item.feed.slug).toBe(slugify(CATALOGUE[0]!.feeds[0]!.title, 'feed'));
     });
 
     test('bad id is 404 and a bad scope is 400, both no-store', async () => {
@@ -235,11 +243,17 @@ describe('/api/guest/feeds', () => {
         expect(await signedIn.json()).toEqual(body);
     });
 
-    test('each feed has exactly id, title, categoryId, siteUrl and iconUrl', async () => {
+    test('each feed has exactly id, title, slug, categoryId, siteUrl and iconUrl', async () => {
         const body = (await (await feedsRes()).json()) as GuestFeedListResponse;
 
         for (const feed of body.feeds)
-            expect(Object.keys(feed).sort()).toEqual(['categoryId', 'iconUrl', 'id', 'siteUrl', 'title']);
+            expect(Object.keys(feed).sort()).toEqual(['categoryId', 'iconUrl', 'id', 'siteUrl', 'slug', 'title']);
+    });
+
+    test('a feed slug comes from its catalogue title ("Bon Appétit" → bon-appetit)', async () => {
+        const body = (await (await feedsRes()).json()) as GuestFeedListResponse;
+
+        expect(body.feeds.find((feed) => feed.title === 'Bon Appétit')?.slug).toBe('bon-appetit');
     });
 
     test('iconUrl is the content-addressed icon link when the feed has an icon, else null', async () => {

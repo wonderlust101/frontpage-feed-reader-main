@@ -8,7 +8,7 @@ import { categories, subscriptions } from '../../../src/db/schema';
 import { pinTargets, reorderPins, unpinTargets } from '../../../src/modules/pins/pins.service';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
-import { newCategory, newFeed, newUser } from '../../helpers/factories';
+import { newCategory, newFeed, newUser, uniqueSlug } from '../../helpers/factories';
 
 let testDb: Awaited<ReturnType<typeof createTestDb>>;
 
@@ -36,7 +36,7 @@ function feed(id: string): PinTarget {
 async function follow(userId: string): Promise<string> {
     const [row] = await testDb.db
         .insert(subscriptions)
-        .values({ userId, feedId: await newFeed(testDb.db) })
+        .values({ userId, feedId: await newFeed(testDb.db), slug: uniqueSlug() })
         .returning({ id: subscriptions.id });
 
     return row!.id;

@@ -9,7 +9,7 @@ import { AccountOffer } from '../../../../src/features/auth/components/account-o
 withDom();
 
 afterEach(() => {
-    path.name = '/feed';
+    path.name = '/all';
 });
 
 describe('AccountOffer', () => {
@@ -27,7 +27,7 @@ describe('AccountOffer', () => {
     });
 
     test('Create an account goes to sign-up, and Sign in comes back to this page', () => {
-        path.name = '/c/world-news/a/1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32';
+        path.name = '/category/world-news/1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32';
         render(<AccountOffer />);
 
         expect(screen.getByRole('link', { name: 'Create an account' }).getAttribute('href')).toBe('/sign-up');

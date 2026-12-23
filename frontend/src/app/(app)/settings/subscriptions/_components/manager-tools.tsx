@@ -6,7 +6,7 @@
 import type { PageLayout } from '@frontpage/shared';
 import type { Route } from 'next';
 import type { ReactNode } from 'react';
-import type { ItemScope } from '@/features/items/items-query';
+import type { ScopeIds } from '@/features/items/items-query';
 import { pinAction, pinEntriesOf } from '@/features/pins/pins';
 import type { ReaderLibrary } from '../../../_hooks/use-reader-library';
 import { layoutName } from '../../../_lib/resolve-layout';
@@ -51,7 +51,7 @@ export function ManagerTools(props: ManagerToolsProps) {
 
     // Every picked feed's (or category's) page at once, said in one line.
     function setLayouts(layout: PageLayout | null) {
-        const scopes: ItemScope[] = summary.kind === 'feeds' ? summary.feeds.map((feed) => ({ kind: 'feed', id: feed.feedId })) : summary.categories.map((category) => ({ kind: 'category', id: category.id }));
+        const scopes: ScopeIds[] = summary.kind === 'feeds' ? summary.feeds.map((feed) => ({ kind: 'feed', id: feed.feedId })) : summary.categories.map((category) => ({ kind: 'category', id: category.id }));
         const rows = summary.kind === 'feeds' ? plural(summary.feeds.length, 'feed', 'feeds') : plural(summary.categories.length, 'category', 'categories');
         const follow = summary.kind === 'feeds' ? 'their category' : 'All items';
 

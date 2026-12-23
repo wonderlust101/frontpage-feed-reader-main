@@ -6,7 +6,7 @@ import { READER_HOME } from '../../../src/lib/routes';
 
 describe('safeNextPath', () => {
     test('keeps a same-site path with its query and hash', () => {
-        expect(safeNextPath('/feed?x=1#top')).toBe('/feed?x=1#top');
+        expect(safeNextPath('/all?x=1#top')).toBe('/all?x=1#top');
         expect(safeNextPath('/account/password')).toBe('/account/password');
     });
 

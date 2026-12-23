@@ -141,6 +141,8 @@ export interface Subscription {
     // The reader's custom title, else the feed's own.
     title: string;
     customTitle: string | null;
+    // Its address part (/feed/the-verge): from `title`, follows the reader's renames, never the feed's own.
+    slug: string;
     feedTitle: string;
     siteUrl: string | null;
     // Our link to the feed's stored icon, or null.
@@ -194,6 +196,8 @@ export type CategoryColor = (typeof CATEGORY_COLORS)[number];
 export interface Category {
     id: string;
     name: string;
+    // Its address part (/category/tech-news): from the name, follows renames, unique among the reader's categories.
+    slug: string;
     color: CategoryColor | null;
     position: number;
     // Its place among the reader's pinned categories and feeds (lowest first); null when not pinned.
@@ -243,6 +247,8 @@ export interface ItemListParams {
 export interface ItemFeed {
     id: string;
     title: string;
+    // Its address part (/feed/the-verge): the reader's subscription slug; for guests, the catalogue title slugged.
+    slug: string;
     iconUrl: string | null;
     categoryId: string | null;
     health: FeedHealth;
@@ -250,6 +256,8 @@ export interface ItemFeed {
 
 export interface ItemSummary {
     id: string;
+    // Its address part (/feed/the-verge/x7Kp2mQa): 8 base58 characters, never changes.
+    shortId: string;
     feed: ItemFeed;
     title: string;
     url: string | null;
@@ -281,10 +289,11 @@ export interface ItemDetail extends ItemSummary {
 // The article next to another in a list; just enough for a row and a loading byline.
 export interface ItemNeighbour {
     id: string;
+    shortId: string;
     title: string;
     sortAt: string;
     isRead: boolean;
-    feed: { id: string; title: string; iconUrl: string | null };
+    feed: { id: string; title: string; slug: string; iconUrl: string | null };
 }
 
 export interface ItemListResponse {
@@ -391,6 +400,8 @@ export function isReadableName(text: string): boolean {
 export interface GuestFeedSummary {
     id: string;
     title: string;
+    // Its address part (/feed/bon-appetit): the catalogue title slugged; the 97 titles give 97 slugs.
+    slug: string;
     categoryId: string;
     siteUrl: string | null;
     iconUrl: string | null;

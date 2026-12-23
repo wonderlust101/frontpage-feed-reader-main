@@ -29,7 +29,8 @@ afterEach(() => {
 function article(id: string, feedId: string, categoryId: string | null, isRead = false): ItemSummary {
     return {
         id,
-        feed: { id: feedId, title: feedId, iconUrl: null, categoryId, health: 'active' },
+        shortId: id,
+        feed: { id: feedId, title: feedId, slug: feedId, iconUrl: null, categoryId, health: 'active' },
         title: `Article ${id}`,
         url: null,
         author: null,

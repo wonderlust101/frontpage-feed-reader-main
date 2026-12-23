@@ -19,9 +19,9 @@ export async function replaceFeed(replace: FeedReplace, subscriptions: Pick<Read
         return;
 
     // Read after the request: the reader may have moved on meanwhile.
-    if (replace.isReading || window.location.pathname !== readerFeedHref(old.feedId))
+    if (replace.isReading || window.location.pathname !== readerFeedHref(old.slug))
         return;
 
-    goTo(readerFeedHref(added.feedId));
-    focusPageHeading({ href: readerFeedHref(added.feedId), title: added.title });
+    goTo(readerFeedHref(added.slug));
+    focusPageHeading({ href: readerFeedHref(added.slug), title: added.title });
 }

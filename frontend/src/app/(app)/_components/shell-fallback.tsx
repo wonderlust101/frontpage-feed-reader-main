@@ -15,7 +15,7 @@ import { SETTINGS_SECTIONS } from '../_lib/settings-sections';
 // Kept here rather than in the layout: a server file can't read values exported from a client file.
 export const SHELL_SECTIONS = [{ href: READER_HOME, label: 'Feed', icon: 'all-items' }] satisfies ShellView[];
 
-// No current entry, since reading the URL would suspend on /c/[categoryId]. Settings is a reader's alone, so its
+// No current entry, since reading the URL would suspend on /category/[slug]. Settings is a reader's alone, so its
 // sidebar shows at once there.
 export function ShellFallback() {
     return (

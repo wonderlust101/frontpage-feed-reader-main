@@ -5,6 +5,7 @@ import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import {
     MAX_SUBSCRIPTIONS,
     MAX_UNDO_ENTRIES,
+    slugify,
     type MoveSubscriptionsRequest,
     type RemovedSubscription,
     type RemoveSubscriptionsResponse,
@@ -18,7 +19,8 @@ import { lockOwnCategory } from '../categories/categories.queries';
 import { feeds } from '../feeds/feeds.schema';
 import { itemReadStates, items } from '../items/items.schema';
 import { restoredPinPositions } from '../pins/pins.queries';
-import { subscriptionNotFoundError } from './subscriptions.queries';
+import { subscriptionNotFoundError, takenSlugs } from './subscriptions.queries';
+import { isFreeSlug, pickFreeSlug } from '../../lib/slug';
 import { findSubscriptions, subscriptionLimitError } from './subscriptions.service';
 import { subscriptions } from './subscriptions.schema';
 
@@ -118,7 +120,7 @@ export async function restoreSubscriptions(db: Database, userId: string, undo: S
                         .for('key share');
         // Held too: a feed merge deleting one before the insert would fail its foreign key (a 500).
         const liveFeeds = await tx
-            .select({ id: feeds.id })
+            .select({ id: feeds.id, title: feeds.title })
             .from(feeds)
             .where(
                 inArray(
@@ -131,11 +133,13 @@ export async function restoreSubscriptions(db: Database, userId: string, undo: S
 
         const ownCategoryIds = new Set(ownCategories.map((category) => category.id));
         const liveFeedIds = new Set(liveFeeds.map((feed) => feed.id));
+        const feedTitles = new Map(liveFeeds.map((feed) => [feed.id, feed.title]));
         const inserted = await insertSubscriptions(
             tx,
             userId,
             placed.filter((entry) => liveFeedIds.has(entry.feedId)),
             ownCategoryIds,
+            feedTitles,
         );
         const insertedIds = inserted.map((subscription) => subscription.id);
 
@@ -178,6 +182,7 @@ async function lockOwnSubscriptions(tx: Transaction, userId: string, ids: string
             id: subscriptions.id,
             feedId: subscriptions.feedId,
             customTitle: subscriptions.customTitle,
+            slug: subscriptions.slug,
             categoryId: subscriptions.categoryId,
             readCutoff: sql<string | null>`${microsecondUtcText(subscriptions.readCutoff)}`,
             createdAt: microsecondUtcText(subscriptions.createdAt),
@@ -202,6 +207,7 @@ async function lockOwnSubscriptions(tx: Transaction, userId: string, ids: string
  * @param userId - The signed-in reader.
  * @param entries - The subscriptions to put back.
  * @param ownCategoryIds - The reader's categories among those named; any other becomes Uncategorized.
+ * @param feedTitles - Each live feed's own title, for a slug that has to change.
  * @returns The rows inserted.
  */
 async function insertSubscriptions(
@@ -209,22 +215,32 @@ async function insertSubscriptions(
     userId: string,
     entries: RemovedSubscription[],
     ownCategoryIds: Set<string>,
+    feedTitles: Map<string, string>,
 ): Promise<{ id: string; feedId: string }[]> {
     if (entries.length === 0)
         return [];
 
-    const rows = entries.map((entry) => ({
-        id: entry.id,
-        userId,
-        feedId: entry.feedId,
-        customTitle: entry.customTitle,
-        categoryId: entry.categoryId && ownCategoryIds.has(entry.categoryId) ? entry.categoryId : null,
-        // Cast by Postgres: a JS Date would drop the microseconds, and items first seen within them would change read state.
-        readCutoff: entry.readCutoff === null ? null : sql`${entry.readCutoff}::timestamptz`,
-        createdAt: sql`${entry.createdAt}::timestamptz`,
-        pinPosition: entry.pinPosition,
-        layout: entry.layout,
-    }));
+    // Each takes its old slug if still free, else the next free one its title gives; taken as they're handed out.
+    const taken = await takenSlugs(tx, userId);
+    const rows = entries.map((entry) => {
+        const slug = isFreeSlug(entry.slug, taken) ? entry.slug : pickFreeSlug(slugify(entry.customTitle ?? feedTitles.get(entry.feedId) ?? '', 'feed'), taken);
+
+        taken.add(slug);
+
+        return {
+            id: entry.id,
+            userId,
+            feedId: entry.feedId,
+            customTitle: entry.customTitle,
+            slug,
+            categoryId: entry.categoryId && ownCategoryIds.has(entry.categoryId) ? entry.categoryId : null,
+            // Cast by Postgres: a JS Date would drop the microseconds, and items first seen within them would change read state.
+            readCutoff: entry.readCutoff === null ? null : sql`${entry.readCutoff}::timestamptz`,
+            createdAt: sql`${entry.createdAt}::timestamptz`,
+            pinPosition: entry.pinPosition,
+            layout: entry.layout,
+        };
+    });
 
     return tx.insert(subscriptions).values(rows).onConflictDoNothing().returning({ id: subscriptions.id, feedId: subscriptions.feedId });
 }

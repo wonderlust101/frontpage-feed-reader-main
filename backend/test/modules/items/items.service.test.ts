@@ -13,7 +13,7 @@ import { getItem, listItems } from '../../../src/modules/items/items.service';
 import type { ItemListQuery, ItemScope } from '../../../src/modules/items/items.types';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
-import { SAMPLE_UUID, newCategory, newFeed, newUser } from '../../helpers/factories';
+import { SAMPLE_UUID, newCategory, newFeed, newUser, uniqueSlug } from '../../helpers/factories';
 
 const NOW = new Date('2026-03-10T12:00:00.000Z');
 const BASE_MS = Date.parse('2026-03-01T10:00:00.000Z');
@@ -54,6 +54,7 @@ async function follow(userId: string, feedId: string, overrides: { categoryId?: 
     await testDb.db.insert(subscriptions).values({
         userId,
         feedId,
+        slug: uniqueSlug(),
         categoryId: overrides.categoryId ?? null,
         customTitle: overrides.customTitle ?? null,
         readCutoff: overrides.readCutoff ? sql`${overrides.readCutoff}::timestamptz` : null,
@@ -532,7 +533,8 @@ describe('listItems: what each item looks like', () => {
 
         expect(item).toEqual({
             id,
-            feed: { id: feed, title: 'CSS', iconUrl: null, categoryId: category, health: 'error' },
+            shortId: expect.stringMatching(/^[1-9A-HJ-NP-Za-km-z]{8}$/),
+            feed: { id: feed, title: 'CSS', slug: expect.any(String), iconUrl: null, categoryId: category, health: 'error' },
             title: 'Container queries',
             url: `https://site.example/${id}`,
             author: 'Jane Doe',
@@ -701,7 +703,7 @@ describe('getItem', () => {
         const id = await newItem(feed, minutes(1), { title: 'Full article' });
         const readStatesBefore = await testDb.db.select().from(itemReadStates);
 
-        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+        const { item } = await getItem(testDb.db, reader, { id: id }, EVERYTHING, NOW);
 
         expect(item).toMatchObject({
             id,
@@ -725,7 +727,7 @@ describe('getItem', () => {
         await follow(reader, feed);
 
         const id = await newItem(feed, minutes(1), { contentHtml, summary: 'A blurb read from the web page.', hasFullContent: false });
-        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+        const { item } = await getItem(testDb.db, reader, { id: id }, EVERYTHING, NOW);
 
         expect(item.contentHtml).not.toContain('A blurb read from the web page.');
         expect(item.summary).toBe('A blurb read from the web page.');
@@ -741,8 +743,8 @@ describe('getItem', () => {
         const linkOnly = await newItem(feed, minutes(1), { contentHtml: '<a href="https://news.ycombinator.com/item?id=1">Comments</a>' });
         const article = await newItem(feed, minutes(2), { isLinkOnly: true });
 
-        expect((await getItem(testDb.db, reader, linkOnly, EVERYTHING, NOW)).item.isLinkOnly).toBe(true);
-        expect((await getItem(testDb.db, reader, article, EVERYTHING, NOW)).item.isLinkOnly).toBe(false);
+        expect((await getItem(testDb.db, reader, { id: linkOnly }, EVERYTHING, NOW)).item.isLinkOnly).toBe(true);
+        expect((await getItem(testDb.db, reader, { id: article }, EVERYTHING, NOW)).item.isLinkOnly).toBe(false);
     });
 
     test("getItem rewrites the article's images, so no original address is in the response", async () => {
@@ -755,7 +757,7 @@ describe('getItem', () => {
             imageUrl: 'https://cdn.example/lead.jpg',
             contentHtml: '<p><img src="https://cdn.example/a.png"><img src="https://cdn.example/b.png"></p>',
         });
-        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+        const { item } = await getItem(testDb.db, reader, { id: id }, EVERYTHING, NOW);
 
         const json = JSON.stringify(item);
 
@@ -775,7 +777,7 @@ describe('getItem', () => {
 
         await newItem(feed, minutes(1), { id, contentHtml: `<h2><a href="https://site.example/${id}#setup">Setup</a></h2><p>The whole article.</p>` });
 
-        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+        const { item } = await getItem(testDb.db, reader, { id: id }, EVERYTHING, NOW);
 
         expect(item.contentHtml).toBe('<h2>Setup</h2><p>The whole article.</p>');
     });
@@ -788,7 +790,7 @@ describe('getItem', () => {
         await testDb.db.update(feeds).set({ repeatedBlocks: ['support our newsroom.'] }).where(eq(feeds.id, feed));
 
         const id = await newItem(feed, minutes(1), { contentHtml: '<p>The whole article, its own reporting at length.</p><p>Support our newsroom.</p>' });
-        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+        const { item } = await getItem(testDb.db, reader, { id: id }, EVERYTHING, NOW);
 
         expect(item.contentHtml).toBe('<p>The whole article, its own reporting at length.</p>');
     });
@@ -801,7 +803,7 @@ describe('getItem', () => {
 
         const contentHtml = '<p>The whole article, its own reporting at length.</p><img src="https://cdn.test/chart.png">';
         const id = await newItem(feed, minutes(1), { contentHtml, imageAlts: { chart: 'Sales by year' } });
-        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+        const { item } = await getItem(testDb.db, reader, { id: id }, EVERYTHING, NOW);
 
         expect(item.contentHtml).toContain('alt="Sales by year"');
     });
@@ -815,7 +817,7 @@ describe('getItem', () => {
 
             const id = await newItem(feed, minutes(1), { contentHtml, summary });
 
-            return (await getItem(testDb.db, reader, id, EVERYTHING, NOW)).item.contentHtml;
+            return (await getItem(testDb.db, reader, { id: id }, EVERYTHING, NOW)).item.contentHtml;
         }
 
         test('gets no summary in front: it may have come from the web page', async () => {
@@ -839,7 +841,7 @@ describe('getItem', () => {
 
         const id = await newItem(feed, minutes(1));
 
-        expect((await getItem(testDb.db, reader, id, EVERYTHING, NOW)).item.isRead).toBe(true);
+        expect((await getItem(testDb.db, reader, { id: id }, EVERYTHING, NOW)).item.isRead).toBe(true);
     });
 
     test('an item of a feed the reader does not follow, has unfollowed, or that does not exist → the same 404 item_not_found', async () => {
@@ -856,7 +858,7 @@ describe('getItem', () => {
         await testDb.db.delete(subscriptions).where(eq(subscriptions.userId, ada));
 
         for (const id of [gracesItem, oldItem, SAMPLE_UUID]) {
-            const err = await httpErrorFrom(getItem(testDb.db, ada, id, EVERYTHING, NOW));
+            const err = await httpErrorFrom(getItem(testDb.db, ada, { id: id }, EVERYTHING, NOW));
 
             expect(err).toMatchObject({ status: 404, code: 'item_not_found', message: 'Item not found' });
         }
@@ -878,7 +880,7 @@ describe('getItem: an item whose feed sends only the opening', () => {
         const id = await newItem(feed, minutes(1), { hasFullContent: false, contentHtml: '<p>The opening.</p>' });
         const downloads = [spyOn(https, 'get'), spyOn(http, 'get')];
 
-        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+        const { item } = await getItem(testDb.db, reader, { id: id }, EVERYTHING, NOW);
 
         expect(item).toMatchObject({ hasFullContent: false, contentHtml: '<p>The opening.</p>' });
         expect(item).not.toHaveProperty('contentSource');
@@ -905,7 +907,7 @@ describe('getItem: neighbours', () => {
     test('in a category, newer and older are the items next to it, newest first', async () => {
         const { reader, a, b, c, scope } = await designReader();
 
-        const { newer, older } = await getItem(testDb.db, reader, b, scope, NOW);
+        const { newer, older } = await getItem(testDb.db, reader, { id: b }, scope, NOW);
 
         expect(newer).toMatchObject({ id: c, sortAt: expect.any(String), feed: { title: 'Feed' } });
         expect(older).toMatchObject({ id: a, sortAt: expect.any(String), feed: { title: 'Feed' } });
@@ -914,8 +916,8 @@ describe('getItem: neighbours', () => {
     test('the newest has no newer and the oldest no older', async () => {
         const { reader, a, c, scope } = await designReader();
 
-        expect((await getItem(testDb.db, reader, c, scope, NOW)).newer).toBeNull();
-        expect((await getItem(testDb.db, reader, a, scope, NOW)).older).toBeNull();
+        expect((await getItem(testDb.db, reader, { id: c }, scope, NOW)).newer).toBeNull();
+        expect((await getItem(testDb.db, reader, { id: a }, scope, NOW)).older).toBeNull();
     });
 
     test('items with the same time step through once each', async () => {
@@ -931,7 +933,7 @@ describe('getItem: neighbours', () => {
         const walked = [listed[0]!];
 
         for (let step = 0; step < 5; step++) {
-            const { older } = await getItem(testDb.db, reader, walked.at(-1)!, EVERYTHING, NOW);
+            const { older } = await getItem(testDb.db, reader, { id: walked.at(-1)! }, EVERYTHING, NOW);
 
             if (!older)
                 break;
@@ -955,7 +957,7 @@ describe('getItem: neighbours', () => {
         await newItem(feedB, minutes(4));
 
         const listed = await listAll(reader);
-        const { newer, older } = await getItem(testDb.db, reader, listed[1]!.id, EVERYTHING, NOW);
+        const { newer, older } = await getItem(testDb.db, reader, { id: listed[1]!.id }, EVERYTHING, NOW);
 
         expect(newer?.id).toBe(listed[0]!.id);
         expect(older?.id).toBe(listed[2]!.id);
@@ -976,7 +978,7 @@ describe('getItem: neighbours', () => {
 
         await testDb.db.insert(itemReadStates).values({ userId: reader, itemId: listed[0]!.id, isRead: true });
 
-        const { newer, older } = await getItem(testDb.db, reader, listed[1]!.id, EVERYTHING, NOW);
+        const { newer, older } = await getItem(testDb.db, reader, { id: listed[1]!.id }, EVERYTHING, NOW);
 
         expect([newer?.isRead, older?.isRead]).toEqual([true, false]);
     });
@@ -985,7 +987,7 @@ describe('getItem: neighbours', () => {
         const { reader, b } = await designReader();
         const other = await newCategory(testDb.db, reader, 'Other');
 
-        const response = await getItem(testDb.db, reader, b, { kind: 'category', categoryId: other }, NOW);
+        const response = await getItem(testDb.db, reader, { id: b }, { kind: 'category', categoryId: other }, NOW);
 
         expect(response).toMatchObject({ item: { id: b }, newer: null, older: null });
     });
@@ -998,7 +1000,7 @@ describe('getItem: neighbours', () => {
 
         const [a, b] = [await newItem(feed, minutes(1)), await newItem(feed, minutes(2))];
 
-        expect(await getItem(testDb.db, reader, a, { kind: 'category', categoryId: null }, NOW)).toMatchObject({ newer: { id: b }, older: null });
+        expect(await getItem(testDb.db, reader, { id: a }, { kind: 'category', categoryId: null }, NOW)).toMatchObject({ newer: { id: b }, older: null });
     });
 
     test.each([
@@ -1013,14 +1015,14 @@ describe('getItem: neighbours', () => {
                 ? { kind: 'feed', feedId: await newHealthyFeed('Unfollowed') }
                 : { kind: 'category', categoryId: name.startsWith('another') ? await newCategory(testDb.db, stranger, 'Theirs') : SAMPLE_UUID };
 
-        expect(await httpErrorFrom(getItem(testDb.db, reader, a, scope, NOW))).toMatchObject({ status: 404, code });
+        expect(await httpErrorFrom(getItem(testDb.db, reader, { id: a }, scope, NOW))).toMatchObject({ status: 404, code });
     });
 
     test("another reader's item → 404 item_not_found, before the scope is checked", async () => {
         const { a, scope } = await designReader();
         const stranger = await newUser(testDb.db);
 
-        expect(await httpErrorFrom(getItem(testDb.db, stranger, a, scope, NOW))).toMatchObject({ status: 404, code: 'item_not_found' });
+        expect(await httpErrorFrom(getItem(testDb.db, stranger, { id: a }, scope, NOW))).toMatchObject({ status: 404, code: 'item_not_found' });
     });
 });
 
@@ -1083,7 +1085,7 @@ describe('how many queries each call makes', () => {
         expect(testDb.queries).toHaveLength(2);
 
         testDb.queries.length = 0;
-        await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+        await getItem(testDb.db, reader, { id: id }, EVERYTHING, NOW);
         expect(testDb.queries).toHaveLength(3);
     });
 });

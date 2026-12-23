@@ -1,17 +1,18 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
-import { MAX_SUBSCRIPTIONS, type SubscribeRequest, type SubscribeResponse, type Subscription, type SubscriptionDetail, type UpdateSubscriptionRequest } from '@frontpage/shared';
+import { MAX_SUBSCRIPTIONS, slugify, type SubscribeRequest, type SubscribeResponse, type Subscription, type SubscriptionDetail, type UpdateSubscriptionRequest } from '@frontpage/shared';
 import type { Database, Transaction } from '../../db';
 import { env } from '../../config/env';
 import { parseFeedUrl } from '../../lib/feed';
 import { ConflictError, HttpError, NotFoundError, TooManyRequestsError, WebPageError } from '../../errors';
-import { isConstraintViolation } from '../../lib/error-code';
+import { isConstraintViolation, retryOnClash } from '../../lib/error-code';
+import { pickFreeSlug } from '../../lib/slug';
 import { assertOwnCategory } from '../categories/categories.queries';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
 import { iconLink } from '../images/images.links';
 import { ingestFeed } from '../feeds/feeds.ingest';
 import { feeds } from '../feeds/feeds.schema';
 import { itemReadStates, items } from '../items/items.schema';
-import { findSubscriptionId, subscriptionNotFoundError } from './subscriptions.queries';
+import { findSubscriptionId, subscriptionNotFoundError, takenSlugs } from './subscriptions.queries';
 import { subscriptions } from './subscriptions.schema';
 
 type SubscriptionRow = Awaited<ReturnType<typeof selectSubscriptions>>[number];
@@ -39,6 +40,7 @@ const SUBSCRIPTION_COLUMNS = {
     id: subscriptions.id,
     feedId: subscriptions.feedId,
     customTitle: subscriptions.customTitle,
+    slug: subscriptions.slug,
     categoryId: subscriptions.categoryId,
     pinPosition: subscriptions.pinPosition,
     layout: subscriptions.layout,
@@ -57,6 +59,8 @@ const SUBSCRIPTION_COLUMNS = {
 // A new subscription starts with this many of its newest articles unread, the rest read, so a feed with a long back
 // catalogue doesn't bury the reader's unread counts (FRR-31).
 const NEW_FEED_UNREAD = 10;
+
+const SLUG_UNIQUE_INDEX = 'subscriptions_user_id_slug_unique';
 
 const CATEGORY_FOREIGN_KEY = 'subscriptions_category_id_categories_id_fk';
 
@@ -132,10 +136,12 @@ export async function subscribe(db: Database, userId: string, input: SubscribeRe
 
     signal?.throwIfAborted();
 
-    const created = await db.transaction(async (tx) => {
+    const created = await retryOnClash(() => db.transaction(async (tx) => {
+        const [feed] = await tx.select({ title: feeds.title }).from(feeds).where(eq(feeds.id, feedId));
+        const slug = pickFreeSlug(slugify(feed?.title ?? '', 'feed'), await takenSlugs(tx, userId));
         const [row] = await tx
             .insert(subscriptions)
-            .values({ userId, feedId, categoryId, readCutoff: sql`now()` })
+            .values({ userId, feedId, categoryId, slug, readCutoff: sql`now()` })
             .onConflictDoNothing({ target: [subscriptions.userId, subscriptions.feedId] })
             .returning({ id: subscriptions.id });
 
@@ -143,7 +149,7 @@ export async function subscribe(db: Database, userId: string, input: SubscribeRe
             await markNewestUnread(tx, userId, feedId);
 
         return row;
-    }).catch(rethrowCategoryGone);
+    }), SLUG_UNIQUE_INDEX).catch(rethrowCategoryGone);
 
     if (!created)
         throw alreadySubscribedError(await findSubscriptionId(db, userId, feedId));
@@ -321,17 +327,43 @@ export async function updateSubscription(
     if (changes.categoryId)
         await assertOwnCategory(db, userId, changes.categoryId);
 
-    const [updated] = await db
-        .update(subscriptions)
-        .set(changes)
-        .where(and(eq(subscriptions.id, id), eq(subscriptions.userId, userId)))
-        .returning({ id: subscriptions.id })
-        .catch(rethrowCategoryGone);
+    const updated = await retryOnClash(async () => {
+        // The slug follows the title the reader sees: a new custom title, or the feed's own once it's cleared.
+        const slug = changes.customTitle === undefined ? undefined : await slugForTitle(db, userId, id, changes.customTitle);
+        const [row] = await db
+            .update(subscriptions)
+            .set({ ...changes, ...(slug && { slug }) })
+            .where(and(eq(subscriptions.id, id), eq(subscriptions.userId, userId)))
+            .returning({ id: subscriptions.id });
+
+        return row;
+    }, SLUG_UNIQUE_INDEX).catch(rethrowCategoryGone);
 
     if (!updated)
         throw subscriptionNotFoundError();
 
     return findSubscription(db, userId, updated.id, now);
+}
+
+/**
+ * A free slug for a subscription's title: the custom title, or (null) the feed's own.
+ *
+ * @param db - Database to read.
+ * @param userId - The signed-in reader.
+ * @param id - The subscription's id; its own slug counts as free.
+ * @param customTitle - The new custom title, or null when it's cleared.
+ * @returns The slug.
+ */
+async function slugForTitle(db: Database, userId: string, id: string, customTitle: string | null): Promise<string> {
+    const [own] = customTitle === null
+        ? await db
+                .select({ title: feeds.title })
+                .from(subscriptions)
+                .innerJoin(feeds, eq(feeds.id, subscriptions.feedId))
+                .where(and(eq(subscriptions.id, id), eq(subscriptions.userId, userId)))
+        : [];
+
+    return pickFreeSlug(slugify(customTitle ?? own?.title ?? '', 'feed'), await takenSlugs(db, userId, id));
 }
 
 /**
@@ -387,6 +419,7 @@ function toSubscription(row: SubscriptionRow, now: Date): Subscription {
         url: row.url,
         title: row.customTitle ?? row.feedTitle,
         customTitle: row.customTitle,
+        slug: row.slug,
         feedTitle: row.feedTitle,
         siteUrl: row.siteUrl,
         iconUrl: iconLink(row.feedId, row.iconHash),

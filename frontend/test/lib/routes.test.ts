@@ -6,27 +6,31 @@ describe('isSettingsPath', () => {
         expect(isSettingsPath('/settings')).toBe(true);
         expect(isSettingsPath('/settings/subscriptions')).toBe(true);
         expect(isSettingsPath('/settingsX')).toBe(false);
-        expect(isSettingsPath('/feed')).toBe(false);
-        expect(isSettingsPath('/c/settings')).toBe(false);
+        expect(isSettingsPath('/all')).toBe(false);
+        expect(isSettingsPath('/category/settings')).toBe(false);
     });
 });
 
 describe('route builders', () => {
-    test('build the list and Settings pages from an id', () => {
-        expect<string>(readerCategoryHref('c1')).toBe('/c/c1');
-        expect<string>(readerFeedHref('f1')).toBe('/f/f1');
+    test('build the list pages from a slug and Settings from an id', () => {
+        expect<string>(readerCategoryHref('tech-news')).toBe('/category/tech-news');
+        expect<string>(readerFeedHref('the-verge')).toBe('/feed/the-verge');
         expect<string>(subscriptionFeedHref('s 1')).toBe('/settings/subscriptions?view=feeds&feed=s%201');
         expect(SUBSCRIPTIONS_PAGE).toBe('/settings/subscriptions');
     });
 
     test('reader list and article pages, for every scope', () => {
-        expect<string>(readerListHref({ kind: 'all' })).toBe('/feed');
-        expect<string>(readerListHref({ kind: 'category', id: 'uncategorized' })).toBe('/c/uncategorized');
-        expect<string>(readerListHref({ kind: 'feed', id: 'f1' })).toBe('/f/f1');
-        expect<string>(readerArticleHref({ kind: 'all' }, 'i1')).toBe('/feed/a/i1');
-        expect<string>(readerArticleHref({ kind: 'category', id: 'c1' }, 'i1')).toBe('/c/c1/a/i1');
-        expect<string>(readerArticleHref({ kind: 'category', id: 'uncategorized' }, 'i1')).toBe('/c/uncategorized/a/i1');
-        expect<string>(readerArticleHref({ kind: 'feed', id: 'f1' }, 'i1')).toBe('/f/f1/a/i1');
+        const techNews = { kind: 'category', id: 'c1', slug: 'tech-news' } as const;
+        const uncategorized = { kind: 'category', id: 'uncategorized', slug: 'uncategorized' } as const;
+        const theVerge = { kind: 'feed', id: 'f1', slug: 'the-verge' } as const;
+
+        expect<string>(readerListHref({ kind: 'all' })).toBe('/all');
+        expect<string>(readerListHref(uncategorized)).toBe('/category/uncategorized');
+        expect<string>(readerListHref(theVerge)).toBe('/feed/the-verge');
+        expect<string>(readerArticleHref({ kind: 'all' }, 'x7Kp2mQa')).toBe('/all/x7Kp2mQa');
+        expect<string>(readerArticleHref(techNews, 'x7Kp2mQa')).toBe('/category/tech-news/x7Kp2mQa');
+        expect<string>(readerArticleHref(uncategorized, 'x7Kp2mQa')).toBe('/category/uncategorized/x7Kp2mQa');
+        expect<string>(readerArticleHref(theVerge, 'x7Kp2mQa')).toBe('/feed/the-verge/x7Kp2mQa');
     });
 
     test('subscriptionsMoveIntoHref opens the Feeds view ready to move into a category, filtered when asked', () => {
@@ -36,12 +40,12 @@ describe('route builders', () => {
 
     test('signInHref carries the return path, encoded', () => {
         expect(signInHref()).toBe('/sign-in');
-        expect(signInHref('/c/a b?x=1')).toBe('/sign-in?next=%2Fc%2Fa%20b%3Fx%3D1');
+        expect(signInHref('/category/a b?x=1')).toBe('/sign-in?next=%2Fcategory%2Fa%20b%3Fx%3D1');
     });
 });
 
 describe('signedOutHref', () => {
     test('carries the address to come back to, encoded', () => {
-        expect<string>(signedOutHref('/c/a b?x=1')).toBe('/signed-out?next=%2Fc%2Fa%20b%3Fx%3D1');
+        expect<string>(signedOutHref('/category/a b?x=1')).toBe('/signed-out?next=%2Fcategory%2Fa%20b%3Fx%3D1');
     });
 });

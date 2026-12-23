@@ -26,6 +26,7 @@ import type { ToastMessage } from '@/components/feedback/toast-queue';
 import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import type { RequestFailure } from '@/lib/api/browser';
+import { inTurn } from '@/lib/in-turn';
 import { joinNames, MAX_NAMED, shortName } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { SUBSCRIPTIONS_KEY, SUBSCRIPTIONS_ONLY } from '@/lib/query/keys';
@@ -254,7 +255,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
                     dispatch({ type: 'restored', subscriptions: result.data.subscriptions });
 
                     for (const back of result.data.subscriptions)
-                        entry.onRestored?.(readerFeedHref(back.feedId));
+                        entry.onRestored?.(readerFeedHref(back.slug));
                 }
 
                 const refused = new Set(result.data?.failed.map((refusal) => refusal.id));
@@ -349,7 +350,10 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
 
             dispatch({ type: 'retitled', id: subscription.id, customTitle, title: attempted });
 
-            const { data, failure } = await send<SubscriptionResponse>('PATCH', `/${subscription.id}`, { customTitle } satisfies UpdateSubscriptionRequest);
+            // One retitle of a feed at a time, so the last slug applied is the newest (as category renames).
+            const { data, failure } = await inTurn(`subscription:${subscription.id}`, () =>
+                send<SubscriptionResponse>('PATCH', `/${subscription.id}`, { customTitle } satisfies UpdateSubscriptionRequest),
+            );
 
             if (failure) {
                 dispatch({ type: 'retitleSettled', id: subscription.id, attempted, customTitle: subscription.customTitle, title: subscription.title });
@@ -370,7 +374,14 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
                 return isBack ? subscriptionErrorMessage(failure) : undefined;
             }
 
-            dispatch({ type: 'retitleSettled', id: subscription.id, attempted, customTitle: data.subscription.customTitle, title: data.subscription.title });
+            dispatch({
+                type: 'retitleSettled',
+                id: subscription.id,
+                attempted,
+                customTitle: data.subscription.customTitle,
+                title: data.subscription.title,
+                slug: data.subscription.slug,
+            });
 
             return undefined;
         }

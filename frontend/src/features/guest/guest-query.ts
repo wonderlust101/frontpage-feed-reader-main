@@ -4,7 +4,7 @@
 import type { GuestFeedListResponse, ItemCountsResponse, ItemListResponse, ItemNeighbour, ItemResponse, ItemSummary } from '@frontpage/shared';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import { apiQuery } from '@/lib/api/browser';
-import { CATEGORIES_KEY, ITEM_COUNTS_KEY, itemKey, itemsKey, PREFERENCES_KEY, SUBSCRIPTIONS_KEY, type ItemScope } from '@/lib/query/keys';
+import { CATEGORIES_KEY, ITEM_COUNTS_KEY, itemKey, itemsKey, PREFERENCES_KEY, SUBSCRIPTIONS_KEY, type ScopeIds } from '@/lib/query/keys';
 import { readGuestLayouts } from './guest-layouts';
 import { guestCategories, guestPreferences, guestSubscriptions } from './guest-library';
 import { guestItemListPath, guestItemPath } from './guest-scope';
@@ -20,7 +20,7 @@ const withDeviceReads = (items: ItemSummary[], marks: ReadMarks) => items.map((i
 const neighbourRead = (neighbour: ItemNeighbour | null, marks: ReadMarks) => neighbour && { ...neighbour, isRead: isNeighbourRead(neighbour.id, marks) };
 
 // As the reader's itemsQuery: it keeps still, and an offline read fails at once. With Unread only, read rows are left out.
-export function guestItemsQuery(scope: ItemScope, firstPage: ItemListResponse | null, unreadOnly: boolean, readMarks: () => ReadMarks) {
+export function guestItemsQuery(scope: ScopeIds, firstPage: ItemListResponse | null, unreadOnly: boolean, readMarks: () => ReadMarks) {
     return infiniteQueryOptions({
         queryKey: itemsKey(scope, unreadOnly),
         queryFn: async ({ pageParam, signal }) => {
@@ -44,11 +44,11 @@ export function guestItemsQuery(scope: ItemScope, firstPage: ItemListResponse | 
     });
 }
 
-export function guestItemQuery(scope: ItemScope, itemId: string, first: ItemResponse | null, readMarks: () => ReadMarks) {
+export function guestItemQuery(scope: ScopeIds, shortId: string, first: ItemResponse | null, readMarks: () => ReadMarks) {
     return queryOptions({
-        queryKey: itemKey(scope, itemId),
+        queryKey: itemKey(scope, shortId),
         queryFn: async ({ signal }) => {
-            const response = await apiQuery<ItemResponse>(guestItemPath(scope, itemId), signal, OMIT);
+            const response = await apiQuery<ItemResponse>(guestItemPath(scope, shortId), signal, OMIT);
             const marks = readMarks();
 
             return {

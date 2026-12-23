@@ -7,7 +7,7 @@ import { Icon } from '@/components/ui/icon';
 import { rowKey, type Arrange, type DropZoneName, type RowGroup } from '../arrange/arrange-kit';
 import { useDropRow, useFeedRow, useSortableRow, useZone } from '../arrange/hooks/use-arrange-kit';
 import type { RowMenu, RowRename } from './category-list';
-import type { ShellCategory } from '../nav-entries';
+import { rowId, type ShellCategory } from '../nav-entries';
 import { DRAG_SLOT, FieldDot, NavRow, type RowDrag, type RowInset } from '../nav-row';
 import { RowUndo } from '../row-undo';
 
@@ -20,7 +20,7 @@ export interface RowContext {
     onRowFocus: (key: string) => void;
     rowMenu?: RowMenu;
     rename?: RowRename;
-    onToggle?: (href: string) => void;
+    onToggle?: (id: string) => void;
     arrange?: Arrange;
 }
 
@@ -31,7 +31,7 @@ export function BuiltInRow({ row, isOpen, context }: { row: ShellCategory; isOpe
     const { attach, isDropTarget } = useDropRow(row);
 
     return (
-        <li data-row-key={rowKey('built-in', row.href)}>
+        <li data-row-key={rowKey('built-in', rowId(row))}>
             <Folder group="built-in" row={row} isOpen={isOpen} context={context} drag={isDropTarget ? { state: 'target' } : undefined} attachDrop={attach} />
         </li>
     );
@@ -109,7 +109,7 @@ export function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from,
     const rowDrag: RowDrag = { listeners: drag, hasGrip: !isBlocked, state: isDragSource ? 'source' : isCategory && isDropTarget ? 'target' : undefined };
 
     return (
-        <li ref={attach} style={style} data-row-key={rowKey(group, row.href)} className={isLeaving ? 'hidden' : undefined}>
+        <li ref={attach} style={style} data-row-key={rowKey(group, rowId(row))} className={isLeaving ? 'hidden' : undefined}>
             {pinSlot === 'before' && <PinPlace />}
             <Folder
                 group={group}
@@ -148,7 +148,7 @@ function Folder({ group, row, isOpen, context, drag, shortcuts, attachDrop }: Fo
     // it moves. One of hundreds starts folded and draws them in a pass that can be interrupted, not in one long task.
     const showsFeeds = useDeferredValue(isOpen, isOpen && (row.feeds?.length ?? 0) <= FEEDS_AT_ONCE) && isOpen;
     const { onToggle } = context;
-    const editor = context.rename && rowKey(group, row.href) === context.rename.editingKey ? context.rename.editor(row, group) : undefined;
+    const editor = context.rename && rowKey(group, rowId(row)) === context.rename.editingKey ? context.rename.editor(row, group) : undefined;
     const feeds = row.feeds ?? [];
     const toggle = feeds.length > 0 && (
         <button
@@ -156,7 +156,7 @@ function Folder({ group, row, isOpen, context, drag, shortcuts, attachDrop }: Fo
             tabIndex={-1}
             aria-expanded={isOpen}
             aria-controls={isOpen ? listId : undefined}
-            onClick={() => onToggle?.(row.href)}
+            onClick={() => onToggle?.(rowId(row))}
             className="grid size-full place-items-center rounded-toggle text-ink-2 hover:bg-ink/6 hover:text-ink pointer-coarse:pl-2"
         >
             <Icon name={isOpen ? 'expand' : 'next'} size="inline" />
@@ -186,7 +186,7 @@ function Folder({ group, row, isOpen, context, drag, shortcuts, attachDrop }: Fo
             {showsFeeds && (
                 <ul id={listId} aria-label={`Feeds in ${row.name}`} data-feeds className="mt-0.5 flex flex-col gap-0.5">
                     {feeds.map((feed) => (
-                        <FeedRow key={feed.href} feed={feed} from={row.href} context={context} />
+                        <FeedRow key={rowId(feed)} feed={feed} from={row.href} context={context} />
                     ))}
                 </ul>
             )}
@@ -197,11 +197,11 @@ function Folder({ group, row, isOpen, context, drag, shortcuts, attachDrop }: Fo
 function FeedRow({ feed, from, context }: { feed: ShellCategory; from: string; context: RowContext }) {
     const { attach, drag, isDragSource } = useFeedRow(feed, Boolean(context.arrange), from);
     const rowDrag: RowDrag = { listeners: drag, state: isDragSource ? 'source' : undefined };
-    const editor = context.rename && rowKey('feeds', feed.href) === context.rename.editingKey ? context.rename.editor(feed, 'feeds') : undefined;
+    const editor = context.rename && rowKey('feeds', rowId(feed)) === context.rename.editingKey ? context.rename.editor(feed, 'feeds') : undefined;
 
     return (
         // Out of view, a feed row skips style and layout (a category can hold hundreds), keeping the height it last had.
-        <li ref={attach} data-row-key={rowKey('feeds', feed.href)} className="[contain-intrinsic-size:auto_2.75rem] [content-visibility:auto] lg:[contain-intrinsic-size:auto_2.5rem]">
+        <li ref={attach} data-row-key={rowKey('feeds', rowId(feed))} className="[contain-intrinsic-size:auto_2.75rem] [content-visibility:auto] lg:[contain-intrinsic-size:auto_2.5rem]">
             {editor ?? <Row row={feed} group="feeds" inset="nested" context={context} health={feed.health} drag={rowDrag} />}
         </li>
     );
@@ -222,7 +222,7 @@ interface RowProps {
 
 // A row of the list: its place, menu and rename are read from the list's context.
 function Row({ row, group, inset, context, health, toggle, isExpanded, drag, shortcuts }: RowProps) {
-    const key = rowKey(group, row.href);
+    const key = rowKey(group, rowId(row));
     // Read out of the context first: a closure over `context` itself would change with every list render.
     const { currentKey, tabStopKey, onRowFocus, rowMenu } = context;
     const onRowRename = context.rename?.onStart;

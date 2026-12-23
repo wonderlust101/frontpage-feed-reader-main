@@ -10,8 +10,8 @@ import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { colorPanelAction, pinAction } from '@/features/categories/components/category-row-menu';
 import type { ItemScope } from '@/features/items/items-query';
 import { moveToCategoryAction } from '@/features/subscriptions/components/feed-row-menu';
-import { READER_HOME, readerCategoryHref } from '@/lib/routes';
-import { focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
+import { READER_HOME } from '@/lib/routes';
+import { categoryRowKeys, focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
 import { useScreenLibrary } from '../_lib/shared-library';
 import { useSidebarStore } from '../_lib/sidebar-store';
 
@@ -29,7 +29,7 @@ export function PageMenu({ scope, title, onRename, extraGroups = [] }: PageMenuP
     const sidebar = useSidebarStore();
     const feedback = useFeedbackActions();
     const library = useScreenLibrary({
-        categories: (ids) => focusCategoryRow(...ids.map((categoryId) => readerCategoryHref(categoryId)), READER_HOME),
+        categories: (ids) => focusCategoryRow(...ids.flatMap(categoryRowKeys), READER_HOME),
         feeds: (feeds) => focusFeedRows(feeds, sidebar.getState().expanded),
         home: () => focusCategoryRow(READER_HOME),
     });

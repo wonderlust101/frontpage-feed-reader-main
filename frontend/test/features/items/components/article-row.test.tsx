@@ -18,7 +18,8 @@ const TIME: RowTime = { label: '2h ago', dateTime: SORT_AT, full: 'December 4, 2
 function item(overrides: Partial<ItemSummary> = {}): ItemSummary {
     return {
         id: 'a1',
-        feed: { id: 'f1', title: 'CSS-Tricks', iconUrl: null, categoryId: null, health: 'active' },
+        shortId: 'a1',
+        feed: { id: 'f1', title: 'CSS-Tricks', slug: 'f1', iconUrl: null, categoryId: null, health: 'active' },
         title: 'Styling scrollbars',
         url: 'https://css-tricks.com/styling-scrollbars',
         author: null,
@@ -36,7 +37,7 @@ function item(overrides: Partial<ItemSummary> = {}): ItemSummary {
 }
 
 const COMPACT_HIDDEN = 'in-data-[density=compact]:hidden';
-const READER_HREF = '/c/design/a/a1' as Route;
+const READER_HREF = '/category/design/a1' as Route;
 const READER: ArticleTarget = { kind: 'reader', href: READER_HREF };
 const SITE: ArticleTarget = { kind: 'site', href: 'https://www.cockroachlabs.com/blog/v26', site: 'cockroachlabs.com' };
 

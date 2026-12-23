@@ -12,7 +12,7 @@ import { readerCategoryHref } from '../../../../src/lib/routes';
 withDom();
 
 afterEach(() => {
-    path.name = '/feed';
+    path.name = '/all';
 });
 
 const PAGES = [{ href: '/settings/subscriptions', label: 'Subscriptions', icon: 'feed' }] as const;
@@ -27,20 +27,20 @@ describe('SettingsNav', () => {
 
         const back = screen.getByRole('link', { name: 'Back to Photos' });
 
-        expect(back.getAttribute('href')).toBe('/c/photos');
+        expect(back.getAttribute('href')).toBe('/category/photos');
         expect(back.getAttribute('title')).toBe('Back to Photos');
         expect(back.querySelector('.field-dot')?.getAttribute('style')).toContain('var(--color-field-coral)');
     });
 
     test('All items has no dot', () => {
-        renderNav({ href: '/feed', label: 'All items', color: null });
+        renderNav({ href: '/all', label: 'All items', color: null });
 
         expect(screen.getByRole('link', { name: 'Back to All items' }).querySelector('.field-dot')).toBeNull();
     });
 
     test('the Settings heading leads to the home and is marked there', () => {
         path.name = '/settings';
-        renderNav({ href: '/feed', label: 'All items', color: null });
+        renderNav({ href: '/all', label: 'All items', color: null });
 
         const home = screen.getByRole('link', { name: 'Settings' });
 
@@ -52,7 +52,7 @@ describe('SettingsNav', () => {
 
     test('on a section\'s page its row is the current one, the heading isn\'t', () => {
         path.name = '/settings/subscriptions';
-        renderNav({ href: '/feed', label: 'All items', color: null });
+        renderNav({ href: '/all', label: 'All items', color: null });
 
         expect(screen.getByRole('link', { name: 'Subscriptions' }).getAttribute('aria-current')).toBe('page');
         expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('aria-current')).toBeNull();

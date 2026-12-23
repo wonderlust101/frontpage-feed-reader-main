@@ -19,7 +19,8 @@ withDom();
 
 const ITEM: ItemSummary = {
     id: 'a1',
-    feed: { id: 'f1', title: 'The Verge', iconUrl: null, categoryId: null, health: 'active' },
+    shortId: 'a1',
+    feed: { id: 'f1', title: 'The Verge', slug: 'f1', iconUrl: null, categoryId: null, health: 'active' },
     title: 'Article 1',
     url: 'https://example.test/1',
     author: null,

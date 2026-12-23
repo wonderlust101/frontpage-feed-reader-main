@@ -12,7 +12,7 @@ import { countGuestItems, getGuestItem, listGuestItems } from '../../../src/modu
 import { parseGuestCountsQuery, parseGuestListQuery, parseGuestScopeQuery } from '../../../src/modules/guest/guest.validation';
 import { httpErrorFrom, httpErrorThrownBy } from '../../helpers/errors';
 import { catalogueOf, feedIdByUrl, newGuestItem } from '../../helpers/guest-seed';
-import { newFeed, newUser, SAMPLE_UUID } from '../../helpers/factories';
+import { newFeed, newUser, SAMPLE_UUID, uniqueSlug } from '../../helpers/factories';
 import { createTestDb } from '../../helpers/test-db';
 
 // Two real catalogue slugs, so the category parameter validates.
@@ -131,7 +131,7 @@ describe('listGuestItems', () => {
 });
 
 describe('getGuestItem', () => {
-    const read = (id: string, query: unknown = {}) => getGuestItem(testDb.db, id, parseGuestScopeQuery(query), NOW);
+    const read = (id: string, query: unknown = {}) => getGuestItem(testDb.db, { id: id }, parseGuestScopeQuery(query), NOW);
 
     test('returns a catalogue item with content and neighbours', async () => {
         const [oldest, middle, newest] = [
@@ -173,7 +173,7 @@ describe('getGuestItem', () => {
         const outside = await newFeed(testDb.db);
         const id = await newGuestItem(testDb.db, outside, NOW, 1);
 
-        await testDb.db.insert(subscriptions).values({ userId: await newUser(testDb.db), feedId: outside });
+        await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: await newUser(testDb.db), feedId: outside });
 
         expect(await httpErrorFrom(read(id))).toMatchObject({ status: 404, code: 'item_not_found' });
     });

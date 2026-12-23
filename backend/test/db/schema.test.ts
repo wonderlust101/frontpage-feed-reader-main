@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { eq, sql } from 'drizzle-orm';
 import { bookmarks, categories, feedIcons, feeds, imageThumbnails, itemReadStates, items, subscriptions, userPreferences, users } from '../../src/db/schema';
 import { createTestDb } from '../helpers/test-db';
-import { newFeed, newUser } from '../helpers/factories';
+import { newFeed, newUser, uniqueSlug } from '../helpers/factories';
 
 let testDb: Awaited<ReturnType<typeof createTestDb>>;
 
@@ -84,7 +84,7 @@ describe('foreign keys', () => {
         const item = await newItem(feedId);
 
         await testDb.db.insert(bookmarks).values({ userId: user, itemId: item.id });
-        await testDb.db.insert(subscriptions).values({ userId: user, feedId });
+        await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: user, feedId });
 
         expect(await errorCode(testDb.db.delete(items).where(eq(items.id, item.id)))).toBe('23001');
         expect(await errorCode(testDb.db.delete(feeds).where(eq(feeds.id, feedId)))).toBe('23001');
@@ -94,9 +94,9 @@ describe('foreign keys', () => {
         const user = await newUser(testDb.db);
         const feedId = await newFeed(testDb.db);
         const item = await newItem(feedId);
-        const [category] = await testDb.db.insert(categories).values({ userId: user, name: 'News', position: 0 }).returning();
+        const [category] = await testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'News', position: 0 }).returning();
 
-        await testDb.db.insert(subscriptions).values({ userId: user, feedId, categoryId: category!.id });
+        await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: user, feedId, categoryId: category!.id });
         await testDb.db.insert(itemReadStates).values({ userId: user, itemId: item.id, isRead: true });
         await testDb.db.insert(bookmarks).values({ userId: user, itemId: item.id });
         await testDb.db.insert(userPreferences).values({ userId: user });
@@ -111,10 +111,10 @@ describe('foreign keys', () => {
 
     test('deleting a category moves its subscriptions to Uncategorized', async () => {
         const user = await newUser(testDb.db);
-        const [category] = await testDb.db.insert(categories).values({ userId: user, name: 'News', position: 0 }).returning();
+        const [category] = await testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'News', position: 0 }).returning();
         const [subscription] = await testDb.db
             .insert(subscriptions)
-            .values({ userId: user, feedId: await newFeed(testDb.db), categoryId: category!.id })
+            .values({ userId: user, feedId: await newFeed(testDb.db), slug: uniqueSlug(), categoryId: category!.id })
             .returning();
 
         await testDb.db.delete(categories).where(eq(categories.id, category!.id));
@@ -129,7 +129,7 @@ describe('updated_at', () => {
     test('moves forward when a row is updated through Drizzle', async () => {
         const [category] = await testDb.db
             .insert(categories)
-            .values({ userId: await newUser(testDb.db), name: 'News', position: 0 })
+            .values({ userId: await newUser(testDb.db), name: 'News', slug: uniqueSlug(), position: 0 })
             .returning();
 
         await Bun.sleep(5);
@@ -144,23 +144,23 @@ describe('checks and unique names', () => {
     test('category names are unique per user ignoring case', async () => {
         const user = await newUser(testDb.db);
 
-        await testDb.db.insert(categories).values({ userId: user, name: 'News', position: 0 });
-        expect(await errorCode(testDb.db.insert(categories).values({ userId: user, name: 'news', position: 1 }))).toBe('23505');
-        await testDb.db.insert(categories).values({ userId: await newUser(testDb.db), name: 'news', position: 0 });
+        await testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'News', position: 0 });
+        expect(await errorCode(testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'news', position: 1 }))).toBe('23505');
+        await testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: await newUser(testDb.db), name: 'news', position: 0 });
     });
 
     test('category names and feed titles refuse control characters, whatever writes them', async () => {
         const user = await newUser(testDb.db);
         const feedId = await newFeed(testDb.db);
-        const [category] = await testDb.db.insert(categories).values({ userId: user, name: 'Dev 🧑‍💻', position: 0 }).returning();
+        const [category] = await testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'Dev 🧑‍💻', position: 0 }).returning();
 
-        expect(await errorCode(testDb.db.insert(categories).values({ userId: user, name: 'a\u0007b', position: 1 }))).toBe('23514');
-        expect(await errorCode(testDb.db.insert(categories).values({ userId: user, name: 'a\u0085b', position: 1 }))).toBe('23514');
+        expect(await errorCode(testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'a\u0007b', position: 1 }))).toBe('23514');
+        expect(await errorCode(testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'a\u0085b', position: 1 }))).toBe('23514');
         expect(await errorCode(testDb.db.update(categories).set({ name: 'Dev\u007F' }).where(eq(categories.id, category!.id)))).toBe('23514');
-        expect(await errorCode(testDb.db.insert(subscriptions).values({ userId: user, feedId, customTitle: 'a\u001Fb' }))).toBe('23514');
+        expect(await errorCode(testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: user, feedId, customTitle: 'a\u001Fb' }))).toBe('23514');
 
         // No custom title (null) still means "the feed's own title".
-        await testDb.db.insert(subscriptions).values({ userId: user, feedId, customTitle: null });
+        await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: user, feedId, customTitle: null });
     });
 
     test('preferences reject an unsupported refresh interval or order', async () => {
@@ -181,20 +181,20 @@ describe('checks and unique names', () => {
 
         expect(await errorCode(testDb.db.insert(userPreferences).values({ userId: user, layout: grid }))).toBe('23514');
         expect(await errorCode(testDb.db.insert(userPreferences).values({ userId: user, uncategorizedLayout: grid }))).toBe('23514');
-        expect(await errorCode(testDb.db.insert(categories).values({ userId: user, name: 'A', position: 0, layout: grid }))).toBe('23514');
-        expect(await errorCode(testDb.db.insert(subscriptions).values({ userId: user, feedId, layout: grid }))).toBe('23514');
+        expect(await errorCode(testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'A', position: 0, layout: grid }))).toBe('23514');
+        expect(await errorCode(testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: user, feedId, layout: grid }))).toBe('23514');
 
         await testDb.db.insert(userPreferences).values({ userId: user, uncategorizedLayout: null });
-        await testDb.db.insert(categories).values({ userId: user, name: 'B', position: 0, layout: null });
-        await testDb.db.insert(subscriptions).values({ userId: user, feedId, layout: null });
+        await testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'B', position: 0, layout: null });
+        await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: user, feedId, layout: null });
 
         // Every column takes media and cards (list is the defaults above).
         for (const value of ['media', 'cards'] as const) {
             const reader = await newUser(testDb.db);
 
             await testDb.db.insert(userPreferences).values({ userId: reader, layout: value, uncategorizedLayout: value });
-            await testDb.db.insert(categories).values({ userId: reader, name: 'C', position: 0, layout: value });
-            await testDb.db.insert(subscriptions).values({ userId: reader, feedId, layout: value });
+            await testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: reader, name: 'C', position: 0, layout: value });
+            await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: reader, feedId, layout: value });
         }
     });
 });
@@ -237,5 +237,99 @@ describe('migration 0009, doubled feed titles', () => {
         expect(await titleOf(doubled)).toBe('Design Milk');
         expect(await titleOf(word)).toBe('BonBon');
         expect(await titleOf(plain)).toBe('CSS-Tricks');
+    });
+});
+
+// Migration 0016: every existing category, subscription and item gets its slug or short id, and the columns become
+// required. Built from a database stopped at 0015, so the rows are inserted the way the old schema took them.
+describe('migration 0016, slugs and short ids', () => {
+    const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+    const SHORT_ID = /^[1-9A-HJ-NP-Za-km-z]{8}$/;
+    let old: Awaited<ReturnType<typeof createTestDb>>;
+    let reader: string;
+    let other: string;
+
+    beforeAll(async () => {
+        old = await createTestDb({ upTo: '0015_link_only' });
+        [reader, other] = [crypto.randomUUID(), crypto.randomUUID()];
+
+        const names = ['Tech News', 'tech news!', 'Tech News 2', '🎮', 'Uncategorized', 'A'.repeat(90)];
+
+        await old.db.execute(sql`insert into users (id, name, email) values (${reader}, 'R', ${`${reader}@example.com`}), (${other}, 'O', ${`${other}@example.com`})`);
+
+        for (const [position, name] of names.entries())
+            await old.db.execute(sql`insert into categories (user_id, name, position) values (${reader}, ${name}, ${position})`);
+
+        await old.db.execute(sql`insert into categories (user_id, name, position) values (${other}, 'Tech News', 0)`);
+        await old.db.execute(sql`
+            with new_feeds as (
+                insert into feeds (url, title) values ('https://a.example/1', 'The Verge'), ('https://a.example/2', 'The Verge!'), ('https://a.example/3', 'Bon Appétit')
+                returning id, title
+            ),
+            followed as (
+                insert into subscriptions (user_id, feed_id, custom_title)
+                select ${reader}, id, case when title = 'Bon Appétit' then 'Food' end from new_feeds
+                returning feed_id
+            )
+            insert into items (feed_id, guid, title, summary, content_html, has_full_content, content_hash)
+            select feed_id, n::text || feed_id::text, 'T', 'S', '<p>S</p>', false, 'h' from followed, generate_series(1, 20) as n
+        `);
+
+        await old.applyRemaining();
+    });
+
+    afterAll(async () => {
+        await old.close();
+    });
+
+    const slugsOf = async (table: 'categories' | 'subscriptions', userId: string) =>
+        (await old.db.execute<{ slug: string }>(sql`select slug from ${sql.identifier(table)} where user_id = ${userId} order by slug`)).rows.map((row) => row.slug);
+
+    test('categories get valid slugs, unique per reader, never "uncategorized"', async () => {
+        const slugs = await slugsOf('categories', reader);
+
+        expect(slugs).toHaveLength(6);
+        expect(new Set(slugs).size).toBe(6);
+        expect(slugs).toContain('tech-news');
+        expect(slugs).toContain('tech-news-2');
+        expect(slugs).toContain('category');
+        expect(slugs).not.toContain('uncategorized');
+        expect(slugs).toContain('uncategorized-2');
+
+        for (const slug of slugs) {
+            expect(slug).toMatch(SLUG);
+            expect(slug.length).toBeLessThanOrEqual(64);
+        }
+
+        expect(await slugsOf('categories', other)).toEqual(['tech-news']);
+    });
+
+    test('subscriptions slug their custom title, else the feed title, unique per reader', async () => {
+        const slugs = await slugsOf('subscriptions', reader);
+
+        expect(slugs).toHaveLength(3);
+        expect(new Set(slugs).size).toBe(3);
+        expect(slugs).toContain('food');
+        expect(slugs).toContain('the-verge');
+        expect(slugs).toContain('the-verge-2');
+    });
+
+    test('every item gets its own short id', async () => {
+        const { rows } = await old.db.execute<{ short_id: string }>(sql`select short_id from items`);
+
+        expect(rows).toHaveLength(60);
+        expect(new Set(rows.map((row) => row.short_id)).size).toBe(60);
+
+        for (const row of rows)
+            expect(row.short_id).toMatch(SHORT_ID);
+    });
+
+    test('the three columns are required now', async () => {
+        const { rows } = await old.db.execute<{ is_nullable: string }>(sql`
+            select is_nullable from information_schema.columns
+            where (table_name, column_name) in (('categories', 'slug'), ('subscriptions', 'slug'), ('items', 'short_id'))
+        `);
+
+        expect(rows.map((row) => row.is_nullable)).toEqual(['NO', 'NO', 'NO']);
     });
 });

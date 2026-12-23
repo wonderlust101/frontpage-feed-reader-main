@@ -4,16 +4,17 @@
 import { createStore } from 'zustand/vanilla';
 import { createStoreContext } from '@/lib/store-context';
 
-// The list's href and the article its row opened; each step moves `itemId` along, so Back still leads to the list.
+// The list's href and the article its row opened (by short id, as every article here); each step moves `shortId`
+// along, so Back still leads to the list.
 export interface OpenedFrom {
     href: string;
-    itemId: string;
+    shortId: string;
 }
 
 // The row at the top of the list as its layout changed, its top in the window, and the row that had focus (its title
 // takes it back once the row is drawn again).
 export interface LayoutAnchor {
-    itemId: string;
+    shortId: string;
     top: number;
     focusedId: string | null;
     // The window was scrolled to the very top: nothing to keep in place.
@@ -69,22 +70,22 @@ export function createReaderNavStore() {
 // The first row of the list on screen clear of the shell header and its day's sticky heading. None on an article page:
 // the reader's own article is no row, and a list Next keeps for Back is hidden, every box empty.
 function topRow(): LayoutAnchor | null {
-    const focused = itemIdOf(document.activeElement?.closest('[data-layout] article'));
+    const focused = shortIdOf(document.activeElement?.closest('[data-layout] article'));
 
     for (const article of document.querySelectorAll('[data-layout] article')) {
         const { top, height } = article.getBoundingClientRect();
         const headingEnd = article.closest('section')?.querySelector('h2')?.getBoundingClientRect().bottom ?? 0;
-        const itemId = itemIdOf(article);
+        const shortId = shortIdOf(article);
 
-        if (itemId && height > 0 && top >= headingEnd)
-            return { itemId, top, focusedId: focused, atTop: window.scrollY === 0 };
+        if (shortId && height > 0 && top >= headingEnd)
+            return { shortId, top, focusedId: focused, atTop: window.scrollY === 0 };
     }
 
     return null;
 }
 
-// A row's article id, from its title's link.
-function itemIdOf(article: Element | null | undefined): string | null {
+// A row's article short id: its title link's last part.
+function shortIdOf(article: Element | null | undefined): string | null {
     const href = article?.querySelector('h3 a')?.getAttribute('href');
 
     return href ? href.slice(href.lastIndexOf('/') + 1) : null;

@@ -57,7 +57,8 @@ function answer(path: string, body: unknown, status = 200) {
 function item(id: string, firstSeenAt: string): ItemSummary {
     return {
         id,
-        feed: { id: FEED, title: 'BBC News', iconUrl: null, categoryId: 'world-news', health: 'active' },
+        shortId: id,
+        feed: { id: FEED, title: 'BBC News', slug: FEED, iconUrl: null, categoryId: 'world-news', health: 'active' },
         title: id,
         url: null,
         author: null,
@@ -121,7 +122,7 @@ describe('guestItemsQuery', () => {
 
 describe('guestItemQuery', () => {
     test('uses the reader’s key and marks the article and its neighbours from the device', async () => {
-        const neighbour = { id: 'n1', title: 'n1', sortAt: START, isRead: false, feed: { id: FEED, title: 'BBC News', iconUrl: null } };
+        const neighbour = { id: 'n1', shortId: 'n1', title: 'n1', sortAt: START, isRead: false, feed: { id: FEED, title: 'BBC News', slug: FEED, iconUrl: null } };
         const response: ItemResponse = {
             item: { ...item('i1', '2026-12-10T10:00:00.000Z'), contentHtml: '', updatedAt: null, readingMinutes: 1 },
             newer: neighbour,
@@ -141,7 +142,7 @@ describe('guestItemQuery', () => {
     });
 
     test('a neighbour with no mark shows read, and one marked unread shows unread', async () => {
-        const neighbour = { id: 'n1', title: 'n1', sortAt: START, isRead: false, feed: { id: FEED, title: 'BBC News', iconUrl: null } };
+        const neighbour = { id: 'n1', shortId: 'n1', title: 'n1', sortAt: START, isRead: false, feed: { id: FEED, title: 'BBC News', slug: FEED, iconUrl: null } };
         const response: ItemResponse = {
             item: { ...item('i1', '2026-12-10T10:00:00.000Z'), contentHtml: '', updatedAt: null, readingMinutes: 1 },
             newer: neighbour,

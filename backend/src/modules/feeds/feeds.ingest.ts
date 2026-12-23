@@ -5,6 +5,7 @@ import type { FeedCacheValidators, FeedErrorCode, NormalizedFeed, NormalizedItem
 import type { Database, Transaction } from '../../db';
 import { findRepeatedBlocks, parseFeedUrl, undescribedImageKeys } from '../../lib/feed';
 import { HttpError, TooManyRequestsError } from '../../errors';
+import { retryOnClash } from '../../lib/error-code';
 import { items } from '../items/items.schema';
 import { nextFetchAt } from './feeds.backoff';
 import { fetchUpstream, keepUnsentValidators, readFetchedFeed, unexpectedNotModifiedError, type FreshResult, type NotModifiedResult } from './feeds.fetch';
@@ -267,7 +268,25 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
     if (rows.length === 0)
         return counts;
 
-    // first_seen_at is left out of the update, so an edited article keeps the date it first appeared.
+    // A short-id clash undoes only this savepoint, and the insert runs again: building it draws fresh ids (the column's
+    // default). first_seen_at and short_id are left out of the update, so an edited article keeps both.
+    await retryOnClash(() => tx.transaction((savepoint) => upsertItems(savepoint, rows)), 'items_short_id_unique');
+
+    await tx
+        .update(feeds)
+        .set({ latestItemAt: sql`(select max(${items.sortAt}) from ${items} where ${items.feedId} = ${feedId})` })
+        .where(eq(feeds.id, feedId));
+
+    return counts;
+}
+
+/**
+ * Inserts new items and updates edited ones, matched on (feed, guid).
+ *
+ * @param tx - Transaction (here, a savepoint) to run in.
+ * @param rows - The new and edited items.
+ */
+async function upsertItems(tx: Transaction, rows: ItemRow[]): Promise<void> {
     await tx
         .insert(items)
         .values(rows)
@@ -296,13 +315,6 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
             },
             setWhere: sql`${items.contentHash} is distinct from ${excluded(items.contentHash)}`,
         });
-
-    await tx
-        .update(feeds)
-        .set({ latestItemAt: sql`(select max(${items.sortAt}) from ${items} where ${items.feedId} = ${feedId})` })
-        .where(eq(feeds.id, feedId));
-
-    return counts;
 }
 
 /**

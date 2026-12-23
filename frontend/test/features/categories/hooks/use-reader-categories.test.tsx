@@ -99,7 +99,7 @@ describe('reorder', () => {
 
     test('a category created while an order saves sends no second order', async () => {
         api.answer('PUT', '/api/categories/order', { held: true, status: 204 });
-        api.answer('POST', '/api/categories', { body: { category: { id: 'craft', name: 'Craft', color: null, position: 2, pinPosition: null } } });
+        api.answer('POST', '/api/categories', { body: { category: { id: 'craft', slug: 'craft', name: 'Craft', color: null, position: 2, pinPosition: null } } });
 
         const { result, client } = renderReaderLibrary();
 
@@ -222,16 +222,61 @@ describe('rename', () => {
 
         const { result } = renderReaderLibrary();
         let first: Promise<unknown> = Promise.resolve();
+        let second: Promise<unknown> = Promise.resolve();
 
         act(() => {
             first = result.current.categories.rename(design(result.current), 'B');
         });
         await waitFor(() => expect(design(result.current).name).toBe('B'));
-        await act(async () => void (await result.current.categories.rename(design(result.current), 'C')));
+        act(() => {
+            second = result.current.categories.rename(design(result.current), 'C');
+        });
         await act(async () => api.release());
 
         expect(await first).toBeUndefined();
+        await act(async () => void (await second));
         await waitFor(() => expect(design(result.current).name).toBe('C'));
+    });
+
+    test("a saved rename overtaken by a refused one still keeps the server's slug", async () => {
+        const saved = { ...CATEGORY_LIST.categories[0], name: 'B', slug: 'b' };
+
+        api.answer('PATCH', '/api/categories/design', { held: true, body: { category: saved } }, { held: true, status: 409, body: { error: { code: 'category_name_taken', message: '', retryable: false } } });
+
+        const { result } = renderReaderLibrary();
+
+        act(() => void result.current.categories.rename(design(result.current), 'B'));
+        await waitFor(() => expect(design(result.current).name).toBe('B'));
+        act(() => void result.current.categories.rename(design(result.current), 'C'));
+        await waitFor(() => expect(design(result.current).name).toBe('C'));
+        await act(async () => api.release());
+        await waitFor(() => expect(api.requests.filter((sent) => sent.method === 'PATCH')).toHaveLength(2));
+        await act(async () => api.release());
+
+        await waitFor(() => expect(design(result.current).slug).toBe('b'));
+        expect(design(result.current).name).toBe('B');
+    });
+
+    test("a second rename of the same category waits for the first one's answer, so the newest slug is the one kept", async () => {
+        const saved = (name: string, slug: string) => ({ held: true, body: { category: { ...CATEGORY_LIST.categories[0], name, slug } } });
+
+        api.answer('PATCH', '/api/categories/design', saved('B', 'b'), saved('C', 'c'));
+
+        const { result } = renderReaderLibrary();
+        const renames = () => api.requests.filter((sent) => sent.method === 'PATCH');
+
+        act(() => void result.current.categories.rename(design(result.current), 'B'));
+        act(() => void result.current.categories.rename(design(result.current), 'C'));
+        await waitFor(() => expect(design(result.current).name).toBe('C'));
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+        expect(renames()).toHaveLength(1);
+
+        await act(async () => api.release());
+        await waitFor(() => expect(renames()).toHaveLength(2));
+        await act(async () => api.release());
+
+        await waitFor(() => expect(design(result.current).slug).toBe('c'));
+        expect(design(result.current).name).toBe('C');
     });
 
     test('a rename refused by an ended session puts the name back and reopens nothing', async () => {
@@ -306,7 +351,7 @@ describe('staying in step with the server', () => {
 
         await act(async () => result.current.categories.recolor(design(result.current), 'lemon'));
 
-        await waitFor(() => expect(navigations).toEqual(['/signed-out?next=%2Ffeed']));
+        await waitFor(() => expect(navigations).toEqual(['/signed-out?next=%2Fall']));
     });
 });
 

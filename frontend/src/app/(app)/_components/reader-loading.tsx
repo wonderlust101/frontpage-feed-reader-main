@@ -5,13 +5,14 @@
 
 import type { ItemResponse } from '@frontpage/shared';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { usePathname } from 'next/navigation';
 import { ArticleView, ArticleViewByline, FACTS_LINE } from '@/features/items/components/article-view';
 import type { ItemScope } from '@/features/items/items-query';
 import { RULE_PENDING } from '@/components/ui/page-rule';
 import { NO_FIELD } from '@/features/categories/fields';
 import { ITEM_KEY } from '@/lib/query/keys';
 import { readerFeedHref } from '@/lib/routes';
-import { useCategory } from '../_hooks/use-reader-list';
+import { useCategory, usePathScope } from '../_hooks/use-reader-list';
 import { ReaderBackRow } from './reader-back-row';
 import { useLibrarySource } from '../_lib/library-source';
 
@@ -19,18 +20,24 @@ import { useLibrarySource } from '../_lib/library-source';
 const BAR = 'ghost-bar block rounded-tag bg-skeleton';
 const BODY_LINES = ['w-full', 'w-11/12', 'w-full', 'w-3/5'];
 
+// While no cached list has the address's slug (the lists failed to load), Back leads to All items.
+const ALL_ITEMS = { kind: 'all' } as const;
+
 // The article as a cached article lists it among its neighbours, when one does: its title and feed before its own read.
-export function cachedNeighbour(client: QueryClient, itemId: string) {
+export function cachedNeighbour(client: QueryClient, shortId: string) {
     return client
         .getQueriesData<ItemResponse>({ queryKey: ITEM_KEY })
         .flatMap(([, data]) => (data ? [data.newer, data.older] : []))
-        .find((neighbour) => neighbour?.id === itemId);
+        .find((neighbour) => neighbour?.shortId === shortId);
 }
 
-export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: string }) {
+// `scope`: the list, once known; on an article route's first paint the address names it, through the cached lists.
+export function ReaderLoading({ scope: known, shortId }: { scope?: ItemScope; shortId: string }) {
+    const fromPath = usePathScope(usePathname());
+    const scope = known ?? fromPath ?? ALL_ITEMS;
     const source = useLibrarySource();
     const client = useQueryClient();
-    const preview = cachedNeighbour(client, itemId);
+    const preview = cachedNeighbour(client, shortId);
     const { data: subscriptions } = useQuery(source.subscriptions);
     const feedCategoryId = preview ? subscriptions?.subscriptions.find((entry) => entry.feedId === preview.feed.id)?.categoryId : undefined;
     const category = useCategory(feedCategoryId);
@@ -42,7 +49,7 @@ export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: str
                 Loading article
             </span>
             <ArticleView
-                lead={<ReaderBackRow scope={scope} itemId={itemId} categoryId={feedCategoryId} />}
+                lead={<ReaderBackRow scope={scope} shortId={shortId} categoryId={feedCategoryId} />}
                 title={
                     preview?.title ?? (
                         <>
@@ -59,7 +66,7 @@ export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: str
                 byline={
                     <ArticleViewByline
                         feed={preview?.feed ?? null}
-                        feedHref={preview ? readerFeedHref(preview.feed.id) : undefined}
+                        feedHref={preview ? readerFeedHref(preview.feed.slug) : undefined}
                         color={scope.kind === 'all' ? 'var(--color-field-lemon)' : (category?.color ?? (feedCategoryId === null ? NO_FIELD.color : RULE_PENDING))}
                         author={null}
                         facts={

@@ -3,7 +3,7 @@
 // A row's byline, one line: the feed's sticker and name (a link to its page), any health trouble, and on All items its category (none on a feed's own page).
 // Names, health and colours come from the reader's cached lists, so a rename, retry or move shows in every row at once.
 
-import { UNCATEGORIZED, type FeedHealth, type ItemSummary, type Subscription } from '@frontpage/shared';
+import type { FeedHealth, ItemSummary, Subscription } from '@frontpage/shared';
 import Link from 'next/link';
 import { feedStatus } from '@/app/(app)/_lib/feed-status';
 import { FeedSticker } from '@/components/ui/feed-sticker';
@@ -33,7 +33,7 @@ export function FeedHealthMark({ item, feed }: { item: ItemSummary; feed: Subscr
 }
 
 export function ArticleByline({ item, scope }: { item: ItemSummary; scope: ItemScope }) {
-    const { feed, title, categoryId, category, field } = useItemFeed(item);
+    const { feed, title, feedSlug, categoryId, categorySlug, category, field } = useItemFeed(item);
 
     if (scope.kind === 'feed')
         return null;
@@ -42,13 +42,13 @@ export function ArticleByline({ item, scope }: { item: ItemSummary; scope: ItemS
 
     return (
         <>
-            <Link href={readerFeedHref(item.feed.id)} title={title} className={`group/feed ${LINK}`}>
+            <Link href={readerFeedHref(feedSlug)} title={title} className={`group/feed ${LINK}`}>
                 <FeedSticker feedId={item.feed.id} title={title} size="byline" iconUrl={item.feed.iconUrl} seed={item.id} />
                 <span className={FEED_NAME}>{title}</span>
             </Link>
             <FeedHealthMark item={item} feed={feed} />
-            {scope.kind === 'all' && categoryName && (
-                <Link href={readerCategoryHref(categoryId ?? UNCATEGORIZED)} className={`group/category ${LINK}`}>
+            {scope.kind === 'all' && categoryName && categorySlug && (
+                <Link href={readerCategoryHref(categorySlug)} className={`group/category ${LINK}`}>
                     <span aria-hidden="true" className="field-dot fill-edge mt-[calc(0.5lh-0.3125rem)] size-2.5 shrink-0 rounded-full" style={{ background: field.color }} />
                     <span className={NAME}>{categoryName}</span>
                 </Link>

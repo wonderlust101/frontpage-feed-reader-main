@@ -52,7 +52,7 @@ export function useShell(): ShellContextValue {
     return shell;
 }
 
-// The URL comes in here rather than through usePathname in the shell: on /c/[categoryId] that suspends while prerendering.
+// The URL comes in here rather than through usePathname in the shell: on /category/[slug] that suspends while prerendering.
 export function ShellPathname({ children }: { children: ReactNode }) {
     return <PathnameContext value={usePathname()}>{children}</PathnameContext>;
 }

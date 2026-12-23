@@ -46,7 +46,7 @@ function header(props: HeaderProps) {
     return (
         <ReaderQueries client={client}>
             <FeedbackProvider>
-                <SidebarStoreProvider init={{ sort: 'yours', pathname: '/feed', openCategory: null }}>
+                <SidebarStoreProvider init={{ sort: 'yours', pathname: '/all', openCategory: null }}>
                     <SharedLibrary>
                         <ReadActionsContext value={stubReadActions().actions}>
                             <ListHeader menu={(menu) => <PageMenu scope={props.scope} {...menu} />} RenameField={PageRename} {...props} />
@@ -65,7 +65,7 @@ function renderHeader(props: HeaderProps, counts: ItemCountsResponse = COUNTS) {
 }
 
 const CATEGORY_LIST_KEY = categoriesQuery.queryKey;
-const FEED = { kind: 'feed', id: 'f1' } as const;
+const FEED = { kind: 'feed', id: 'f1', slug: 'f1' } as const;
 const ERROR_STATUS = feedStatus({ ...subscription('s1', 'f1', 'Broken', null), health: 'error' });
 const STALE_STATUS = feedStatus({ ...subscription('s1', 'f1', 'Quiet', null), health: 'stale' });
 
@@ -84,18 +84,18 @@ describe('ListHeader', () => {
     });
 
     test('a category page shows the trail and the name', () => {
-        renderHeader({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' });
+        renderHeader({ scope: { kind: 'category', id: 'design', slug: 'design' }, title: 'Design', color: 'sky' });
 
         expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeTruthy();
         expect(screen.getByRole('heading', { level: 1, name: 'Design' }).getAttribute('tabindex')).toBe('-1');
     });
 
     test('a feed page shows the feed sticker tile and links back to its category', () => {
-        const { container } = renderHeader({ scope: { kind: 'feed', id: 'f-css' }, title: 'CSS-Tricks', color: 'sky' });
+        const { container } = renderHeader({ scope: { kind: 'feed', id: 'f-css', slug: 'f-css' }, title: 'CSS-Tricks', color: 'sky' });
 
         expect(screen.getByRole('heading', { level: 1, name: 'CSS-Tricks' })).toBeTruthy();
         // The trail's crumb, and on a phone a back link in its place: both to the category.
-        expect(screen.getAllByRole('link', { name: 'Design' }).map((link) => link.getAttribute('href'))).toEqual(['/c/design', '/c/design']);
+        expect(screen.getAllByRole('link', { name: 'Design' }).map((link) => link.getAttribute('href'))).toEqual(['/category/design', '/category/design']);
         // Only the tile's sticker is 44px; the crumb's is in em.
         expect(container.querySelectorAll('.size-11:not(.row-menu-trigger)').length).toBe(1);
     });
@@ -157,7 +157,7 @@ describe('ListHeader', () => {
     });
 
     test('no counts line, and no placeholder, when the counts have no entry for this list', () => {
-        const { container } = renderHeader({ scope: { kind: 'category', id: 'film' }, title: 'Film', color: 'sky' });
+        const { container } = renderHeader({ scope: { kind: 'category', id: 'film', slug: 'film' }, title: 'Film', color: 'sky' });
 
         expect(container.querySelector('header > div > p')).toBeNull();
     });
@@ -167,7 +167,7 @@ describe('ListHeader', () => {
 
         api.answer('GET', '/api/items/counts', { held: true, body: COUNTS });
 
-        const { container } = render(header({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' }));
+        const { container } = render(header({ scope: { kind: 'category', id: 'design', slug: 'design' }, title: 'Design', color: 'sky' }));
 
         expect(container.querySelector('header > div > p > span')?.getAttribute('aria-hidden')).toBe('true');
 
@@ -190,7 +190,7 @@ describe('ListHeader', () => {
     });
 
     test('the server HTML has no date text', () => {
-        const html = renderToString(header({ scope: { kind: 'feed', id: 'f-css' }, title: 'CSS-Tricks', color: 'sky' }));
+        const html = renderToString(header({ scope: { kind: 'feed', id: 'f-css', slug: 'f-css' }, title: 'CSS-Tricks', color: 'sky' }));
 
         expect(html).toContain('CSS-Tricks');
         expect(html).not.toMatch(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b|\d:\d\d|\bago\b/);
@@ -299,7 +299,7 @@ describe('ListHeader', () => {
         test('a category page has no line, even with a broken feed in it', () => {
             seedHealth({ 's-css': 'dead' });
 
-            const { container } = renderHeader({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' });
+            const { container } = renderHeader({ scope: { kind: 'category', id: 'design', slug: 'design' }, title: 'Design', color: 'sky' });
 
             expect(container.textContent).not.toContain('need');
         });
@@ -370,7 +370,7 @@ describe('ListHeader', () => {
         render(
             <ReaderQueries client={client}>
                 <FeedbackProvider>
-                    <SidebarStoreProvider init={{ sort: 'yours', pathname: '/feed', openCategory: null }}>
+                    <SidebarStoreProvider init={{ sort: 'yours', pathname: '/all', openCategory: null }}>
                         <SharedLibrary>
                             <ReadActionsContext value={stubReadActions().actions}>
                                 <List />
@@ -440,7 +440,7 @@ describe('renaming the page in place', () => {
     }
 
     test('Rename in the ⋯ menu turns the title into a focused field holding the name', () => {
-        renderHeader({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' });
+        renderHeader({ scope: { kind: 'category', id: 'design', slug: 'design' }, title: 'Design', color: 'sky' });
 
         const field = startRename('Design');
 
@@ -449,7 +449,7 @@ describe('renaming the page in place', () => {
     });
 
     test('Escape puts the title back and focuses ⋯', () => {
-        renderHeader({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' });
+        renderHeader({ scope: { kind: 'category', id: 'design', slug: 'design' }, title: 'Design', color: 'sky' });
         fireEvent.keyDown(startRename('Design'), { key: 'Escape' });
 
         expect(screen.queryByRole('textbox')).toBeNull();
@@ -460,7 +460,7 @@ describe('renaming the page in place', () => {
 
     test('Enter with a new name renames the title, the sidebar\'s list and the tab, and focuses the title', async () => {
         api.answer('PATCH', '/api/categories/design', { body: { category: { ...CATEGORY_LIST.categories[0], name: 'Craft' } } });
-        renderHeader({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' });
+        renderHeader({ scope: { kind: 'category', id: 'design', slug: 'design' }, title: 'Design', color: 'sky' });
         await submit(startRename('Design'), 'Craft');
         await waitFor(() => expect(api.requests.find((request) => request.method === 'PATCH')?.body).toEqual({ name: 'Craft' }));
 
@@ -474,7 +474,7 @@ describe('renaming the page in place', () => {
 
     test('a feed page saves its own title', async () => {
         api.answer('PATCH', '/api/subscriptions/s-css', { body: { subscription: { ...SUBSCRIPTION_LIST.subscriptions[0], title: 'Tricks', customTitle: 'Tricks' } } });
-        renderHeader({ scope: { kind: 'feed', id: 'f-css' }, title: 'CSS-Tricks', color: 'sky' });
+        renderHeader({ scope: { kind: 'feed', id: 'f-css', slug: 'f-css' }, title: 'CSS-Tricks', color: 'sky' });
         await submit(startRename('CSS-Tricks'), 'Tricks');
         await waitFor(() => expect(api.requests.find((request) => request.method === 'PATCH')?.body).toEqual({ customTitle: 'Tricks' }));
 
@@ -484,7 +484,7 @@ describe('renaming the page in place', () => {
 
     test('a name the server refuses brings the field back, with what was typed and why', async () => {
         api.answer('PATCH', '/api/categories/design', { status: 409, body: { error: { code: 'category_name_taken', message: '', retryable: false } } });
-        renderHeader({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' });
+        renderHeader({ scope: { kind: 'category', id: 'design', slug: 'design' }, title: 'Design', color: 'sky' });
         await submit(startRename('Design'), 'Craft');
 
         const field = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Rename Design' });
@@ -495,7 +495,7 @@ describe('renaming the page in place', () => {
     });
 
     test('a name already taken, in any case, keeps the typed text and says so', async () => {
-        renderHeader({ scope: { kind: 'category', id: 'film' }, title: 'Film', color: 'sky' }, { ...COUNTS, categories: [{ categoryId: 'film', items: 2, unread: 0 }] });
+        renderHeader({ scope: { kind: 'category', id: 'film', slug: 'film' }, title: 'Film', color: 'sky' }, { ...COUNTS, categories: [{ categoryId: 'film', items: 2, unread: 0 }] });
 
         const field = startRename('Film');
 
@@ -533,14 +533,14 @@ describe('the page\'s layout in ⋯', () => {
 
     test('picking the layout a page already takes from All items makes it the page\'s own', async () => {
         api.answer('PATCH', '/api/categories/design', {});
-        renderHeader({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' });
+        renderHeader({ scope: { kind: 'category', id: 'design', slug: 'design' }, title: 'Design', color: 'sky' });
         await pick('Design', 'List');
 
         expect(patches()).toEqual([{ path: '/api/categories/design', body: { layout: 'list' } }]);
     });
 
     test('a page the reader\'s lists don\'t hold has no Layout to set', () => {
-        renderHeader({ scope: { kind: 'feed', id: 'f-gone' }, title: 'Gone', color: 'sky' });
+        renderHeader({ scope: { kind: 'feed', id: 'f-gone', slug: 'f-gone' }, title: 'Gone', color: 'sky' });
 
         // With no layout and no row actions, there's no ⋯ at all.
         expect(screen.queryByRole('button', { name: 'Actions for Gone' })).toBeNull();

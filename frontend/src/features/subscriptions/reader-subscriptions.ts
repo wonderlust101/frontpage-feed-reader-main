@@ -24,8 +24,9 @@ export type ReaderSubscriptionsAction =
     | { type: 'moved'; ids: string[]; categoryId: string | null }
     | { type: 'moveFailed'; attempted: string | null; previous: { id: string; categoryId: string | null }[] }
     | { type: 'retitled'; id: string; customTitle: string | null; title: string }
-    // A retitle's answer (the old title on a refusal, the server's on success), unless a newer one has taken its place.
-    | { type: 'retitleSettled'; id: string; attempted: string; customTitle: string | null; title: string }
+    // A retitle's answer (the old title on a refusal, the server's on success), unless a newer one has taken its place; once
+    // saved, the server's slug even then (as a category's rename).
+    | { type: 'retitleSettled'; id: string; attempted: string; customTitle: string | null; title: string; slug?: string }
     | { type: 'removed'; ids: string[] }
     | { type: 'restored'; subscriptions: Subscription[] }
     | { type: 'uncategorized'; categoryIds: string[] }
@@ -53,8 +54,14 @@ export function readerSubscriptionsReducer(state: SubscriptionListResponse, acti
         case 'retitled':
             return update(state, (subscription) => (subscription.id === action.id ? { customTitle: action.customTitle, title: action.title } : null));
         case 'retitleSettled':
-            return update(state, (subscription) =>
-                subscription.id === action.id && subscription.title === action.attempted ? { customTitle: action.customTitle, title: action.title } : null);
+            return update(state, (subscription) => {
+                if (subscription.id !== action.id)
+                    return null;
+
+                const slug = action.slug === undefined ? null : { slug: action.slug };
+
+                return subscription.title === action.attempted ? { customTitle: action.customTitle, title: action.title, ...slug } : slug;
+            });
         case 'removed': {
             const ids = new Set(action.ids);
 

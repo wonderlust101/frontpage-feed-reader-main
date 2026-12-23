@@ -11,7 +11,7 @@ const COUNTS: ItemCountsResponse = {
 };
 
 const LIST: CategoryListResponse = {
-    categories: [{ id: 'c1', name: 'Design', color: 'lemon', position: 0, pinPosition: null, layout: null, unread: 5 }],
+    categories: [{ id: 'c1', slug: 'c1', name: 'Design', color: 'lemon', position: 0, pinPosition: null, layout: null, unread: 5 }],
     uncategorized: { unread: 2 },
     feeds: [{ feedId: 'f1', unread: 1 }],
     unreadTotal: 12,
@@ -21,23 +21,23 @@ const LIST: CategoryListResponse = {
 describe('totalFor', () => {
     test('reads each scope, with Uncategorized from the null category', () => {
         expect(totalFor({ kind: 'all' }, COUNTS)).toBe(214);
-        expect(totalFor({ kind: 'category', id: 'c1' }, COUNTS)).toBe(50);
-        expect(totalFor({ kind: 'category', id: 'uncategorized' }, COUNTS)).toBe(7);
-        expect(totalFor({ kind: 'feed', id: 'f1' }, COUNTS)).toBe(20);
+        expect(totalFor({ kind: 'category', id: 'c1', slug: 'c1' }, COUNTS)).toBe(50);
+        expect(totalFor({ kind: 'category', id: 'uncategorized', slug: 'uncategorized' }, COUNTS)).toBe(7);
+        expect(totalFor({ kind: 'feed', id: 'f1', slug: 'f1' }, COUNTS)).toBe(20);
     });
 
     test('is null for a scope the answer lacks', () => {
-        expect(totalFor({ kind: 'feed', id: 'nope' }, COUNTS)).toBeNull();
+        expect(totalFor({ kind: 'feed', id: 'nope', slug: 'nope' }, COUNTS)).toBeNull();
     });
 });
 
 describe('unreadFor', () => {
     test('reads each scope, and is 0 when not found', () => {
         expect(unreadFor({ kind: 'all' }, LIST)).toBe(12);
-        expect(unreadFor({ kind: 'category', id: 'c1' }, LIST)).toBe(5);
-        expect(unreadFor({ kind: 'category', id: 'uncategorized' }, LIST)).toBe(2);
-        expect(unreadFor({ kind: 'feed', id: 'f1' }, LIST)).toBe(1);
-        expect(unreadFor({ kind: 'feed', id: 'nope' }, LIST)).toBe(0);
+        expect(unreadFor({ kind: 'category', id: 'c1', slug: 'c1' }, LIST)).toBe(5);
+        expect(unreadFor({ kind: 'category', id: 'uncategorized', slug: 'uncategorized' }, LIST)).toBe(2);
+        expect(unreadFor({ kind: 'feed', id: 'f1', slug: 'f1' }, LIST)).toBe(1);
+        expect(unreadFor({ kind: 'feed', id: 'nope', slug: 'nope' }, LIST)).toBe(0);
     });
 });
 

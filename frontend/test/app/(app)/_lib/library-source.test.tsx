@@ -45,7 +45,8 @@ const SORT_AT = new Date().toISOString();
 const COUNTS: ItemCountsResponse = { total: { items: 1, unread: 1 }, categories: [], feeds: [] };
 const DETAIL: ItemDetail = {
     id: 'a1',
-    feed: { id: 'f-css', title: 'CSS-Tricks', iconUrl: null, categoryId: 'design', health: 'active' },
+    shortId: 'a1',
+    feed: { id: 'f-css', title: 'CSS-Tricks', slug: 'f-css', iconUrl: null, categoryId: 'design', health: 'active' },
     title: 'From the stub source',
     url: 'https://example.test/a1',
     author: null,
@@ -137,7 +138,7 @@ describe('the library source seam', () => {
         await act(async () => {
             render(
                 <Suspense>
-                    <ReaderPage scope={SCOPE} itemId="a1" response={settled(undefined)} />
+                    <ReaderPage scope={SCOPE} shortId="a1" response={settled(undefined)} />
                 </Suspense>,
                 { wrapper: Shell },
             );

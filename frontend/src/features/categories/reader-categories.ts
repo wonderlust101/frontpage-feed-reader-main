@@ -19,9 +19,9 @@ export interface ReaderCategoriesState extends CategoryListResponse {
 export type ReaderCategoriesAction =
     | { type: 'created'; category: Category }
     | { type: 'renamed'; id: string; name: string }
-    // A rename's answer: `name` (the old one on a refusal, the server's spelling on success), unless a newer rename has
-    // taken the attempted name's place.
-    | { type: 'renameSettled'; id: string; attempted: string; name: string }
+    // A rename's answer: `name` (the old one on a refusal, the server's on success), unless a newer rename has taken the
+    // attempted name's place; and once saved, the server's `slug` even then, as the server has it now.
+    | { type: 'renameSettled'; id: string; attempted: string; name: string; slug?: string }
     | { type: 'recolored'; id: string; color: CategoryColor | null }
     | { type: 'recolorFailed'; id: string; attempted: CategoryColor | null; previous: CategoryColor | null }
     | { type: 'layoutSet'; id: string; layout: PageLayout | null }
@@ -69,7 +69,13 @@ export function readerCategoriesReducer(state: CategoryListResponse, action: Rea
         case 'renameSettled': {
             const isStillAttempted = state.categories.some((category) => category.id === action.id && category.name === action.attempted);
 
-            return isStillAttempted ? updateCategory(state, action.id, { name: action.name }) : state;
+            const slug = action.slug === undefined ? {} : { slug: action.slug };
+
+            // A saved slug applies even under a newer name: renames take turns (inTurn), so the last one applied is the newest.
+            if (isStillAttempted)
+                return updateCategory(state, action.id, { name: action.name, ...slug });
+
+            return action.slug === undefined ? state : updateCategory(state, action.id, slug);
         }
         case 'recolored':
             return updateCategory(state, action.id, { color: action.color });
@@ -156,7 +162,8 @@ export function movedOrder(ids: string[], id: string, move: CategoryMove | numbe
 // Uncategorized comes first, as a built-in entry with an icon; then the reader's categories in their order.
 export function readerShellCategories(state: Pick<CategoryListResponse, 'categories' | 'uncategorized'>): ShellCategory[] {
     const entries: ShellCategory[] = state.categories.map((category) => ({
-        href: readerCategoryHref(category.id),
+        id: category.id,
+        href: readerCategoryHref(category.slug),
         name: category.name,
         color: fieldOrNone(category.color).color,
         count: category.unread,
@@ -166,6 +173,7 @@ export function readerShellCategories(state: Pick<CategoryListResponse, 'categor
         return entries;
 
     const uncategorized = {
+        id: UNCATEGORIZED,
         href: readerCategoryHref(UNCATEGORIZED),
         name: UNCATEGORIZED_NAME,
         color: NO_FIELD.color,

@@ -11,7 +11,7 @@ import { ShellFallback } from '../../../../src/app/(app)/_components/shell-fallb
 withDom();
 
 afterEach(() => {
-    path.name = '/feed';
+    path.name = '/all';
 });
 
 describe('ShellFallback', () => {

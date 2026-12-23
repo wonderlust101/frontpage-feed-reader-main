@@ -7,7 +7,7 @@ import { UNCATEGORIZED, type ApiErrorCode, type PageLayout } from '@frontpage/sh
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
-import type { ItemScope } from '@/features/items/items-query';
+import type { ScopeIds } from '@/features/items/items-query';
 import { usePreferencesWrite } from '@/features/preferences/hooks/use-preferences-write';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import type { RequestFailure } from '@/lib/api/browser';
@@ -49,13 +49,13 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
     // Each page's save in flight, which a press meanwhile joins.
     const saving = useRef(new Map<string, Promise<boolean>>());
 
-    function ownLayout(scope: ItemScope) {
+    function ownLayout(scope: ScopeIds) {
         return resolveLayout(scope, readLayoutSources(client)).own;
     }
 
     // Where the page keeps its own layout. None for All items with no layout (it has no parent to follow), or for a
     // feed no longer followed.
-    function writeFor(scope: ItemScope, layout: PageLayout | null): LayoutWrite | null {
+    function writeFor(scope: ScopeIds, layout: PageLayout | null): LayoutWrite | null {
         if (scope.kind === 'all')
             return layout && { show: () => preferences.showLayout({ layout }), set: () => preferences.setLayout({ layout }) };
 
@@ -74,7 +74,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
     }
 
     // A page gone elsewhere takes no layout, so the lists are read again (a 404 isn't retryable, so fail offers no Try again).
-    function showFailure(scope: ItemScope, failure: RequestFailure, retry: () => void, refocus?: () => void) {
+    function showFailure(scope: ScopeIds, failure: RequestFailure, retry: () => void, refocus?: () => void) {
         const gone = failure.code && GONE[failure.code];
 
         if (gone) {
@@ -94,7 +94,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
 
     // When a save answers, the layout showing then is sent if it differs: it is what the reader wants now, whatever
     // happened to the one before. `confirmed`: the page's own layout as the server last accepted it.
-    const saveFrom = async (scope: ItemScope, layout: PageLayout | null, confirmed: PageLayout | null): Promise<LayoutFailure | null> => {
+    const saveFrom = async (scope: ScopeIds, layout: PageLayout | null, confirmed: PageLayout | null): Promise<LayoutFailure | null> => {
         const failure = await writeFor(scope, layout)?.set();
         const showing = ownLayout(scope);
         const saved = failure ? confirmed : layout;
@@ -108,7 +108,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
     // One save per page in flight: a press meanwhile only shows, and resolves with that save. Resolves false when it
     // failed, with the page back on the layout the server last accepted. `onFailed`: who tells the reader (one toast for
     // a selection's pages), in place of this page's own toast.
-    const save = (scope: ItemScope, layout: PageLayout | null, refocus?: () => void, onFailed?: (failure: RequestFailure) => void): Promise<boolean> => {
+    const save = (scope: ScopeIds, layout: PageLayout | null, refocus?: () => void, onFailed?: (failure: RequestFailure) => void): Promise<boolean> => {
         const page = pageKey(scope);
         const running = saving.current.get(page);
 
@@ -153,7 +153,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
 
     // null: "Same as" the page's parent. Resolves false when the save failed (the page is already back by then).
     // `refocus`: where focus goes when a failed save's toast closes from under it (Dismiss, Try again).
-    const setPageLayout = async (scope: ItemScope, layout: PageLayout | null, refocus?: () => void): Promise<boolean> => {
+    const setPageLayout = async (scope: ScopeIds, layout: PageLayout | null, refocus?: () => void): Promise<boolean> => {
         if (!writeFor(scope, layout))
             return false;
 
@@ -167,9 +167,9 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
 
     // Every page shows the layout at once and saves a few at a time; `said` is the one line that says so. Those that
     // failed are back on their own layouts, and one toast offers to try them again.
-    const setPageLayouts = async (scopes: ItemScope[], layout: PageLayout | null, said: string): Promise<void> => {
+    const setPageLayouts = async (scopes: ScopeIds[], layout: PageLayout | null, said: string): Promise<void> => {
         const pages = scopes.filter((scope) => writeFor(scope, layout));
-        const failed: ItemScope[] = [];
+        const failed: ScopeIds[] = [];
         const failures: RequestFailure[] = [];
         let next = 0;
 
@@ -202,6 +202,6 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
 }
 
 // One key per page, for its save in flight.
-function pageKey(scope: ItemScope): string {
+function pageKey(scope: ScopeIds): string {
     return scope.kind === 'all' ? 'all' : `${scope.kind}:${scope.id}`;
 }

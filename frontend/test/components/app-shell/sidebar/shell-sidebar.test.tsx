@@ -18,7 +18,7 @@ afterEach(() => {
 
 function renderSidebar() {
     render(
-        <ShellProvider homeHref={READER_HOME} sections={[]} previews={[]} categories={[]} pinned={[]} nav={<a href="/feed">All items</a>}>
+        <ShellProvider homeHref={READER_HOME} sections={[]} previews={[]} categories={[]} pinned={[]} nav={<a href="#all-items">All items</a>}>
             <ShellSidebar id="shell-sidebar" action={<button type="button">Add feed</button>} />
         </ShellProvider>,
     );
@@ -30,7 +30,7 @@ describe('ShellSidebar rail', () => {
     test('given places (Settings\' pages), the rail lists them under its own name, the way back first, and marks the current one', () => {
         const rail = {
             label: 'Settings pages',
-            back: { href: '/feed' as const, name: 'Back to All items', color: 'var(--color-field-lemon)', icon: 'back' as const },
+            back: { href: '/all' as const, name: 'Back to All items', color: 'var(--color-field-lemon)', icon: 'back' as const },
             places: [{ href: '/settings/subscriptions' as const, name: 'Subscriptions', color: 'var(--color-field-lemon)', icon: 'feed' as const }],
             current: '/settings/subscriptions',
         };

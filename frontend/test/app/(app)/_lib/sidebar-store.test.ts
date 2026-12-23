@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 function store(openCategory: string | null = null) {
-    return createSidebarStore({ sort: 'yours', pathname: '/feed', openCategory });
+    return createSidebarStore({ sort: 'yours', pathname: '/all', openCategory });
 }
 
 describe('sidebar store', () => {
@@ -29,19 +29,19 @@ describe('sidebar store', () => {
         const sidebar = store();
         const { actions } = sidebar.getState();
 
-        actions.startRename('/c/a', 'categories', 'Design');
+        actions.startRename('c-a', 'categories', 'Design');
         actions.setRenameDraft('Craft');
 
-        expect(sidebar.getState().rename).toEqual({ href: '/c/a', group: 'categories', draft: 'Craft' });
+        expect(sidebar.getState().rename).toEqual({ id: 'c-a', group: 'categories', draft: 'Craft' });
     });
 
     test('a refused rename reopens that row with the typed name and why', () => {
         const sidebar = store();
         const problem = { message: 'You already have a category called that.', onField: true };
 
-        sidebar.getState().actions.reopenRename({ href: '/f/x', group: 'feeds', draft: 'Film', problem });
+        sidebar.getState().actions.reopenRename({ id: 'f-x', group: 'feeds', draft: 'Film', problem });
 
-        expect(sidebar.getState().rename).toEqual({ href: '/f/x', group: 'feeds', draft: 'Film', problem });
+        expect(sidebar.getState().rename).toEqual({ id: 'f-x', group: 'feeds', draft: 'Film', problem });
         expect(isSidebarBusy(sidebar.getState())).toBeTrue();
     });
 
@@ -49,26 +49,26 @@ describe('sidebar store', () => {
         const sidebar = store();
         const { actions } = sidebar.getState();
 
-        actions.toggleExpanded('/c/a');
-        expect(sidebar.getState().expanded.has('/c/a')).toBeTrue();
+        actions.toggleExpanded('c-a');
+        expect(sidebar.getState().expanded.has('c-a')).toBeTrue();
 
-        actions.toggleExpanded('/c/a');
-        expect(sidebar.getState().expanded.has('/c/a')).toBeFalse();
+        actions.toggleExpanded('c-a');
+        expect(sidebar.getState().expanded.has('c-a')).toBeFalse();
     });
 
     test("the first page's category starts open", () => {
-        expect(store('/c/a').getState().expanded.has('/c/a')).toBeTrue();
+        expect(store('c-a').getState().expanded.has('c-a')).toBeTrue();
     });
 
     test('a page opens its category once, so the reader can still fold it', () => {
         const sidebar = store();
         const { actions } = sidebar.getState();
 
-        actions.openPage('/f/x', '/c/a');
-        actions.toggleExpanded('/c/a');
-        actions.openPage('/f/x', '/c/a');
+        actions.openPage('/feed/x', 'c-a');
+        actions.toggleExpanded('c-a');
+        actions.openPage('/feed/x', 'c-a');
 
-        expect(sidebar.getState().expanded.has('/c/a')).toBeFalse();
+        expect(sidebar.getState().expanded.has('c-a')).toBeFalse();
     });
 
     test('a newer flash replaces the last, and each clears itself after two seconds', () => {
@@ -77,11 +77,11 @@ describe('sidebar store', () => {
         const sidebar = store();
         const { actions } = sidebar.getState();
 
-        actions.showOnRow({ href: '/c/a', word: 'Saved' });
+        actions.showOnRow({ id: 'c-a', word: 'Saved' });
         jest.advanceTimersByTime(1_500);
-        actions.showOnRow({ href: '/c/b', word: 'Filed' });
+        actions.showOnRow({ id: 'c-b', word: 'Filed' });
         jest.advanceTimersByTime(1_500);
-        expect(sidebar.getState().saved).toEqual({ href: '/c/b', word: 'Filed' });
+        expect(sidebar.getState().saved).toEqual({ id: 'c-b', word: 'Filed' });
 
         jest.advanceTimersByTime(500);
         expect(sidebar.getState().saved).toBeNull();
@@ -93,22 +93,22 @@ describe('sidebar store', () => {
         const sidebar = store();
         const { actions } = sidebar.getState();
 
-        actions.showOnRow({ href: '/c/a', word: 'Saved' });
+        actions.showOnRow({ id: 'c-a', word: 'Saved' });
         actions.dispose();
         jest.advanceTimersByTime(2_000);
 
-        expect(sidebar.getState().saved).toEqual({ href: '/c/a', word: 'Saved' });
+        expect(sidebar.getState().saved).toEqual({ id: 'c-a', word: 'Saved' });
     });
 
     test("taking back a refused rename's flash leaves another row's alone", () => {
         const sidebar = store();
         const { actions } = sidebar.getState();
 
-        actions.showOnRow({ href: '/c/b', word: 'Saved' });
-        actions.takeBackSaved('/c/a');
-        expect(sidebar.getState().saved?.href).toBe('/c/b');
+        actions.showOnRow({ id: 'c-b', word: 'Saved' });
+        actions.takeBackSaved('c-a');
+        expect(sidebar.getState().saved?.id).toBe('c-b');
 
-        actions.takeBackSaved('/c/b');
+        actions.takeBackSaved('c-b');
         expect(sidebar.getState().saved).toBeNull();
     });
 });

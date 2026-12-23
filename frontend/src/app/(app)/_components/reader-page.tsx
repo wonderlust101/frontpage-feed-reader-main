@@ -15,6 +15,8 @@ import type { ItemScope } from '@/features/items/items-query';
 import { RequestError } from '@/lib/api/browser';
 import { readerArticleHref, readerFeedHref, readerListHref } from '@/lib/routes';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { useCanonicalAddress } from '../_hooks/use-canonical-address';
+import { useMovedNotice } from '../_hooks/use-moved-notice';
 import { useReaderBars } from '../_hooks/use-reader-bars';
 import { useCategory, useReaderList } from '../_hooks/use-reader-list';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
@@ -31,7 +33,7 @@ import { useLibrarySource } from '../_lib/library-source';
 
 interface ReaderPageProps {
     scope: ItemScope;
-    itemId: string;
+    shortId: string;
     // The server's read; null when the article (or the list) isn't the reader's, undefined when the API couldn't say
     // (the browser reads it again).
     response: Promise<ItemResponse | null | undefined>;
@@ -41,14 +43,18 @@ interface ReaderPageProps {
     afterEnd?: ReactNode;
 }
 
-export function ReaderPage({ scope, itemId, response, settingsLink, afterEnd }: ReaderPageProps) {
+export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }: ReaderPageProps) {
     const source = useLibrarySource();
     const client = useQueryClient();
+
+    useMovedNotice();
+    useCanonicalAddress(scope, shortId);
+
     // A revisit draws from the cache at once and never waits for the server's copy; use() may sit in a condition.
-    const cached = client.getQueryData(source.item(scope, itemId).queryKey);
+    const cached = client.getQueryData(source.item(scope, shortId).queryKey);
     const first = cached ? null : use(response);
     const goneOnServer = !cached && first === null;
-    const query = useQuery({ ...source.item(scope, itemId, first ?? null), enabled: !goneOnServer });
+    const query = useQuery({ ...source.item(scope, shortId, first ?? null), enabled: !goneOnServer });
     // As on the list: a re-read puts the query back to pending, so the failure stays on screen (busy) until it ends.
     const [retrying, setRetrying] = useState<ShownFailure | null>(null);
     const { data: cachedCounts } = useQuery(source.counts);
@@ -116,17 +122,17 @@ export function ReaderPage({ scope, itemId, response, settingsLink, afterEnd }: 
 
         nav.setReturnTo(null);
 
-        if (nav.steppedTo === itemId) {
+        if (nav.steppedTo === shortId) {
             nav.setSteppedTo(null);
             window.scrollTo(0, 0);
             titleRef.current?.focus();
 
             if (from?.href === listHref)
-                nav.setOpenedFrom({ href: listHref, itemId });
+                nav.setOpenedFrom({ href: listHref, shortId });
         } else {
             nav.setSteppedTo(null);
 
-            if (from?.href !== listHref || from.itemId !== itemId)
+            if (from?.href !== listHref || from.shortId !== shortId)
                 nav.setOpenedFrom(null);
             // Opened from its list's row: focus starts at the title, not on the hidden list behind it.
             else if (document.activeElement === null || document.activeElement === document.body)
@@ -138,21 +144,21 @@ export function ReaderPage({ scope, itemId, response, settingsLink, afterEnd }: 
         return () => {
             const left = readerNav.getState();
 
-            if (left.openedFrom?.href === listHref && left.openedFrom.itemId === itemId)
-                left.setReturnTo(itemId);
+            if (left.openedFrom?.href === listHref && left.openedFrom.shortId === shortId)
+                left.setReturnTo(shortId);
         };
-    }, [readerNav, itemId, listHref]);
+    }, [readerNav, shortId, listHref]);
 
     // The browser's read answers 404 when the article went meanwhile (a reload after unsubscribing, say).
     if (goneOnServer || (query.error instanceof RequestError && query.error.failure.status === 404))
-        return <ReaderGone scope={scope} itemId={itemId} />;
+        return <ReaderGone scope={scope} shortId={shortId} />;
 
     if (!query.data) {
         // Not the account's fault (that page is the shell's): this article didn't load, with Back and Try again.
         if (query.isError || retrying) {
             const failed = query.isPending && retrying ? retrying : shownFailure(query.error, query.errorUpdatedAt);
             // Named when a cached article lists it as a neighbour, as the loading screen does.
-            const failedTitle = cachedNeighbour(client, itemId)?.title;
+            const failedTitle = cachedNeighbour(client, shortId)?.title;
             const tryAgain = () => {
                 setRetrying(failed);
                 void query.refetch().finally(() => setRetrying(null));
@@ -160,7 +166,7 @@ export function ReaderPage({ scope, itemId, response, settingsLink, afterEnd }: 
 
             return (
                 <div className="flex flex-col">
-                    <ReaderBackRow scope={scope} itemId={itemId} />
+                    <ReaderBackRow scope={scope} shortId={shortId} />
                     <ListLoadError
                         heading={failedTitle ? <>Couldn&apos;t load “{failedTitle}”.</> : "Couldn't load this article."}
                         headingAs="h1"
@@ -173,7 +179,7 @@ export function ReaderPage({ scope, itemId, response, settingsLink, afterEnd }: 
             );
         }
 
-        return <ReaderLoading scope={scope} itemId={itemId} />;
+        return <ReaderLoading scope={scope} shortId={shortId} />;
     }
 
     const { item, newer, older } = query.data;
@@ -190,8 +196,8 @@ export function ReaderPage({ scope, itemId, response, settingsLink, afterEnd }: 
             toasts.announce('Kept unread');
     }
 
-    const hrefFor = (id: string) => readerArticleHref(scope, id);
-    const onStep = (id: string) => readerNav.getState().setSteppedTo(id);
+    const hrefFor = (shortId: string) => readerArticleHref(scope, shortId);
+    const onStep = (shortId: string) => readerNav.getState().setSteppedTo(shortId);
     const facts = (form: 'list' | 'line') => (
         <ArticleFacts publishedAt={item.publishedAt} sortAt={item.sortAt} updatedAt={item.updatedAt} readingMinutes={item.readingMinutes} form={form} />
     );
@@ -222,9 +228,9 @@ export function ReaderPage({ scope, itemId, response, settingsLink, afterEnd }: 
             <ReaderBars
                 titleRef={titleRef}
                 bars={bars}
-                backRow={<ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} inBar />}
+                backRow={<ReaderBackRow scope={scope} shortId={shortId} categoryId={item.feed.categoryId} inBar />}
                 // Only the arrow where the bar is narrow; "Back" stays its name.
-                back={<ReaderBackLink scope={scope} itemId={itemId} className="min-h-11 min-w-11 rounded-control px-2.5 hover:bg-ink/6 @max-[30em]:[&>span]:sr-only" />}
+                back={<ReaderBackLink scope={scope} shortId={shortId} className="min-h-11 min-w-11 rounded-control px-2.5 hover:bg-ink/6 @max-[30em]:[&>span]:sr-only" />}
                 title={item.title}
                 controls={controls}
             />
@@ -234,11 +240,11 @@ export function ReaderPage({ scope, itemId, response, settingsLink, afterEnd }: 
                     // One article bar at a time: while a bar holds the controls, the row keeps its place but not its
                     // links, so focus never lands on them under the bar that repeats them.
                     <div inert={bars.active !== 'row'} className={bars.active === 'row' ? '' : 'invisible'}>
-                        <ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} controls={bars.active === 'row' ? controls : <ReaderControlsPlaceholder />} />
+                        <ReaderBackRow scope={scope} shortId={shortId} categoryId={item.feed.categoryId} controls={bars.active === 'row' ? controls : <ReaderControlsPlaceholder />} />
                     </div>
                 }
                 title={item.title}
-                byline={<ArticleViewByline feed={item.feed} feedHref={readerFeedHref(item.feed.id)} itemId={item.id} color={scope.kind === 'all' ? list.color : (category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING))} author={item.author} facts={facts('line')} />}
+                byline={<ArticleViewByline feed={item.feed} feedHref={readerFeedHref(item.feed.slug)} itemId={item.id} color={scope.kind === 'all' ? list.color : (category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING))} author={item.author} facts={facts('line')} />}
                 facts={
                     <>
                         {/* The byline's facts line carries these for a screen reader (heard before the body). */}

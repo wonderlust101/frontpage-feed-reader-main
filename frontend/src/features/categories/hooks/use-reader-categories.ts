@@ -23,6 +23,7 @@ import type { ToastMessage } from '@/components/feedback/toast-queue';
 import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import type { RequestFailure } from '@/lib/api/browser';
+import { inTurn } from '@/lib/in-turn';
 import { joinNames, MAX_NAMED } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_KEY, CATEGORIES_ONLY } from '@/lib/query/keys';
@@ -166,7 +167,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
             if (state.status !== 'ready')
                 void refresh();
 
-            return { href: readerCategoryHref(data.category.id), id: data.category.id };
+            return { href: readerCategoryHref(data.category.slug), id: data.category.id };
         }
 
         // Shows the new name at once (call checkName first). Resolves to why the server refused it, with the old name back by
@@ -174,7 +175,11 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
         async function rename(category: ReaderCategory, name: string): Promise<FormProblem | undefined> {
             dispatch({ type: 'renamed', id: category.id, name });
 
-            const { data, failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { name } satisfies UpdateCategoryRequest);
+            // One rename of a category at a time: the answers then come back in the order the server saved them, so the
+            // last slug applied is the newest.
+            const { data, failure } = await inTurn(`category:${category.id}`, () =>
+                send<CategoryResponse>('PATCH', `/${category.id}`, { name } satisfies UpdateCategoryRequest),
+            );
 
             if (failure) {
                 dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: category.name });
@@ -195,7 +200,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
                 return isBack ? formProblem(failure) : undefined;
             }
 
-            dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: data.category.name });
+            dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: data.category.name, slug: data.category.slug });
 
             return undefined;
         }
@@ -290,7 +295,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
 
                 if (category) {
                     dispatch({ type: 'reinserted', category: { ...category, unread: entry.category.unread } });
-                    entry.onRestored?.(readerCategoryHref(category.id));
+                    entry.onRestored?.(readerCategoryHref(category.slug));
                 }
             }
 

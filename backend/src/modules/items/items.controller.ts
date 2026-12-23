@@ -8,13 +8,13 @@ import type {
 } from '@frontpage/shared';
 import { markItemsReadBody, readUndoBody } from '@frontpage/shared/requests';
 import type { Database } from '../../db';
-import { parseInput, requireId } from '../../lib/validation';
+import { parseInput } from '../../lib/validation';
 import { currentUser } from '../../middleware/require-auth';
 import type { ApiHandler } from '../../types/api-request';
 import { countItems } from './items.queries';
 import { markAllRead, setItemsRead, undoMarkAllRead } from './items.read-state';
 import { getItem, listItems } from './items.service';
-import { parseItemListQuery, parseItemScopeQuery, parseMarkAllRead } from './items.validation';
+import { parseItemListQuery, parseItemRef, parseItemScopeQuery, parseMarkAllRead } from './items.validation';
 
 /**
  * GET /api/items?feed=|category=&unread=&order=&limit=&cursor=: one page of the signed-in reader's items.
@@ -54,8 +54,7 @@ export function countItemsController(db: Database): ApiHandler<ItemCountsRespons
  */
 export function getItemController(db: Database): ApiHandler<ItemResponse, { id: string }> {
     return async (req, res) => {
-        const id = requireId(req.params.id, 'item_not_found', 'Item not found');
-        const response = await getItem(db, currentUser(res).id, id, parseItemScopeQuery(req.query));
+        const response = await getItem(db, currentUser(res).id, parseItemRef(req.params.id), parseItemScopeQuery(req.query));
 
         res.json(response);
     };

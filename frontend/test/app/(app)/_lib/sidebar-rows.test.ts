@@ -123,7 +123,7 @@ describe('shellRows: feed health', () => {
 
     test("a saved flash keeps a row's mark", () => {
         const rows = shellRows(source({ feeds: withHealth({ 's-css': 'dead' }) })).categories;
-        const marked = markSaved(rows, { href: readerFeedHref('f-css'), word: 'Saved' }, () => {});
+        const marked = markSaved(rows, { id: 'f-css', word: 'Saved' }, () => {});
 
         expect(marked[1]?.health).toEqual({ state: 'dead', label: '1 feed needs attention' });
         expect(marked[1]?.feeds?.[0]?.health).toEqual({ state: 'dead', label: 'Stopped working' });
@@ -134,17 +134,17 @@ describe('openedCategory', () => {
     test("a feed's page opens its category, Uncategorized too, unless the feed is pinned", () => {
         const pinned = FEEDS.map((feed) => (feed.id === 's-css' ? { ...feed, pinPosition: 0 } : feed));
 
-        expect(openedCategory(readerFeedHref('f-css'), FEEDS)).toBe(readerCategoryHref('design'));
+        expect(openedCategory(readerFeedHref('f-css'), FEEDS)).toBe('design');
         expect(openedCategory(readerFeedHref('f-css'), pinned)).toBeNull();
-        expect(openedCategory(readerFeedHref('f-misc'), FEEDS)).toBe(readerCategoryHref(UNCATEGORIZED));
-        expect(openedCategory('/feed', FEEDS)).toBeNull();
+        expect(openedCategory(readerFeedHref('f-misc'), FEEDS)).toBe(UNCATEGORIZED);
+        expect(openedCategory('/all', FEEDS)).toBeNull();
     });
 });
 
 describe('markSaved', () => {
     test('only the saved row and the category holding it are new objects', () => {
         const rows = shellRows(source()).categories;
-        const marked = markSaved(rows, { href: readerFeedHref('f-css'), word: 'Saved' }, () => {});
+        const marked = markSaved(rows, { id: 'f-css', word: 'Saved' }, () => {});
 
         expect(marked[1]).not.toBe(rows[1]);
         expect(marked[1]?.feeds?.[0]).toMatchObject({ href: readerFeedHref('f-css'), saved: 'Saved' });
@@ -155,9 +155,22 @@ describe('markSaved', () => {
 
     test('feeds added together are all marked, with the same word', () => {
         const rows = shellRows(source()).categories;
-        const marked = markSaved(rows, { href: readerFeedHref('f-css'), word: 'Added', others: [readerFeedHref('f-ux')] }, () => {});
+        const marked = markSaved(rows, { id: 'f-css', word: 'Added', others: ['f-ux'] }, () => {});
 
         expect(marked[1]?.feeds?.map((feed) => feed.saved)).toEqual(['Added', 'Added']);
+    });
+
+    test('a renamed row keeps its flash: rows go by id, and its address follows the new slug', () => {
+        const renamed = { ...STATE, categories: STATE.categories.map((entry) => (entry.id === 'design' ? { ...entry, name: 'Craft', slug: 'craft' } : entry)) };
+        const marked = markSaved(shellRows(source({ state: renamed })).categories, { id: 'design', word: 'Saved' }, () => {});
+
+        expect(marked[1]).toMatchObject({ id: 'design', href: '/category/craft', name: 'Craft', saved: 'Saved' });
+    });
+
+    test('a feed row is named by its feed id and links by its slug', () => {
+        const feeds = FEEDS.map((feed) => (feed.feedId === 'f-css' ? { ...feed, slug: 'css-tricks' } : feed));
+
+        expect(shellRows(source({ feeds })).categories[1]?.feeds?.[0]).toMatchObject({ id: 'f-css', href: '/feed/css-tricks' });
     });
 
     test('with nothing saved, every row is the same object', () => {
@@ -171,14 +184,14 @@ describe('markSaved', () => {
         const undone: string[] = [];
         const ended: string[] = [];
         const design = found(rows.find((row) => row.name === 'Design'));
-        const marked = markSaved(rows, { href: design.href, word: 'Filed', undo: () => void undone.push('undo') }, (href) => void ended.push(href));
+        const marked = markSaved(rows, { id: 'design', word: 'Filed', undo: () => void undone.push('undo') }, (id) => void ended.push(id));
         const row = found(marked.find((entry) => entry.href === design.href));
 
         row.undo?.onUndo();
         row.undo?.onEnd();
 
         expect(undone).toEqual(['undo']);
-        expect(ended).toEqual([design.href, design.href]);
+        expect(ended).toEqual(['design', 'design']);
         expect(marked.filter((entry) => entry.undo)).toHaveLength(1);
     });
 });

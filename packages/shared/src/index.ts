@@ -4,6 +4,7 @@
 export * from './api';
 export * from './auth';
 export * from './deployments';
+export * from './slug';
 // Types only: a value export would load ./requests, and Zod with it, in the browser.
 export type {
     CategoriesUndo,

@@ -176,6 +176,31 @@ describe('rename', () => {
     });
 });
 
+describe('rename, twice in a row', () => {
+    test("the second retitle of a feed waits for the first one's answer, so the newest slug is the one kept", async () => {
+        const css = found(SUBSCRIPTION_LIST.subscriptions[0]);
+        const saved = (title: string, slug: string) => ({ held: true, body: { subscription: { ...css, customTitle: title, title, slug } } });
+
+        api.answer('PATCH', '/api/subscriptions/s-css', saved('B', 'b'), saved('C', 'c'));
+
+        const { result } = renderReaderLibrary();
+        const renames = () => api.requests.filter((sent) => sent.method === 'PATCH');
+
+        act(() => void result.current.subscriptions.rename(feed(result.current, 's-css'), 'B'));
+        act(() => void result.current.subscriptions.rename(feed(result.current, 's-css'), 'C'));
+        await waitFor(() => expect(feed(result.current, 's-css').title).toBe('C'));
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+        expect(renames()).toHaveLength(1);
+
+        await act(async () => api.release());
+        await waitFor(() => expect(renames()).toHaveLength(2));
+        await act(async () => api.release());
+
+        await waitFor(() => expect(feed(result.current, 's-css').slug).toBe('c'));
+        expect(feed(result.current, 's-css').title).toBe('C');
+    });
+});
+
 describe('reading the list', () => {
     test('a return to the tab after 30 seconds reads the subscriptions again too', async () => {
         const retitled = { subscriptions: SUBSCRIPTION_LIST.subscriptions.map((entry) => ({ ...entry, title: `${entry.title} (new)` })) };

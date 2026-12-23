@@ -1,12 +1,12 @@
 // Read actions for screens rendered without the shell, recording what they were asked to do.
 
-import type { ItemScope } from '../../src/features/items/items-query';
+import type { ScopeIds } from '../../src/features/items/items-query';
 import type { ReadActions } from '../../src/app/(app)/_lib/shared-library';
 
 export interface ReadActionsStub {
     actions: ReadActions;
     marks: { ids: string[]; isRead: boolean }[];
-    markedAll: { scope: ItemScope; name: string }[];
+    markedAll: { scope: ScopeIds; name: string }[];
 }
 
 export function stubReadActions(): ReadActionsStub {

@@ -13,7 +13,7 @@ import { shortName } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_ONLY, ITEMS_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/hooks/use-list-write';
-import { itemsKey, type ItemScope } from '../items-query';
+import { itemsKey, type ScopeIds } from '../items-query';
 import { isFocusLostToToast, MARKED_GROUP, markedToast } from '../marked-toast';
 import { unreadShifts, type UnreadShift } from '../read-state';
 import { markCachedItems, markCachedScope, type ReadChange } from '../read-sync';
@@ -118,7 +118,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
 
     // Everything in `scope` the server had when the list was read, so articles that arrived since stay unread. Resolves
     // true once saved. `refocus`: where focus goes after Undo, which takes the toast away from under it.
-    const markAllRead = async (scope: ItemScope, name: string, refocus?: () => void): Promise<boolean> => {
+    const markAllRead = async (scope: ScopeIds, name: string, refocus?: () => void): Promise<boolean> => {
         const body = { ...scopeRequest(scope), ...(firstPageAsOf(scope) && { asOf: firstPageAsOf(scope) }) } satisfies MarkAllReadRequest;
 
         markCachedScope(client, scope);
@@ -143,7 +143,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         return true;
     };
 
-    function firstPageAsOf(scope: ItemScope): string | undefined {
+    function firstPageAsOf(scope: ScopeIds): string | undefined {
         const lists = client.getQueriesData<InfiniteData<ItemListResponse>>({ queryKey: itemsKey(scope) });
 
         return lists.find(([, data]) => data?.pages[0])?.[1]?.pages[0]?.asOf;
@@ -160,7 +160,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
     return { setRead, markAllRead };
 }
 
-function scopeRequest(scope: ItemScope): MarkAllReadRequest {
+function scopeRequest(scope: ScopeIds): MarkAllReadRequest {
     if (scope.kind === 'all')
         return {};
 

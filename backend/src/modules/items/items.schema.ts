@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { boolean, customType, index, jsonb, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, customType, index, jsonb, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { createShortId } from '../../lib/short-id';
 import { users } from '../auth/auth.schema';
 import { feeds } from '../feeds/feeds.schema';
 
@@ -20,6 +21,8 @@ export const items = pgTable(
             .notNull()
             .references(() => feeds.id, { onDelete: 'cascade' }),
         guid: text('guid').notNull(),
+        /** Its address part (/feed/the-verge/x7Kp2mQa): 8 random base58 characters, made by every insert, never changed. */
+        shortId: text('short_id').notNull().$defaultFn(() => createShortId()),
         url: text('url'),
         title: text('title').notNull(),
         author: text('author'),
@@ -47,6 +50,8 @@ export const items = pgTable(
     },
     (t) => [
         unique('items_feed_id_guid_unique').on(t.feedId, t.guid),
+        uniqueIndex('items_short_id_unique').on(t.shortId),
+        check('items_short_id_check', sql`${t.shortId} ~ '^[1-9A-HJ-NP-Za-km-z]{8}$'`),
         index('items_feed_id_sort_at_idx').on(t.feedId, t.sortAt.desc().nullsFirst(), t.id.desc().nullsFirst()),
         index('items_feed_id_first_seen_at_idx').on(t.feedId, t.firstSeenAt),
         index('items_search_idx').using('gin', t.search),

@@ -14,7 +14,7 @@ import { setItemsRead } from '../../src/modules/items/items.read-state';
 import { getItem } from '../../src/modules/items/items.service';
 import { moveSubscriptions } from '../../src/modules/subscriptions/subscriptions.batch';
 import { httpErrorFrom } from '../helpers/errors';
-import { newCategory, newFeed, newUser } from '../helpers/factories';
+import { newCategory, newFeed, newUser, uniqueSlug } from '../helpers/factories';
 
 const DATABASE_URL = process.env.RACE_TEST_DATABASE_URL ?? '';
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
@@ -46,7 +46,7 @@ describe.skipIf(!process.env.LIVE_FEEDS)('live: two tabs on real Postgres', () =
                 setItemsRead(db, reader, { itemIds: [itemId], isRead: false }),
             );
 
-            expect((await getItem(db, reader, itemId, { kind: 'all' })).item.isRead).toBe(false);
+            expect((await getItem(db, reader, { id: itemId }, { kind: 'all' })).item.isRead).toBe(false);
         });
     });
 
@@ -97,7 +97,7 @@ describe.skipIf(!process.env.LIVE_FEEDS)('live: two tabs on real Postgres', () =
         const feed = await newFeed(db);
 
         try {
-            await db.insert(subscriptions).values({ userId: reader, feedId: feed });
+            await db.insert(subscriptions).values({ slug: uniqueSlug(), userId: reader, feedId: feed });
 
             const [item] = await db
                 .insert(items)
@@ -122,7 +122,7 @@ describe.skipIf(!process.env.LIVE_FEEDS)('live: two tabs on real Postgres', () =
             const categoryId = await newCategory(db, reader, 'Race');
             const followed = await db
                 .insert(subscriptions)
-                .values(feedIds.map((feedId) => ({ userId: reader, feedId })))
+                .values(feedIds.map((feedId) => ({ userId: reader, feedId, slug: uniqueSlug() })))
                 .returning({ id: subscriptions.id });
 
             await run(

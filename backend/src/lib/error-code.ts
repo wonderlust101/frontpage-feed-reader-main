@@ -1,5 +1,8 @@
 import { DrizzleQueryError } from 'drizzle-orm';
 
+// Three clashes in a row means something other than bad luck is wrong.
+const CLASH_ATTEMPTS = 3;
+
 /** The fields of a Postgres server error that name things and never quote values. */
 interface PostgresErrorFields {
     code: string;
@@ -74,6 +77,26 @@ export function hasCode(err: unknown, code: string): boolean {
  */
 export function isConstraintViolation(err: unknown, constraint: string): boolean {
     return hasConstraint(err, constraint) || (err instanceof Error && hasConstraint(err.cause, constraint));
+}
+
+/**
+ * Runs a write, and runs it again after a clash on this unique index: for values picked before the write (a free slug,
+ * a random short id) that another write took first, or that came up twice.
+ *
+ * @param write - The write; each run must pick its value afresh.
+ * @param constraint - The unique index whose clash is worth another try.
+ * @returns What the write returned.
+ * @throws {unknown} The last clash after three, or any other error at once.
+ */
+export async function retryOnClash<T>(write: () => Promise<T>, constraint: string): Promise<T> {
+    for (let attempt = 1; ; attempt++) {
+        try {
+            return await write();
+        } catch (err) {
+            if (attempt === CLASH_ATTEMPTS || !isConstraintViolation(err, constraint))
+                throw err;
+        }
+    }
 }
 
 /**

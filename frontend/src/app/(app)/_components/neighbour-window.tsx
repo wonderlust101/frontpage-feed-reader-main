@@ -22,12 +22,13 @@ interface NeighbourWindowProps {
     newer: ItemNeighbour | null;
     current: { title: string; sortAt: string; isRead: boolean };
     older: ItemNeighbour | null;
-    hrefFor: (id: string) => Route;
+    // By the neighbour's short id, its address part.
+    hrefFor: (shortId: string) => Route;
     form: 'margin' | 'end';
     // The margin's newer and older rows step back while the end window is on screen; hover or focus brings one back.
     fadeNeighbours?: boolean;
     // A step to a neighbour in this tab, before the link navigates.
-    onStep?: (id: string) => void;
+    onStep?: (shortId: string) => void;
 }
 
 interface SlotProps {
@@ -167,10 +168,10 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
                     {/* Replace: Back after a few steps leaves the reader, not each article in turn. Only the way on (older) is
                         rendered ahead in full; the newer one was usually just read. */}
                     <Link
-                        href={hrefFor(neighbour.id)}
+                        href={hrefFor(neighbour.shortId)}
                         replace
                         prefetch={isNewer ? undefined : true}
-                        onClick={(event) => isPlainClick(event) && onStep?.(neighbour.id)}
+                        onClick={(event) => isPlainClick(event) && onStep?.(neighbour.shortId)}
                         className={`${TITLE_LINK} ${isNext ? '' : CLAMP}`}
                     >
                         {/* The end form's tab already says "Next in {list}", so its row is the title alone; the name keeps "Next". */}

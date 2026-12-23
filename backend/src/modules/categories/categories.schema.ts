@@ -15,6 +15,8 @@ export const categories = pgTable(
             .notNull()
             .references(() => users.id, { onDelete: 'cascade' }),
         name: text('name').notNull(),
+        /** Its address part (/category/tech-news), from the name; follows renames, unique per reader. */
+        slug: text('slug').notNull(),
         position: integer('position').notNull(),
         /** A brand field id; null = No color. */
         color: text('color').$type<CategoryColor>(),
@@ -30,7 +32,9 @@ export const categories = pgTable(
     },
     (t) => [
         uniqueIndex('categories_user_id_name_unique').on(t.userId, sql`lower(${t.name})`),
+        uniqueIndex('categories_user_id_slug_unique').on(t.userId, t.slug),
         index('categories_user_id_position_idx').on(t.userId, t.position),
+        check('categories_slug_check', sql`${t.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(${t.slug}) <= 64`),
         check('categories_layout_check', sql`${t.layout} in ('list', 'media', 'cards')`),
         check('categories_pin_position_check', sql`${t.pinPosition} >= 0`),
         // No control characters (U+0001–001F, U+007F–009F; Postgres can't store NUL), whatever writes the row.

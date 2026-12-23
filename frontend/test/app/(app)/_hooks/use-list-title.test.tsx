@@ -23,7 +23,7 @@ function setup(scope: ItemScope, initial: { title: string; color: string }) {
 
 describe('useListTitle', () => {
     test('a renamed category changes the title and the tab', async () => {
-        const { result } = setup({ kind: 'category', id: 'design' }, { title: 'Design', color: 'x' });
+        const { result } = setup({ kind: 'category', id: 'design', slug: 'design' }, { title: 'Design', color: 'x' });
 
         act(() => {
             result.current.client.setQueryData(CATEGORIES_KEY, { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.map((c) => (c.id === 'design' ? { ...c, name: 'Craft' } : c)) });
@@ -34,7 +34,7 @@ describe('useListTitle', () => {
     });
 
     test('a renamed feed changes the title and the tab', async () => {
-        const { result } = setup({ kind: 'feed', id: 'f-css' }, { title: 'CSS-Tricks', color: 'x' });
+        const { result } = setup({ kind: 'feed', id: 'f-css', slug: 'f-css' }, { title: 'CSS-Tricks', color: 'x' });
 
         act(() => {
             result.current.client.setQueryData(SUBSCRIPTIONS_KEY, { subscriptions: SUBSCRIPTION_LIST.subscriptions.map((s) => (s.feedId === 'f-css' ? { ...s, title: 'Tricks' } : s)) });
@@ -45,7 +45,7 @@ describe('useListTitle', () => {
     });
 
     test('renamed back to the name the page opened with, the tab follows', async () => {
-        const { result } = setup({ kind: 'category', id: 'design' }, { title: 'Design', color: 'x' });
+        const { result } = setup({ kind: 'category', id: 'design', slug: 'design' }, { title: 'Design', color: 'x' });
         const rename = (name: string) => act(() => {
             result.current.client.setQueryData(CATEGORIES_KEY, { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.map((c) => (c.id === 'design' ? { ...c, name } : c)) });
         });
@@ -58,7 +58,7 @@ describe('useListTitle', () => {
     });
 
     test('a feed moved to Uncategorized takes the no-colour field', async () => {
-        const { result } = setup({ kind: 'feed', id: 'f-css' }, { title: 'CSS-Tricks', color: 'var(--color-field-sky)' });
+        const { result } = setup({ kind: 'feed', id: 'f-css', slug: 'f-css' }, { title: 'CSS-Tricks', color: 'var(--color-field-sky)' });
 
         act(() => {
             result.current.client.setQueryData(SUBSCRIPTIONS_KEY, { subscriptions: SUBSCRIPTION_LIST.subscriptions.map((s) => (s.feedId === 'f-css' ? { ...s, categoryId: null } : s)) });

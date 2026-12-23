@@ -36,10 +36,10 @@ afterEach(() => {
     api.restore();
     heading.closest('main')?.remove();
     // Back to the page the test DOM opens on (register-dom), which other files' tests expect.
-    history.replaceState(null, '', '/feed');
+    history.replaceState(null, '', '/all');
 });
 
-async function replace(change: Partial<FeedReplace> = {}, from = '/f/f-css', hasNew = true) {
+async function replace(change: Partial<FeedReplace> = {}, from = '/feed/f-css', hasNew = true) {
     history.replaceState(null, '', from);
 
     const lists = { categories: CATEGORY_LIST, subscriptions: { subscriptions: hasNew ? [...SUBSCRIPTION_LIST.subscriptions, subscription('s-new', 'f-new', 'CSS-Tricks (new)', 'design')] : SUBSCRIPTION_LIST.subscriptions }, preferences: PREFERENCES };
@@ -66,7 +66,7 @@ describe('replaceFeed', () => {
         expect(deletes().map((request) => request.body)).toEqual([{ ids: ['s-css'] }]);
         expect(shownToast()?.message).toBe('from CSS-Tricks.');
         expect(shownToast()?.onUndo).toBeDefined();
-        expect(replaced).toEqual(['/f/f-new']);
+        expect(replaced).toEqual(['/feed/f-new']);
         expect(document.activeElement).toBe(heading);
     });
 
@@ -90,15 +90,15 @@ describe('replaceFeed', () => {
     });
 
     test('a replacement taken back (its Undo ran) leaves the old feed alone', async () => {
-        await replace({}, '/f/f-css', false);
+        await replace({}, '/feed/f-css', false);
 
         expect(deletes()).toHaveLength(0);
         expect(replaced).toEqual([]);
     });
 
     test.each([
-        ['on another page', {}, '/feed'],
-        ['after Start reading', { isReading: true }, '/f/f-css'],
+        ['on another page', {}, '/all'],
+        ['after Start reading', { isReading: true }, '/feed/f-css'],
     ])('%s, the old feed goes but the page stays the reader’s', async (_, change, from) => {
         api.answer('POST', '/api/subscriptions/delete', { body: { undo: UNDO } });
 

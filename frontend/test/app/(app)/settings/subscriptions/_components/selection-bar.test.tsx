@@ -79,7 +79,7 @@ describe('SelectionBar', () => {
 
     test('Move to › New category… makes the category, then moves the picked feeds into it', async () => {
         open('feeds');
-        api.answer('POST', '/api/categories', { body: { category: { id: 'craft', name: 'Craft', color: null, position: 2, pinPosition: null } } });
+        api.answer('POST', '/api/categories', { body: { category: { id: 'craft', slug: 'craft', name: 'Craft', color: null, position: 2, pinPosition: null } } });
         api.answer('PUT', '/api/subscriptions/category', {});
         // A move reads the unread counts again.
         api.answer('GET', '/api/categories', { body: CATEGORY_LIST });

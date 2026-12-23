@@ -18,8 +18,8 @@ export { navigations } from './navigation';
 
 export const CATEGORY_LIST: CategoryListResponse = {
     categories: [
-        { id: 'design', name: 'Design', color: 'sky', position: 0, pinPosition: null, layout: null, unread: 3 },
-        { id: 'film', name: 'Film', color: null, position: 1, pinPosition: null, layout: null, unread: 0 },
+        { id: 'design', slug: 'design', name: 'Design', color: 'sky', position: 0, pinPosition: null, layout: null, unread: 3 },
+        { id: 'film', slug: 'film', name: 'Film', color: null, position: 1, pinPosition: null, layout: null, unread: 0 },
     ],
     uncategorized: { unread: 1 },
     feeds: [
@@ -111,6 +111,7 @@ export function subscription(id: string, feedId: string, title: string, category
     return {
         id,
         feedId,
+        slug: feedId,
         url: `https://example.test/${feedId}.xml`,
         title,
         customTitle: null,

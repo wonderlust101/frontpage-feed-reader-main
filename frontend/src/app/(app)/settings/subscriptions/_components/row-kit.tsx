@@ -4,7 +4,7 @@ import type { Subscription } from '@frontpage/shared';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import type { ReaderCategory } from '@/features/categories/reader-categories';
-import type { ItemScope } from '@/features/items/items-query';
+import type { ScopeIds } from '@/features/items/items-query';
 import type { FeedDestination } from '@/features/subscriptions/reader-subscriptions';
 import type { ResolvedLayout } from '../../../_lib/resolve-layout';
 
@@ -20,7 +20,7 @@ export interface RowKit {
     categoryName: (categoryId: string | null) => string;
     // A feed's unread count, by its feed id.
     unreadOf: (feedId: string) => number;
-    layoutOf: (scope: ItemScope) => ResolvedLayout;
+    layoutOf: (scope: ScopeIds) => ResolvedLayout;
     // Where a feed can move, for the rows to compare (their ⋯ reads them).
     destinations: FeedDestination[];
 }

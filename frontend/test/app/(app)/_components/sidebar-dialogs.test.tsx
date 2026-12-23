@@ -25,12 +25,12 @@ let feedback: ReturnType<typeof useFeedbackStore> | undefined;
 beforeEach(() => {
     api = stubApi();
     trackNavigations();
-    window.history.pushState({}, '', '/feed');
+    window.history.pushState({}, '', '/all');
 });
 
 afterEach(() => {
     api.restore();
-    path.name = '/feed';
+    path.name = '/all';
 });
 
 function Dialogs() {
@@ -50,7 +50,7 @@ function show() {
     return render(
         <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
             <FeedbackProvider>
-                <SidebarStoreProvider init={{ sort: 'yours', pathname: '/feed', openCategory: null }}>
+                <SidebarStoreProvider init={{ sort: 'yours', pathname: '/all', openCategory: null }}>
                     <ReaderNavStoreProvider>
                         <Dialogs />
                     </ReaderNavStoreProvider>
@@ -89,19 +89,19 @@ const undo = () => act(async () => feedback?.getState().queue.shown?.onUndo?.())
 describe('SidebarDialogs undo routing', () => {
     test('unsubscribing the open feed goes home, and Undo returns to its page while still home', async () => {
         answerUnsubscribe();
-        path.name = '/f/f-css';
+        path.name = '/feed/f-css';
         show();
 
         await unsubscribeFrom(feed);
-        expect(navigations).toEqual(['/feed']);
+        expect(navigations).toEqual(['/all']);
 
         await undo();
-        await waitFor(() => expect(navigations).toEqual(['/feed', '/f/f-css']));
+        await waitFor(() => expect(navigations).toEqual(['/all', '/feed/f-css']));
     });
 
     test('unsubscribing another feed does not route, nor does its Undo', async () => {
         answerUnsubscribe();
-        path.name = '/f/f-ux';
+        path.name = '/feed/f-ux';
         show();
 
         await unsubscribeFrom(feed);
@@ -113,32 +113,32 @@ describe('SidebarDialogs undo routing', () => {
 
     test('Undo of the open feed does not route once the reader has moved on', async () => {
         answerUnsubscribe();
-        path.name = '/f/f-css';
+        path.name = '/feed/f-css';
         show();
 
         await unsubscribeFrom(feed);
-        window.history.pushState({}, '', '/c/film');
+        window.history.pushState({}, '', '/category/film');
         await undo();
 
         await waitFor(() => expect(api.requests.some((request) => request.path === '/api/subscriptions/restore')).toBe(true));
-        expect(navigations).toEqual(['/feed']);
+        expect(navigations).toEqual(['/all']);
     });
 
     test('deleting the open category goes home, and Undo returns to its page while still home', async () => {
         answerDelete();
-        path.name = '/c/design';
+        path.name = '/category/design';
         show();
 
         await deleteCategory();
-        expect(navigations).toEqual(['/feed']);
+        expect(navigations).toEqual(['/all']);
 
         await undo();
-        await waitFor(() => expect(navigations).toEqual(['/feed', '/c/design']));
+        await waitFor(() => expect(navigations).toEqual(['/all', '/category/design']));
     });
 
     test('deleting another category does not route, nor does its Undo', async () => {
         answerDelete();
-        path.name = '/c/film';
+        path.name = '/category/film';
         show();
 
         await deleteCategory();
@@ -150,14 +150,14 @@ describe('SidebarDialogs undo routing', () => {
 
     test('Undo of the open category does not route once the reader has moved on', async () => {
         answerDelete();
-        path.name = '/c/design';
+        path.name = '/category/design';
         show();
 
         await deleteCategory();
-        window.history.pushState({}, '', '/f/f-ux');
+        window.history.pushState({}, '', '/feed/f-ux');
         await undo();
 
         await waitFor(() => expect(api.requests.some((request) => request.path === '/api/categories/restore')).toBe(true));
-        expect(navigations).toEqual(['/feed']);
+        expect(navigations).toEqual(['/all']);
     });
 });

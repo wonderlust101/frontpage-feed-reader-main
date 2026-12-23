@@ -3,6 +3,9 @@ import type { ItemOrder } from '@frontpage/shared';
 /** What a list or mark-all covers: everything, one feed, or one category (`categoryId: null` = Uncategorized). */
 export type ItemScope = { kind: 'all' } | { kind: 'feed'; feedId: string } | { kind: 'category'; categoryId: string | null };
 
+/** An item as an address names it: by id, or by its short id (/feed/the-verge/x7Kp2mQa). */
+export type ItemRef = { id: string } | { shortId: string };
+
 export interface ItemCursor {
     order: ItemOrder;
     /** Postgres text with microseconds, never a JS Date, which would round it. */

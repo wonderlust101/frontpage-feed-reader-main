@@ -64,23 +64,23 @@ describe('type-ahead', () => {
 });
 
 describe('treeStep', () => {
-    const open = new Set(['/c/open', '/c/pinned']);
+    const open = new Set(['/category/open', '/category/pinned']);
     const isOpen = (row: ShellCategory) => open.has(row.href);
-    const pinned: Entry = { key: rowKey('pinned', '/c/pinned'), group: 'pinned', row: category('/c/pinned', ['/f/p1']) };
-    const pinnedFeed: Entry = { key: rowKey('feeds', '/f/p1'), group: 'feeds', row: category('/f/p1') };
-    const folded: Entry = { key: rowKey('categories', '/c/folded'), group: 'categories', row: category('/c/folded', ['/f/a']) };
-    const opened: Entry = { key: rowKey('categories', '/c/open'), group: 'categories', row: category('/c/open', ['/f/b', '/f/c']) };
-    const feed: Entry = { key: rowKey('feeds', '/f/b'), group: 'feeds', row: category('/f/b') };
-    const empty: Entry = { key: rowKey('categories', '/c/empty'), group: 'categories', row: category('/c/empty') };
+    const pinned: Entry = { key: rowKey('pinned', '/category/pinned'), group: 'pinned', row: category('/category/pinned', ['/feed/p1']) };
+    const pinnedFeed: Entry = { key: rowKey('feeds', '/feed/p1'), group: 'feeds', row: category('/feed/p1') };
+    const folded: Entry = { key: rowKey('categories', '/category/folded'), group: 'categories', row: category('/category/folded', ['/feed/a']) };
+    const opened: Entry = { key: rowKey('categories', '/category/open'), group: 'categories', row: category('/category/open', ['/feed/b', '/feed/c']) };
+    const feed: Entry = { key: rowKey('feeds', '/feed/b'), group: 'feeds', row: category('/feed/b') };
+    const empty: Entry = { key: rowKey('categories', '/category/empty'), group: 'categories', row: category('/category/empty') };
     const entries = [pinned, pinnedFeed, folded, opened, feed, empty];
 
     test('→ unfolds a folded category, then goes to its first feed', () => {
-        expect(treeStep(entries, folded, true, isOpen)).toEqual({ toggle: '/c/folded' });
-        expect(treeStep(entries, opened, true, isOpen)).toEqual({ focus: rowKey('feeds', '/f/b') });
+        expect(treeStep(entries, folded, true, isOpen)).toEqual({ toggle: '/category/folded' });
+        expect(treeStep(entries, opened, true, isOpen)).toEqual({ focus: rowKey('feeds', '/feed/b') });
     });
 
     test('← folds an open category, and does nothing on a folded one', () => {
-        expect(treeStep(entries, opened, false, isOpen)).toEqual({ toggle: '/c/open' });
+        expect(treeStep(entries, opened, false, isOpen)).toEqual({ toggle: '/category/open' });
         expect(treeStep(entries, folded, false, isOpen)).toBeNull();
     });
 
@@ -91,14 +91,14 @@ describe('treeStep', () => {
     });
 
     test('Uncategorized unfolds like a category: →, then its first feed; ← from its feed goes up to it', () => {
-        const inbox: Entry = { key: rowKey('built-in', '/c/uncategorized'), group: 'built-in', row: category('/c/uncategorized', ['/f/u1', '/f/u2']) };
-        const inboxFeed: Entry = { key: rowKey('feeds', '/f/u1'), group: 'feeds', row: category('/f/u1') };
+        const inbox: Entry = { key: rowKey('built-in', '/category/uncategorized'), group: 'built-in', row: category('/category/uncategorized', ['/feed/u1', '/feed/u2']) };
+        const inboxFeed: Entry = { key: rowKey('feeds', '/feed/u1'), group: 'feeds', row: category('/feed/u1') };
         const withInbox = [inbox, inboxFeed, ...entries];
         const isInboxOpen = (row: ShellCategory) => row.href === inbox.row.href;
 
-        expect(treeStep(withInbox, inbox, true, isOpen)).toEqual({ toggle: '/c/uncategorized' });
-        expect(treeStep(withInbox, inbox, true, isInboxOpen)).toEqual({ focus: rowKey('feeds', '/f/u1') });
-        expect(treeStep(withInbox, inbox, false, isInboxOpen)).toEqual({ toggle: '/c/uncategorized' });
+        expect(treeStep(withInbox, inbox, true, isOpen)).toEqual({ toggle: '/category/uncategorized' });
+        expect(treeStep(withInbox, inbox, true, isInboxOpen)).toEqual({ focus: rowKey('feeds', '/feed/u1') });
+        expect(treeStep(withInbox, inbox, false, isInboxOpen)).toEqual({ toggle: '/category/uncategorized' });
         expect(treeStep(withInbox, inboxFeed, false, isInboxOpen)).toEqual({ focus: inbox.key });
     });
 

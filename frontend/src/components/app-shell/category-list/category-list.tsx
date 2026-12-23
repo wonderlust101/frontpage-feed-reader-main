@@ -11,7 +11,7 @@ import { ArrangeKitContext, rowKey, type Arrange, type RowGroup } from '../arran
 import { BuiltInRow, EmptyPinned, GROUP_LABEL, GroupRow, Zone, type RowContext } from './category-list-rows';
 import { useListKeys } from './hooks/use-list-keys';
 import type { Entry } from './list-keys';
-import { type ShellCategory } from '../nav-entries';
+import { rowId, type ShellCategory } from '../nav-entries';
 import { NavRow } from '../nav-row';
 import { keepFocusInView, keepMenuKeyQuiet } from '../row-focus';
 import { useShell } from '../shell-context';
@@ -30,7 +30,8 @@ export interface RowRename {
 // The categories showing their feeds, and what → / ← or the chevron does.
 export interface RowExpansion {
     expanded: ReadonlySet<string>;
-    onToggle: (href: string) => void;
+    // A row's rowId.
+    onToggle: (id: string) => void;
 }
 
 interface CategoryListProps {
@@ -89,7 +90,7 @@ export function CategoryList(props: CategoryListProps) {
     const isCategoryMoveBlocked = Boolean(arrange) && !arrange?.categories;
     // Each feed's category row, so a pinned feed dragged onto a category is never offered its own.
     const homeOf = new Map(categories.flatMap((category) => (category.feeds ?? []).map((feed) => [feed.href, category.href] as const)));
-    const isOpen = (category: ShellCategory) => Boolean(category.feeds?.length) && Boolean(expansion?.expanded.has(category.href));
+    const isOpen = (category: ShellCategory) => Boolean(category.feeds?.length) && Boolean(expansion?.expanded.has(rowId(category)));
     const entries: Entry[] = [
         ...pinned.flatMap((row) => withFeeds('pinned', row)),
         ...builtIn.flatMap((row) => withFeeds('built-in', row)),
@@ -100,9 +101,9 @@ export function CategoryList(props: CategoryListProps) {
 
     // A row, then its feeds while it is unfolded (a category, pinned or not, or Uncategorized).
     function withFeeds(group: 'pinned' | 'built-in' | 'categories', row: ShellCategory): Entry[] {
-        const feeds = isOpen(row) ? (row.feeds ?? []).map((feed) => ({ key: rowKey('feeds', feed.href), group: 'feeds' as const, row: feed })) : [];
+        const feeds = isOpen(row) ? (row.feeds ?? []).map((feed) => ({ key: rowKey('feeds', rowId(feed)), group: 'feeds' as const, row: feed })) : [];
 
-        return [{ key: rowKey(group, row.href), group, row }, ...feeds];
+        return [{ key: rowKey(group, rowId(row)), group, row }, ...feeds];
     }
     // The rows a reader can land on; one being edited in place has no link.
     const reachable = entries.filter((entry) => entry.key !== rename?.editingKey);
@@ -116,10 +117,10 @@ export function CategoryList(props: CategoryListProps) {
 
     // Every row the data holds, folded feeds too, so a category unfolding doesn't read as its feeds arriving.
     const dataKeys = [
-        ...pinned.map((row) => rowKey('pinned', row.href)),
-        ...builtIn.map((row) => rowKey('built-in', row.href)),
-        ...own.map((row) => rowKey('categories', row.href)),
-        ...listed.flatMap((row) => (row.feeds ?? []).map((feed) => rowKey('feeds', feed.href))),
+        ...pinned.map((row) => rowKey('pinned', rowId(row))),
+        ...builtIn.map((row) => rowKey('built-in', rowId(row))),
+        ...own.map((row) => rowKey('categories', rowId(row))),
+        ...listed.flatMap((row) => (row.feeds ?? []).map((feed) => rowKey('feeds', rowId(feed)))),
     ];
 
     useRowMotion(listRef, dataKeys);
@@ -174,10 +175,10 @@ export function CategoryList(props: CategoryListProps) {
                         <div className={GROUP_LABEL}>
                             <h3 id={pinnedId}>Pinned</h3>
                         </div>
-                        <Group group="pinned" keys={pinned.map((row) => rowKey('pinned', row.href))}>
+                        <Group group="pinned" keys={pinned.map((row) => rowKey('pinned', rowId(row)))}>
                             <ul aria-labelledby={pinnedId} className="flex flex-col gap-0.5">
                                 {pinned.map((row) => (
-                                    <GroupRow key={row.href} group="pinned" row={row} isOpen={isOpen(row)} canMove={canMovePins} from={homeOf.get(row.href)} context={context} />
+                                    <GroupRow key={rowId(row)} group="pinned" row={row} isOpen={isOpen(row)} canMove={canMovePins} from={homeOf.get(row.href)} context={context} />
                                 ))}
                             </ul>
                         </Group>
@@ -207,11 +208,11 @@ export function CategoryList(props: CategoryListProps) {
                         <ul aria-labelledby={showsCategoriesLabel ? ownId : undefined} className="flex flex-col gap-0.5">
                             {/* Outside the sortable group, so the categories sort and move below it and no drop lands above it. */}
                             {builtIn.map((row) => (
-                                <BuiltInRow key={row.href} row={row} isOpen={isOpen(row)} context={context} />
+                                <BuiltInRow key={rowId(row)} row={row} isOpen={isOpen(row)} context={context} />
                             ))}
-                            <Group group="categories" keys={own.map((row) => rowKey('categories', row.href))}>
+                            <Group group="categories" keys={own.map((row) => rowKey('categories', rowId(row)))}>
                                 {own.map((row) => (
-                                    <GroupRow key={row.href} group="categories" row={row} isOpen={isOpen(row)} canMove={canMoveCategories} isBlocked={isCategoryMoveBlocked} context={context} />
+                                    <GroupRow key={rowId(row)} group="categories" row={row} isOpen={isOpen(row)} canMove={canMoveCategories} isBlocked={isCategoryMoveBlocked} context={context} />
                                 ))}
                             </Group>
                         </ul>
