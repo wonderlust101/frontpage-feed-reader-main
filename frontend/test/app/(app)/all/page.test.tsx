@@ -17,6 +17,8 @@ mock.module('next/cache', () => ({ ...realCache, cacheLife: () => {} }));
 process.env.API_URL = 'http://api.test';
 
 const { default: AllItemsPage } = await import('../../../../src/app/(app)/all/page');
+const { ReaderListPage } = await import('../../../../src/app/(app)/_components/reader-list-page');
+const { VerifyEmailNotice } = await import('../../../../src/features/auth/components/verify-email-notice');
 const { GuestListPage } = await import('../../../../src/app/(app)/_components/guest-list-page');
 
 type ListPage = ReactElement<ListPageProps>;
@@ -77,5 +79,35 @@ describe('feed page, for a reader', () => {
         const error = await renderPageBody(AllItemsPage()).catch((caught: { digest: string }) => caught);
 
         expect((error as { digest: string }).digest).toContain('/signed-out?next=%2Fall');
+    });
+
+    // What the page draws above the list for this reader and this cookie.
+    async function drawn(emailVerified: boolean, dismissedBy?: string) {
+        request.cookie = `better-auth.session_token=abc${dismissedBy ? `; frontpage-verify-dismissed=${dismissedBy}` : ''}`;
+        api.answer('GET', '/api/auth/get-session', { body: { session: {}, user: { id: 'reader-a', name: 'Ada', email: 'ada@example.com', emailVerified } } });
+        api.answer('GET', '/api/items', { body: PAGE });
+
+        const page = (await renderPageBody(AllItemsPage())) as ReactElement<{ children: (ReactElement<{ userId?: string }> | false)[] }>;
+
+        return page.props.children.filter((child) => child !== false);
+    }
+
+    test('an unverified reader gets the reminder above the list, for their own id', async () => {
+        const [notice, list] = await drawn(false);
+
+        expect(notice?.type).toBe(VerifyEmailNotice);
+        expect(notice?.props.userId).toBe('reader-a');
+        expect(list?.type).toBe(ReaderListPage);
+    });
+
+    test.each([
+        ['verified', true, undefined],
+        ['who dismissed it here', false, 'reader-a'],
+    ] as const)('a reader %s gets only the list', async (_who, emailVerified, dismissedBy) => {
+        expect((await drawn(emailVerified, dismissedBy)).map((child) => child.type)).toEqual([ReaderListPage]);
+    });
+
+    test("another reader's dismissal doesn't hide it", async () => {
+        expect((await drawn(false, 'reader-b'))[0]?.type).toBe(VerifyEmailNotice);
     });
 });
