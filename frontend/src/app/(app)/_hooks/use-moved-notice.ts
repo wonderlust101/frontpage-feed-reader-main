@@ -20,6 +20,7 @@ export function useMovedNotice(): void {
 
         url.searchParams.delete('moved');
         window.history.replaceState(null, '', url);
-        feedback.show({ tone: 'done', icon: 'info', lead: LEADS[moved], message: 'The article opened in its feed.' });
+        // Not a success, so Sky as Signed out has, and the feed glyph: an icon that's a circle doubles the sticker's own.
+        feedback.show({ tone: 'done', icon: 'feed', disc: 'var(--color-field-sky)', lead: LEADS[moved], message: 'The article opened in its feed.' });
     }, [feedback]);
 }
