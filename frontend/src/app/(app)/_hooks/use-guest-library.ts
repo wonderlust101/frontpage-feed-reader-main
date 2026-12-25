@@ -10,7 +10,7 @@ import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { readerCategoriesReducer, type ReaderCategoriesAction } from '@/features/categories/reader-categories';
 import { readGuestLayouts, guestLayoutsCookie, withGuestLayout, withoutGuestLayout } from '@/features/guest/guest-layouts';
 import { guestCategories, guestPreferences, withGuestLayouts } from '@/features/guest/guest-library';
-import { GUEST_FEEDS_KEY, guestSinceQuery } from '@/features/guest/guest-query';
+import { GUEST_FEEDS_KEY, GUEST_SINCE_KEY, guestSinceQuery } from '@/features/guest/guest-query';
 import { isGuestScope } from '@/features/guest/guest-scope';
 import { readMarks, saveReadMarks, useReadMarks } from '@/features/guest/hooks/use-read-marks';
 import { countsSinces, guestUnread, isNeighbourRead, isUnread, markAll, markItems, type MarkableItem, type ReadMarks } from '@/features/guest/read-marks';
@@ -22,18 +22,22 @@ import { doneWords } from '../_lib/layout-words';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { readLayoutSources } from '../_lib/resolve-layout';
 import type { LayoutActions, ReadActions } from '../_lib/shared-library';
+import type { UnreadCount } from '../_lib/unread-count';
 
-export function useGuestLibrary(): { readActions: ReadActions; layoutActions: LayoutActions } {
+export function useGuestLibrary(): { readActions: ReadActions; layoutActions: LayoutActions; unreadCount: UnreadCount } {
     const client = useQueryClient();
     const toasts = useFeedbackActions();
     const readerNav = useReaderNavStore();
     // null in the server's paint and the hydration paint: rows paint unread first, then take the device's marks.
     const marks = useReadMarks();
     const sinces = marks ? countsSinces(marks) : [];
-    // The API's counts for each cut-off; null until all have answered, and while any has failed (then no counts show).
-    const answers = useQueries({
+    // The API's counts for each cut-off; null until all have answered. Lost once one has failed, and while it is read again.
+    const { answers, isLost } = useQueries({
         queries: sinces.map((since) => guestSinceQuery(since)),
-        combine: (results) => (results.every((result) => result.data) ? results.map((result) => result.data!) : null),
+        combine: (results) => ({
+            answers: results.every((result) => result.data) ? results.map((result) => result.data!) : null,
+            isLost: results.some((result) => !result.data && result.errorUpdatedAt > 0),
+        }),
     });
 
     // Moves the categories' counts at once; the counts worked out from the marks then settle them.
@@ -152,7 +156,9 @@ export function useGuestLibrary(): { readActions: ReadActions; layoutActions: La
             client.setQueryData<CategoryListResponse>(CATEGORIES_KEY, guestCategories(feeds, readGuestLayouts(), counts));
     }, [client, marks, answers]);
 
-    return { readActions, layoutActions: { setPageLayout } };
+    const countAgain = () => client.refetchQueries({ queryKey: GUEST_SINCE_KEY, type: 'active' });
+
+    return { readActions, layoutActions: { setPageLayout }, unreadCount: { isLost, countAgain } };
 }
 
 // Each cached row and article as the device has it. A neighbour carries no first-seen time: only an unread mark counts.

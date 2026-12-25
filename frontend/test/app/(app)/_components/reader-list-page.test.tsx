@@ -1,12 +1,12 @@
 // ReaderListPage: the header and the list share the title, so Back to top takes focus to it; a broken feed's page shows its
 // problem box, which keeps focus when Retry works and hands Unsubscribe… and Add new address… to the shell's dialogs;
-// offline, an announced strip takes its place.
+// offline, it stays.
 
 import { navigations, path, trackNavigations } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import type { ItemCountsResponse, ItemListResponse, SubscriptionListResponse } from '@frontpage/shared';
 import { onlineManager, type QueryClient } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Activity, useEffect } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -15,7 +15,7 @@ import { ReaderListPage } from '../../../../src/app/(app)/_components/reader-lis
 import { seedReaderCache } from '../../../../src/app/(app)/_components/reader-session';
 import { ReaderNavStoreProvider } from '../../../../src/app/(app)/_lib/reader-nav-store';
 import { SidebarStoreProvider, useSidebarStore } from '../../../../src/app/(app)/_lib/sidebar-store';
-import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
+import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
 import { itemCountsQuery } from '../../../../src/features/items/items-query';
 import { CATEGORIES_KEY } from '../../../../src/lib/query/keys';
 import { createQueryClient } from '../../../../src/lib/query/client';
@@ -33,18 +33,15 @@ const COUNTS: ItemCountsResponse = { total: { items: 1, unread: 4 }, categories:
 
 let client: QueryClient;
 let api: ApiStub;
-let feedback: ReturnType<typeof useFeedbackStore> | undefined;
 let sidebar: ReturnType<typeof useSidebarStore> | undefined;
 // What the shell's add-feed dialog was opened with.
 let addFeedOpened: (AddFeedOptions | undefined)[];
 
-function FeedbackProbe() {
-    const store = useFeedbackStore();
-    const sidebarStore = useSidebarStore();
+function SidebarProbe() {
+    const store = useSidebarStore();
 
     useEffect(() => {
-        feedback = store;
-        sidebar = sidebarStore;
+        sidebar = store;
     });
 
     return null;
@@ -76,7 +73,7 @@ function page(scope: Parameters<typeof ReaderListPage>[0]['scope'], title: strin
                     <ReaderNavStoreProvider>
                         <AddFeedContext value={(options) => addFeedOpened.push(options)}>
                             <ReadActionsContext value={readActions.actions}>
-                                <FeedbackProbe />
+                                <SidebarProbe />
                                 <SharedLibrary>
                                     <Activity mode={shown ? 'visible' : 'hidden'}>
                                         <ReaderListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} unreadOnly={false} />
@@ -121,19 +118,6 @@ function quietFeed(): SubscriptionListResponse {
 function goOffline() {
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
     window.dispatchEvent(new Event('offline'));
-}
-
-function goOnline() {
-    Reflect.deleteProperty(navigator, 'onLine');
-    window.dispatchEvent(new Event('online'));
-}
-
-function said() {
-    return feedback?.getState().said.message;
-}
-
-function offlineStrip() {
-    return found(screen.getByText("You're offline.").closest<HTMLElement>('.rounded-panel') ?? undefined);
 }
 
 // Retry for f-css answers that it works; the reload that follows reads the list and its counts again.
@@ -241,22 +225,23 @@ describe('ReaderListPage', () => {
         renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
 
         expect(screen.queryByRole('region')).toBeNull();
-        expect(screen.queryByText('Nothing is broken.')).toBeNull();
+        expect(screen.queryByText(/Nothing’s broken/)).toBeNull();
     });
 
-    // Offline the strip says what matters; nothing about the feed can be checked until the reader is back.
-    test('a quiet feed says nothing is broken above the list, online only', () => {
+    test('a quiet feed says nothing is broken above the list, offline too', () => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: quietFeed(), preferences: PREFERENCES });
         renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
 
-        const note = screen.getByText('Nothing is broken.');
+        const note = screen.getByText(/Nothing’s broken/);
 
+        expect(note.textContent).toMatch(/^Quiet since [A-Z][a-z]+ \d+\. Nothing’s broken, and we’ll keep checking\.$/);
+        expect(screen.getByRole('link', { name: 'Manage in Settings' })).toBeTruthy();
         expect(note.compareDocumentPosition(screen.getByRole('article')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(screen.queryByRole('region')).toBeNull();
 
         act(goOffline);
 
-        expect(screen.queryByText('Nothing is broken.')).toBeNull();
+        expect(screen.getByText(/Nothing’s broken/)).toBeTruthy();
     });
 
     // "This feed is back." already says it works; the note would say it twice.
@@ -269,7 +254,7 @@ describe('ReaderListPage', () => {
         await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Check Again' })));
 
         await screen.findByRole('region', { name: 'This Feed Is Back' });
-        expect(screen.queryByText('Nothing is broken.')).toBeNull();
+        expect(screen.queryByText(/Nothing’s broken/)).toBeNull();
     });
 
     // The sidebar's dialog confirms it, goes home and offers Undo.
@@ -400,47 +385,12 @@ describe('ReaderListPage', () => {
         expect(document.activeElement).toBe(document.body);
     });
 
-    test('offline, a strip shows above the list and the problem box hides, so the chip is plain text', () => {
+    // The yellow bar says it at the page's foot (status-bar.test.tsx), so nothing above the list comes or goes.
+    test('offline, the problem box stays where it is', () => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
-
-        const { container } = renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
-
+        renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
         act(goOffline);
 
-        expect(offlineStrip().textContent).toContain("You're offline.");
-        expect(screen.queryByRole('region')).toBeNull();
-        expect(screen.queryByRole('link', { name: /Can't reach/ })).toBeNull();
-        expect(screen.getAllByText(/Can't reach/).length).toBeGreaterThan(0);
-        expect(container.textContent).not.toContain('see below');
-        // The strip sits between the header and the list.
-        expect(offlineStrip().compareDocumentPosition(screen.getByRole('article')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    });
-
-    test('going offline is announced, once per time it happens; a page opened offline is not', () => {
-        Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
-        renderPage({ kind: 'all' }, 'All Items');
-
-        expect(offlineStrip()).toBeTruthy();
-        expect(screen.queryByRole('status')).toBeNull();
-        expect(feedback?.getState().said.count).toBe(0);
-
-        act(goOnline);
-        expect(feedback?.getState().said.count).toBe(0);
-
-        act(goOffline);
-        expect(said()).toBe("You're offline.");
-        expect(feedback?.getState().said.count).toBe(1);
-    });
-
-    test("the strip's Try again reads a first page that failed again", async () => {
-        api.answer('GET', '/api/items', { status: 500, body: { error: { code: 'internal', message: 'Boom', retryable: false } } }, { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
-        api.answer('GET', '/api/items/counts', { body: COUNTS });
-        renderPage({ kind: 'all' }, 'All Items', Object.assign(Promise.resolve(null), { status: 'fulfilled', value: null }));
-
-        await screen.findByRole('heading', { name: 'Your Articles Didn’t Show Up' });
-        act(goOffline);
-        fireEvent.click(within(offlineStrip()).getByRole('button', { name: 'Try Again' }));
-
-        await waitFor(() => expect(api.requests.filter((request) => request.path === '/api/items')).toHaveLength(2));
+        expect(screen.getByRole('region', { name: 'This Site Isn’t Answering' })).toBeTruthy();
     });
 });

@@ -50,6 +50,8 @@
     --color-lemon-wash: var(--color-lemon-wash);
     --color-glint: var(--color-glint);
     --color-warning: var(--color-warning);
+    --color-quiet-edge: var(--color-quiet-edge);
+    --color-quiet-mark: var(--color-quiet-mark);
     --color-success: var(--color-success);
     --color-success-fill: var(--color-success-fill);
     --color-field-lemon: var(--color-field-lemon);
@@ -77,6 +79,7 @@
     --text-display: var(--text-display);
     --text-label-small: var(--text-label-small);
     --text-message-line: var(--text-message-line);
+    --text-quiet: var(--text-quiet);
     --text-specimen: var(--text-specimen);
 
     --radius-tag: var(--radius-tag);
@@ -175,6 +178,15 @@
     font-family: var(--font-display);
     font-size: var(--text-label);
     line-height: 1.35;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+/* The yellow status bar's headline. */
+@utility type-status {
+    font-family: var(--font-display);
+    font-size: var(--text-status);
+    line-height: 1.2;
     font-weight: 700;
     letter-spacing: -0.02em;
 }

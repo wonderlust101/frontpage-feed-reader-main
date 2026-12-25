@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { ShellToast } from '@/components/app-shell/shell-toast';
 import { announcementText, useFeedback, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { Toast } from '@/components/feedback/toast';
+import { StatusBar } from './status-bar';
 
 export function ShellFeedback() {
     const feedback = useFeedbackActions();
@@ -17,6 +18,7 @@ export function ShellFeedback() {
     return (
         <ShellToast
             announcement={announcement}
+            bar={<StatusBar />}
             toast={
                 toast && (
                     <Toast

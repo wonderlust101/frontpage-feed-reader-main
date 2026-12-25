@@ -60,6 +60,8 @@ interface CategoryListProps {
     labelNote?: ReactNode;
     // All Items' unread count, drawn as the categories' are; none where there is no read state (a guest).
     homeCount?: number;
+    // Under All Items when the unread counts didn't load; each row then says "?".
+    lostCounts?: ReactNode;
     // Makes rows movable (Alt+↑/↓ and drag).
     arrange?: Arrange;
     rename?: RowRename;
@@ -74,7 +76,7 @@ const HOME_KEY = 'home';
 // `currentHref` is the current category's href, or `homeHref` on the home page.
 export function CategoryList(props: CategoryListProps) {
     const { homeHref, categories, pinned = [], currentHref, rowMenu, heading, isHeadingHidden = false } = props;
-    const { action, form, notice, alert, missingFeeds, sort, labelNote, homeCount } = props;
+    const { action, form, notice, alert, missingFeeds, sort, labelNote, homeCount, lostCounts } = props;
     const { arrange, rename, expansion } = props;
     const labelId = useId();
     const hintId = useId();
@@ -113,7 +115,8 @@ export function CategoryList(props: CategoryListProps) {
     const reachableKeys = [HOME_KEY, ...reachable.map((entry) => entry.key)];
     const currentKey = currentHref === homeHref ? HOME_KEY : reachable.find((entry) => entry.row.href === currentHref)?.key;
     const tabStopKey = focusedKey && reachableKeys.includes(focusedKey) ? focusedKey : (currentKey ?? HOME_KEY);
-    const context: RowContext = { currentKey, tabStopKey, onRowFocus: setFocusedKey, rowMenu, rename, onToggle: expansion?.onToggle, arrange };
+    const isCountLost = Boolean(lostCounts);
+    const context: RowContext = { isCountLost, currentKey, tabStopKey, onRowFocus: setFocusedKey, rowMenu, rename, onToggle: expansion?.onToggle, arrange };
     // With New category on it, the label shows whenever the reader has categories (pinned ones and Uncategorized
     // included), so creating one is always in the same place.
     const showsCategoriesLabel = action ? categories.length > 0 : hasFolders && (pinned.length > 0 || sort !== undefined);
@@ -164,12 +167,14 @@ export function CategoryList(props: CategoryListProps) {
                             label="All Items"
                             lead={<Icon name="all-items" size="text" className="-mx-px" />}
                             count={homeCount}
+                            isCountLost={isCountLost}
                             color="var(--color-field-lemon)"
                             isCurrent={currentHref === homeHref}
                             isTabStop={tabStopKey === HOME_KEY}
                             onFocus={() => setFocusedKey(HOME_KEY)}
                         />
                     </li>
+                    {lostCounts && <li>{lostCounts}</li>}
                     {/* With no heading under All Items (a guest's list), the groups' rule still parts it from the categories. */}
                     {pinned.length === 0 && hasFolders && !showsCategoriesLabel && <li aria-hidden="true" className="mt-3 mb-1.5 border-t border-edge" />}
                 </ul>

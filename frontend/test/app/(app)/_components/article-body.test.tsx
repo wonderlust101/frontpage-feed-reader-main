@@ -2,7 +2,7 @@
 // a page Next keeps mounted but hidden pauses its media and blanks its iframes, and gets them back when shown.
 
 import { withDom } from '../../../helpers/dom';
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, mock, spyOn, test } from 'bun:test';
 import { Activity } from 'react';
 import { ArticleBody } from '../../../../src/app/(app)/_components/article-body';
@@ -122,6 +122,45 @@ describe('ArticleBody', () => {
             expect(img.hidden).toBe(true);
             expect(container.querySelector('figcaption')?.hidden).toBe(false);
         });
+    });
+
+    test('pictures that fail are said once, and Try Again puts back only the ones that load', async () => {
+        const original = Object.getOwnPropertyDescriptors(HTMLImageElement.prototype);
+
+        // Still loading at first; a copy then loads or fails by its address, as the browser would answer.
+        Object.defineProperty(HTMLImageElement.prototype, 'complete', { configurable: true, get: () => false });
+        Object.defineProperty(HTMLImageElement.prototype, 'src', {
+            configurable: true,
+            get() {
+                return (this as HTMLImageElement).getAttribute('src') ?? '';
+            },
+            set(value: string) {
+                (this as HTMLImageElement).setAttribute('src', value);
+                queueMicrotask(() => value.includes('gone') ? (this as HTMLImageElement).onerror?.(new Event('error')) : (this as HTMLImageElement).onload?.(new Event('load')));
+            },
+        });
+
+        try {
+            const { container } = render(<ArticleBody html='<p><a href="https://x.test/big"><img src="https://img.test/back.png" alt="Back"></a></p><img src="https://img.test/gone.png" alt="Gone">' />);
+            const picture = (alt: string) => container.querySelector<HTMLImageElement>(`img[alt="${alt}"]`)!;
+
+            expect(screen.queryAllByText('Some pictures didn’t load.')).toHaveLength(0);
+
+            fireEvent.error(picture('Back'));
+            fireEvent.error(picture('Gone'));
+
+            expect(screen.getAllByText('Some pictures didn’t load.')).toHaveLength(1);
+            expect(picture('Back').closest('p')!.hidden).toBe(true);
+
+            await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Try Again' })));
+
+            expect(picture('Back').hidden).toBe(false);
+            expect(picture('Back').closest('p')!.hidden).toBe(false);
+            expect(picture('Gone').hidden).toBe(true);
+            expect(screen.getByText('Some pictures didn’t load.')).toBeTruthy();
+        } finally {
+            Object.defineProperties(HTMLImageElement.prototype, { src: original.src, complete: original.complete });
+        }
     });
 
     // A link whose only content was the image would be left an invisible tab stop, named only "(opens in new tab)".

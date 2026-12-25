@@ -4,7 +4,7 @@
 // All Items it asks first (everything the reader follows); other lists mark at once, with the Undo toast.
 
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/ui/icon';
@@ -14,6 +14,7 @@ import { useIsHydrated } from '@/lib/hooks/use-is-hydrated';
 import { focusPageHeading } from '../_lib/focus-page-heading';
 import { useReadActions } from '../_lib/shared-library';
 import { useLibrarySource } from '../_lib/library-source';
+import { UnreadCountContext } from '../_lib/unread-count';
 
 interface MarkAllReadProps {
     scope: ItemScope;
@@ -52,7 +53,9 @@ export function MarkAllRead({ scope, name }: MarkAllReadProps) {
         void mark();
     }
 
-    const count = Math.max(unread, 1).toLocaleString();
+    const { isLost } = use(UnreadCountContext);
+    const isIdle = unread === 0 && !isLost;
+    const count = isLost ? 'All' : Math.max(unread, 1).toLocaleString();
 
     return (
         <>
@@ -60,20 +63,20 @@ export function MarkAllRead({ scope, name }: MarkAllReadProps) {
             <button
                 type="button"
                 data-mark-all-read
-                aria-hidden={unread === 0 || undefined}
+                aria-hidden={isIdle || undefined}
                 onClick={() => (scope.kind === 'all' ? setIsConfirming(true) : void mark())}
-                className={`inline-flex min-h-6 items-center gap-1.5 font-medium text-ink underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px] pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5 max-sm:h-9 max-sm:rounded-control max-sm:border-[1.5px] max-sm:border-control-edge max-sm:px-3 max-sm:no-underline ${unread === 0 ? 'invisible' : ''}`}
+                className={`inline-flex min-h-6 items-center gap-1.5 font-medium text-ink underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px] pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5 max-sm:h-9 max-sm:rounded-control max-sm:border-[1.5px] max-sm:border-control-edge max-sm:px-3 max-sm:no-underline ${isIdle ? 'invisible' : ''}`}
             >
                 <Icon name="mark-all-read" size="inline" />
                 {/* One run each, so desktop's underline is unbroken. A phone shows "Mark read" in a bordered button (the count is
                     beside it), and its name starts with those words, as said aloud by voice control (WCAG 2.5.3). */}
                 <span className="max-sm:hidden">Mark {count} as Read</span>
                 <span className="sm:hidden">
-                    Mark Read<span className="sr-only">, {count} unread</span>
+                    Mark Read{!isLost && <span className="sr-only">, {count} unread</span>}
                 </span>
             </button>
             {isLive && scope.kind === 'all' && createPortal(
-                <ConfirmDialog open={isConfirming} title={`Mark All ${unread.toLocaleString()} Unread Articles as Read?`} confirmLabel="Mark as Read" tone="primary" onConfirm={confirm} onCancel={() => setIsConfirming(false)}>
+                <ConfirmDialog open={isConfirming} title={`Mark All ${isLost ? '' : `${unread.toLocaleString()} `}Unread Articles as Read?`} confirmLabel="Mark as Read" tone="primary" onConfirm={confirm} onCancel={() => setIsConfirming(false)}>
                     Everything in every feed you follow.
                 </ConfirmDialog>,
                 document.body,

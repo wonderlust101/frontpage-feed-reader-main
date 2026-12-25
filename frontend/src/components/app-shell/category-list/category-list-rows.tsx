@@ -17,6 +17,7 @@ export interface RowContext {
     // category), so the place never shows twice.
     currentKey: string | undefined;
     tabStopKey: string;
+    isCountLost: boolean;
     onRowFocus: (key: string) => void;
     rowMenu?: RowMenu;
     rename?: RowRename;
@@ -224,7 +225,7 @@ interface RowProps {
 function Row({ row, group, inset, context, health, toggle, isExpanded, drag, shortcuts }: RowProps) {
     const key = rowKey(group, rowId(row));
     // Read out of the context first: a closure over `context` itself would change with every list render.
-    const { currentKey, tabStopKey, onRowFocus, rowMenu } = context;
+    const { currentKey, tabStopKey, isCountLost, onRowFocus, rowMenu } = context;
     const onRowRename = context.rename?.onStart;
     // A built-in row (Uncategorized) isn't one the reader made: nothing to change in a menu, no name to change.
     const isBuiltIn = Boolean(row.icon);
@@ -237,6 +238,7 @@ function Row({ row, group, inset, context, health, toggle, isExpanded, drag, sho
             color={row.color}
             isCurrent={key === currentKey}
             count={row.count}
+            isCountLost={isCountLost}
             menu={isBuiltIn ? undefined : rowMenu?.(row, group)}
             onRename={onRowRename && !isBuiltIn ? () => onRowRename(row, group) : undefined}
             saved={row.saved}

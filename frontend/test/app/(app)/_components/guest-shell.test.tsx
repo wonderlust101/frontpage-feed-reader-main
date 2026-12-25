@@ -1,5 +1,5 @@
 // The guest's shell: unread counts from the API's numbers and the device's marks, another tab's reads coming through,
-// no counts (and no error) when they fail, a cache of its own that ends no session on a 401, no reader-only actions, and
+// a quiet note when they fail, a cache of its own that ends no session on a 401, no reader-only actions, and
 // the signed-out toast once after /signed-out.
 
 import { path, trackNavigations, fullLoads, navigations } from '../../../helpers/navigation';
@@ -351,18 +351,22 @@ describe('GuestShell', () => {
         expect(screen.getByTestId('newer').textContent).toBe('false');
     });
 
-    test('counts that fail show no pill and no error, and the rows still take the device\'s marks', async () => {
-        api.answer('GET', '/api/guest/items/counts', { status: 400, body: { error: { code: 'invalid_input', message: 'Bad', retryable: false } } });
+    test('counts that fail show "?" on every row and a quiet note, the rows still take the device\'s marks, and Count Again brings them back', async () => {
+        api.answer('GET', '/api/guest/items/counts', { status: 400, body: { error: { code: 'invalid_input', message: 'Bad', retryable: false } } }, { body: COUNTS });
         await renderGuest();
 
         await waitFor(() => expect(readState('b1')).toBe('true'));
         await waitFor(() => expect(api.requests.some((request) => request.path === '/api/guest/items/counts')).toBeTrue());
         await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
 
-        expect(unreadOf('All Items')).toBeNull();
-        expect(unreadOf('World News')).toBeNull();
+        expect(screen.getAllByText('unread count didn’t load').length).toBeGreaterThan(1);
         expect(document.querySelector('.toast')).toBeNull();
-        expect(document.body.textContent).not.toMatch(/couldn.t|try again/i);
+        expect(screen.getAllByText('Couldn’t load unread count.').length).toBeGreaterThan(0);
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'Count Again' })[0]!);
+
+        await waitFor(() => expect(screen.queryAllByText('unread count didn’t load').length).toBe(0));
+        expect(unreadOf('All Items')).not.toBeNull();
     });
 
     test('a 401 from the guest API never sends the visitor to sign out', async () => {

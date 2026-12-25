@@ -1,0 +1,39 @@
+// The article list on screen, and whether its last refresh failed while its old articles stay up. Read from the cache's
+// events: marking an article as read writes to the list, which would wipe the error from the query's own state.
+
+import type { ItemListResponse } from '@frontpage/shared';
+import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { ITEMS_KEY } from '@/lib/query/keys';
+import type { ListRefresh } from '../_lib/list-refresh';
+
+export function useListRefresh(): ListRefresh {
+    const client = useQueryClient();
+    const cache = client.getQueryCache();
+    const [failed, setFailed] = useState<{ hash: string; id: number; from: string } | null>(null);
+    const shownHash = useSyncExternalStore(
+        (onChange) => cache.subscribe(onChange),
+        () => cache.find({ queryKey: ITEMS_KEY, type: 'active', exact: false })?.queryHash ?? null,
+        () => null,
+    );
+
+    useEffect(() => cache.subscribe((event) => {
+        if (event.type !== 'updated' || event.query.queryKey[0] !== ITEMS_KEY[0])
+            return;
+
+        const { action, query } = event;
+        const from = (query.state.data as InfiniteData<ItemListResponse> | undefined)?.pages[0]?.asOf;
+
+        // Load more failing says so at the list's end, and a first page that never came has its own card.
+        if (action.type === 'error' && from && !query.state.fetchMeta?.fetchMore)
+            setFailed((before) => ({ hash: query.queryHash, id: (before?.id ?? 0) + 1, from }));
+        else if (action.type === 'success' && !action.manual)
+            setFailed((before) => (before?.hash === query.queryHash ? null : before));
+    }), [cache]);
+
+    return {
+        isListShown: shownHash !== null,
+        failure: failed && failed.hash === shownHash ? failed : null,
+        refresh: () => client.refetchQueries({ queryKey: ITEMS_KEY, type: 'active' }),
+    };
+}

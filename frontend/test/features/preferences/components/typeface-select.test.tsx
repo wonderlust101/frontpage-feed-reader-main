@@ -79,7 +79,8 @@ describe('TypefaceSelect', () => {
         });
         render(<TypefaceSelect id="face" value="lexend" onChange={() => {}} />);
 
-        await screen.findByText("Couldn't load Lexend. Articles show in Onest until it loads.");
+        await screen.findByText('Lexend didn’t load.');
+        expect(screen.getByText(/Onest is filling in for now\./)).toBeTruthy();
         expect(document.documentElement.hasAttribute('data-face-fallback')).toBe(true);
         expect(screen.getByRole('combobox', { name: 'Typeface' }).closest('div.flex')?.className).toContain('font-(family-name:--font-onest)');
 

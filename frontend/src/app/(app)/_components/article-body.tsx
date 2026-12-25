@@ -4,6 +4,8 @@
 // visited page mounted but hidden: hiding pauses its media and takes its iframes out (changing src would add history).
 
 import { useEffect, useId, useLayoutEffect, useRef, type MouseEvent } from 'react';
+import { QuietBar, QuietBarButton } from '@/components/feedback/quiet-bar';
+import { focusPageHeading } from '../_lib/focus-page-heading';
 import { isPlainClick } from '../_lib/plain-click';
 import { useHideBrokenImages } from '../_hooks/use-hide-broken-images';
 
@@ -13,7 +15,13 @@ export function ArticleBody({ html }: { html: string }) {
     // Each iframe taken out while hidden, behind the comment that holds its place.
     const parkedFrames = useRef(new Map<Comment, HTMLIFrameElement>());
 
-    useHideBrokenImages(ref);
+    const pictures = useHideBrokenImages(ref);
+
+    // Once they are all here the note goes, and its button with it: focus goes to the title rather than nowhere.
+    async function loadPictures() {
+        await pictures.retry();
+        requestAnimationFrame(() => focusPageHeading({ href: window.location.pathname, onlyIfLost: true }));
+    }
 
     // A code block or table wider than the column scrolls inside its own box. Chromium lets the keyboard reach such a
     // box, Safari doesn't: one that overflows becomes a named, focusable region, and stops being one when it fits again.
@@ -129,5 +137,14 @@ export function ArticleBody({ html }: { html: string }) {
     }, [html]);
 
     // The click is the links' (in-page jumps; Enter on a link fires it too), handled here rather than on each link.
-    return <div ref={ref} className="article-body" dir="auto" onClick={jumpInPage} dangerouslySetInnerHTML={{ __html: html }} />;
+    return (
+        <>
+            {pictures.hasBroken && (
+                <QuietBar icon="pictures" title="Some pictures didn’t load." action={<QuietBarButton label="Try Again" busyLabel="Trying…" onPress={loadPictures} />} className="mb-6">
+                    The words are all here.
+                </QuietBar>
+            )}
+            <div ref={ref} className="article-body" dir="auto" onClick={jumpInPage} dangerouslySetInnerHTML={{ __html: html }} />
+        </>
+    );
 }

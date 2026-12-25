@@ -20,12 +20,16 @@ import { GUEST_FEEDS_KEY, guestFeedsQuery } from '@/features/guest/guest-query';
 import { createQueryClient } from '@/lib/query/client';
 import { READER_HOME, readerCategoryHref, readerFeedHref, signInHref } from '@/lib/routes';
 import { seedReaderCache } from './reader-session';
+import { LostCountNote } from './lost-count-note';
 import { ShellFeedback } from './shell-feedback';
 import { useGuestLibrary } from '../_hooks/use-guest-library';
+import { useListRefresh } from '../_hooks/use-list-refresh';
 import { GUEST_SOURCE } from '../_lib/guest-source';
 import { LibrarySourceContext } from '../_lib/library-source';
+import { ListRefreshContext } from '../_lib/list-refresh';
 import { ReaderNavStoreProvider } from '../_lib/reader-nav-store';
 import { LayoutActionsContext, ReadActionsContext } from '../_lib/shared-library';
+import { UnreadCountContext } from '../_lib/unread-count';
 
 interface GuestShellProps {
     lists: Promise<GuestLists>;
@@ -68,9 +72,10 @@ export function GuestShell({ lists, ...regions }: GuestShellProps) {
 
 function GuestShellContent({ sections, previews, sources, account, headerEnd, children }: ShellRegions) {
     const [fields, choose] = useGuestCategoryFields();
-    const { readActions, layoutActions } = useGuestLibrary();
+    const { readActions, layoutActions, unreadCount } = useGuestLibrary();
+    const listRefresh = useListRefresh();
     const { data: categories } = useQuery(GUEST_SOURCE.categories);
-    // Counts show once they're known: while they load, and when they fail, the sidebar has none and says nothing.
+    // Counts show once they're known: while they load the sidebar has none, and when they fail each row says "?".
     const { data: counts } = useQuery(GUEST_SOURCE.counts);
     const unreadOf = (id: string) => (counts ? (categories?.categories.find((category) => category.id === id)?.unread ?? 0) : undefined);
     const shellCategories = GUEST_CATEGORIES.map((category) => ({
@@ -127,19 +132,23 @@ function GuestShellContent({ sections, previews, sources, account, headerEnd, ch
     return (
         <ReadActionsContext value={readActions}>
             <LayoutActionsContext value={layoutActions}>
-                <AppShell
-                    homeHref={READER_HOME}
-                    sections={sections}
-                    previews={previews}
-                    categories={shellCategories}
-                    sources={feedSources ?? sources}
-                    account={account}
-                    headerEnd={headerEnd}
-                    nav={<ShellCategoryList rowMenu={rowMenu} homeCount={homeCount} />}
-                    feedback={<ShellFeedback />}
-                >
-                    {children}
-                </AppShell>
+                <UnreadCountContext value={unreadCount}>
+                    <ListRefreshContext value={listRefresh}>
+                        <AppShell
+                            homeHref={READER_HOME}
+                            sections={sections}
+                            previews={previews}
+                            categories={shellCategories}
+                            sources={feedSources ?? sources}
+                            account={account}
+                            headerEnd={headerEnd}
+                            nav={<ShellCategoryList rowMenu={rowMenu} homeCount={homeCount} lostCounts={unreadCount.isLost && <LostCountNote className="mt-3 mr-2 mb-1.5" />} />}
+                            feedback={<ShellFeedback />}
+                        >
+                            {children}
+                        </AppShell>
+                    </ListRefreshContext>
+                </UnreadCountContext>
             </LayoutActionsContext>
         </ReadActionsContext>
     );

@@ -29,7 +29,8 @@ export function useToastDrawer(): DrawerHost['setDrawer'] | undefined {
 // remounts the toast, which restarts its timer: the reader has just changed view, so they get the full time again.
 // `announcement` (a change with no toast of its own) is read from here too, so it is heard wherever the toast would be:
 // in the open drawer, with the sidebar hidden or collapsed, and on Settings.
-export function ShellToast({ toast, announcement }: { toast: ShellToastElement | null; announcement?: string }) {
+// `bar`: a warning across the workspace's foot; the toast then stands above it.
+export function ShellToast({ toast, announcement, bar }: { toast: ShellToastElement | null; announcement?: string; bar?: ReactNode }) {
     const drawer = use(DrawerContext)?.drawer;
     const isError = toast?.props.tone === 'error';
     const holder = useRef<HTMLDivElement>(null);
@@ -115,14 +116,15 @@ export function ShellToast({ toast, announcement }: { toast: ShellToastElement |
         </>
     );
 
-    // bottom-24 clears the drawer's account row.
-    if (drawer)
-        return createPortal(<div ref={holder} className="pointer-events-none absolute inset-x-3 bottom-24 z-10 flex flex-col">{regions}</div>, drawer);
-
     return (
         // Clipped sideways, so a message swiped to the right never widens the page.
-        <div className="toast-anchor pointer-events-none sticky bottom-6 z-30 h-0 flex-none overflow-x-clip">
-            <div ref={holder} className="absolute inset-x-4 bottom-0 flex flex-col">{regions}</div>
+        // With a bar it sticks to the foot, the bar in the flow so the page's end is never under it.
+        <div className="toast-anchor pointer-events-none sticky bottom-6 z-30 flex-none overflow-x-clip has-[[data-yellow-bar]]:bottom-0">
+            {/* bottom-24 clears the drawer's account row. */}
+            {drawer
+                ? createPortal(<div ref={holder} className="pointer-events-none absolute inset-x-3 bottom-24 z-10 flex flex-col">{regions}</div>, drawer)
+                : <div ref={holder} className="absolute inset-x-4 bottom-0 flex flex-col [.toast-anchor:has([data-yellow-bar])>&]:bottom-[calc(100%+1rem)]">{regions}</div>}
+            <div className="pointer-events-auto">{bar}</div>
         </div>
     );
 }

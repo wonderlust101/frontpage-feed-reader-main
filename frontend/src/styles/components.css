@@ -1953,6 +1953,11 @@
         padding-bottom: 8.5rem;
     }
 
+    /* Focus scrolled into view stops above the yellow bar. */
+    html:has([data-yellow-bar]) {
+        scroll-padding-bottom: 5rem;
+    }
+
     /* A toast rises from the workspace's foot as it appears (keyed by its id, so a merged message doesn't rise again). */
     .toast {
         --toast-from: 0 calc(100% + 1.5rem);

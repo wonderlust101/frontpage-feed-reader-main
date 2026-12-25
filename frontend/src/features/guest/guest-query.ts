@@ -65,10 +65,12 @@ export function guestItemQuery(scope: ScopeIds, shortId: string, first: ItemResp
     });
 }
 
+export const GUEST_SINCE_KEY = ['guest-counts'] as const;
+
 // The API's counts of what was first seen since one cut-off, kept per cut-off so a read mark needs no new call.
 export function guestSinceQuery(since: string) {
     return queryOptions({
-        queryKey: ['guest-counts', since],
+        queryKey: [...GUEST_SINCE_KEY, since],
         queryFn: ({ signal }) => apiQuery<ItemCountsResponse>(`/api/guest/items/counts?since=${encodeURIComponent(since)}`, signal, OMIT),
     });
 }

@@ -30,6 +30,7 @@ import { ListEnd } from './list-end';
 import { EverythingLoadError, ListLoadError, readFailure } from './list-load-error';
 import { MediaListRow } from './media-list-row';
 import { useLibrarySource } from '../_lib/library-source';
+import { UnreadCountContext } from '../_lib/unread-count';
 
 interface ArticleListProps {
     scope: ItemScope;
@@ -63,7 +64,9 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     });
     const { data: counts } = useQuery(source.counts);
     // The sidebar's unread count for this list: what a filtered list holds and still has to read.
-    const { data: unreadNow } = useQuery({ ...source.categories, select: (list) => unreadFor(scope, list) });
+    const { isLost } = use(UnreadCountContext);
+    const { data: knownUnread } = useQuery({ ...source.categories, select: (list) => unreadFor(scope, list) });
+    const unreadNow = isLost ? undefined : knownUnread;
     const { data: subscriptions } = useQuery(source.subscriptions);
     const now = useNow();
     const { announce } = useFeedbackActions();

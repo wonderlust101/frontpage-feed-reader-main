@@ -13,6 +13,7 @@ import { seedReaderCache } from '../../../../src/app/(app)/_components/reader-se
 import { ListHeader } from '../../../../src/app/(app)/_components/list-header';
 import { PageMenu } from '../../../../src/app/(app)/_components/page-menu';
 import { PageRename } from '../../../../src/app/(app)/_components/page-rename';
+import { ListRefreshContext } from '../../../../src/app/(app)/_lib/list-refresh';
 import { feedStatus } from '../../../../src/app/(app)/_lib/feed-status';
 import { categoriesQuery } from '../../../../src/features/categories/categories-query';
 import { itemCountsQuery, itemsKey, itemsQuery } from '../../../../src/features/items/items-query';
@@ -220,41 +221,10 @@ describe('ListHeader', () => {
     });
 
     // The box below says it all, with its own ways out; a chip pointing at it would be one more thing to read and tab past.
-    test('a broken feed with its box on the page has no chip', () => {
-        const { container } = renderHeader({ scope: FEED, title: 'Broken', color: 'sky', status: ERROR_STATUS, problemBoxShown: true });
+    test('a broken feed has no chip', () => {
+        const { container } = renderHeader({ scope: FEED, title: 'Broken', color: 'sky', status: ERROR_STATUS });
 
         expect(container.querySelector('header > div > p')?.textContent ?? '').not.toContain("Can't reach");
-        expect(screen.queryByRole('link', { name: /Can't reach/ })).toBeNull();
-    });
-
-    // A small red-outlined pill with the cloud, at least 24px tall; forced colours keep its border.
-    const CHIP = ['inline-flex', 'min-h-6', 'rounded-full', 'border', 'border-error', 'text-error'];
-
-    test('without the box (offline) the chip is a red-outlined pill with the cloud-off icon', () => {
-        const { container } = renderHeader({ scope: FEED, title: 'Broken', color: 'sky', status: ERROR_STATUS, problemBoxShown: false });
-        const chip = within(found(container.querySelector<HTMLElement>('header > div > p') ?? undefined)).getByText("Can't reach");
-
-        expect(CHIP.every((name) => chip.classList.contains(name))).toBe(true);
-        expect(chip.querySelector('svg.lucide-cloud-off')?.getAttribute('aria-hidden')).toBe('true');
-    });
-
-    test('without the box the chip is the same pill as plain text, and an address problem shows the alert icon', () => {
-        const address = feedStatus({ ...subscription('s1', 'f1', 'Moved', null), health: 'error', lastError: { code: 'not_a_feed', message: 'm', upstreamStatus: null, retryable: false } });
-
-        const { container } = renderHeader({ scope: FEED, title: 'Moved', color: 'sky', status: address, problemBoxShown: false });
-        const line = found(container.querySelector<HTMLElement>('header > div > p') ?? undefined);
-        const chip = within(line).getByText('Address broken');
-
-        expect(CHIP.every((name) => chip.classList.contains(name))).toBe(true);
-        expect(chip.querySelector('svg.lucide-soft-diamond')).toBeTruthy();
-        expect(screen.queryByRole('link', { name: /Address broken/ })).toBeNull();
-    });
-
-    test('with no box (offline) the chip is plain text and points at nothing below', () => {
-        const { container } = renderHeader({ scope: FEED, title: 'Broken', color: 'sky', status: ERROR_STATUS, problemBoxShown: false });
-
-        expect(container.querySelector('header > div > p')?.textContent).toMatch(/Can't reach$/);
-        expect(container.textContent).not.toContain('see below');
         expect(screen.queryByRole('link', { name: /Can't reach/ })).toBeNull();
     });
 
@@ -305,10 +275,23 @@ describe('ListHeader', () => {
         });
     });
 
+    test('after a refresh that failed, the line says from when, in the total\'s place', async () => {
+        const props = { scope: { kind: 'all' }, title: 'All Items', color: 'sky' } as const;
+        const failure = { id: 1, from: new Date(2026, 10, 2, 14, 10).toISOString() };
+
+        client.setQueryData(itemCountsQuery.queryKey, COUNTS);
+
+        const { container } = render(<ListRefreshContext value={{ isListShown: true, failure, refresh: async () => {} }}>{header(props)}</ListRefreshContext>);
+
+        await act(async () => {});
+        expect(container.querySelector('header > div > p')?.textContent).toMatch(/^12 unread · From .*2:10/);
+        expect(container.querySelector('header > div > p')?.textContent).not.toContain('articles');
+    });
+
     test('a stale feed ends its counts line with the newest article day, after mount only', async () => {
         seedNewest('2026-11-02T12:00:00.000Z');
 
-        const props = { scope: FEED, title: 'Quiet', color: 'sky', status: STALE_STATUS, problemBoxShown: false } as const;
+        const props = { scope: FEED, title: 'Quiet', color: 'sky', status: STALE_STATUS } as const;
 
         expect(renderToString(header(props))).not.toContain('last new article');
 
@@ -322,7 +305,7 @@ describe('ListHeader', () => {
     test('the stale ending is one block no wider than the line, never nowrap', async () => {
         seedNewest('2026-11-02T12:00:00.000Z');
 
-        const { container } = renderHeader({ scope: FEED, title: 'Quiet', color: 'sky', status: STALE_STATUS, problemBoxShown: false });
+        const { container } = renderHeader({ scope: FEED, title: 'Quiet', color: 'sky', status: STALE_STATUS });
 
         await act(async () => {});
 
@@ -333,7 +316,7 @@ describe('ListHeader', () => {
     });
 
     test('a stale feed with no articles says so, and shows neither ending before the list loads', () => {
-        const props = { scope: FEED, title: 'Quiet', color: 'sky', status: STALE_STATUS, problemBoxShown: false } as const;
+        const props = { scope: FEED, title: 'Quiet', color: 'sky', status: STALE_STATUS } as const;
         const { container, unmount } = renderHeader(props);
 
         expect(container.textContent).not.toContain('no articles yet');
@@ -345,7 +328,7 @@ describe('ListHeader', () => {
     });
 
     test('an active feed has neither chip nor stale ending', () => {
-        const { container } = renderHeader({ scope: FEED, title: 'Fine', color: 'sky', status: null, problemBoxShown: false });
+        const { container } = renderHeader({ scope: FEED, title: 'Fine', color: 'sky', status: null });
 
         expect(container.textContent).not.toContain('see below');
         expect(container.textContent).not.toContain('last new article');
@@ -365,7 +348,7 @@ describe('ListHeader', () => {
             return null;
         }
 
-        const props = { scope: FEED, title: 'Quiet', color: 'sky', status: STALE_STATUS, problemBoxShown: false } as const;
+        const props = { scope: FEED, title: 'Quiet', color: 'sky', status: STALE_STATUS } as const;
 
         render(
             <ReaderQueries client={client}>
