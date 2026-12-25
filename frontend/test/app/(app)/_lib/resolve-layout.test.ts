@@ -85,10 +85,10 @@ describe('layoutName and possessive', () => {
     });
 
     test('a name ending in s takes an apostrophe only', () => {
-        expect(possessive('All Items')).toBe("All Items'");
-        expect(possessive('Photos')).toBe("Photos'");
-        expect(possessive('Design')).toBe("Design's");
-        expect(possessive('SOS')).toBe("SOS'");
-        expect(possessive('Quiz')).toBe("Quiz's");
+        expect(possessive('All Items')).toBe('All Items’');
+        expect(possessive('Photos')).toBe('Photos’');
+        expect(possessive('Design')).toBe('Design’s');
+        expect(possessive('SOS')).toBe('SOS’');
+        expect(possessive('Quiz')).toBe('Quiz’s');
     });
 });

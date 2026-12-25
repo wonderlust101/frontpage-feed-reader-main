@@ -28,7 +28,7 @@ export function BrokenFeedMenu({ subscription, status, ...menu }: BrokenFeedMenu
         } else if (outcome.kind === 'still-failing') {
             toasts.show({ tone: 'error', lead: 'Still a no-show', name: subscription.title, onRetry: () => void retry() });
         } else {
-            toasts.show({ tone: 'error', lead: "Couldn't check the feed", name: subscription.title, message: retryWaitMessage(outcome.reason) });
+            toasts.show({ tone: 'error', lead: 'Couldn’t check the feed', name: subscription.title, message: retryWaitMessage(outcome.reason) });
         }
     }
 
@@ -50,7 +50,7 @@ export function BrokenFeedMenu({ subscription, status, ...menu }: BrokenFeedMenu
     const [first, ...rest] = [...(status.offersRetry ? [retryItem] : []), ...(status.offersNewAddress ? [addNewAddress] : [])];
     const fixes: RowAction[] = [
         ...(first?.kind === 'item' ? [{ ...first, hint: status.what }, ...rest] : []),
-        { kind: 'link', key: 'problem', icon: 'info', label: "See What's Wrong", href: readerFeedHref(subscription.slug) },
+        { kind: 'link', key: 'problem', icon: 'info', label: 'See What’s Wrong', href: readerFeedHref(subscription.slug) },
     ];
 
     return <FeedRowMenu {...menu} fixes={fixes} />;

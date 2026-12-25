@@ -58,7 +58,7 @@ export function SignUpForm() {
         <form noValidate method="post" onSubmit={handleSubmit(signUp)} className="flex flex-col gap-6">
             {errors.root?.message && (
                 <FormAlert
-                    lead="Couldn't create your account."
+                    lead="Couldn’t create your account."
                     message={errors.root.message}
                     action={
                         takenEmail && (

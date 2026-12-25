@@ -196,7 +196,7 @@ describe('GuestListPage', () => {
 
         const offer = screen.getByRole('region', { name: 'With an Account' });
 
-        expect(screen.getByText('That\'s Everything').compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getByText('That’s Everything').compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     test('no account offer while there are more articles to load', async () => {

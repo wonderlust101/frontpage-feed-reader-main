@@ -47,7 +47,7 @@ export function ImagerySection() {
         <DocSection
             id="imagery"
             title="Imagery"
-            intro="Frontpage's pictures come from the feeds, so the system never styles them away. They sit as they are, cut cleanly, next to flat fields and ink type. The moodboard sets the tone: everyday, crisp, calm, and about anything a reader follows."
+            intro="Frontpage’s pictures come from the feeds, so the system never styles them away. They sit as they are, cut cleanly, next to flat fields and ink type. The moodboard sets the tone: everyday, crisp, calm, and about anything a reader follows."
         >
             <Specimen title="Moodboard" stage="none">
                 <div className="grid auto-rows-[9rem] grid-cols-2 gap-3 [grid-auto-flow:dense] md:auto-rows-[12rem] md:grid-cols-4">
@@ -94,7 +94,7 @@ export function ImagerySection() {
             <Specimen
                 title="In the Feed"
                 stage="frame"
-                description="A Media row: a 150px picture between the time and the text, or a full-width band above the title on a phone. While a picture loads its box is a flat tint; with no picture, or after one fails, the article's quiet pattern fills the same box."
+                description="A Media row: a 150px picture between the time and the text, or a full-width band above the title on a phone. While a picture loads its box is a flat tint; with no picture, or after one fails, the article’s quiet pattern fills the same box."
             >
                 <MediaRowsDemo />
             </Specimen>
@@ -102,7 +102,7 @@ export function ImagerySection() {
             <Specimen
                 title="Quiet Patterns"
                 stage="frame"
-                description="Seven soft shapes seeded by the article, so it always draws the same ones, with its feed's sticker leaning one of four ways. A category's color draws them; No color draws faint ink lines, so a band never reads as a loading skeleton. In dark the shapes take the full color, the filled ones at half the size, on the plain ground."
+                description="Seven soft shapes seeded by the article, so it always draws the same ones, with its feed’s sticker leaning one of four ways. A category’s color draws them; No color draws faint ink lines, so a band never reads as a loading skeleton. In dark the shapes take the full color, the filled ones at half the size, on the plain ground."
             >
                 <QuietPatternsDemo />
             </Specimen>

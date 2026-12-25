@@ -79,7 +79,7 @@ describe('ReadingSettings', () => {
 
         expect(document.documentElement.dataset.density).toBe('spacious');
         expect(screen.getByTestId('said').textContent).toBe('List density: Roomy. Not saved.');
-        expect(await screen.findByText(/This browser isn't letting Frontpage save/)).toBeDefined();
+        expect(await screen.findByText(/This browser isn’t letting Frontpage save/)).toBeDefined();
         expect(savedPill()).toContain('opacity-0');
     });
 

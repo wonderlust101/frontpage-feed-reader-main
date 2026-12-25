@@ -247,7 +247,7 @@ describe('ArticleList', () => {
         await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(59));
         expect(screen.getAllByRole('link', { name: 'Unread, Article 30' })).toHaveLength(1);
         expect(screen.getByRole('heading', { level: 2, name: /59 articles$/ })).toBeTruthy();
-        expect(screen.getByText("That's Everything")).toBeTruthy();
+        expect(screen.getByText('That’s Everything')).toBeTruthy();
     });
 
     test("filtered to unread, the end counts what's still unread, then says caught up", async () => {
@@ -258,14 +258,14 @@ describe('ArticleList', () => {
             { wrapper: Session },
         );
 
-        await waitFor(() => expect(screen.getByText("That's Everything")).toBeTruthy());
+        await waitFor(() => expect(screen.getByText('That’s Everything')).toBeTruthy());
         expect(screen.getByText(/^3 unread/)).toBeTruthy();
         expect(screen.queryByText(/articles ·/)).toBeNull();
 
         act(() => client.setQueryData(['categories'], { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.map((category) => ({ ...category, unread: 0 })) }));
         rerender(<ArticleList layout="list" scope={design} unreadOnly name="Design" color={LEMON} firstPage={settled(null)} titleRef={{ current: null }} />);
 
-        await waitFor(() => expect(screen.getByText(/^You're all caught up/)).toBeTruthy());
+        await waitFor(() => expect(screen.getByText(/^You’re all caught up/)).toBeTruthy());
     });
 
     test('a failed Load more keeps the rows, offers Try again and says it failed', async () => {
@@ -277,7 +277,7 @@ describe('ArticleList', () => {
         fireEvent.click(button);
 
         await waitFor(() => expect(button.textContent).toBe('Try Again'));
-        expect(feedback?.getState().said.message).toBe("Couldn't load more.");
+        expect(feedback?.getState().said.message).toBe('Couldn’t load more.');
         expect(screen.getAllByRole('article')).toHaveLength(30);
     });
 
@@ -338,7 +338,7 @@ describe('ArticleList', () => {
 
         expect(api.requests).toHaveLength(1);
         expect(button.textContent).toBe('Try Again');
-        expect(feedback?.getState().said.message).toBe("Couldn't load more.");
+        expect(feedback?.getState().said.message).toBe('Couldn’t load more.');
     });
 
     test("the feed page's rows have no feed sticker or name", () => {
@@ -441,7 +441,7 @@ describe('ArticleList', () => {
             await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Copy Link' }).length).toBe(1));
             act(() => screen.getByRole('menuitem', { name: 'Copy Link' }).click());
 
-            await waitFor(() => expect(feedback?.getState().queue.shown?.lead).toBe("Couldn't copy the link"));
+            await waitFor(() => expect(feedback?.getState().queue.shown?.lead).toBe('Couldn’t copy the link'));
             expect(feedback?.getState().queue.shown?.tone).toBe('error');
         } finally {
             Reflect.deleteProperty(navigator, 'clipboard');
@@ -675,7 +675,7 @@ describe('ArticleList', () => {
 
         const article = within(screen.getByRole('article'));
         const byline = found(screen.getByRole('article').querySelector('[data-byline]') ?? undefined);
-        const lines = [article.getByRole('link', { name: nameIgnoringSpaces('CSS-Tricks') }), article.getByText("Can't reach"), article.getByRole('link', { name: nameIgnoringSpaces('Design') })];
+        const lines = [article.getByRole('link', { name: nameIgnoringSpaces('CSS-Tricks') }), article.getByText('Can’t reach'), article.getByRole('link', { name: nameIgnoringSpaces('Design') })];
 
         expect([...byline.querySelectorAll(':scope > :not([data-lead])')].every((child, index) => child === lines[index])).toBe(true);
         expect(byline.querySelectorAll(':scope > :not([data-lead])')).toHaveLength(3);
@@ -837,11 +837,11 @@ describe('ArticleList', () => {
         client.setQueryData(subscriptionsQuery.queryKey, lists);
         renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([{ ...item(1), feed: { ...item(1).feed, health: 'error' } }])));
 
-        expect(within(screen.getByRole('article')).getByText("Can't reach")).toBeTruthy();
+        expect(within(screen.getByRole('article')).getByText('Can’t reach')).toBeTruthy();
 
         act(() => client.setQueryData(subscriptionsQuery.queryKey, readerSubscriptionsReducer(lists, { type: 'retried', subscription: { ...failing, health: 'active' } })));
 
-        await waitFor(() => expect(within(screen.getByRole('article')).queryByText("Can't reach")).toBeNull());
+        await waitFor(() => expect(within(screen.getByRole('article')).queryByText('Can’t reach')).toBeNull());
         expect(api.requests).toHaveLength(0);
     });
 
@@ -851,7 +851,7 @@ describe('ArticleList', () => {
         client.setQueryData(subscriptionsQuery.queryKey, { subscriptions: [failing, ...SUBSCRIPTION_LIST.subscriptions.slice(1)] });
         renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([{ ...item(1), feed: { ...item(1).feed, health: 'error' } }])));
 
-        expect(within(screen.getByRole('article')).getByText("Can't reach")).toBeTruthy();
+        expect(within(screen.getByRole('article')).getByText('Can’t reach')).toBeTruthy();
     });
 
     test('the byline of an address-broken feed says Address broken, never Failing or Dead', () => {

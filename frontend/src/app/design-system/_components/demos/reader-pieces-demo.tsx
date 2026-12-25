@@ -5,8 +5,8 @@ import { Postmark } from '@/components/ui/postmark';
 import { Specimen } from '../sections/doc-section';
 import oranges from '../../_assets/oranges.jpg';
 
-const CARD_META = "Audio · this player can't play inside Frontpage";
-const VIDEO_META = "Video · this player can't play inside Frontpage";
+const CARD_META = 'Audio · this player can’t play inside Frontpage';
+const VIDEO_META = 'Video · this player can’t play inside Frontpage';
 const LINK = 'target="_blank" rel="noopener noreferrer nofollow"';
 
 // The markup the backend writes for a player that can't play here; .article-body styles it.
@@ -20,7 +20,7 @@ export function PostmarkDemo() {
         <Specimen
             title="Postmark"
             stage="frame"
-            description="Opens the original in a new tab. Always shown in the reader's byline and in media cards. On a row it hides by opacity only, so it stays in the Tab order: it shows on hover, on keyboard focus anywhere in the row and always on touch. Hover or Tab into the second row."
+            description="Opens the original in a new tab. Always shown in the reader’s byline and in media cards. On a row it hides by opacity only, so it stays in the Tab order: it shows on hover, on keyboard focus anywhere in the row and always on touch. Hover or Tab into the second row."
         >
             <div className="flex flex-wrap items-center gap-8">
                 <div className="flex items-center gap-3">
@@ -41,7 +41,7 @@ export function MediaCardDemo() {
         <Specimen
             title="Media Cards"
             stage="frame"
-            description="A player that can't play inside Frontpage becomes a card that opens it on its own site, led by the Postmark. Audio, a video with a poster (the card along the poster's foot) and a video without one (the card centred in a 16:9 tone). The poster is a sample picture."
+            description="A player that can’t play inside Frontpage becomes a card that opens it on its own site, led by the Postmark. Audio, a video with a poster (the card along the poster’s foot) and a video without one (the card centred in a 16:9 tone). The poster is a sample picture."
         >
             <div className="article-body flex flex-col gap-6">
                 <div dangerouslySetInnerHTML={{ __html: AUDIO_CARD }} />

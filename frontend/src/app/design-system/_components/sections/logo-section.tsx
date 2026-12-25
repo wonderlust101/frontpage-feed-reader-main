@@ -47,7 +47,7 @@ export function LogoSection() {
         <DocSection
             id="logo"
             title="Logo"
-            intro="The mark is an F built from two feed rows, with the unread dot beside the second: a front page with something new on it. It sits on a softly rounded Lemon tile, Frontpage's own color. The wordmark is Bricolage Grotesque ExtraBold, set as real text."
+            intro="The mark is an F built from two feed rows, with the unread dot beside the second: a front page with something new on it. It sits on a softly rounded Lemon tile, Frontpage’s own color. The wordmark is Bricolage Grotesque ExtraBold, set as real text."
         >
             <Specimen title="Lockup" stage="none" description="Pick the version by what it sits on, never by taste.">
                 <ul className="grid gap-3 lg:grid-cols-3">
@@ -98,7 +98,7 @@ export function LogoSection() {
 
                 <Specimen title="Rules">
                     <ul className="list-disc space-y-2 pl-5 text-ui text-ink-2 marker:text-ink">
-                        <li>Clear space on every side equals the dot&apos;s diameter at the size you use.</li>
+                        <li>Clear space on every side equals the dot’s diameter at the size you use.</li>
                         <li>Smallest mark 16px; smallest lockup 20px tall.</li>
                         <li>Never recolor the tile with another field: the mark is always Lemon or ink.</li>
                         <li>Never stretch, rotate, outline or add effects. Never set the wordmark in another face.</li>

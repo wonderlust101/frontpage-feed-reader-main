@@ -26,7 +26,7 @@ describe('CtrlKHint', () => {
 
         const { container } = render(<CtrlKHint />);
 
-        expect(container.textContent).toBe("Know what you're after? Press Ctrl K to jump to it.");
+        expect(container.textContent).toBe('Know what you’re after? Press Ctrl K to jump to it.');
     });
 
     test('names ⌘K on a Mac', () => {

@@ -51,7 +51,7 @@ describe('ListEnd', () => {
         renderEnd({ kind: 'end' }, onBackToTop);
         fireEvent.click(screen.getByRole('button', { name: /Back to Top/ }));
 
-        expect(screen.getByText("That's Everything")).toBeTruthy();
+        expect(screen.getByText('That’s Everything')).toBeTruthy();
         expect(onBackToTop).toHaveBeenCalledTimes(1);
     });
 

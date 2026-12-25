@@ -101,7 +101,7 @@ describe('shellRows: feed health', () => {
     test('a category with a failing and a dead feed is marked dead, and counts both', () => {
         const rows = shellRows(source({ feeds: withHealth({ 's-css': 'error', 's-ux': 'dead' }) }));
 
-        expect(rows.categories[1]?.feeds?.[0]?.health).toEqual({ state: 'failing', label: "Can't reach" });
+        expect(rows.categories[1]?.feeds?.[0]?.health).toEqual({ state: 'failing', label: 'Can’t reach' });
         expect(rows.categories[1]?.health).toEqual({ state: 'dead', label: '2 feeds need attention' });
     });
 
@@ -118,7 +118,7 @@ describe('shellRows: feed health', () => {
 
         expect(rows.categories[0]).toMatchObject({ href: readerCategoryHref(UNCATEGORIZED), health: { state: 'failing', label: '1 feed needs attention' } });
         expect(rows.pinned[0]?.health).toEqual({ state: 'failing', label: '1 feed needs attention' });
-        expect(rows.pinned[1]?.health).toEqual({ state: 'failing', label: "Can't reach" });
+        expect(rows.pinned[1]?.health).toEqual({ state: 'failing', label: 'Can’t reach' });
     });
 
     test("a saved flash keeps a row's mark", () => {

@@ -1,10 +1,10 @@
 // The lines every request failure shares: no answer at all, and a code the feature has no line of its own for.
 
-const OFFLINE_MESSAGE = "You're offline. Reconnect, then try again.";
+const OFFLINE_MESSAGE = 'You’re offline. Reconnect, then try again.';
 
-const UNREACHABLE_MESSAGE = "Frontpage isn't answering right now. Try again in a few minutes.";
+const UNREACHABLE_MESSAGE = 'Frontpage isn’t answering right now. Try again in a few minutes.';
 
-const FALLBACK_MESSAGE = "That's a hiccup on our side. Try again in a moment.";
+const FALLBACK_MESSAGE = 'That’s a hiccup on our side. Try again in a moment.';
 
 interface Failure {
     status: number;

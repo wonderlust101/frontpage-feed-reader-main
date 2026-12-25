@@ -231,7 +231,7 @@ describe('useRetryFeed', () => {
         await pressRetry();
 
         expect(control?.state).toEqual({ kind: 'idle' });
-        expect(feedback?.getState().queue.shown?.lead).toBe("Couldn't check the feed");
+        expect(feedback?.getState().queue.shown?.lead).toBe('Couldn’t check the feed');
     });
 });
 
@@ -343,7 +343,7 @@ describe('useRetryFeed when it fails', () => {
 
         const toast = found(feedback?.getState().queue.shown ?? undefined);
 
-        expect(toast.lead).toBe("Couldn't check the feed");
+        expect(toast.lead).toBe('Couldn’t check the feed');
         expect(control?.state).toEqual({ kind: 'idle' });
 
         await act(async () => toast.onRetry?.());

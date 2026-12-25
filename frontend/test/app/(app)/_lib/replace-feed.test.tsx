@@ -75,7 +75,7 @@ describe('replaceFeed', () => {
 
         await replace();
 
-        expect(shownToast()?.message).toBe("Undo can't bring back CSS-Tricks.");
+        expect(shownToast()?.message).toBe('Undo can’t bring back CSS-Tricks.');
         expect(shownToast()?.onUndo).toBeUndefined();
     });
 

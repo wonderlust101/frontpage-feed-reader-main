@@ -65,7 +65,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
 
             if (failure) {
                 putBack(changing.slice(start), isRead);
-                showFailure(`Couldn't mark as ${isRead ? 'read' : 'unread'}`, namesOf(changing), failure, () => void setRead(items, isRead));
+                showFailure(`Couldn’t mark as ${isRead ? 'read' : 'unread'}`, namesOf(changing), failure, () => void setRead(items, isRead));
 
                 return false;
             }
@@ -104,7 +104,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         void reloadList(client, ITEMS_KEY);
 
         if (failure) {
-            showFailure("Couldn't bring back unread", name, failure, () => void unmark(undo, name, refocus));
+            showFailure('Couldn’t bring back unread', name, failure, () => void unmark(undo, name, refocus));
 
             return;
         }
@@ -125,7 +125,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         if (failure) {
             // Which rows were unread before isn't kept: the lists are read again.
             void reloadList(client, ITEMS_KEY);
-            showFailure("Couldn't mark as read", `Everything in ${name}`, failure, () => void markAllRead(scope, name, refocus));
+            showFailure('Couldn’t mark as read', `Everything in ${name}`, failure, () => void markAllRead(scope, name, refocus));
 
             return false;
         }

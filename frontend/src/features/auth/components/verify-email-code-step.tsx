@@ -154,7 +154,7 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
             </SubmitButton>
 
             <div className="flex flex-col gap-1">
-                <p className="text-ui text-ink-2">Didn&apos;t get it? Check your spam folder.</p>
+                <p className="text-ui text-ink-2">Didn’t get it? Check your spam folder.</p>
                 <div className="flex flex-wrap items-center gap-x-6">
                     <ResendCode cooldown={cooldown} resending={resending} onResend={resend} />
                     <Button variant="quiet" onClick={onChangeEmail}>
@@ -178,7 +178,7 @@ function isWholeCodeInserted(event: CodeInputEvent): boolean {
 // One message at a time: an error first, then a resent code, then the welcome straight after sign-up.
 function CodeStepNotice({ error, resentCount, accountReady }: CodeStepNoticeProps) {
     if (error)
-        return <FormAlert lead="Couldn't confirm your email." message={error} />;
+        return <FormAlert lead="Couldn’t confirm your email." message={error} />;
 
     if (resentCount > 0) {
         return (

@@ -88,7 +88,7 @@ export function ChangePasswordForm() {
         <form noValidate method="post" onSubmit={handleSubmit(changePassword)} className="flex flex-col gap-6">
             {errors.root?.message && (
                 <FormAlert
-                    lead="Couldn't change your password."
+                    lead="Couldn’t change your password."
                     message={errors.root.message}
                     action={
                         needsSignIn && (

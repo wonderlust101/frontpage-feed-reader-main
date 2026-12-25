@@ -7,9 +7,9 @@ import { failureMessage } from '@/lib/failure-message';
 const MESSAGES: Partial<Record<string, string>> = {
     category_name_taken: 'You already have a category called that.',
     category_limit_reached: `${MAX_CATEGORIES} categories is the limit. Delete one to make room.`,
-    category_exists: "Sorry, this category can't be brought back.",
+    category_exists: 'Sorry, this category can’t be brought back.',
     category_not_found: 'Looks like this category was deleted in another tab.',
-    bad_request: `That name won't work. Try one up to ${MAX_CATEGORY_NAME_LENGTH} characters long.`,
+    bad_request: `That name won’t work. Try one up to ${MAX_CATEGORY_NAME_LENGTH} characters long.`,
 };
 
 // Only these are about the name the reader typed; anything else (the server, the connection, the limit) is not

@@ -24,7 +24,7 @@ export function PanelStatesDemo() {
             <PanelPane label="Loading" currentHref={null} notice={<CategoryRowsSkeleton />} />
             <PanelPane label="No categories yet" currentHref={THIS_SECTION} notice={<CategoriesEmpty action={<NewCategoryButton variant="labelled" disabled />} />} />
             <PanelPane
-                label="Couldn't load"
+                label="Couldn’t load"
                 currentHref={THIS_SECTION}
                 notice={(
                     <MenuLoadError what="Your Categories" retry={retry.state} onTryAgain={() => retry.run(() => new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS)))}>

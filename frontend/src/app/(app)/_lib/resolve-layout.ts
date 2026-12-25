@@ -125,5 +125,5 @@ export const LAYOUT_ICONS: Record<PageLayout, IconName> = { list: 'layout-list',
 
 // "All Items" -> "All Items'", "Design" -> "Design's".
 export function possessive(name: string): string {
-    return /s$/i.test(name) ? `${name}'` : `${name}'s`;
+    return /s$/i.test(name) ? `${name}’` : `${name}’s`;
 }

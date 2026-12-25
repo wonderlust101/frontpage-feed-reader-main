@@ -224,8 +224,8 @@ describe('ListHeader', () => {
     test('a broken feed has no chip', () => {
         const { container } = renderHeader({ scope: FEED, title: 'Broken', color: 'sky', status: ERROR_STATUS });
 
-        expect(container.querySelector('header > div > p')?.textContent ?? '').not.toContain("Can't reach");
-        expect(screen.queryByRole('link', { name: /Can't reach/ })).toBeNull();
+        expect(container.querySelector('header > div > p')?.textContent ?? '').not.toContain('Can’t reach');
+        expect(screen.queryByRole('link', { name: /Can’t reach/ })).toBeNull();
     });
 
     describe('the line for broken feeds, on All Items', () => {

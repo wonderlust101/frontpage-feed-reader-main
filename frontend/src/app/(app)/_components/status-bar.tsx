@@ -54,7 +54,7 @@ export function StatusBar() {
         setIsOfflineClosed(false);
 
         if (isListShown)
-            announce("You're offline.");
+            announce('You’re offline.');
     });
 
     const onOnline = useEffectEvent(() => {
@@ -94,7 +94,7 @@ export function StatusBar() {
 
     useEffect(() => {
         if (failureId !== undefined)
-            announce("Couldn't refresh.");
+            announce('Couldn’t refresh.');
     }, [failureId, announce]);
 
     // Once it works the bar goes, and its button with it: focus goes to the page's title rather than nowhere.

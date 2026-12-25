@@ -226,7 +226,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
             const kept = category.color ? `is still ${fieldOrNone(category.color).name}` : 'still has no color';
             const missed = color ? `, not ${fieldOrNone(color).name}` : '';
 
-            showFailure(category, "Couldn't change the color", failure, () => void recolor(category, color), { message: `${category.name} ${kept}${missed}.` });
+            showFailure(category, 'Couldn’t change the color', failure, () => void recolor(category, color), { message: `${category.name} ${kept}${missed}.` });
         };
 
         // One order request at a time. A move made while one saves only shows; when that one answers, the order showing then
@@ -255,7 +255,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
             // Added or deleted in another tab: this list was out of date, so it is replaced.
             if (failure.code === 'categories_changed') {
                 void refresh();
-                showFailure(category, "Couldn't move", { ...failure, retryable: false }, () => {}, {
+                showFailure(category, 'Couldn’t move', { ...failure, retryable: false }, () => {}, {
                     name: category.name,
                     reason: 'Your categories changed in another tab, so the list was reloaded. Try the move again.',
                 });
@@ -264,7 +264,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
             }
 
             dispatch({ type: 'reorderFailed', attempted: ids, previous });
-            showFailure(category, "Couldn't move", failure, () => void reorder(category, ids, previous), { name: category.name });
+            showFailure(category, 'Couldn’t move', failure, () => void reorder(category, ids, previous), { name: category.name });
         };
 
         // `among`: the categories a list shows (the sidebar leaves pinned ones out), so a move passes only those. Returns the
@@ -315,7 +315,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
                 const failure: RequestFailure = result.failure ?? { status: 409, code: refusals.get(firstFailed.category.id), retryable: false };
                 const names = joinNames(failed.map((entry) => entry.category.name));
 
-                showFailure(firstFailed.category, "Couldn't restore", failure, () => void restore(failed), { name: names });
+                showFailure(firstFailed.category, 'Couldn’t restore', failure, () => void restore(failed), { name: names });
 
                 return;
             }
@@ -369,7 +369,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
                     void refresh();
 
                     if (categories.length > 1)
-                        showFailure(first, "Couldn't delete", { ...failure, retryable: false }, () => {}, {
+                        showFailure(first, 'Couldn’t delete', { ...failure, retryable: false }, () => {}, {
                             name: names,
                             reason: 'One was already deleted in another tab, so nothing changed. Try again.',
                         });
@@ -380,7 +380,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
                 for (const category of categories)
                     dispatch({ type: 'reinserted', category });
 
-                showFailure(first, "Couldn't delete", failure, () => void remove(categories, onRestored), {
+                showFailure(first, 'Couldn’t delete', failure, () => void remove(categories, onRestored), {
                     name: names,
                     focusAfterRetry,
                 });

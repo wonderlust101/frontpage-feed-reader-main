@@ -86,7 +86,7 @@ describe('unsubscribe', () => {
         await act(async () => void (await result.current.subscriptions.unsubscribe([feed(result.current, 's-css')])));
         await act(async () => shownToast()?.onUndo?.());
 
-        await waitFor(() => expect(shownToast()).toMatchObject({ tone: 'error', lead: "Couldn't restore", name: 'CSS-Tricks' }));
+        await waitFor(() => expect(shownToast()).toMatchObject({ tone: 'error', lead: 'Couldn’t restore', name: 'CSS-Tricks' }));
     });
 });
 

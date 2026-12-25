@@ -19,12 +19,12 @@ export function ComponentsSection() {
         <DocSection
             id="components"
             title="Components"
-            intro="Controls are softly rounded ink outlines; color appears only for categories and for Frontpage's own Lemon. Each component below is the one the app uses, in its real states."
+            intro="Controls are softly rounded ink outlines; color appears only for categories and for Frontpage’s own Lemon. Each component below is the one the app uses, in its real states."
         >
             <div className="grid gap-14 2xl:grid-cols-2 2xl:gap-x-10">
                 <Specimen
                     title="Buttons"
-                    description="One Lemon primary per action context, a solid block: a 2px ink edge on a 3px side, ink in light and its own colour in shadow in dark. Under a pointer it lifts 1px, and pressing sinks it flat. Disabled, it gives up its Lemon. The red destructive fill is only a destructive dialog's confirm, never beside a Lemon button."
+                    description="One Lemon primary per action context, a solid block: a 2px ink edge on a 3px side, ink in light and its own colour in shadow in dark. Under a pointer it lifts 1px, and pressing sinks it flat. Disabled, it gives up its Lemon. The red destructive fill is only a destructive dialog’s confirm, never beside a Lemon button."
                 >
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-6">
                         <Button>Add Feed</Button>
@@ -67,21 +67,21 @@ export function ComponentsSection() {
 
                 <Specimen
                     title="Add a Feed"
-                    description="One dialog for every way in (the header, the phone header's +, the drawer, Ctrl K, empty states). Nothing moves between the form's states: each button is as wide as its longest label, and two lines stay reserved under the address. Three things grow from the bottom: New category…, the no-feed help, and the card, which fits what it says."
+                    description="One dialog for every way in (the header, the phone header’s +, the drawer, Ctrl K, empty states). Nothing moves between the form’s states: each button is as wide as its longest label, and two lines stay reserved under the address. Three things grow from the bottom: New category…, the no-feed help, and the card, which fits what it says."
                 >
                     <AddFeedDemo />
                 </Specimen>
 
                 <Specimen
                     title="Account Offer"
-                    description="Ends a guest's list and article: the sidebar's locked-preview panel with what an account adds, Create an account and Sign in as plain links, so the header's Create account stays the one Lemon primary."
+                    description="Ends a guest’s list and article: the sidebar’s locked-preview panel with what an account adds, Create an account and Sign in as plain links, so the header’s Create account stays the one Lemon primary."
                 >
                     <AccountOfferDemo />
                 </Specimen>
 
                 <Specimen
                     title="Verify-Email Notice"
-                    description="Above the home's title until the reader verifies or dismisses it: a Lemon mail tile, then an outlined link, since Add feed is the Lemon action. Stacked under 32em of its own text, on one row from there."
+                    description="Above the home’s title until the reader verifies or dismisses it: a Lemon mail tile, then an outlined link, since Add feed is the Lemon action. Stacked under 32em of its own text, on one row from there."
                 >
                     {/* Inert: Dismiss here would write the real cookie, over a reader's own. */}
                     <div inert className="max-w-3xl">
@@ -91,14 +91,14 @@ export function ComponentsSection() {
 
                 <Specimen
                     title="Form Notice"
-                    description="A message at the top of a form, in the fields' language: a field's edge (red and heavier for errors), the icon lined up with the text inside the fields, and the lead on its own line. One brought in by a step takes focus; an error offers the way out."
+                    description="A message at the top of a form, in the fields' language: a field’s edge (red and heavier for errors), the icon lined up with the text inside the fields, and the lead on its own line. One brought in by a step takes focus; an error offers the way out."
                 >
                     <div className="grid max-w-3xl gap-8 md:grid-cols-2">
                         <FormNotice icon="newsletter" lead="Sent to ada@example.com">
                             If that address has an account, the link is waiting there now.
                         </FormNotice>
-                        <FormNotice tone="error" icon="error" lead="Couldn't sign you in.">
-                            That email and password don&apos;t match. Check both and try again.
+                        <FormNotice tone="error" icon="error" lead="Couldn’t sign you in.">
+                            That email and password don’t match. Check both and try again.
                         </FormNotice>
                     </div>
                 </Specimen>
@@ -138,7 +138,7 @@ export function ComponentsSection() {
                 <Specimen
                     title="AI Summary"
                     stage="none"
-                    description="Generated text is never set like the author's words: its own panel, a drawn mark and a plain warning."
+                    description="Generated text is never set like the author’s words: its own panel, a drawn mark and a plain warning."
                 >
                     <div className="max-w-xl">
                         <AiSummary>

@@ -126,7 +126,7 @@ export function SignInForm({ next, arrival }: SignInFormProps) {
     return (
         <form noValidate method="post" onSubmit={handleSubmit(signIn)} className="flex flex-col gap-6">
             {errors.root?.message && (
-                <FormAlert lead="Couldn't sign you in." message={errors.root.message} action={failureAction} />
+                <FormAlert lead="Couldn’t sign you in." message={errors.root.message} action={failureAction} />
             )}
 
             <EmailField error={errors.email?.message} {...register('email')} />

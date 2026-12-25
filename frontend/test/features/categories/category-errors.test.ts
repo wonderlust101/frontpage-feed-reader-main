@@ -6,8 +6,8 @@ import { categoryErrorMessage, isNameProblem } from '../../../src/features/categ
 
 describe('categoryErrorMessage', () => {
     test('blames the connection only when the browser is offline', () => {
-        expect(categoryErrorMessage({ status: 0, retryable: true, offline: true })).toContain("You're offline");
-        expect(categoryErrorMessage({ status: 0, retryable: true })).toContain("isn't answering");
+        expect(categoryErrorMessage({ status: 0, retryable: true, offline: true })).toContain('You’re offline');
+        expect(categoryErrorMessage({ status: 0, retryable: true })).toContain('isn’t answering');
     });
 
     test('names a taken name', () => {
@@ -19,7 +19,7 @@ describe('categoryErrorMessage', () => {
     });
 
     test('says a restored category can no longer come back', () => {
-        expect(categoryErrorMessage({ status: 409, code: 'category_exists', retryable: false })).toBe("Sorry, this category can't be brought back.");
+        expect(categoryErrorMessage({ status: 409, code: 'category_exists', retryable: false })).toBe('Sorry, this category can’t be brought back.');
     });
 
     test('says the category is gone', () => {
@@ -31,7 +31,7 @@ describe('categoryErrorMessage', () => {
     });
 
     test('falls back to a general message for server errors and unknown codes', () => {
-        const fallback = "That's a hiccup on our side. Try again in a moment.";
+        const fallback = 'That’s a hiccup on our side. Try again in a moment.';
 
         expect(categoryErrorMessage({ status: 500, code: 'internal_error', retryable: true })).toBe(fallback);
         expect(categoryErrorMessage({ status: 418, retryable: false })).toBe(fallback);

@@ -133,7 +133,7 @@ export function useRetryFeed(subscriptionId: string, report?: (outcome: RetryOut
         if (failure.status === 404)
             return gone();
 
-        toasts.fail(failure, { lead: "Couldn't check the feed", reason: failureMessage(failure, {}), retry: () => void retry() });
+        toasts.fail(failure, { lead: 'Couldn’t check the feed', reason: failureMessage(failure, {}), retry: () => void retry() });
     }
 
     const retry = async () => {

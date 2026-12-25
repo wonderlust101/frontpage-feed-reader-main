@@ -40,7 +40,7 @@ describe('SignInForm', () => {
 
         const view = signIn();
 
-        expect(await view.findByText("Couldn't sign you in.")).toBeTruthy();
+        expect(await view.findByText('Couldn’t sign you in.')).toBeTruthy();
         expect(navigations).toEqual([]);
     });
 });

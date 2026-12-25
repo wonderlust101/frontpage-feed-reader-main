@@ -37,7 +37,7 @@ export function ArticleMenu({ item, onToggleRead, feedHref, categoryHref, trigge
             setIsCopied(true);
             toasts.announce('Link copied');
         } catch {
-            toasts.show({ tone: 'error', lead: "Couldn't copy the link", message: 'The browser kept the clipboard closed. Open the original and copy its address there.' });
+            toasts.show({ tone: 'error', lead: 'Couldn’t copy the link', message: 'The browser kept the clipboard closed. Open the original and copy its address there.' });
         }
     }
 

@@ -86,14 +86,14 @@ describe('FeedRow', () => {
     test('a failing feed: its problem in the pill\'s words, and when it last worked', () => {
         inList(<FeedRow feed={FAILING} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} search="" kit={KIT} />);
 
-        expect(quietLine()).toContain("Can't reach");
+        expect(quietLine()).toContain('Can’t reach');
         expect(quietLine()).toContain('last worked 3 days ago');
     });
 
     test("a failing feed's problem says why on hover, in the problem box's words", () => {
         inList(<FeedRow feed={FAILING} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} search="" kit={KIT} />);
 
-        expect(document.querySelector('.lib-health')?.getAttribute('title')).toBe("The site has a problem, so it couldn't send its feed.");
+        expect(document.querySelector('.lib-health')?.getAttribute('title')).toBe('The site has a problem, so it couldn’t send its feed.');
     });
 
     test('a feed never fetched yet says so, not a broken time', () => {

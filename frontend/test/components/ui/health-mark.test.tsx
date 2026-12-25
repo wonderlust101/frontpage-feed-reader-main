@@ -8,7 +8,7 @@ describe('HealthMark', () => {
     test('the defaults are the pill words', () => {
         const words = (['healthy', 'stale', 'failing', 'dead'] as const).map((health) => render(<HealthMark health={health} />).container.textContent);
 
-        expect(words).toEqual(['Healthy', 'Quiet lately', "Can't reach", 'Stopped working']);
+        expect(words).toEqual(['Healthy', 'Quiet lately', 'Can’t reach', 'Stopped working']);
     });
 
     test('failing and dead draw the error icon, stale the quiet one, and nothing is drawn with CSS lines', () => {

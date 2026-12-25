@@ -46,24 +46,24 @@ const COPY = {
         headline: 'This Site Isn’t Answering',
         tone: 'unreachable',
         line: 'It may be down for a bit. We’ll keep knocking.',
-        what: "We couldn't reach the site at all.",
+        what: 'We couldn’t reach the site at all.',
     },
     http_5xx: {
         headline: 'This Site Is Having Problems',
         tone: 'passing',
         line: 'It tripped over its own feed. These usually get fixed soon, and we’ll keep checking.',
-        what: "The site has a problem, so it couldn't send its feed.",
+        what: 'The site has a problem, so it couldn’t send its feed.',
     },
     not_a_feed: {
         headline: 'This Feed Needs a New Address',
         line: 'The site moved it or took it down without telling us. It won’t fix itself.',
-        what: "The feed's address now opens a normal web page on the site, not a feed.",
+        what: 'The feed’s address now opens a normal web page on the site, not a feed.',
     },
     parse_error: {
         headline: 'We Can’t Read This Feed',
         tone: 'passing',
         line: 'The site sent it scrambled. We’ll keep checking for one that makes sense.',
-        what: "The site sent its feed in a broken form, so we couldn't read it.",
+        what: 'The site sent its feed in a broken form, so we couldn’t read it.',
     },
     too_large: {
         headline: 'This Feed Is Too Big to Load',
@@ -73,23 +73,23 @@ const COPY = {
     blocked_url: {
         headline: 'We Can’t Open This Address',
         line: 'It leads somewhere we don’t go, to keep your account safe. Try the site’s public feed.',
-        what: "The feed's address points to a place we don't read from, to keep your account safe.",
+        what: 'The feed’s address points to a place we don’t read from, to keep your account safe.',
     },
     invalid_url: {
         headline: 'This Address Doesn’t Work',
         line: 'A typo may have snuck in. Add the right one and we’ll take it from there.',
-        what: "The feed's address isn't a correct web address.",
+        what: 'The feed’s address isn’t a correct web address.',
     },
 } satisfies Record<Exclude<FeedErrorCode, 'http_4xx'>, Copy>;
 
 const GONE = {
     ...COPY.not_a_feed,
-    what: "The site moved or removed this feed, so the feed's address doesn't work anymore.",
+    what: 'The site moved or removed this feed, so the feed’s address doesn’t work anymore.',
 } satisfies Copy;
 const PRIVATE = {
     headline: 'This Feed Is Private Now',
     line: 'The site locked it, and we don’t have a key. If there’s a public feed, add that one instead.',
-    what: "The site made this feed private, so it won't send it to us.",
+    what: 'The site made this feed private, so it won’t send it to us.',
 } satisfies Copy;
 const SLOW_DOWN = {
     headline: 'We Checked This Site Too Often',
@@ -143,7 +143,7 @@ export function feedStatus(sub: Subscription): FeedStatus | null {
             headline: '',
             line: '',
             tone: 'passing',
-            what: "The feed works; the site just hasn't posted anything new for a while. We'll keep checking.",
+            what: 'The feed works; the site just hasn’t posted anything new for a while. We’ll keep checking.',
             primary: 'add-new-address',
             offersRetry: false,
             offersNewAddress: false,
@@ -176,7 +176,7 @@ export function feedStatus(sub: Subscription): FeedStatus | null {
 
     return {
         kind: isAddress ? 'address' : 'failing',
-        pill: isAddress ? 'Address broken' : "Can't reach",
+        pill: isAddress ? 'Address broken' : 'Can’t reach',
         label: isAddress ? 'Address Broken' : LABELS[tone],
         ...copy,
         tone,

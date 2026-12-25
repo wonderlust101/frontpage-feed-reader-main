@@ -12,7 +12,7 @@ import { categoryLayout, nextFrame, press, recordAnchors, render, said, showList
 import { CATEGORY_LIST, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
 // What a failed save adds after where the page went back to: these requests get no answer.
-const NO_ANSWER = "Frontpage isn't answering right now. Try again in a few minutes.";
+const NO_ANSWER = 'Frontpage isn’t answering right now. Try again in a few minutes.';
 
 withDom();
 
@@ -168,7 +168,7 @@ describe('setPageLayout', () => {
 
         expect(patches()).toEqual([{ path: '/api/categories/photos', body: { layout: null } }]);
         expect(categoryLayout(result.current.client, 'photos')).toBeNull();
-        expect(said(result)).toBe("Photos now shows All Items' layout (Cards).");
+        expect(said(result)).toBe('Photos now shows All Items’ layout (Cards).');
     });
 
     test('Uncategorized saves to the preferences, where "Same as All Items" is null', async () => {
@@ -180,7 +180,7 @@ describe('setPageLayout', () => {
 
         expect(patches()).toEqual([{ path: '/api/preferences', body: { uncategorizedLayout: null } }]);
         expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'list', uncategorizedLayout: null } });
-        expect(said(result)).toBe("Uncategorized now shows All Items' layout (List), and so does 1 of its feeds.");
+        expect(said(result)).toBe('Uncategorized now shows All Items’ layout (List), and so does 1 of its feeds.');
     });
 });
 

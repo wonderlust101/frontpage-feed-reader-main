@@ -171,7 +171,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
 
             dispatch({ type: 'moveFailed', attempted: categoryId, previous });
 
-            showFailure("Couldn't move", feedNames(subscriptions), failure, () => void moveTo(subscriptions, categoryId), () => focus.feeds(subscriptions));
+            showFailure('Couldn’t move', feedNames(subscriptions), failure, () => void moveTo(subscriptions, categoryId), () => focus.feeds(subscriptions));
 
             return false;
         };
@@ -265,7 +265,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
             onCountsChanged?.();
 
             if (firstFailure) {
-                showFailure("Couldn't restore", feedNames(failed.flatMap((entry) => entry.subscriptions)), firstFailure, () => void restore(failed));
+                showFailure('Couldn’t restore', feedNames(failed.flatMap((entry) => entry.subscriptions)), firstFailure, () => void restore(failed));
 
                 return;
             }
@@ -284,7 +284,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
                 icon: 'delete',
                 lead: 'Unsubscribed',
                 name: feedNames(entries.flatMap((entry) => entry.subscriptions)),
-                message: lost.length > 0 ? `Undo can't bring back ${feedNames(lost)}.` : undefined,
+                message: lost.length > 0 ? `Undo can’t bring back ${feedNames(lost)}.` : undefined,
                 onUndo: restorable.length > 0 ? () => void restore(restorable) : undefined,
                 refocus: focus.home,
                 group: UNSUBSCRIBED_GROUP,
@@ -307,7 +307,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
 
                 const refocus = isGone ? focus.home : () => focus.feeds(subscriptions);
 
-                showFailure("Couldn't unsubscribe", feedNames(subscriptions), failure, () => void unsubscribe(subscriptions, onRestored), refocus);
+                showFailure('Couldn’t unsubscribe', feedNames(subscriptions), failure, () => void unsubscribe(subscriptions, onRestored), refocus);
 
                 return false;
             }

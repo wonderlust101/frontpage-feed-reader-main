@@ -91,7 +91,7 @@ describe('StatusBar', () => {
 
         expect(bar('You’re offline').textContent).toContain('You can read what’s already loaded');
         expect(screen.queryAllByRole('button', { name: 'Try Again' })).toHaveLength(0);
-        expect(said()).toBe("You're offline.");
+        expect(said()).toBe('You’re offline.');
 
         jest.useFakeTimers();
         act(() => setOnline(true));
@@ -152,7 +152,7 @@ describe('StatusBar', () => {
         await refetch();
 
         await screen.findByRole('region', { name: 'Couldn’t refresh' });
-        expect(said()).toBe("Couldn't refresh.");
+        expect(said()).toBe('Couldn’t refresh.');
 
         // Marking an article as read writes to the list; the failure stands.
         act(() => void client.setQueryData(['items', 'all'], (data: object) => ({ ...data })));

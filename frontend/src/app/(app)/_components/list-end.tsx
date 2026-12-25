@@ -55,7 +55,7 @@ export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToT
                 <div className="flex w-full items-center gap-4">
                     {HAIRLINE}
                     <span className="inline-flex min-h-9 min-w-0 rotate-[-3deg] items-center text-center wrap-anywhere rounded-full border-3 border-on-field bg-paper px-4 font-display text-ui font-bold text-on-field [forced-color-adjust:none]">
-                        That&apos;s Everything
+                        That’s Everything
                     </span>
                     {HAIRLINE}
                 </div>

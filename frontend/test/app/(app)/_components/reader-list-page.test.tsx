@@ -183,7 +183,7 @@ describe('ReaderListPage', () => {
     test('a reader\'s list has no account offer', () => {
         renderPage({ kind: 'category', id: 'design', slug: 'design' }, 'Design');
 
-        expect(screen.getByText('That\'s Everything')).toBeTruthy();
+        expect(screen.getByText('That’s Everything')).toBeTruthy();
         expect(screen.queryByRole('region', { name: 'With an Account' })).toBeNull();
     });
 
@@ -218,7 +218,7 @@ describe('ReaderListPage', () => {
         const region = screen.getByRole('region', { name: 'This Site Isn’t Answering' });
 
         expect(region.compareDocumentPosition(screen.getByRole('article')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(container.querySelector('header > div > p')?.textContent ?? '').not.toContain("Can't reach");
+        expect(container.querySelector('header > div > p')?.textContent ?? '').not.toContain('Can’t reach');
     });
 
     test('a working feed has no problem box and no quiet note', () => {
@@ -272,7 +272,7 @@ describe('ReaderListPage', () => {
     test.each([
         ['https://site.example', 'https://site.example'],
         ['javascript:alert(1)', ''],
-    ])("a dead feed's Add new address… opens the add-feed dialog on its category, with its site %p filled in, offering to replace it", (siteUrl, address) => {
+    ])('a dead feed’s Add new address… opens the add-feed dialog on its category, with its site %p filled in, offering to replace it', (siteUrl, address) => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed('dead', siteUrl), preferences: PREFERENCES });
         renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
         fireEvent.click(screen.getByRole('button', { name: 'Find New Address' }));

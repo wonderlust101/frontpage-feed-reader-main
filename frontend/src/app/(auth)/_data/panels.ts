@@ -95,7 +95,7 @@ export const AUTH_PANELS = {
     }),
     forgotPassword: panel({
         headline: 'It Happens\nto Us All.',
-        line: "Your feeds will keep. We'll get you back in.",
+        line: 'Your feeds will keep. We’ll get you back in.',
         guestLink: true,
         wide: [
             { field: field('leaf'), icon: 'mark-read' },

@@ -61,7 +61,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         <form noValidate method="post" onSubmit={handleSubmit(resetPassword)} className="flex flex-col gap-6">
             {errors.root?.message && (
                 <FormAlert
-                    lead="Couldn't change your password."
+                    lead="Couldn’t change your password."
                     message={errors.root.message}
                     action={
                         <TextLink href="/forgot-password" standalone className="text-ui">

@@ -123,7 +123,7 @@ function EmailStep({ defaultEmail, focusEmail, onSent }: EmailStepProps) {
 
     return (
         <form noValidate method="post" onSubmit={handleSubmit(sendCode)} className="flex flex-col gap-6">
-            {errors.root?.message && <FormAlert lead="Couldn't send a code." message={errors.root.message} />}
+            {errors.root?.message && <FormAlert lead="Couldn’t send a code." message={errors.root.message} />}
             <EmailField error={errors.email?.message} {...register('email')} />
             <SubmitButton pending={isSubmitting} pendingLabel="Sending…">
                 Send Code

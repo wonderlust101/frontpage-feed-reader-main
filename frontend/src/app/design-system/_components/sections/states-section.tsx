@@ -35,7 +35,7 @@ export function StatesSection() {
                 <Specimen
                     title="Loading"
                     stage="frame"
-                    description="A folder of sticker ghosts while the first page loads, in the page's layout: rows keep their shape (List's, or Media's with its picture) and cards theirs (a picture, or a text feed's band), so nothing jumps when they arrive. Soft bars, no shimmer."
+                    description="A folder of sticker ghosts while the first page loads, in the page’s layout: rows keep their shape (List’s, or Media’s with its picture) and cards theirs (a picture, or a text feed’s band), so nothing jumps when they arrive. Soft bars, no shimmer."
                 >
                     <div className="flex flex-col gap-6">
                         <ArticleListSkeleton layout="list" />
@@ -47,7 +47,7 @@ export function StatesSection() {
 
                 <Specimen
                     title="Category Panel"
-                    description="The signed-in panel while categories load (All Items works at once), before the reader has any, and when the list couldn't load: the headline says it failed, so it never reads as having none. Organised, it holds pins above the categories, the ⇅ sort, and categories that unfold to their feeds; any row can be dragged (a grip shows on hover; on a touch screen, press and hold; categories in Your order), and a feed dropped on a category row lights it in its field with an ink ring."
+                    description="The signed-in panel while categories load (All Items works at once), before the reader has any, and when the list couldn’t load: the headline says it failed, so it never reads as having none. Organised, it holds pins above the categories, the ⇅ sort, and categories that unfold to their feeds; any row can be dragged (a grip shows on hover; on a touch screen, press and hold; categories in Your order), and a feed dropped on a category row lights it in its field with an ink ring."
                     className="xl:col-span-2"
                 >
                     <div className="flex flex-wrap gap-4">
@@ -62,13 +62,13 @@ export function StatesSection() {
                     description="Inline, at the top of what they are about. Status color marks the icon and lead only; the sentence stays in ink."
                 >
                     <div className="flex flex-col gap-6">
-                        <Notice icon="offline" lead="You're offline.">
+                        <Notice icon="offline" lead="You’re offline.">
                             Showing items saved on this device. New items arrive when you reconnect.
                         </Notice>
                         <Notice
                             tone="error"
                             icon="failing"
-                            lead="Netlify Blog hasn't loaded since Monday."
+                            lead="Netlify Blog hasn’t loaded since Monday."
                             action={
                                 <Button variant="secondary">
                                     <Icon name="refresh" size="action" />
@@ -84,24 +84,13 @@ export function StatesSection() {
                 <Specimen
                     title="Status Pills"
                     stage="frame"
-                    description="One outlined pill, tilted 2°, for every status that is only seen: a calm list, a copied link (over the ⋯ for two seconds), a missing article, a feed that broke or went quiet. A disc carries the mark; the words are always beside it for a screen reader."
+                    description="One outlined pill, tilted 2°, for a small success or a wait: a copied link (over the ⋯ for two seconds), a setting saved or not. The words are always beside it for a screen reader."
                 >
                     <div className="flex flex-wrap items-center gap-4 py-2">
-                        <StatusPill icon="caught-up" disc="var(--color-field-tangerine)">
-                            All caught up
-                        </StatusPill>
                         <StatusPill icon="mark-read" disc="var(--color-field-lemon)">
                             Copied
                         </StatusPill>
-                        <StatusPill icon="search" disc="var(--color-field-sky)">
-                            Missing
-                        </StatusPill>
-                        <StatusPill icon="error" disc="var(--color-paper)">
-                            Stopped working
-                        </StatusPill>
-                        <StatusPill icon="quiet" disc="var(--color-paper)">
-                            Quiet lately
-                        </StatusPill>
+                        <StatusPill>Not saved</StatusPill>
                     </div>
                 </Specimen>
 
@@ -121,14 +110,14 @@ export function StatesSection() {
 
                 <Specimen
                     title="Signed-Out Toast"
-                    description="Shown once on a guest page after a session ended, so the catalogue doesn't read as lost feeds: the Toast's sky sticker (this isn't a success), Sign in back to this page, Dismiss and the ten-second line."
+                    description="Shown once on a guest page after a session ended, so the catalogue doesn’t read as lost feeds: the Toast’s sky sticker (this isn’t a success), Sign in back to this page, Dismiss and the ten-second line."
                 >
                     <SignedOutToastDemo />
                 </Specimen>
 
                 <Specimen
                     title="Quiet Feed (Guest)"
-                    description="A guest's feed with nothing in the last 30 days, as far back as guest pages go: the calm state with a Quiet lately pill, why, and a link to the site."
+                    description="A guest’s feed with nothing in the last 30 days, as far back as guest pages go: the calm state with a Quiet lately pill, why, and a link to the site."
                 >
                     <QuietFeedDemo />
                 </Specimen>

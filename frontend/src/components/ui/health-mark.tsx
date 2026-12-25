@@ -15,7 +15,7 @@ const HEALTH_CLASSES: Record<HealthMarkState, string> = {
 const HEALTH_LABELS: Record<HealthMarkState, string> = {
     healthy: 'Healthy',
     stale: 'Quiet lately',
-    failing: "Can't reach",
+    failing: 'Can’t reach',
     dead: 'Stopped working',
 };
 

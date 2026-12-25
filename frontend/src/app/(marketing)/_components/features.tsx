@@ -19,7 +19,7 @@ export function Features() {
                 Less Tab-Hopping. More Reading.
             </h2>
             <div className="landing-feature-rows">
-                <Feature title="Sorted the Way You Think" line="Put feeds into color-coded categories and see what's new in each at a glance.">
+                <Feature title="Sorted the Way You Think" line="Put feeds into color-coded categories and see what’s new in each at a glance.">
                     <Picture tag={{ label: '7 unread', icon: 'empty-inbox', field: 'var(--color-field-sky)', tilt: -4 }}>
                         <SeenOnce className="landing-card landing-states">
                             <CategoryRows current="All Items" />
@@ -52,7 +52,7 @@ export function Features() {
                         </SeenOnce>
                     </Picture>
                 </Feature>
-                <Feature title="Just Type the Site" line="Paste a site's address and Frontpage finds its feed for you. No hunting for RSS links.">
+                <Feature title="Just Type the Site" line="Paste a site’s address and Frontpage finds its feed for you. No hunting for RSS links.">
                     <Picture tag={{ label: 'Found it', icon: 'mark-read', field: 'var(--color-field-leaf)', tilt: -3 }}>
                         <div className="landing-card landing-added">
                             <span className="landing-address">

@@ -102,9 +102,9 @@ describe('LayoutSwitcher', () => {
     test('a layout the page takes from its parent names the parent', () => {
         show({ allItems: 'cards' });
 
-        const group = screen.getByRole('radiogroup', { name: 'Layout', description: 'Uses All Items\' layout (Cards)' });
+        const group = screen.getByRole('radiogroup', { name: 'Layout', description: 'Uses All Items’ layout (Cards)' });
 
-        expect(group.getAttribute('title')).toBe('Uses All Items\' layout (Cards)');
+        expect(group.getAttribute('title')).toBe('Uses All Items’ layout (Cards)');
         expect(checked()).toEqual(['Cards']);
         expect(screen.getByText('from All Items').getAttribute('aria-hidden')).toBe('true');
     });

@@ -11,7 +11,7 @@ export type SignInArrival = 'reset' | null;
 
 export const SIGN_IN_HEADINGS = {
     default: { title: 'Sign In', description: 'Good to see you again. Your front page is waiting.' },
-    reset: { title: 'Password Changed', description: "Your new password is set. Sign in with it and you're back." },
+    reset: { title: 'Password Changed', description: 'Your new password is set. Sign in with it and you’re back.' },
 } satisfies Record<string, Heading>;
 
 export const SIGN_UP_HEADING = {
@@ -20,36 +20,36 @@ export const SIGN_UP_HEADING = {
 } satisfies Heading;
 
 export const FORGOT_PASSWORD_HEADINGS = {
-    default: { title: 'Forgot Your Password?', description: "No problem. Tell us your email and we'll send you a reset link." },
+    default: { title: 'Forgot Your Password?', description: 'No problem. Tell us your email and we’ll send you a reset link.' },
     // From the "password changed" email's "Wasn't you?": the reader fears a break-in, so nothing here says "no problem".
     secure: {
         title: 'Lock Your Account Back Down',
-        description: "Confirm your email and we'll send a link. Choosing a new password signs everyone else out.",
+        description: 'Confirm your email and we’ll send a link. Choosing a new password signs everyone else out.',
         panel: { headline: 'Back in\nYour Hands.', line: 'A new password signs everyone else out.' },
     },
     sent: {
         title: 'Check Your Inbox',
-        description: "One click on the link and you're picking a new password.",
+        description: 'One click on the link and you’re picking a new password.',
         panel: { headline: 'On Its\nWay.', line: 'Look for an email from Frontpage.' },
     },
 } satisfies Record<string, Heading>;
 
 export const RESET_PASSWORD_HEADINGS = {
-    choose: { title: 'Choose a New Password', description: "Make it one you'll remember. It works on every device from now on." },
+    choose: { title: 'Choose a New Password', description: 'Make it one you’ll remember. It works on every device from now on.' },
     expired: {
         title: 'This Link No Longer Works',
-        description: "No harm done. Grab a fresh one and you'll be back in a moment.",
-        panel: { headline: 'Links Go\nStale.', line: "Your feeds don't. Grab a fresh link." },
+        description: 'No harm done. Grab a fresh one and you’ll be back in a moment.',
+        panel: { headline: 'Links Go\nStale.', line: 'Your feeds don’t. Grab a fresh link.' },
     },
 } satisfies Record<string, Heading>;
 
 export const VERIFY_EMAIL_HEADINGS = {
-    default: { title: 'Confirm Your Email', description: "Just checking it's really you, so you can always get back in." },
-    emailStep: { title: 'Where Should the Code Go?', description: `Pop in your email and we'll send ${CODE_LENGTH} digits over.` },
+    default: { title: 'Confirm Your Email', description: 'Just checking it’s really you, so you can always get back in.' },
+    emailStep: { title: 'Where Should the Code Go?', description: `Pop in your email and we’ll send ${CODE_LENGTH} digits over.` },
 } satisfies Record<string, Heading>;
 
 export const CHANGE_PASSWORD_HEADINGS = {
-    default: { title: 'Change Your Password', description: "Pick one you don't use anywhere else. Your feeds stay exactly as they are." },
+    default: { title: 'Change Your Password', description: 'Pick one you don’t use anywhere else. Your feeds stay exactly as they are.' },
     changed: { title: 'Password Changed', description: 'Your new password is set. Use it next time you sign in.' },
 } satisfies Record<string, Heading>;
 

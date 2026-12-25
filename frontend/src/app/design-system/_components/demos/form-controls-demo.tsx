@@ -13,7 +13,7 @@ export function FormControlsDemo() {
     return (
         <div className="grid max-w-3xl gap-x-10 gap-y-8 md:grid-cols-2">
             <div className="flex flex-col gap-3">
-                <Checkbox id="digest-weekly" label="Weekly highlights" hint="A digest of the week's most-read items, every Monday." defaultChecked />
+                <Checkbox id="digest-weekly" label="Weekly highlights" hint="A digest of the week’s most-read items, every Monday." defaultChecked />
                 <Checkbox id="digest-summaries" label="Summarize long articles" hint="Adds an AI summary above articles over 8 minutes." />
                 <Switch label="Hide read items" on={hideRead} onChange={setHideRead} className="mt-2 w-full max-w-xs" />
             </div>

@@ -15,7 +15,7 @@ import { SECTIONS } from './_data/sections';
 
 export const metadata: Metadata = {
     title: 'Design System',
-    description: "Frontpage's tokens, type and components, shown working.",
+    description: 'Frontpage’s tokens, type and components, shown working.',
     // A reference for the people building Frontpage, not a page for search results.
     robots: { index: false },
 };

@@ -173,7 +173,7 @@ describe('useReaderLibrary tells the shell when an Undo brings back a page', () 
         await act(async () => void (await result.current.library.subscriptions.unsubscribe([feed], (href) => restored.push(href))));
         await act(async () => result.current.feedback.getState().queue.shown?.onUndo?.());
 
-        await waitFor(() => expect(result.current.feedback.getState().queue.shown?.lead).toBe("Couldn't restore"));
+        await waitFor(() => expect(result.current.feedback.getState().queue.shown?.lead).toBe('Couldn’t restore'));
         expect(restored).toEqual([]);
     });
 
@@ -206,7 +206,7 @@ describe('useReaderLibrary tells the shell when an Undo brings back a page', () 
         await act(async () => void (await result.current.library.categories.remove([found(CATEGORY_LIST.categories[0])], (href) => restored.push(href))));
         await act(async () => result.current.feedback.getState().queue.shown?.onUndo?.());
 
-        await waitFor(() => expect(result.current.feedback.getState().queue.shown?.lead).toBe("Couldn't restore"));
+        await waitFor(() => expect(result.current.feedback.getState().queue.shown?.lead).toBe('Couldn’t restore'));
         expect(restored).toEqual([]);
     });
 
@@ -225,11 +225,11 @@ describe('useReaderLibrary tells the shell when an Undo brings back a page', () 
 
         await act(async () => void (await result.current.library.subscriptions.unsubscribe([feed], (href) => restored.push(href))));
         await act(async () => result.current.feedback.getState().queue.shown?.onUndo?.());
-        await waitFor(() => expect(result.current.feedback.getState().queue.shown?.lead).toBe("Couldn't restore"));
+        await waitFor(() => expect(result.current.feedback.getState().queue.shown?.lead).toBe('Couldn’t restore'));
 
         await act(async () => void (await result.current.library.categories.remove([found(CATEGORY_LIST.categories[0])], (href) => restored.push(href))));
         await act(async () => result.current.feedback.getState().queue.shown?.onUndo?.());
-        await waitFor(() => expect(result.current.feedback.getState().queue.shown?.lead).toBe("Couldn't restore"));
+        await waitFor(() => expect(result.current.feedback.getState().queue.shown?.lead).toBe('Couldn’t restore'));
 
         expect(restored).toEqual([]);
     });

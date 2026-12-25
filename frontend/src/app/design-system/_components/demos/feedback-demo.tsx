@@ -52,8 +52,8 @@ export function ErrorToastDemo() {
             </Button>
             <div role="status" className="w-full">
                 {isShown && (
-                    <Toast tone="error" lead="Couldn't change the color" onRetry={() => setIsShown(false)} onDismiss={() => setIsShown(false)}>
-                        Design is back to Sky. You&apos;re offline. Reconnect, then try again.
+                    <Toast tone="error" lead="Couldn’t change the color" onRetry={() => setIsShown(false)} onDismiss={() => setIsShown(false)}>
+                        Design is back to Sky. You’re offline. Reconnect, then try again.
                     </Toast>
                 )}
             </div>
@@ -87,7 +87,7 @@ export function ConfirmDemo() {
                     setOutcome('Kept Netlify Blog.');
                 }}
             >
-                Its 48 saved and unread items go too. You can subscribe again later, but read history won&apos;t come back.
+                Its 48 saved and unread items go too. You can subscribe again later, but read history won’t come back.
             </ConfirmDialog>
         </div>
     );

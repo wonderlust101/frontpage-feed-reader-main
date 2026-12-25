@@ -106,13 +106,13 @@ describe('feedback store', () => {
     // Try again says enough about a hiccup on our side; anything else needs its reason.
     test.each([
         ['our side failed and it can be tried again', { status: 503, retryable: true }, undefined],
-        ['trying again can\'t fix it', { status: 409, retryable: false }, 'Why.'],
+        ['trying again can’t fix it', { status: 409, retryable: false }, 'Why.'],
         ['the reader is offline', { status: 0, retryable: true, offline: true }, 'Why.'],
         ['nothing answered', { status: 0, retryable: true }, 'Why.'],
     ])('a failure where %s', (_, failure, message) => {
         const store = createFeedbackStore();
 
-        store.getState().actions.fail(failure, { lead: "Couldn't move", name: 'CSS-Tricks', reason: 'Why.', retry: () => {} });
+        store.getState().actions.fail(failure, { lead: 'Couldn’t move', name: 'CSS-Tricks', reason: 'Why.', retry: () => {} });
 
         expect(store.getState().queue.shown?.name).toBe('CSS-Tricks');
         expect(store.getState().queue.shown?.message ?? undefined).toBe(message as undefined);

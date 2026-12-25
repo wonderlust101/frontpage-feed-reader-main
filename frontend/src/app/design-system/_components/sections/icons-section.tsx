@@ -113,7 +113,7 @@ const ICON_GROUPS: IconGroup[] = [
             ['visit', 'Visit site'],
             ['subscriptions', 'Subscriptions'],
             ['favorites', 'Favorites'],
-            ['cloud-off', "Couldn't load"],
+            ['cloud-off', 'Couldn’t load'],
             ['loading', 'Loading'],
             ['notification', 'New items'],
         ],
@@ -132,7 +132,7 @@ const ICON_GROUPS: IconGroup[] = [
     },
     {
         title: 'Landing Page',
-        description: "The sample front page's made-up categories.",
+        description: 'The sample front page’s made-up categories.',
         items: [
             ['sport', 'Sport'],
             ['news', 'News'],
@@ -160,7 +160,7 @@ export function IconsSection() {
         <DocSection
             id="icons"
             title="Icons"
-            intro="Lucide icons at one stroke weight, 1.75px at every size, drawn in the current text color. Call sites use app names like mark-read, never the drawing's name. An icon always sits beside a text label or carries an accessible name; it never carries meaning alone."
+            intro="Lucide icons at one stroke weight, 1.75px at every size, drawn in the current text color. Call sites use app names like mark-read, never the drawing’s name. An icon always sits beside a text label or carries an accessible name; it never carries meaning alone."
         >
             <Specimen title="Sizes">
                 <ul className="grid gap-6 sm:grid-cols-3">

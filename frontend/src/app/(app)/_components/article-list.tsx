@@ -186,7 +186,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
             loading.current = null;
 
         if (result.isFetchNextPageError)
-            announce("Couldn't load more.");
+            announce('Couldn’t load more.');
     }
 
     // A re-read of a failed first page puts the query back to pending, which would swap the error for the skeleton and
@@ -259,7 +259,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     // Filtered, the list is what was unread when it loaded: what's still unread, plus the rows read here since (they stay).
     const readHere = unreadOnly ? items.filter((item) => item.isRead).length : 0;
     const total = unreadOnly ? (unreadNow === undefined ? null : unreadNow + readHere) : counts ? totalFor(scope, counts) : null;
-    const endCount = unreadOnly && unreadNow !== undefined ? (unreadNow > 0 ? `${unreadNow.toLocaleString()} unread` : "You're all caught up") : undefined;
+    const endCount = unreadOnly && unreadNow !== undefined ? (unreadNow > 0 ? `${unreadNow.toLocaleString()} unread` : 'You’re all caught up') : undefined;
     const options = readerDayOptions();
     const groups = groupByDay(items, now, options);
     const ItemView = ITEM_VIEW[layout];

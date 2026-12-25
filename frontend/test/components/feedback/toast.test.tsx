@@ -14,7 +14,7 @@ describe('Toast', () => {
     test('a long name is cut by CSS alone: hover shows it whole and screen readers read it whole', () => {
         const title = 'How to Enable Hybrid Post-Quantum TLS 1.3 in Nginx and OpenSSL 3.5+';
 
-        render(<Toast tone="error" lead="Couldn't mark as read" name={title} onDismiss={() => {}} />);
+        render(<Toast tone="error" lead="Couldn’t mark as read" name={title} onDismiss={() => {}} />);
 
         const name = screen.getByText(title);
 
@@ -29,7 +29,7 @@ describe('Toast', () => {
 
         expect(container.querySelector<HTMLElement>('.toast-timer')?.style.getPropertyValue('--toast-window')).toBe('10000ms');
 
-        rerender(<Toast tone="error" lead="Couldn't delete" name="Design" onRetry={() => {}} onDismiss={() => {}} />);
+        rerender(<Toast tone="error" lead="Couldn’t delete" name="Design" onRetry={() => {}} onDismiss={() => {}} />);
 
         expect(screen.getByRole('button', { name: 'Try Again' }).className).toBe(button);
         expect(container.querySelector('.toast .bg-destructive svg')).toBeTruthy();

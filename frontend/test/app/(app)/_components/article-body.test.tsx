@@ -101,7 +101,7 @@ describe('ArticleBody', () => {
     });
 
     test('renders the API HTML as is', () => {
-        const html = '<p>Hello <a href="https://x.test">there</a></p><a href="https://open.spotify.com/x" data-media="audio"><strong>Listen on spotify.com</strong> <span>Audio · this player can\'t play inside Frontpage</span></a>';
+        const html = '<p>Hello <a href="https://x.test">there</a></p><a href="https://open.spotify.com/x" data-media="audio"><strong>Listen on spotify.com</strong> <span>Audio · this player can’t play inside Frontpage</span></a>';
         const { container } = render(<ArticleBody html={html} />);
         const body = container.firstElementChild as HTMLElement;
 

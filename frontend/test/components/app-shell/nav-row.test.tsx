@@ -28,7 +28,7 @@ describe('NavRow', () => {
     });
 
     test('the mark sits between the name and the count, beside the name', () => {
-        const { container } = renderRow({ state: 'failing', label: "Can't reach" });
+        const { container } = renderRow({ state: 'failing', label: 'Can’t reach' });
         const mark = container.querySelector('[data-health]');
         const nameAndMark = mark?.closest('.flex-none')?.parentElement;
 

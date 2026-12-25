@@ -160,7 +160,7 @@ describe('CardListItem', () => {
         const line = [...found(card.querySelector('[data-byline]') ?? undefined).children];
 
         expect(line[0]?.getAttribute('href')).toBe('/feed/f-css');
-        expect(line[1] === within(card).getByText("Can't reach")).toBe(true);
+        expect(line[1] === within(card).getByText('Can’t reach')).toBe(true);
         expect(line).toHaveLength(2);
     });
 
