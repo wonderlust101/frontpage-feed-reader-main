@@ -5,16 +5,19 @@ import type { FeedErrorCode, Subscription } from '@frontpage/shared';
 
 export type FeedStatusKind = 'failing' | 'address' | 'dead' | 'stale';
 
+// How the card looks: lemon when the site never answered, amber words when we only have to try again later, red when the
+// reader has to act.
+export type ProblemTone = 'unreachable' | 'passing' | 'failed';
+
 export interface FeedStatus {
     kind: FeedStatusKind;
     pill: string;
-    // The card's tilted label. "Can't Reach" only where the site never answered.
+    // The card's tilted label.
     label: string;
     // The card's words: the headline says what happened and never names the feed. '' for stale (no card).
     headline: string;
     line: string;
-    // The problem may pass by itself: a warning, not something the reader has to fix.
-    isPassing: boolean;
+    tone: ProblemTone;
     // One plain sentence on the cause, for places with no room for the card (Settings' rows and menu).
     what: string;
     // The card's one main button, and which of the two actions it offers at all.
@@ -24,32 +27,30 @@ export interface FeedStatus {
 }
 
 interface Copy {
-    label?: string;
     headline: string;
     line: string;
-    isPassing?: boolean;
+    // Left out for 'failed'.
+    tone?: ProblemTone;
     what: string;
 }
 
 // The server checks every followed feed for good, however long it has failed, so any line may promise more checks.
 const COPY = {
     timeout: {
-        label: 'Can’t Reach',
         headline: 'This Site Isn’t Answering',
-        isPassing: true,
+        tone: 'unreachable',
         line: 'It may be down for a bit. We’ll keep knocking.',
         what: 'The site took too long to send us its feed.',
     },
     network: {
-        label: 'Can’t Reach',
         headline: 'This Site Isn’t Answering',
-        isPassing: true,
+        tone: 'unreachable',
         line: 'It may be down for a bit. We’ll keep knocking.',
         what: "We couldn't reach the site at all.",
     },
     http_5xx: {
         headline: 'This Site Is Having Problems',
-        isPassing: true,
+        tone: 'passing',
         line: 'It tripped over its own feed. These usually get fixed soon, and we’ll keep checking.',
         what: "The site has a problem, so it couldn't send its feed.",
     },
@@ -60,7 +61,7 @@ const COPY = {
     },
     parse_error: {
         headline: 'We Can’t Read This Feed',
-        isPassing: true,
+        tone: 'passing',
         line: 'The site sent it scrambled. We’ll keep checking for one that makes sense.',
         what: "The site sent its feed in a broken form, so we couldn't read it.",
     },
@@ -92,7 +93,7 @@ const PRIVATE = {
 } satisfies Copy;
 const SLOW_DOWN = {
     headline: 'We Checked This Site Too Often',
-    isPassing: true,
+    tone: 'passing',
     line: 'It asked us to slow down, so we’re giving it some space. We’ll check again soon.',
     what: 'The site asked us to check its feed less often for now.',
 } satisfies Copy;
@@ -104,6 +105,12 @@ const REFUSED = {
 const STOPPED = {
     headline: 'This Feed Stopped Working',
     line: 'We’ve knocked for more than a week. It may have a new address, so let’s look for it.',
+};
+
+const LABELS: Record<ProblemTone, string> = {
+    unreachable: 'Can’t Reach',
+    passing: 'Trying Again Soon',
+    failed: 'Didn’t Load',
 };
 
 function http4xxCopy(status: number | null): Copy {
@@ -135,7 +142,7 @@ export function feedStatus(sub: Subscription): FeedStatus | null {
             label: 'Quiet Lately',
             headline: '',
             line: '',
-            isPassing: false,
+            tone: 'passing',
             what: "The feed works; the site just hasn't posted anything new for a while. We'll keep checking.",
             primary: 'add-new-address',
             offersRetry: false,
@@ -154,7 +161,7 @@ export function feedStatus(sub: Subscription): FeedStatus | null {
             pill: 'Stopped working',
             label: 'Stopped Working',
             ...STOPPED,
-            isPassing: false,
+            tone: 'failed',
             what: `We have tried to get this feed for more than a week. ${copy.what}`,
             primary: 'add-new-address',
             offersRetry: isRetryable,
@@ -162,16 +169,17 @@ export function feedStatus(sub: Subscription): FeedStatus | null {
         };
 
     const isAddress = error !== null && isAddressProblem(error);
-    const { isPassing = false } = copy;
-    // A problem that passes by itself is worth another check, even one the server calls permanent (a site it can't find).
+    const { tone = 'failed' } = copy;
+    const isPassing = tone !== 'failed';
+    // A problem that may pass by itself is worth another check, even one the server calls permanent (a site it can't find).
     const offersRetry = isPassing || isRetryable;
 
     return {
         kind: isAddress ? 'address' : 'failing',
         pill: isAddress ? 'Address broken' : "Can't reach",
-        label: isAddress ? 'Address Broken' : 'Didn’t Load',
+        label: isAddress ? 'Address Broken' : LABELS[tone],
         ...copy,
-        isPassing,
+        tone,
         primary: offersRetry ? 'retry' : 'add-new-address',
         offersRetry,
         offersNewAddress: !isPassing || !isRetryable,

@@ -175,14 +175,16 @@ describe('FeedProblemBox', () => {
         expect(retryLine().textContent).toBe('Too many retries at once. Try again in a little while.');
     });
 
-    test('says what happened under its label, which is red only when the reader has to act', () => {
-        const { unmount } = render(box(FAILING));
+    test('says what happened under its label, which is amber words, lemon when the site never answered, or red when the reader has to act', () => {
+        const { rerender } = render(box(FAILING));
 
-        expect(screen.getByText('Didn’t Load').className).toContain('bg-field-lemon');
+        expect(screen.getByText('Trying Again Soon').className).toContain('bg-workspace text-warning');
         expect(screen.getByText(/tripped over its own feed/)).toBeTruthy();
-        unmount();
 
-        render(box(ADDRESS));
+        rerender(box({ ...FAILING, lastError: { code: 'timeout', message: 'Timed out', upstreamStatus: null, retryable: true } }));
+        expect(screen.getByText('Can’t Reach').className).toContain('bg-field-lemon');
+
+        rerender(box(ADDRESS));
         expect(screen.getByText('Address Broken').className).toContain('bg-destructive');
     });
 

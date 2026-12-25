@@ -2,20 +2,28 @@
 
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
-
-type BadgeTone = 'worked' | 'passing' | 'failed';
+import type { ProblemTone } from '../_lib/feed-status';
 
 const END = 'size-4 flex-none rounded-full bg-success forced-colors:bg-[CanvasText]';
 
 const BADGES = {
     worked: { icon: 'mark-read', look: 'border-2 border-success text-success' },
-    passing: { icon: 'cloud-off', look: 'border-2 border-ink text-ink' },
+    unreachable: { icon: 'cloud-off', look: 'border-2 border-ink text-ink' },
+    passing: { icon: 'refresh', look: 'border-2 border-ink text-ink' },
     failed: { icon: 'error', look: 'border-[1.5px] border-muted text-ink [&>svg]:text-error' },
 } as const;
 
-// `passing`: the problem may pass by itself, so it is marked in lemon and ink, not red. `back`: green all the way.
-export function FeedTimeline({ state, className = '' }: { state: 'passing' | 'failed' | 'back'; className?: string }) {
-    const since = { passing: 'border-dashed border-muted', failed: 'border-dashed border-error', back: 'border-success' }[state];
+const LEMON = 'border-on-field bg-field-lemon text-on-field';
+
+const DISCS = {
+    unreachable: { icon: 'cloud-off', look: LEMON },
+    passing: { icon: 'refresh', look: 'border-control-edge bg-workspace text-warning' },
+    back: { icon: 'mark-read', look: LEMON },
+} as const;
+
+// `back`: green all the way.
+export function FeedTimeline({ state, className = '' }: { state: ProblemTone | 'back'; className?: string }) {
+    const since = { unreachable: 'border-dashed border-muted', passing: 'border-dashed border-muted', failed: 'border-dashed border-error', back: 'border-success' }[state];
 
     return (
         <div aria-hidden="true" className={`flex max-w-155 items-center ${className}`}>
@@ -24,8 +32,8 @@ export function FeedTimeline({ state, className = '' }: { state: 'passing' | 'fa
             {state === 'failed' ? (
                 <Icon name="error" className="mx-1.25 size-10.5 text-error @min-[36em]:size-12.5" />
             ) : (
-                <span className="mx-2 grid size-10.5 flex-none -rotate-8 place-items-center rounded-full border-[2.5px] border-on-field bg-field-lemon text-on-field @min-[36em]:size-12.5">
-                    <Icon name={state === 'back' ? 'mark-read' : 'cloud-off'} className="size-[55%]" />
+                <span className={`mx-2 grid size-10.5 flex-none -rotate-8 place-items-center rounded-full border-[2.5px] @min-[36em]:size-12.5 ${DISCS[state].look}`}>
+                    <Icon name={DISCS[state].icon} className="size-[55%]" />
                 </span>
             )}
             <span className={`flex-1 border-t-3 ${since}`} />
@@ -34,7 +42,7 @@ export function FeedTimeline({ state, className = '' }: { state: 'passing' | 'fa
     );
 }
 
-export function TimelineBadge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
+export function TimelineBadge({ tone, children }: { tone: ProblemTone | 'worked'; children: ReactNode }) {
     const { icon, look } = BADGES[tone];
 
     return (

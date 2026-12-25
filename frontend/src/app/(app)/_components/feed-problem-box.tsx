@@ -12,7 +12,7 @@ import { agoOf, formatDate, readerDayOptions } from '@/features/items/day-groups
 import { useNow } from '@/lib/hooks/use-now';
 import { isWebUrl } from '@/lib/web-url';
 import type { RetryControl } from '../_hooks/use-retry-feed';
-import { retryWaitMessage, type FeedStatus } from '../_lib/feed-status';
+import { retryWaitMessage, type FeedStatus, type ProblemTone } from '../_lib/feed-status';
 import { FeedTimeline, TimelineBadge } from './feed-timeline';
 
 interface FeedProblemBoxProps {
@@ -32,6 +32,12 @@ interface FeedProblemBoxProps {
 
 const LINK = 'inline-flex min-h-11 items-center gap-1 font-semibold underline decoration-1 underline-offset-4 hover:decoration-2';
 
+const LABEL_LOOKS = {
+    unreachable: { tone: 'warning', icon: 'cloud-off' },
+    passing: { tone: 'quiet', icon: 'refresh' },
+    failed: { tone: 'error', icon: 'error' },
+} as const satisfies Record<ProblemTone, object>;
+
 const MAIN_BUTTON = 'w-full @min-[36em]:w-auto';
 
 export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef, onUnsubscribe, onAddNewAddress, onClose }: FeedProblemBoxProps) {
@@ -50,11 +56,10 @@ export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef
             onAddNewAddress={onAddNewAddress}
         />
     );
-    // Lemon while the problem may pass by itself, red once the reader has to act.
     const label = isBack ? (
         <TiltedLabel tone="success" icon="healthy">Back Working</TiltedLabel>
     ) : (
-        <TiltedLabel tone={status.isPassing ? 'warning' : 'error'} icon={status.isPassing ? 'cloud-off' : 'error'}>{status.label}</TiltedLabel>
+        <TiltedLabel {...LABEL_LOOKS[status.tone]}>{status.label}</TiltedLabel>
     );
 
     return (
@@ -105,7 +110,6 @@ interface ProblemProps extends Pick<FeedProblemBoxProps, 'subscription' | 'retry
 function Problem({ subscription, status, retry, headingId, onUnsubscribe, onAddNewAddress }: ProblemProps) {
     const now = useNow();
     const { state } = retry;
-    const { isPassing } = status;
     const isRetrying = state.kind === 'retrying';
     // Against the clock as well as the hook's timer, so a wait that ended while the page was hidden is over when it shows.
     const waiting = state.kind === 'waiting' && now !== null && now.getTime() < state.until ? state : null;
@@ -121,14 +125,14 @@ function Problem({ subscription, status, retry, headingId, onUnsubscribe, onAddN
                 {status.headline}
             </h2>
             <p className="mt-1.5 max-w-[34em] text-ink-2">{status.line}</p>
-            <FeedTimeline state={isPassing ? 'passing' : 'failed'} className="mt-4.5" />
+            <FeedTimeline state={status.tone} className="mt-4.5" />
             {/* One cell: the dates, a hidden copy of the longest answer that keeps the cell's height, and the live answer,
                 which takes the dates' place. The answer is never hidden, so each one is read. */}
             <div className="mt-2 grid max-w-155">
                 <p className={`col-start-1 row-start-1 flex flex-wrap content-start justify-between gap-x-3 gap-y-1.5 ${isAnswered ? 'invisible' : ''}`}>
                     <TimelineBadge tone="worked">{subscription.lastSuccessAt ? `Worked until ${now ? lastWorked(subscription.lastSuccessAt, now) : ''}` : 'Never worked yet'}</TimelineBadge>{' '}
                     {subscription.lastFetchedAt && (
-                        <TimelineBadge tone={isPassing ? 'passing' : 'failed'}>Tried {now ? inSentence(agoOf(subscription.lastFetchedAt, now, readerDayOptions())) : ''}</TimelineBadge>
+                        <TimelineBadge tone={status.tone}>Tried {now ? inSentence(agoOf(subscription.lastFetchedAt, now, readerDayOptions())) : ''}</TimelineBadge>
                     )}
                 </p>
                 <span aria-hidden="true" className="invisible col-start-1 row-start-1 font-semibold">
