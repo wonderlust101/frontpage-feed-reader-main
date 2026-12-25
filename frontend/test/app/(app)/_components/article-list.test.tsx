@@ -18,6 +18,7 @@ import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/f
 import { itemCountsQuery, itemsKey, type ItemScope } from '../../../../src/features/items/items-query';
 import { preferencesQuery } from '../../../../src/features/preferences/preferences-query';
 import { readerSubscriptionsReducer } from '../../../../src/features/subscriptions/reader-subscriptions';
+import { categoriesQuery } from '../../../../src/features/categories/categories-query';
 import { subscriptionsQuery } from '../../../../src/features/subscriptions/subscriptions-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
@@ -800,6 +801,28 @@ describe('ArticleList', () => {
         api.release();
         await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(3));
         expect(api.requests).toHaveLength(2);
+    });
+
+    test('with the sidebar’s lists gone too, one card counts what loaded and Try Again asks for all three', async () => {
+        const failed = { status: 403, body: { error: { code: 'forbidden', message: 'No', retryable: false } } };
+
+        client.removeQueries({ queryKey: categoriesQuery.queryKey });
+        client.removeQueries({ queryKey: subscriptionsQuery.queryKey });
+        api.answer('GET', '/api/items', failed, { held: true, body: page(articles(1, 3)) });
+        api.answer('GET', '/api/categories', failed, { body: CATEGORY_LIST });
+        // Read once more by the list, as it takes the card's place.
+        api.answer('GET', '/api/subscriptions', failed, failed, failed);
+        renderList(ALL, settled(null));
+
+        await screen.findByRole('heading', { name: 'Frontpage Didn’t Show Up' });
+        expect(screen.getByText('0 of 3 Loaded')).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+        await screen.findByText('1 of 3 Loaded');
+        expect(screen.getAllByRole('listitem').map((part) => part.textContent)).toEqual(['Articles Didn’t Load', 'Categories Loaded', 'Feeds Didn’t Load']);
+
+        api.release();
+        await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(3));
     });
 
     test('back online, a first page that never loaded is read again', async () => {

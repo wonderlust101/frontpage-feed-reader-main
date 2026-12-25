@@ -149,7 +149,8 @@ export function ListHeader(props: ListHeaderProps) {
     const layoutGroups = pageLayout.pageName ? [[layoutChoices(pageLayout, pickLayout)]] : [];
     const menuArgs: HeaderMenu = { title, onRename: () => setRename({}), extraGroups: layoutGroups };
     const hiddenWhileRenaming = rename ? 'invisible' : '';
-    const hasCountsLine = linePending || Boolean(counted || chip || staleEnding);
+    // Kept empty when a read failed, so nothing below moves when it comes in.
+    const hasCountsLine = linePending || !counts || !categories || Boolean(counted || chip || staleEnding);
 
     // A feed's trail names its category: the feed's own, or Uncategorized.
     const feedSubscription = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;

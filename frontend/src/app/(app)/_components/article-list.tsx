@@ -17,6 +17,7 @@ import type { ItemScope } from '@/features/items/items-query';
 import type { RequestFailure } from '@/lib/api/browser';
 import { useNow } from '@/lib/hooks/use-now';
 import { useFreshOnReturn } from '../_hooks/use-fresh-on-return';
+import { useMissingLists } from '../_hooks/use-missing-lists';
 import { emptyKind, guestEmptyKind } from '../_lib/empty-kind';
 import { needsAttention } from '../_lib/feed-status';
 import type { ItemViewProps } from '../_lib/item-view';
@@ -26,7 +27,7 @@ import { AddFeedButton } from './add-feed';
 import { ArticleListRow } from './article-list-row';
 import { CardListItem } from './card-list-item';
 import { ListEnd } from './list-end';
-import { ListLoadError, readFailure } from './list-load-error';
+import { EverythingLoadError, ListLoadError, readFailure } from './list-load-error';
 import { MediaListRow } from './media-list-row';
 import { useLibrarySource } from '../_lib/library-source';
 
@@ -71,6 +72,10 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     // The failure on screen while Try Again reads the list again.
     const [retrying, setRetrying] = useState<RequestFailure | null>(null);
     const retry = useTryAgain(!query.data && query.isError);
+    const missing = useMissingLists();
+    // The sidebar's lists were gone too when Try Again was pressed: its card stays until every answer is in.
+    const [isRetryingEverything, setRetryingEverything] = useState(false);
+    const isEverythingMissing = (missing.categories && missing.feeds) || (retry.state.isBusy && isRetryingEverything);
     // Where the page being loaded starts, what had focus when it was asked for and whether to move it (never for an
     // auto-load), until its rows are on screen. Hiding or leaving the list drops it, so focus never moves on return.
     const loading = useRef<{ from: number; focus: Element | null; moveFocus: boolean } | null>(null);
@@ -184,7 +189,13 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     // drop focus; the failure is kept here until the re-read ends, so Try again stays on screen, busy.
     function tryAgain(failure: RequestFailure) {
         setRetrying(failure);
-        retry.run(() => query.refetch().finally(() => setRetrying(null)));
+        setRetryingEverything(isEverythingMissing);
+        retry.run(() =>
+            Promise.all([
+                query.refetch(),
+                isEverythingMissing && client.refetchQueries({ queryKey: source.categories.queryKey }),
+                isEverythingMissing && client.refetchQueries({ queryKey: source.subscriptions.queryKey }),
+            ]).finally(() => setRetrying(null)));
     }
 
     // Only a first page that never loaded: loaded rows stay still (A2), and a click already reading it again wins.
@@ -209,6 +220,9 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
 
     if (!query.data) {
         const failure = query.isPending && retrying ? retrying : readFailure(query.error);
+
+        if (isEverythingMissing)
+            return <EverythingLoadError missing={missing} failure={failure} retry={retry.state} onTryAgain={() => tryAgain(failure)} />;
 
         return <ListLoadError failure={failure} retry={retry.state} onTryAgain={() => tryAgain(failure)} />;
     }

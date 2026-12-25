@@ -78,13 +78,14 @@ export function FailedMenuRows({ count = 4, className = '' }: { count?: 2 | 4; c
     );
 }
 
-export interface Part { name: string; icon: IconName }
+// `isLoaded`: it has come in since, while Try Again still waits for the others.
+export interface Part { name: string; icon: IconName; isLoaded?: boolean }
 
-// The parts that failed, by name, each with "Didn't Load" beside it.
+// The parts of what failed, by name, each saying whether it loaded.
 export function FailedParts({ parts, className = '' }: { parts: readonly Part[]; className?: string }) {
     return (
         <ul className={className}>
-            {parts.map(({ name, icon }) => (
+            {parts.map(({ name, icon, isLoaded }) => (
                 <li key={name} className="flex items-center gap-3 border-t-[1.5px] border-dashed border-muted py-3 @min-[36em]:gap-5">
                     <span aria-hidden="true" className="grid size-11.5 flex-none -rotate-8 place-items-center rounded-full border-[2.5px] border-on-field bg-field-lemon text-on-field">
                         <Icon name={icon} size="nav" />
@@ -92,9 +93,9 @@ export function FailedParts({ parts, className = '' }: { parts: readonly Part[];
                     {/* The words go under the name when they don't fit beside it. */}
                     <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
                         <span className="type-title font-bold">{name}</span>{' '}
-                        <span className="inline-flex items-center gap-1.5 text-meta font-semibold whitespace-nowrap text-error">
-                            <Icon name="error" className="size-[1.2em]" />
-                            Didn&rsquo;t Load
+                        <span className={`inline-flex items-center gap-1.5 text-meta font-semibold whitespace-nowrap ${isLoaded ? 'text-success' : 'text-error'}`}>
+                            <Icon name={isLoaded ? 'mark-read' : 'error'} className="size-[1.2em]" />
+                            {isLoaded ? 'Loaded' : 'Didn’t Load'}
                         </span>
                     </span>
                 </li>

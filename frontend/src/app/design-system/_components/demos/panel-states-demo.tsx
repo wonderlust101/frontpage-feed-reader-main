@@ -5,8 +5,10 @@
 
 import type { ReactNode } from 'react';
 import { CategoryList } from '@/components/app-shell/category-list/category-list';
+import { FailedMenuRows } from '@/components/feedback/failed-rows';
+import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
+import { MenuLoadError } from '@/components/feedback/menu-load-error';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
-import { CategoryLoadError } from '@/features/categories/components/category-load-error';
 import { CategoryRowsSkeleton } from '@/features/categories/components/category-rows-skeleton';
 import { NewCategoryButton } from '@/features/categories/components/new-category';
 
@@ -15,6 +17,8 @@ const THIS_SECTION = '#states';
 const RETRY_DELAY_MS = 1200;
 
 export function PanelStatesDemo() {
+    const retry = useTryAgain(true);
+
     return (
         <div className="flex flex-wrap gap-4">
             <PanelPane label="Loading" currentHref={null} notice={<CategoryRowsSkeleton />} />
@@ -22,7 +26,11 @@ export function PanelStatesDemo() {
             <PanelPane
                 label="Couldn't load"
                 currentHref={THIS_SECTION}
-                notice={<CategoryLoadError onRetry={() => new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS))} />}
+                notice={(
+                    <MenuLoadError what="Your Categories" retry={retry.state} onTryAgain={() => retry.run(() => new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS)))}>
+                        <FailedMenuRows className="mt-3.5" />
+                    </MenuLoadError>
+                )}
             />
         </div>
     );

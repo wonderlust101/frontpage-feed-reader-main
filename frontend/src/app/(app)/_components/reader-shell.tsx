@@ -9,6 +9,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { startTransition, use, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { AppShell } from '@/components/app-shell/app-shell';
+import { FailedMenuRows } from '@/components/feedback/failed-rows';
 import { FeedbackProvider, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { ArrangeKitContext } from '@/components/app-shell/arrange/arrange-kit';
 import type { RailPlace } from '@/components/app-shell/nav-entries';
@@ -18,7 +19,6 @@ import { ShellCategoryList, type RowExpansion, type RowRename } from '@/componen
 import { SettingsNav } from '@/components/app-shell/sidebar/settings-nav';
 import { Icon } from '@/components/ui/icon';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
-import { CategoryLoadError } from '@/features/categories/components/category-load-error';
 import { CategoryRowsSkeleton } from '@/features/categories/components/category-rows-skeleton';
 import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
 import { leastUsedField } from '@/features/categories/reader-categories';
@@ -33,6 +33,7 @@ import { ReaderProviders } from './reader-providers';
 import { ReaderSession, type ReaderLists } from './reader-session';
 import { SHELL_SECTIONS } from './shell-fallback';
 import { ShellFeedback } from './shell-feedback';
+import { CategoriesLoadError, FeedsLoadError } from './shell-load-errors';
 import { SidebarDialogs } from './sidebar-dialogs';
 import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_lib/arrange-tip';
 import { focusPageHeading } from '../_lib/focus-page-heading';
@@ -258,7 +259,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
             return <CategoryRowsSkeleton />;
 
         if (state.status === 'error')
-            return <CategoryLoadError onRetry={store.reload} />;
+            return <CategoriesLoadError library={library} />;
 
         if (state.categories.length > 0)
             return undefined;
@@ -267,6 +268,8 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
         return <CategoriesEmpty action={rows.categories.length > 0 ? undefined : newCategoryButton('labelled')} />;
     }
 
+    // The categories are there, their feeds aren't.
+    const isFeedsAlone = state.status === 'ready' && library.subscriptions.state.status === 'error';
     const suggestedField = leastUsedField(state.categories.map((category) => category.color));
 
     const form = (
@@ -310,6 +313,8 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                                             action={newCategoryButton('icon')}
                                             form={form}
                                             notice={panelNotice()}
+                                            alert={isFeedsAlone && <FeedsLoadError library={library} />}
+                                            missingFeeds={isFeedsAlone && <FailedMenuRows count={2} className="pr-3 pl-11.5" />}
                                             rename={rename}
                                             homeCount={state.unreadTotal}
                                             expansion={expansion}

@@ -168,6 +168,15 @@
     letter-spacing: -0.02em;
 }
 
+/* The same in the menu, where a line holds "Your Categories Didn't Show Up" whole. */
+@utility type-state-menu {
+    font-family: var(--font-display);
+    font-size: var(--text-label);
+    line-height: 1.35;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
 @utility type-title {
     font-family: var(--font-display);
     font-size: var(--text-title);

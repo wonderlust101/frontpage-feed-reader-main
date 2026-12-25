@@ -7,7 +7,7 @@ import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
 import type { Route } from 'next';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useDeferredValue, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useEffectEvent, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { needsAttention } from '@/app/(app)/_lib/feed-status';
 import { focusWhenShown } from '@/app/(app)/_lib/focus-when-shown';
@@ -104,15 +104,12 @@ function Manager() {
     // Moving a category up or down only means something while the rows show the reader's own order, all of it.
     const isInOrder = query.sort === 'order' && query.direction === 'asc' && !isSearching;
     const { destinations } = library;
-    // What Try Again is reading: a list says it is loading meanwhile, so the error on screen keeps what it named.
-    const [retried, setRetried] = useState<FailedList[]>([]);
-    const failedNow: FailedList[] = [
+    const failedLists: FailedList[] = [
         ...(subscriptions.state.status === 'error' ? ['feeds' as const] : []),
         ...(categories.state.status === 'error' ? ['categories' as const] : []),
     ];
-    const retry = useTryAgain(failedNow.length > 0);
-    const failedLists = retry.state.isBusy ? retried : failedNow;
     const hasFailed = failedLists.length > 0;
+    const retry = useTryAgain(hasFailed);
     const { clearSelection, setSelecting } = useSelectMode();
     const { renameForm } = useManagerRename(library);
     const { categoryMenu, feedMenu, togglePin } = useManagerRowActions({ library, isInOrder });
@@ -182,7 +179,6 @@ function Manager() {
     );
 
     function tryAgain() {
-        setRetried(failedLists);
         retry.run(() => Promise.all([failedLists.includes('categories') && categories.reload(), failedLists.includes('feeds') && subscriptions.reload()]));
     }
 
@@ -287,7 +283,7 @@ function Manager() {
     useSayCount(`${deferredSearch}|${query.category}|${query.status}`, listCount, actions.announce);
 
     // A list the server couldn't read is being asked for again.
-    if (!retry.state.isBusy && (categories.state.status === 'loading' || subscriptions.state.status === 'loading'))
+    if (categories.state.status === 'loading' || subscriptions.state.status === 'loading')
         return <ManagerSkeleton view={query.view} reservesNote={query.into !== null} />;
 
     // The note shows only for a category that exists; an unknown id is a stale link.

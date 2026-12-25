@@ -71,8 +71,9 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
     const { categoryName, onCountsChanged } = options;
     const toasts = useFeedbackActions();
     const client = useQueryClient();
-    const { data, isError } = useQuery({ ...subscriptionsQuery, select: asReady });
-    const state = data ?? (isError ? LOAD_FAILED : LOADING);
+    const { data, errorUpdatedAt } = useQuery({ ...subscriptionsQuery, select: asReady });
+    // Still failed while Try Again reads it, so the error on screen stays put instead of flashing the skeleton.
+    const state = data ?? (errorUpdatedAt > 0 ? LOAD_FAILED : LOADING);
     const write = useListWrite(SUBSCRIPTIONS_ONLY);
 
     // A change shows at once, in every view of the list.

@@ -84,8 +84,9 @@ function formProblem(failure: RequestFailure): FormProblem {
 export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = {}) {
     const toasts = useFeedbackActions();
     const client = useQueryClient();
-    const { data, isError } = useQuery({ ...categoriesQuery, select: asReady });
-    const state = data ?? (isError ? LOAD_FAILED : LOADING);
+    const { data, errorUpdatedAt } = useQuery({ ...categoriesQuery, select: asReady });
+    // Still failed while Try Again reads it, so the error on screen stays put instead of flashing the skeleton.
+    const state = data ?? (errorUpdatedAt > 0 ? LOAD_FAILED : LOADING);
     const write = useListWrite(CATEGORIES_ONLY);
     const writeOrder = useListWrite(CATEGORIES_ONLY, 'order');
 

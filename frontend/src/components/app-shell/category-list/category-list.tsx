@@ -4,7 +4,7 @@
 // Uncategorized first), which unfold to their feeds. The whole panel is one landmark; the README lists its keyboard model.
 
 import type { Route } from 'next';
-import { use, useId, useRef, useState, type ReactNode } from 'react';
+import { Fragment, use, useId, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { useRowMotion } from '@/lib/hooks/use-row-motion';
 import { ArrangeKitContext, rowKey, type Arrange, type RowGroup } from '../arrange/arrange-kit';
@@ -51,6 +51,9 @@ interface CategoryListProps {
     form?: ReactNode;
     // In place of the empty text under the list (loading, failure, empty).
     notice?: ReactNode;
+    // Under All Items, above the rows: their feeds didn't load. Where the first category's feeds would be, `missingFeeds`.
+    alert?: ReactNode;
+    missingFeeds?: ReactNode;
     // At the end of the Categories heading.
     sort?: ReactNode;
     // A note under the Categories label (the one-time touch tip on how to move a row).
@@ -71,7 +74,7 @@ const HOME_KEY = 'home';
 // `currentHref` is the current category's href, or `homeHref` on the home page.
 export function CategoryList(props: CategoryListProps) {
     const { homeHref, categories, pinned = [], currentHref, rowMenu, heading, isHeadingHidden = false } = props;
-    const { action, form, notice, sort, labelNote, homeCount } = props;
+    const { action, form, notice, alert, missingFeeds, sort, labelNote, homeCount } = props;
     const { arrange, rename, expansion } = props;
     const labelId = useId();
     const hintId = useId();
@@ -170,6 +173,7 @@ export function CategoryList(props: CategoryListProps) {
                     {/* With no heading under All Items (a guest's list), the groups' rule still parts it from the categories. */}
                     {pinned.length === 0 && hasFolders && !showsCategoriesLabel && <li aria-hidden="true" className="mt-3 mb-1.5 border-t border-edge" />}
                 </ul>
+                {alert}
                 {pinned.length > 0 ? (
                     <Zone name="pin">
                         <div className={GROUP_LABEL}>
@@ -211,8 +215,11 @@ export function CategoryList(props: CategoryListProps) {
                                 <BuiltInRow key={rowId(row)} row={row} isOpen={isOpen(row)} context={context} />
                             ))}
                             <Group group="categories" keys={own.map((row) => rowKey('categories', rowId(row)))}>
-                                {own.map((row) => (
-                                    <GroupRow key={rowId(row)} group="categories" row={row} isOpen={isOpen(row)} canMove={canMoveCategories} isBlocked={isCategoryMoveBlocked} context={context} />
+                                {own.map((row, index) => (
+                                    <Fragment key={rowId(row)}>
+                                        <GroupRow group="categories" row={row} isOpen={isOpen(row)} canMove={canMoveCategories} isBlocked={isCategoryMoveBlocked} context={context} />
+                                        {index === 0 && missingFeeds && <li aria-hidden="true">{missingFeeds}</li>}
+                                    </Fragment>
                                 ))}
                             </Group>
                         </ul>
