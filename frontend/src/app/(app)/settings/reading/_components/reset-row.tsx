@@ -56,7 +56,7 @@ export function ResetRow({ values, setAll }: ResetRowProps) {
             </p>
             {/* aria-disabled, not disabled: focus stays on the button once it has reset everything. */}
             <Button ref={buttonRef} variant="secondary" aria-disabled={count === 0 || undefined} onClick={reset} className="aria-disabled:cursor-not-allowed aria-disabled:text-ink-2">
-                Reset to defaults
+                Reset to Defaults
             </Button>
         </section>
     );

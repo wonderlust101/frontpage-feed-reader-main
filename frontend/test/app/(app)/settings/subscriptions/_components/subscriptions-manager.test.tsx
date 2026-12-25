@@ -61,7 +61,7 @@ describe('?feed=', () => {
         expect(screen.getAllByRole<HTMLInputElement>('checkbox').filter((box) => box.checked)).toEqual([]);
         expect(container.querySelector('[data-selecting]')!.getAttribute('data-selecting')).toBe('false');
         expect(screen.getByRole('searchbox', { name: 'Search feeds and categories' }).closest('.md\\:invisible')).toBeNull();
-        expect(screen.queryByRole('button', { name: 'Clear the selection' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Clear the Selection' })).toBeNull();
         expect(screen.getByText('Showing UX Collective in Settings')).toBeTruthy();
         expect(navigations).toEqual([CLEAN_URL]);
         // The URL clean-up doesn't take the highlight away.
@@ -143,8 +143,8 @@ describe('?into=', () => {
     test('a real category shows the note, on a desktop and a phone wording', async () => {
         open('', LISTS, { into: 'design' });
 
-        expect(await screen.findByText('Tick the feeds to move into Design, then use Move to.')).toBeTruthy();
-        expect(screen.getByText('Choose Select, tick the feeds to move into Design, then use Move to.')).toBeTruthy();
+        expect(await screen.findByText('Tick the feeds to move into Design, then use Move To.')).toBeTruthy();
+        expect(screen.getByText('Choose Select, tick the feeds to move into Design, then use Move To.')).toBeTruthy();
         expect(navigations).toEqual([]);
     });
 
@@ -225,7 +225,7 @@ describe('select mode, on every screen size', () => {
 
         expect(isSelecting()).toBe(false);
         expect(screen.getAllByRole<HTMLInputElement>('checkbox').filter((box) => box.checked).length).toBe(0);
-        expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+        expect(screen.queryByRole('button', { name: 'Clear the Selection' }) === null).toBe(true);
     });
 
     test('Escape on a row leaves select mode and clears the selection', () => {
@@ -238,7 +238,7 @@ describe('select mode, on every screen size', () => {
         fireEvent.keyDown(box, { key: 'Escape' });
 
         expect(isSelecting()).toBe(false);
-        expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+        expect(screen.queryByRole('button', { name: 'Clear the Selection' }) === null).toBe(true);
     });
 
     // A row ticked by a tap leaves focus outside the manager.
@@ -284,7 +284,7 @@ describe('select mode, on every screen size', () => {
         search.params = new URLSearchParams({ view: 'categories' });
         rerender(tree());
 
-        expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+        expect(screen.queryByRole('button', { name: 'Clear the Selection' }) === null).toBe(true);
     });
 
     test('any way to another view drops the selection: here, a category\'s "2 feeds" link', () => {
@@ -292,11 +292,11 @@ describe('select mode, on every screen size', () => {
 
         act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
         fireEvent.click(screen.getByRole('checkbox', { name: 'Select Design' }));
-        expect(screen.getByRole('button', { name: 'Clear the selection' }) !== null).toBe(true);
+        expect(screen.getByRole('button', { name: 'Clear the Selection' }) !== null).toBe(true);
         search.params = new URLSearchParams({ view: 'feeds', category: 'design' });
         rerender(tree());
 
-        expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+        expect(screen.queryByRole('button', { name: 'Clear the Selection' }) === null).toBe(true);
     });
 
     test('Done leaves focus on itself (now Select), not on a row far down the list', async () => {
@@ -348,7 +348,7 @@ describe('phone tools', () => {
 
         expect(view.textContent).toBe('Categories');
         fireEvent.click(view);
-        expect(screen.getByRole('dialog', { name: 'View and sort' }) !== null).toBe(true);
+        expect(screen.getByRole('dialog', { name: 'View and Sort' }) !== null).toBe(true);
         setMedia(PHONE, false);
     });
 });
@@ -415,10 +415,10 @@ describe('the page frame', () => {
     test('no categories: the sidebar\'s "A clean desk", whose New category opens the form', () => {
         open('', { ...LISTS, categories: { ...CATEGORY_LIST, categories: [] }, subscriptions: { subscriptions: [subscription('s-a', 'f-a', 'Alpha', null)] } }, { view: 'categories' });
 
-        const empty = screen.getByText('A clean desk').parentElement!;
+        const empty = screen.getByText('A Clean Desk').parentElement!;
 
         expect(screen.queryByText('No categories yet') === null).toBe(true);
-        fireEvent.click(within(empty).getByRole('button', { name: 'New category' }));
+        fireEvent.click(within(empty).getByRole('button', { name: 'New Category' }));
         expect(screen.getByRole('textbox', { name: 'Name' }) !== null).toBe(true);
     });
 });

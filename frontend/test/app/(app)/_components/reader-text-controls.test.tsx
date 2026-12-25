@@ -53,7 +53,7 @@ function Controls({ children }: { children?: ReactNode }) {
 function renderControls() {
     return render(
         <Controls>
-            <a href="/settings/reading">All reading settings ›</a>
+            <a href="/settings/reading">All Reading Settings ›</a>
         </Controls>,
     );
 }
@@ -89,7 +89,7 @@ describe('ReaderTextControls', () => {
     test('the tuner sits between Aa and More in the DOM', () => {
         renderControls();
 
-        const tuner = screen.getByRole('dialog', { name: 'Text settings', hidden: true });
+        const tuner = screen.getByRole('dialog', { name: 'Text Settings', hidden: true });
         const more = screen.getByRole('button', { name: 'More actions for Article 1' });
 
         expect(aa().nextElementSibling === tuner).toBe(true);
@@ -103,8 +103,8 @@ describe('ReaderTextControls', () => {
         act(() => aa().click());
 
         expect(aa().getAttribute('aria-expanded')).toBe('true');
-        expect(screen.getByRole('link', { name: 'All reading settings ›' })).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'Close text settings' })).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'All Reading Settings ›' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Close Text Settings' })).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
         expect(screen.queryByRole('button', { name: /Reset/ })).toBeNull();
     });
@@ -113,7 +113,7 @@ describe('ReaderTextControls', () => {
         render(<Controls />);
         act(() => aa().click());
 
-        expect(screen.queryByRole('link', { name: /All reading settings/ })).toBeNull();
+        expect(screen.queryByRole('link', { name: /All Reading Settings/ })).toBeNull();
         expect(document.querySelector('.reader-tuner-foot')).toBeNull();
     });
 

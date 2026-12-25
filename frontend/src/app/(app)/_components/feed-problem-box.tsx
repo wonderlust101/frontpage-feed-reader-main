@@ -80,7 +80,7 @@ export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef
                     onClick={() => setOpen(!open)}
                 >
                     <Icon name={open ? 'expand' : 'next'} size="inline" />
-                    Why, and what to do
+                    Why, and What to Do
                 </Button>
                 <dl id={isBack ? undefined : detailsId} className={`${open ? '' : '@max-[34em]:hidden '}grid gap-4 @min-[34em]:pl-8 @min-[40em]:grid-cols-2 @min-[40em]:gap-8`}>
                     <div className="flex flex-col gap-1">
@@ -142,7 +142,7 @@ export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef
                     )}
                     {broken.primary === 'add-new-address' && (
                         <Button className="w-full justify-center @min-[34em]:w-auto" onClick={onAddNewAddress}>
-                            Add new address…
+                            Add New Address…
                         </Button>
                     )}
                     <div className="flex flex-col items-center @min-[34em]:flex-row @min-[34em]:gap-5">
@@ -153,13 +153,13 @@ export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef
                         )}
                         {broken.offersNewAddress && broken.primary !== 'add-new-address' && (
                             <Button variant="quiet" onClick={onAddNewAddress}>
-                                Add new address…
+                                Add New Address…
                             </Button>
                         )}
                         {/* The add-feed dialog's help links the site, so it shows only where that dialog isn't offered. */}
                         {website && !broken.offersNewAddress && (
                             <a href={website} target="_blank" rel="noopener noreferrer" className={BAR_LINK}>
-                                Open website
+                                Open Website
                                 <span className="sr-only"> (opens in new tab)</span>
                                 <Icon name="open-original" size="inline" />
                             </a>

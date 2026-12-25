@@ -14,11 +14,11 @@ describe('NewCategoryButton', () => {
     test('the "+" is named and says whether its editor is open', () => {
         const { rerender } = render(<NewCategoryButton expanded={false} />);
 
-        expect(screen.getByRole('button', { name: 'New category' }).getAttribute('aria-expanded')).toBe('false');
+        expect(screen.getByRole('button', { name: 'New Category' }).getAttribute('aria-expanded')).toBe('false');
 
         rerender(<NewCategoryButton expanded />);
 
-        expect(screen.getByRole('button', { name: 'New category' }).getAttribute('aria-expanded')).toBe('true');
+        expect(screen.getByRole('button', { name: 'New Category' }).getAttribute('aria-expanded')).toBe('true');
     });
 });
 
@@ -34,7 +34,7 @@ describe('CreateCategoryForm as a row', () => {
 
         render(<Host />);
 
-        const field = screen.getByRole('textbox', { name: 'New category' });
+        const field = screen.getByRole('textbox', { name: 'New Category' });
 
         fireEvent.change(field, { target: { value: 'Film' } });
         await act(async () => fireEvent.submit(field.closest('form') as HTMLFormElement));

@@ -62,7 +62,7 @@ describe('TypefaceSelect', () => {
         render(<TypefaceSelect id="face" value="atkinson" onChange={() => {}} />);
 
         await waitFor(() => expect(fonts.load).toHaveBeenCalledWith('1em "Atkinson"'));
-        expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Try Again' })).toBeNull();
     });
 
     test('a failed face shows the warning and Try again, and Try again brings it back', async () => {
@@ -84,10 +84,10 @@ describe('TypefaceSelect', () => {
         expect(screen.getByRole('combobox', { name: 'Typeface' }).closest('div.flex')?.className).toContain('font-(family-name:--font-onest)');
 
         await act(async () => {
-            fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+            fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
         });
 
-        await waitFor(() => expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull());
+        await waitFor(() => expect(screen.queryByRole('button', { name: 'Try Again' })).toBeNull());
         expect(loaded).toHaveBeenCalledTimes(1);
         expect(document.documentElement.hasAttribute('data-face-fallback')).toBe(false);
     });

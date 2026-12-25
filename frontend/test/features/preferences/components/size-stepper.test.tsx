@@ -27,8 +27,8 @@ describe('SizeStepper', () => {
         expect(screen.getByRole('group', { name: 'Text size' })).toBeDefined();
         expect(screen.getByRole('status').textContent).toBe('100%');
 
-        fireEvent.click(screen.getByRole('button', { name: 'Smaller text' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Larger text' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Smaller Text' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Larger Text' }));
 
         expect(onChange.mock.calls).toEqual([['90'], ['125']]);
     });
@@ -37,14 +37,14 @@ describe('SizeStepper', () => {
         const onChange = mock();
         const { unmount } = render(<Labelled value="90" onChange={onChange} />);
 
-        const smaller = screen.getByRole('button', { name: 'Smaller text' });
+        const smaller = screen.getByRole('button', { name: 'Smaller Text' });
 
         expect(smaller.getAttribute('aria-disabled')).toBe('true');
         fireEvent.click(smaller);
         unmount();
 
         render(<Labelled value="200" onChange={onChange} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Larger text' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Larger Text' }));
 
         expect(onChange).not.toHaveBeenCalled();
     });

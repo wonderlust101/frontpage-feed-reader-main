@@ -1,4 +1,4 @@
-// ShellSidebar: the toggle on its first row beside the action, and closed, a rail (its given places, or All items and
+// ShellSidebar: the toggle on its first row beside the action, and closed, a rail (its given places, or All Items and
 // the categories) keeping the toggle and hiding the rest (`sidebar-collapsed:invisible`: no tab stop, no screen reader).
 
 import '../../../helpers/navigation';
@@ -18,8 +18,8 @@ afterEach(() => {
 
 function renderSidebar() {
     render(
-        <ShellProvider homeHref={READER_HOME} sections={[]} previews={[]} categories={[]} pinned={[]} nav={<a href="#all-items">All items</a>}>
-            <ShellSidebar id="shell-sidebar" action={<button type="button">Add feed</button>} />
+        <ShellProvider homeHref={READER_HOME} sections={[]} previews={[]} categories={[]} pinned={[]} nav={<a href="#all-items">All Items</a>}>
+            <ShellSidebar id="shell-sidebar" action={<button type="button">Add Feed</button>} />
         </ShellProvider>,
     );
 
@@ -30,7 +30,7 @@ describe('ShellSidebar rail', () => {
     test('given places (Settings\' pages), the rail lists them under its own name, the way back first, and marks the current one', () => {
         const rail = {
             label: 'Settings pages',
-            back: { href: '/all' as const, name: 'Back to All items', color: 'var(--color-field-lemon)', icon: 'back' as const },
+            back: { href: '/all' as const, name: 'Back to All Items', color: 'var(--color-field-lemon)', icon: 'back' as const },
             places: [{ href: '/settings/subscriptions' as const, name: 'Subscriptions', color: 'var(--color-field-lemon)', icon: 'feed' as const }],
             current: '/settings/subscriptions',
         };
@@ -44,11 +44,11 @@ describe('ShellSidebar rail', () => {
 
         const links = within(screen.getByRole('navigation', { name: 'Settings pages', hidden: true })).getAllByRole('link', { hidden: true });
 
-        expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['Back to All items', 'Subscriptions']);
+        expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['Back to All Items', 'Subscriptions']);
         expect(links[1]?.getAttribute('aria-current')).toBe('page');
     });
 
-    test('without places, the rail lists All items and the categories', () => {
+    test('without places, the rail lists All Items and the categories', () => {
         const categories = [{ href: readerCategoryHref('photos'), name: 'Photos', color: 'var(--color-field-coral)' }];
 
         render(
@@ -59,14 +59,14 @@ describe('ShellSidebar rail', () => {
 
         const links = within(screen.getByRole('navigation', { name: 'Lists', hidden: true })).getAllByRole('link', { hidden: true });
 
-        expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['All items', 'Photos']);
+        expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['All Items', 'Photos']);
     });
 });
 
 describe('ShellSidebar', () => {
     test('the toggle leads the first row, beside the action', () => {
         const toggle = renderSidebar();
-        const action = screen.getByRole('button', { name: 'Add feed' });
+        const action = screen.getByRole('button', { name: 'Add Feed' });
 
         expect(screen.getByRole('complementary', { name: 'Sidebar' }).firstElementChild?.contains(toggle)).toBe(true);
         expect(toggle.compareDocumentPosition(action) === Node.DOCUMENT_POSITION_FOLLOWING).toBe(true);
@@ -97,8 +97,8 @@ describe('ShellSidebar', () => {
         const hidden = (element: Element | null) => Boolean(element?.closest('.sidebar-collapsed\\:invisible'));
 
         expect(hidden(toggle)).toBe(false);
-        expect(hidden(screen.getByRole('button', { name: 'Add feed' }))).toBe(true);
-        expect(hidden(screen.getByRole('link', { name: 'All items' }))).toBe(true);
+        expect(hidden(screen.getByRole('button', { name: 'Add Feed' }))).toBe(true);
+        expect(hidden(screen.getByRole('link', { name: 'All Items' }))).toBe(true);
     });
 });
 
@@ -115,7 +115,7 @@ describe('ShellSidebar previews', () => {
         );
 
         expect(screen.getByRole('region', { name: 'Views with an account' })).toBeTruthy();
-        expect(screen.queryByRole('region', { name: 'With an account' })).toBeNull();
-        expect(screen.getByRole('heading', { level: 2, name: 'With an account' })).toBeTruthy();
+        expect(screen.queryByRole('region', { name: 'With an Account' })).toBeNull();
+        expect(screen.getByRole('heading', { level: 2, name: 'With an Account' })).toBeTruthy();
     });
 });

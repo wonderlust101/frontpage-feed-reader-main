@@ -5,8 +5,8 @@ import { afterEach, describe, expect, jest, test } from 'bun:test';
 import { layoutCommands } from '../../../../src/app/(app)/_lib/layout-commands';
 
 const PHOTOS = { kind: 'category', id: 'photos', slug: 'photos' } as const;
-const FOLLOWS_ALL_ITEMS = { layout: 'list', own: null, parent: { name: 'All items', layout: 'list' } } as const;
-const OWNS_MEDIA = { layout: 'media', own: 'media', parent: { name: 'All items', layout: 'list' } } as const;
+const FOLLOWS_ALL_ITEMS = { layout: 'list', own: null, parent: { name: 'All Items', layout: 'list' } } as const;
+const OWNS_MEDIA = { layout: 'media', own: 'media', parent: { name: 'All Items', layout: 'list' } } as const;
 
 afterEach(() => {
     document.body.replaceChildren();
@@ -19,20 +19,20 @@ describe('layoutCommands', () => {
         const commands = layoutCommands(PHOTOS, 'Photos', FOLLOWS_ALL_ITEMS, async () => true);
 
         expect(commands.map(({ label, icon, detail }) => ({ label, icon, detail }))).toEqual([
-            { label: 'Layout for Photos: List', icon: 'layout-list', detail: 'Follows All items · Enter keeps List here' },
+            { label: 'Layout for Photos: List', icon: 'layout-list', detail: 'Follows All Items · Enter keeps List here' },
             { label: 'Layout for Photos: Media', icon: 'layout-media', detail: undefined },
             { label: 'Layout for Photos: Cards', icon: 'layout-cards', detail: undefined },
         ]);
     });
 
-    test('a page with its own layout gets "Same as All items (List)" after the three', () => {
+    test('a page with its own layout gets "Same as All Items (List)" after the three', () => {
         const commands = layoutCommands(PHOTOS, 'Photos', OWNS_MEDIA, async () => true);
 
         expect(commands.map(({ label, detail }) => [label, detail])).toEqual([
             ['Layout for Photos: List', undefined],
             ['Layout for Photos: Media', 'Current'],
             ['Layout for Photos: Cards', undefined],
-            ['Layout for Photos: Same as All items (List)', undefined],
+            ['Layout for Photos: Same as All Items (List)', undefined],
         ]);
     });
 

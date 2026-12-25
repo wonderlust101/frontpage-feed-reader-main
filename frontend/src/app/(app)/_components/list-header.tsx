@@ -132,7 +132,7 @@ export function ListHeader(props: ListHeaderProps) {
     const staleEnding = status?.kind === 'stale' && newestSortAt !== undefined && now !== null;
     const heldPill = problemBoxShown && !status ? lastBroken?.pill : undefined;
     const rule = <PageRule color={RULE_INK} status={status ? { tone: status.kind === 'stale' ? 'quiet' : 'broken', pill: status.pill } : undefined} />;
-    // All items names the broken feeds: one leads to its page, several to Settings' list of them.
+    // All Items names the broken feeds: one leads to its page, several to Settings' list of them.
     const brokenFeeds = scope.kind === 'all' ? (subscriptions?.subscriptions.filter(needsAttention) ?? []) : [];
     const onlyBroken = brokenFeeds.length === 1 ? brokenFeeds[0] : undefined;
     // The title as a field, and what a refused name reopens it with; its buttons and error take the counts line's place.

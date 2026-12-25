@@ -124,7 +124,7 @@ function Session({ children }: { children: ReactNode }) {
     );
 }
 
-function list(scope: ItemScope, firstPage: Promise<ItemListResponse | null>, name = 'All items', layout: PageLayout = 'list') {
+function list(scope: ItemScope, firstPage: Promise<ItemListResponse | null>, name = 'All Items', layout: PageLayout = 'list') {
     return <ArticleList scope={scope} layout={layout} name={name} color={LEMON} firstPage={firstPage} titleRef={{ current: null }} />;
 }
 
@@ -132,7 +132,7 @@ function list(scope: ItemScope, firstPage: Promise<ItemListResponse | null>, nam
 function LaidOutList({ firstPage }: { firstPage: Promise<ItemListResponse | null> }) {
     const { layout } = usePageLayout(ALL);
 
-    return list(ALL, firstPage, 'All items', layout);
+    return list(ALL, firstPage, 'All Items', layout);
 }
 
 async function settle() {
@@ -151,7 +151,7 @@ describe('ArticleList', () => {
         expect(html).not.toContain('Article 1');
     });
 
-    // Its byline line holds only the time a mid-width row shows there; All items' has the feed's sticker bar too.
+    // Its byline line holds only the time a mid-width row shows there; All Items' has the feed's sticker bar too.
     test('a feed page\'s skeleton has no feed bar in its byline, as its rows have none', () => {
         const html = renderToString(<Session>{list({ kind: 'feed', id: 'f-css', slug: 'f-css' }, settled(page(articles(1, 30))), 'CSS-Tricks')}</Session>);
 
@@ -164,7 +164,7 @@ describe('ArticleList', () => {
         api.answer('GET', '/api/items', { body: page(articles(31, 30), 'c2') });
         renderList(ALL, settled(page(articles(1, 30), 'c1')));
 
-        const button = screen.getByRole('button', { name: 'Load 30 more' });
+        const button = screen.getByRole('button', { name: 'Load 30 More' });
         let focusedWhenSaid: Element | null = null;
 
         feedback?.subscribe((state, before) => {
@@ -193,7 +193,7 @@ describe('ArticleList', () => {
             { wrapper: Session },
         );
 
-        const button = screen.getByRole('button', { name: 'Load 30 more' });
+        const button = screen.getByRole('button', { name: 'Load 30 More' });
         const input = screen.getByRole('textbox', { name: 'Rename' });
 
         button.focus();
@@ -220,7 +220,7 @@ describe('ArticleList', () => {
         api.answer('GET', '/api/items', { held: true, body: page(articles(31, 30), 'c2') });
 
         const { rerender } = render(<Page shown />);
-        const button = screen.getByRole('button', { name: 'Load 30 more' });
+        const button = screen.getByRole('button', { name: 'Load 30 More' });
 
         button.focus();
         fireEvent.click(button);
@@ -241,12 +241,12 @@ describe('ArticleList', () => {
         api.answer('GET', '/api/items', { body: page([item(30), ...articles(31, 29)]) });
         renderList(ALL, settled(page(articles(1, 30), 'c1')));
 
-        fireEvent.click(screen.getByRole('button', { name: 'Load 30 more' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Load 30 More' }));
 
         await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(59));
         expect(screen.getAllByRole('link', { name: 'Unread, Article 30' })).toHaveLength(1);
         expect(screen.getByRole('heading', { level: 2, name: /59 articles$/ })).toBeTruthy();
-        expect(screen.getByText("That's everything")).toBeTruthy();
+        expect(screen.getByText("That's Everything")).toBeTruthy();
     });
 
     test("filtered to unread, the end counts what's still unread, then says caught up", async () => {
@@ -257,7 +257,7 @@ describe('ArticleList', () => {
             { wrapper: Session },
         );
 
-        await waitFor(() => expect(screen.getByText("That's everything")).toBeTruthy());
+        await waitFor(() => expect(screen.getByText("That's Everything")).toBeTruthy());
         expect(screen.getByText(/^3 unread/)).toBeTruthy();
         expect(screen.queryByText(/articles ·/)).toBeNull();
 
@@ -271,11 +271,11 @@ describe('ArticleList', () => {
         api.answer('GET', '/api/items', { status: 500, body: { error: { code: 'internal', message: 'Boom', retryable: false } } });
         renderList(ALL, settled(page(articles(1, 30), 'c1')));
 
-        const button = screen.getByRole('button', { name: 'Load 30 more' });
+        const button = screen.getByRole('button', { name: 'Load 30 More' });
 
         fireEvent.click(button);
 
-        await waitFor(() => expect(button.textContent).toBe('Try again'));
+        await waitFor(() => expect(button.textContent).toBe('Try Again'));
         expect(feedback?.getState().said.message).toBe("Couldn't load more.");
         expect(screen.getAllByRole('article')).toHaveLength(30);
     });
@@ -330,13 +330,13 @@ describe('ArticleList', () => {
 
         act(() => intersect());
 
-        const button = await screen.findByRole('button', { name: 'Try again' });
+        const button = await screen.findByRole('button', { name: 'Try Again' });
 
         act(() => intersect());
         await settle();
 
         expect(api.requests).toHaveLength(1);
-        expect(button.textContent).toBe('Try again');
+        expect(button.textContent).toBe('Try Again');
         expect(feedback?.getState().said.message).toBe("Couldn't load more.");
     });
 
@@ -424,10 +424,10 @@ describe('ArticleList', () => {
         renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([item(1), { ...item(2), isRead: true }])));
 
         act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
-        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as Read' }).length).toBe(1));
 
         // The dot only ever shows state; a mark beside a verb read as its opposite.
-        expect(screen.getByRole('menuitem', { name: 'Mark as read' }).querySelector('.rounded-full') === null).toBe(true);
+        expect(screen.getByRole('menuitem', { name: 'Mark as Read' }).querySelector('.rounded-full') === null).toBe(true);
     });
 
     test('a copy the browser refuses says so on screen, not only to a screen reader', async () => {
@@ -437,8 +437,8 @@ describe('ArticleList', () => {
             renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([item(1)])));
 
             act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
-            await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Copy link' }).length).toBe(1));
-            act(() => screen.getByRole('menuitem', { name: 'Copy link' }).click());
+            await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Copy Link' }).length).toBe(1));
+            act(() => screen.getByRole('menuitem', { name: 'Copy Link' }).click());
 
             await waitFor(() => expect(feedback?.getState().queue.shown?.lead).toBe("Couldn't copy"));
             expect(feedback?.getState().queue.shown?.tone).toBe('error');
@@ -456,9 +456,9 @@ describe('ArticleList', () => {
             renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([item(1)])));
 
             act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
-            await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Copy link' }).length).toBe(1));
+            await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Copy Link' }).length).toBe(1));
             jest.useFakeTimers();
-            act(() => screen.getByRole('menuitem', { name: 'Copy link' }).click());
+            act(() => screen.getByRole('menuitem', { name: 'Copy Link' }).click());
             await act(async () => {});
 
             expect(copied).toHaveLength(1);
@@ -480,8 +480,8 @@ describe('ArticleList', () => {
         renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([item(1)])));
 
         act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
-        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
-        act(() => screen.getByRole('menuitem', { name: 'Mark as read' }).click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as Read' }).length).toBe(1));
+        act(() => screen.getByRole('menuitem', { name: 'Mark as Read' }).click());
 
         expect(readActions.marks).toEqual([{ ids: ['a1'], isRead: true }]);
         // Focus returns to "⋯", whose name doesn't change: the result is said instead.
@@ -504,16 +504,16 @@ describe('ArticleList', () => {
 
         const [, scripted, linkless] = screen.getAllByRole('listitem').filter((row) => row.querySelector('article'));
 
-        expect(screen.queryAllByRole('link', { name: /Open original/ }).length).toBe(0);
+        expect(screen.queryAllByRole('link', { name: /Open Original/ }).length).toBe(0);
         expect(within(found(scripted)).getByText('No link to the original')).toBeTruthy();
         // Every row opens the reader, with or without a link to the original.
         expect(within(found(linkless)).getByRole('link', { name: 'Unread, Article 3' }).getAttribute('href')).toBe('/all/a3');
 
         act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
-        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: /^Open original/ }).length).toBe(1));
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: /^Open Original/ }).length).toBe(1));
         act(() => screen.getByRole('button', { name: 'Actions for Article 3' }).click());
-        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
-        expect(screen.queryAllByRole('menuitem', { name: /^Open original/ }).length).toBe(0);
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as Read' }).length).toBe(1));
+        expect(screen.queryAllByRole('menuitem', { name: /^Open Original/ }).length).toBe(0);
     });
 
     test('the Open sticker is gone', () => {
@@ -541,7 +541,7 @@ describe('ArticleList', () => {
         expect(within(row).getByRole('button', { name: 'Actions for Article 1' })).toBeTruthy();
     });
 
-    // Tab through a row: title, feed link, then the menu (the category link sits between on All items).
+    // Tab through a row: title, feed link, then the menu (the category link sits between on All Items).
     test('a row tabs title, feed, then the menu', () => {
         renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([item(1)])));
 
@@ -555,8 +555,8 @@ describe('ArticleList', () => {
     test('a List row\'s ⋯ has no Go to feed', async () => {
         renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([item(1)])));
         act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
-        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
-        expect(screen.queryByRole('menuitem', { name: 'Go to feed' })).toBeNull();
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as Read' }).length).toBe(1));
+        expect(screen.queryByRole('menuitem', { name: 'Go to Feed' })).toBeNull();
     });
 
     test('clicking the title records the list it came from', () => {
@@ -644,7 +644,7 @@ describe('ArticleList', () => {
         expect(readerNav?.getState().openedFrom).toBeNull();
     });
 
-    test('on All items each row links to its category', () => {
+    test('on All Items each row links to its category', () => {
         renderList(ALL, settled(page([item(1), item(2, 'f-misc')])));
 
         const [first, second] = screen.getAllByRole('article');
@@ -723,14 +723,14 @@ describe('ArticleList', () => {
     test('a list with no articles says why, by the list it is', () => {
         const { unmount } = render(list({ kind: 'feed', id: 'f-css', slug: 'f-css' }, settled(page([])), 'CSS-Tricks'), { wrapper: Session });
 
-        expect(screen.getByRole('heading', { level: 2, name: 'No articles yet' })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 2, name: 'No Articles Yet' })).toBeTruthy();
         expect(screen.getByText(/No articles from CSS-Tricks yet/)).toBeTruthy();
-        expect(screen.queryByRole('button', { name: /Back to top/ })).toBeNull();
+        expect(screen.queryByRole('button', { name: /Back to Top/ })).toBeNull();
         unmount();
 
         render(list({ kind: 'category', id: 'empty', slug: 'empty' }, settled(page([])), 'Reading'), { wrapper: Session });
 
-        expect(screen.getByRole('heading', { level: 2, name: 'No feeds in Reading yet' })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 2, name: 'No Feeds in Reading Yet' })).toBeTruthy();
     });
 
     test('with the Unread filter on, a page with no feeds still says why, never "caught up"', () => {
@@ -739,27 +739,27 @@ describe('ArticleList', () => {
         );
         const { unmount } = render(filtered({ kind: 'category', id: 'empty', slug: 'empty' }, 'Reading'), { wrapper: Session });
 
-        expect(screen.getByRole('heading', { level: 2, name: 'No feeds in Reading yet' })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 2, name: 'No Feeds in Reading Yet' })).toBeTruthy();
         unmount();
 
         client.setQueryData(subscriptionsQuery.queryKey, { subscriptions: SUBSCRIPTION_LIST.subscriptions.filter((entry) => entry.categoryId !== null) });
         render(filtered({ kind: 'category', id: UNCATEGORIZED, slug: UNCATEGORIZED }, 'Uncategorized'), { wrapper: Session });
 
-        expect(screen.getByRole('heading', { level: 2, name: "Everything's filed" })).toBeTruthy();
-        expect(screen.queryByRole('button', { name: 'Show read articles' })).toBeNull();
+        expect(screen.getByRole('heading', { level: 2, name: "Everything's Filed" })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Show Read Articles' })).toBeNull();
     });
 
     test('with the Unread filter on, a page with feeds and nothing unread is caught up', () => {
         render(<ArticleList layout="list" scope={{ kind: 'category', id: 'design', slug: 'design' }} unreadOnly name="Design" color={LEMON} firstPage={settled(page([]))} titleRef={{ current: null }} onShowAll={() => {}} />, { wrapper: Session });
 
-        expect(screen.getByRole('heading', { level: 2, name: "You're all caught up" })).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'Show read articles' })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 2, name: "You're All Caught Up" })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Show Read Articles' })).toBeTruthy();
     });
 
-    test('All items waiting for posts speaks of "your feeds", not the list\'s name', () => {
+    test('All Items waiting for posts speaks of "your feeds", not the list\'s name', () => {
         renderList(ALL, settled(page([])));
 
-        expect(screen.getByRole('heading', { level: 2, name: 'No articles yet' })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 2, name: 'No Articles Yet' })).toBeTruthy();
         expect(screen.getByText('No articles from your feeds yet. New feeds can take a few minutes; we check about every 15 minutes.')).toBeTruthy();
     });
 
@@ -769,7 +769,7 @@ describe('ArticleList', () => {
         });
         render(list({ kind: 'feed', id: 'f-css', slug: 'f-css' }, settled(page([])), 'CSS-Tricks'), { wrapper: Session });
 
-        expect(screen.getByRole('link', { name: 'Open website (opens in new tab)' }).getAttribute('href')).toBe('https://css-tricks.com');
+        expect(screen.getByRole('link', { name: 'Open Website (opens in new tab)' }).getAttribute('href')).toBe('https://css-tricks.com');
     });
 
     test('an empty broken feed says it will fill once fixed, with no timing promise or site link', () => {
@@ -780,7 +780,7 @@ describe('ArticleList', () => {
 
         expect(screen.getByText('Once this feed works again, its articles will show up here.')).toBeTruthy();
         expect(screen.queryByText(/15 minutes/)).toBeNull();
-        expect(screen.queryByRole('link', { name: /Open website/ })).toBeNull();
+        expect(screen.queryByRole('link', { name: /Open Website/ })).toBeNull();
     });
 
     test('a failed first page shows "Couldn\'t load your articles." and Try again reads it again, busy meanwhile', async () => {
@@ -791,9 +791,9 @@ describe('ArticleList', () => {
         expect(screen.getByText("That's a hiccup on our side. Try again in a moment.")).toBeTruthy();
         expect(screen.getByText('Tried').textContent).toMatch(/^Tried \d{1,2}:\d{2}/);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
 
-        const busy = await screen.findByRole('button', { name: 'Trying again…' });
+        const busy = await screen.findByRole('button', { name: 'Trying Again…' });
 
         expect(busy.getAttribute('aria-busy')).toBe('true');
         expect(busy.hasAttribute('disabled')).toBe(false);
@@ -993,7 +993,7 @@ describe('ArticleList in a layout', () => {
 
         // These are still on their way.
         Object.defineProperty(HTMLImageElement.prototype, 'complete', { get: () => false, configurable: true });
-        render(list(ALL, settled(page([item(1), pictured(2), pictured(3)])), 'All items', 'media'), { wrapper: Session });
+        render(list(ALL, settled(page([item(1), pictured(2), pictured(3)])), 'All Items', 'media'), { wrapper: Session });
 
         const images = [...document.querySelectorAll('article img')].map((image) => [image.getAttribute('loading'), image.getAttribute('fetchpriority')]);
 
@@ -1001,7 +1001,7 @@ describe('ArticleList in a layout', () => {
     });
 
     test('in Media, the server HTML has Media\'s skeleton', () => {
-        const html = renderToString(<Session>{list(ALL, settled(page(articles(1, 3))), 'All items', 'media')}</Session>);
+        const html = renderToString(<Session>{list(ALL, settled(page(articles(1, 3))), 'All Items', 'media')}</Session>);
 
         expect(html).toContain('Loading articles');
         expect(html).toContain('data-layout="media"');
@@ -1013,7 +1013,7 @@ describe('ArticleList in Cards', () => {
 
     const pictured = (n: number) => ({ ...item(n), imageUrl: `https://api.test/images/${n}.webp` });
 
-    function cards(scope: ItemScope, firstPage: ItemListResponse, name = 'All items') {
+    function cards(scope: ItemScope, firstPage: ItemListResponse, name = 'All Items') {
         return render(list(scope, settled(firstPage), name, 'cards'), { wrapper: Session });
     }
 
@@ -1022,7 +1022,7 @@ describe('ArticleList in Cards', () => {
     }
 
     // E1: the flag picks band cards on the text feed's own page only; elsewhere its articles are picture cards.
-    test('a feed with few pictures has band cards on its own page, and picture cards on All items', () => {
+    test('a feed with few pictures has band cards on its own page, and picture cards on All Items', () => {
         const { unmount } = cards(CSS_FEED, { ...page([item(1), { ...item(2), imageUrl: 'https://api.test/images/2.webp' }]), hasPictures: false }, 'CSS-Tricks');
 
         expect(variants()).toEqual(['band', 'band']);
@@ -1042,7 +1042,7 @@ describe('ArticleList in Cards', () => {
     });
 
     // Beside picture cards it keeps the 3:2 box (its pattern), so the row's titles line up; bands are a text feed's.
-    test('on All items an article with no picture is a picture card, its box drawn as its pattern', () => {
+    test('on All Items an article with no picture is a picture card, its box drawn as its pattern', () => {
         cards(ALL, page([item(1), pictured(2)]));
 
         expect(variants()).toEqual(['picture', 'picture']);
@@ -1083,13 +1083,13 @@ describe('ArticleList in Cards', () => {
     test('an empty list in Cards says why and draws no list', () => {
         cards(CSS_FEED, page([]), 'CSS-Tricks');
 
-        expect(screen.getByRole('heading', { level: 2, name: 'No articles yet' })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 2, name: 'No Articles Yet' })).toBeTruthy();
         expect(document.querySelector('[data-layout]')).toBeNull();
         expect(screen.queryByRole('list')).toBeNull();
     });
 
     test('in Cards, the server HTML has Cards\' skeleton', () => {
-        const html = renderToString(<Session>{list(ALL, settled(page(articles(1, 3))), 'All items', 'cards')}</Session>);
+        const html = renderToString(<Session>{list(ALL, settled(page(articles(1, 3))), 'All Items', 'cards')}</Session>);
 
         expect(html).toContain('Loading articles');
         expect(html).toContain('data-layout="cards"');

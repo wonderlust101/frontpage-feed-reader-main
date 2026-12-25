@@ -64,10 +64,10 @@ export function SignUpForm() {
                         takenEmail && (
                             <span className="flex flex-wrap gap-x-6">
                                 <TextLink href="/sign-in" standalone className="text-ui" onClick={() => rememberSignInEmail(takenEmail)}>
-                                    Sign in
+                                    Sign In
                                 </TextLink>
                                 <TextLink href="/forgot-password" standalone className="text-ui" onClick={() => rememberSignInEmail(takenEmail)}>
-                                    Reset password
+                                    Reset Password
                                 </TextLink>
                             </span>
                         )
@@ -87,8 +87,8 @@ export function SignUpForm() {
                 {...register('password')}
             />
 
-            <SubmitButton pending={isSubmitting} pendingLabel="Creating your account…">
-                Create account
+            <SubmitButton pending={isSubmitting} pendingLabel="Creating Your Account…">
+                Create Account
             </SubmitButton>
         </form>
     );

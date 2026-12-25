@@ -20,18 +20,18 @@ describe('ShellFallback', () => {
 
         const firstRow = screen.getByRole('complementary', { name: 'Sidebar' }).firstElementChild as HTMLElement;
 
-        expect(screen.queryAllByRole('button', { name: 'Add feed', hidden: true }).length).toBe(0);
+        expect(screen.queryAllByRole('button', { name: 'Add Feed', hidden: true }).length).toBe(0);
         expect(within(firstRow).getAllByRole('button').length).toBe(1);
         within(firstRow).getByRole('button', { name: 'Sidebar' });
         expect(screen.queryAllByRole('link', { name: /sign in|create account|settings/i, hidden: true }).length).toBe(0);
     });
 
-    test('on a Settings page the sidebar is already Settings\' with its way back to All items', () => {
+    test('on a Settings page the sidebar is already Settings\' with its way back to All Items', () => {
         path.name = '/settings/subscriptions';
         render(<ShellFallback />);
 
-        expect(screen.queryAllByRole('button', { name: 'Add feed', hidden: true }).length).toBe(0);
-        expect(screen.getAllByRole('link', { name: 'Back to All items', hidden: true }).length).toBeGreaterThan(0);
+        expect(screen.queryAllByRole('button', { name: 'Add Feed', hidden: true }).length).toBe(0);
+        expect(screen.getAllByRole('link', { name: 'Back to All Items', hidden: true }).length).toBeGreaterThan(0);
         expect(screen.getAllByRole('link', { name: 'Subscriptions', hidden: true }).length).toBeGreaterThan(0);
     });
 });

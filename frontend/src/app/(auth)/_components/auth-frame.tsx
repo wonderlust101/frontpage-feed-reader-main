@@ -27,7 +27,7 @@ export function AuthFrame({ panel, panelText, heading, aside, arrive = true, chi
         <AuthStepProvider>
             <div className="flex flex-1">
                 <SkipLink href="#form" className="focus:top-4 focus:left-4">
-                    Skip to form
+                    Skip to Form
                 </SkipLink>
                 <div className="grid w-full lg:min-h-dvh lg:grid-cols-[1.15fr_1fr] xl:grid-cols-2">
                     <header

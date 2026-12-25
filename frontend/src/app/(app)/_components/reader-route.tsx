@@ -66,7 +66,7 @@ async function CheckedReader({ href, scope: list, shortId, response }: Omit<Read
 }
 
 // The list the address names is gone (renamed or deleted; a catalogue feed retitled): when the article can still be read
-// (`read`, in All items), it opens in its feed, whose page says why (useMovedNotice). Old slugs aren't kept, so this is
+// (`read`, in All Items), it opens in its feed, whose page says why (useMovedNotice). Old slugs aren't kept, so this is
 // the one way an old link still leads somewhere. Temporary: the old slug may name a list again later.
 async function openInFeed(href: string, shortId: string, read: (shortId: string) => Promise<ItemResponse | null>): Promise<void> {
     const moved = scopeFromPath(href)?.kind;

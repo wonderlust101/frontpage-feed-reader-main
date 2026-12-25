@@ -34,7 +34,7 @@ describe('OfflineStrip', () => {
         expect(strip.textContent).toContain("You're offline.");
         expect(strip.textContent).toContain("What's loaded still works; we'll catch up when you're back.");
 
-        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
 
         expect(tries).toBe(1);
     });
@@ -63,7 +63,7 @@ describe('OfflineStrip', () => {
 
         const { container } = render(<OfflineStrip onTryAgain={() => {}} />);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
 
         const busy = screen.getByRole('button', { name: 'Trying…' });
 
@@ -79,14 +79,14 @@ describe('OfflineStrip', () => {
         expect(line.textContent).toBe(STILL_OFFLINE);
         expect(line.classList.contains('invisible')).toBe(false);
         expect(line.parentElement?.firstElementChild?.classList.contains('invisible')).toBe(true);
-        expect(screen.getByRole('button', { name: 'Try again' }).hasAttribute('aria-busy')).toBe(false);
+        expect(screen.getByRole('button', { name: 'Try Again' }).hasAttribute('aria-busy')).toBe(false);
     });
 
     test('a click while trying asks once', () => {
         let tries = 0;
 
         render(<OfflineStrip onTryAgain={() => tries++} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
         fireEvent.click(screen.getByRole('button', { name: 'Trying…' }));
 
         expect(tries).toBe(1);

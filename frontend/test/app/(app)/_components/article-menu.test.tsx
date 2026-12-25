@@ -64,14 +64,14 @@ describe('ArticleMenu', () => {
     test('with a discussion: Open article and Open discussion, each over its site, in new tabs', async () => {
         await openMenu(item());
 
-        const article = screen.getByRole('menuitem', { name: /^Open article/ });
-        const discussion = screen.getByRole('menuitem', { name: /^Open discussion/ });
+        const article = screen.getByRole('menuitem', { name: /^Open Article/ });
+        const discussion = screen.getByRole('menuitem', { name: /^Open Discussion/ });
 
         expect(names()).toEqual([
-            'Mark as read',
-            'Open articlecockroachlabs.com (opens in a new tab)',
-            'Open discussionnews.ycombinator.com (opens in a new tab)',
-            'Copy link',
+            'Mark as Read',
+            'Open Articlecockroachlabs.com (opens in a new tab)',
+            'Open Discussionnews.ycombinator.com (opens in a new tab)',
+            'Copy Link',
         ]);
         expect([article.getAttribute('href'), article.getAttribute('target'), article.getAttribute('rel')]).toEqual([
             'https://www.cockroachlabs.com/blog/v26',
@@ -89,18 +89,18 @@ describe('ArticleMenu', () => {
     test('opening the article marks it read; opening the discussion does not', async () => {
         const marks = await openMenu(item());
 
-        fireEvent.click(screen.getByRole('menuitem', { name: /^Open discussion/ }));
+        fireEvent.click(screen.getByRole('menuitem', { name: /^Open Discussion/ }));
         expect(marks).toEqual([]);
 
         await act(async () => screen.getByRole('button', { name: 'Actions for New versions of CockroachDB' }).click());
         await waitFor(() => expect(screen.queryAllByRole('menuitem').length > 0).toBe(true));
-        fireEvent.click(screen.getByRole('menuitem', { name: /^Open article/ }));
+        fireEvent.click(screen.getByRole('menuitem', { name: /^Open Article/ }));
         expect(marks).toEqual([true]);
     });
 
     test('a middle click on Open article marks it read too; a right click does not', async () => {
         const marks = await openMenu(item());
-        const article = screen.getByRole('menuitem', { name: /^Open article/ });
+        const article = screen.getByRole('menuitem', { name: /^Open Article/ });
 
         fireEvent(article, new MouseEvent('auxclick', { bubbles: true, button: 2 }));
         fireEvent(article, new MouseEvent('auxclick', { bubbles: true, button: 1 }));
@@ -111,12 +111,12 @@ describe('ArticleMenu', () => {
     test('without a discussion, the menu keeps Open original, with no site line', async () => {
         await openMenu(item({ discussionUrl: null, isLinkOnly: false }));
 
-        expect(names()).toEqual(['Mark as read', 'Open original (opens in a new tab)', 'Copy link']);
+        expect(names()).toEqual(['Mark as Read', 'Open Original (opens in a new tab)', 'Copy Link']);
     });
 
     test('an unsafe discussion address is left out', async () => {
         await openMenu(item({ discussionUrl: 'javascript:alert(1)' }));
 
-        expect(names()).toEqual(['Mark as read', 'Open original (opens in a new tab)', 'Copy link']);
+        expect(names()).toEqual(['Mark as Read', 'Open Original (opens in a new tab)', 'Copy Link']);
     });
 });

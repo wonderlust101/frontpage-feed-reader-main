@@ -28,7 +28,7 @@ interface AppShellProps {
     // What the sidebar and the drawer list (see ShellData).
     nav: ReactNode;
     foot?: ReactNode;
-    // The rail's places in place of All items and the categories (see ShellData).
+    // The rail's places in place of All Items and the categories (see ShellData).
     rail?: ShellData['rail'];
     // More entries for the search's Go to list (Settings, for a reader), and things it can do (Add feed).
     places?: ShellView[];
@@ -65,10 +65,10 @@ export function ShellFrame({
     const shell = (
         <div className="flex flex-1 flex-col bg-workspace">
             <SkipLink href="#main" className="focus:top-3 focus:left-3">
-                Skip to content
+                Skip to Content
             </SkipLink>
             <SkipLink href="#shell-search" className="focus:top-3 focus:left-3">
-                Skip to search
+                Skip to Search
             </SkipLink>
             <ShellHeader
                 sources={sources}

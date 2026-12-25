@@ -70,7 +70,7 @@ describe('feed page, for a guest', () => {
 
         await expect(open('the-verge')).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
         await expect(open(FEED.id)).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
-        expect((await generateMetadata({ params: Promise.resolve({ slug: 'f1' }) } as never)).title).toBe('Feed not found');
+        expect((await generateMetadata({ params: Promise.resolve({ slug: 'f1' }) } as never)).title).toBe('Feed Not Found');
     });
 
     test('throws when the feeds can\'t be read, rather than calling the feed missing', async () => {

@@ -1,6 +1,6 @@
 'use client';
 
-// A row's byline, one line: the feed's sticker and name (a link to its page), any health trouble, and on All items its category (none on a feed's own page).
+// A row's byline, one line: the feed's sticker and name (a link to its page), any health trouble, and on All Items its category (none on a feed's own page).
 // Names, health and colours come from the reader's cached lists, so a rename, retry or move shows in every row at once.
 
 import type { FeedHealth, ItemSummary, Subscription } from '@frontpage/shared';

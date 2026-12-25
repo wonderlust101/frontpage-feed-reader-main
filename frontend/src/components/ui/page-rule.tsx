@@ -13,7 +13,7 @@ const SOLID = 'h-[3px] rounded-full [forced-color-adjust:none] forced-colors:bor
 // rule instead, in the same 3px box, so nothing moves when a category's colour arrives.
 const NO_COLOR = 'var(--color-field-none)';
 
-// All items and a category draw the ink rule too: their colour is on the day stripes just below, and two coloured rules
+// All Items and a category draw the ink rule too: their colour is on the day stripes just below, and two coloured rules
 // that close together framed nothing. A feed's rule keeps its colour, where it carries the feed's health.
 export const RULE_INK = NO_COLOR;
 

@@ -42,7 +42,7 @@ export function VerifyEmailNotice({ userId }: { userId: string }) {
                     href="/verify-email"
                     className={buttonClassName('secondary', 'col-span-full row-start-3 mt-3 justify-center @min-[32em]:col-span-1 @min-[32em]:col-start-3 @min-[32em]:row-span-2 @min-[32em]:row-start-1 @min-[32em]:mt-0', 'grow')}
                 >
-                    Verify email
+                    Verify Email
                 </Link>
                 <button
                     type="button"

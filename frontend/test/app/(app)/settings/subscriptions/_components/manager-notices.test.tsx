@@ -13,7 +13,7 @@ describe('NoResults', () => {
         render(<NoResults search="bbc " filters={[]} onClear={() => {}} />);
 
         expect(screen.getByText('Nothing matches “bbc”')).toBeDefined();
-        expect(screen.getByRole('button', { name: 'Clear search' })).toBeDefined();
+        expect(screen.getByRole('button', { name: 'Clear Search' })).toBeDefined();
     });
 
     test('under a filter it names the filter and clears both', () => {
@@ -21,7 +21,7 @@ describe('NoResults', () => {
 
         render(<NoResults search="bbc" filters={['Needs attention']} onClear={onClear} />);
         expect(screen.getByText('Nothing in Needs attention matches “bbc”')).toBeDefined();
-        fireEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Clear Search and Filters' }));
         expect(onClear).toHaveBeenCalledTimes(1);
     });
 });

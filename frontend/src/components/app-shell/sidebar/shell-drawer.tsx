@@ -86,7 +86,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
                 className="tool-icon lg:hidden"
             >
                 <Icon name="menu" size="text" />
-                <span className="sr-only">Open menu</span>
+                <span className="sr-only">Open Menu</span>
             </button>
             <dialog
                 ref={dialogRef}
@@ -126,7 +126,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
                         className="tool-icon fixed top-2.5 left-3 z-20 max-[24.375rem]:left-2 sm:left-5"
                     >
                         <Icon name="close" />
-                        <span className="sr-only">Close menu</span>
+                        <span className="sr-only">Close Menu</span>
                     </button>
                     {isOpen && children}
                 </div>

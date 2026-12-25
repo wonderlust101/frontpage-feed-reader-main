@@ -73,8 +73,8 @@ describe('groupByDay', () => {
         expect(groups.map((g) => [g.key, g.kind, g.label, g.range])).toEqual([
             ['today', 'today', 'Today', 'Friday, Dec 4'],
             ['yesterday', 'yesterday', 'Yesterday', 'Thursday, Dec 3'],
-            ['this-week', 'this-week', 'This week', 'Nov 30 – Dec 2'],
-            ['last-week', 'last-week', 'Last week', 'Nov 23 – 29'],
+            ['this-week', 'this-week', 'This Week', 'Nov 30 – Dec 2'],
+            ['last-week', 'last-week', 'Last Week', 'Nov 23 – 29'],
             // A month's tab says the month once: no range under "November".
             ['2026-11', 'month', 'November', ''],
             ['2025-11', 'month', 'November 2025', ''],

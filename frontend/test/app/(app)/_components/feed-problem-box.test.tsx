@@ -42,7 +42,7 @@ function back() {
 
 // The action bar's links and buttons, in DOM order.
 function actionNames() {
-    return screen.getAllByRole('link').concat(screen.getAllByRole('button', { name: (name) => name !== 'Why, and what to do' }))
+    return screen.getAllByRole('link').concat(screen.getAllByRole('button', { name: (name) => name !== 'Why, and What to Do' }))
         .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
         .map((element) => element.textContent);
 }
@@ -62,23 +62,23 @@ describe('FeedProblemBox', () => {
     // Every site address is a web one, so "Open website" would show wherever it may. The primary comes first in the DOM
     // (on top on phones; on the right when wide, the links reversed onto its left), then the links in order.
     test.each<[string, Subscription, string[]]>([
-        ['Retry, for a feed that may come back', { ...FAILING, siteUrl: SITE }, ['Retry', 'Manage in Settings', 'Open website (opens in new tab)']],
+        ['Retry, for a feed that may come back', { ...FAILING, siteUrl: SITE }, ['Retry', 'Manage in Settings', 'Open Website (opens in new tab)']],
         [
             'Retry, for a failing feed a new address may fix',
             { ...FAILING, siteUrl: SITE, lastError: { code: 'http_4xx', message: 'Forbidden', upstreamStatus: 403, retryable: true } },
-            ['Retry', 'Manage in Settings', 'Add new address…'],
+            ['Retry', 'Manage in Settings', 'Add New Address…'],
         ],
-        ['Retry, for a dead feed', DEAD, ['Retry', 'Manage in Settings', 'Add new address…', 'Unsubscribe…']],
+        ['Retry, for a dead feed', DEAD, ['Retry', 'Manage in Settings', 'Add New Address…', 'Unsubscribe…']],
         [
             'Manage in Settings, for a passing problem the server stopped retrying',
             { ...FAILING, siteUrl: SITE, lastError: { code: 'http_5xx', message: 'Service Unavailable', upstreamStatus: 503, retryable: false } },
-            ['Manage in Settings', 'Add new address…'],
+            ['Manage in Settings', 'Add New Address…'],
         ],
-        ['Add new address…, for a broken address', { ...ADDRESS, siteUrl: SITE }, ['Add new address…', 'Manage in Settings', 'Unsubscribe…']],
+        ['Add New Address…, for a broken address', { ...ADDRESS, siteUrl: SITE }, ['Add New Address…', 'Manage in Settings', 'Unsubscribe…']],
         [
-            'Add new address…, for a dead feed Retry can’t help',
+            'Add New Address…, for a dead feed Retry can’t help',
             { ...DEAD, lastError: { code: 'timeout', message: 'Timed out', upstreamStatus: null, retryable: false } },
-            ['Add new address…', 'Manage in Settings', 'Unsubscribe…'],
+            ['Add New Address…', 'Manage in Settings', 'Unsubscribe…'],
         ],
     ])('leads with %s, then its links', (_, sub, names) => {
         render(box(sub, control(), mock(() => {}), mock(() => {})));
@@ -91,10 +91,10 @@ describe('FeedProblemBox', () => {
         const onAddNewAddress = mock(() => {});
         const { unmount } = render(box(ADDRESS, control(), undefined, onAddNewAddress));
 
-        fireEvent.click(screen.getByRole('button', { name: 'Add new address…' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add New Address…' }));
         unmount();
         render(box(DEAD, control(), undefined, onAddNewAddress));
-        fireEvent.click(screen.getByRole('button', { name: 'Add new address…' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add New Address…' }));
 
         expect(onAddNewAddress).toHaveBeenCalledTimes(2);
     });
@@ -102,7 +102,7 @@ describe('FeedProblemBox', () => {
     test('Open website opens the site in a new tab, with the open-original icon', () => {
         render(box({ ...FAILING, siteUrl: SITE }));
 
-        const site = screen.getByRole('link', { name: 'Open website (opens in new tab)' });
+        const site = screen.getByRole('link', { name: 'Open Website (opens in new tab)' });
 
         expect(site.getAttribute('href')).toBe('https://www.theverge.com');
         expect(site.getAttribute('target')).toBe('_blank');
@@ -115,7 +115,7 @@ describe('FeedProblemBox', () => {
     test.each([null, '', 'javascript:alert(1)', 'data:text/html,x', '//evil.example'])('a site address of %p gives no Open website', (siteUrl) => {
         render(box({ ...FAILING, siteUrl }));
 
-        expect(screen.queryByRole('link', { name: /Open website/ })).toBeNull();
+        expect(screen.queryByRole('link', { name: /Open Website/ })).toBeNull();
     });
 
     test.each([
@@ -199,7 +199,7 @@ describe('FeedProblemBox', () => {
     test('on phones the details sit behind "Why, and what to do", which opens them', () => {
         render(box(FAILING));
 
-        const toggle = screen.getByRole('button', { name: 'Why, and what to do' });
+        const toggle = screen.getByRole('button', { name: 'Why, and What to Do' });
         const details = found(screen.getByRole('region').querySelector('dl') ?? undefined);
 
         expect(toggle.className).toContain('@min-[34em]:hidden');
@@ -219,7 +219,7 @@ describe('FeedProblemBox', () => {
         const region = screen.getByRole('region');
         const dl = found(region.querySelector('dl') ?? undefined);
         const cell = found(region.querySelector('[aria-live="polite"]') ?? undefined);
-        const order = [screen.getByRole('heading'), screen.getByRole('button', { name: 'Why, and what to do' }), dl, cell, screen.getByRole('button', { name: 'Retry' })];
+        const order = [screen.getByRole('heading'), screen.getByRole('button', { name: 'Why, and What to Do' }), dl, cell, screen.getByRole('button', { name: 'Retry' })];
 
         order.slice(1).forEach((node, i) => expect(order[i]!.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
         expect(dl.contains(cell)).toBe(false);
@@ -228,7 +228,7 @@ describe('FeedProblemBox', () => {
     test('a feed that is back has no details to fold, so no button', () => {
         render(<FeedProblemBox subscription={FAILING} status={null} retry={control({ kind: 'recovered' })} />);
 
-        expect(screen.queryByRole('button', { name: 'Why, and what to do' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Why, and What to Do' })).toBeNull();
     });
 
     test('shows the tab, what happened and what the reader can do', () => {
@@ -308,7 +308,7 @@ describe('FeedProblemBox', () => {
         const { rerender, container } = render(box(FAILING, control({ kind: 'retrying' })));
 
         if (opened)
-            fireEvent.click(screen.getByRole('button', { name: 'Why, and what to do' }));
+            fireEvent.click(screen.getByRole('button', { name: 'Why, and What to Do' }));
 
         rerender(back());
 

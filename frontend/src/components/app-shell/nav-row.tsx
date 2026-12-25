@@ -14,7 +14,7 @@ interface NavRowProps {
     lead: ReactNode;
     color: string;
     isCurrent: boolean;
-    // A section row is the area you are in ("true"); a category or All items row is the page itself.
+    // A section row is the area you are in ("true"); a category or All Items row is the page itself.
     ariaCurrent?: 'page' | 'true';
     count?: number | null;
     menu?: ReactNode;

@@ -105,11 +105,11 @@ export function RetryActions({ error, retry, children }: RetryActionsProps) {
                 {/* aria-disabled, not disabled: a disabled button drops the keyboard focus to the page's top. */}
                 <Button ref={button} onClick={retryNow} aria-disabled={retrying || undefined} aria-busy={retrying || undefined}>
                     <span className="grid justify-items-center">
-                        <span className={`${LABEL} ${retrying ? 'invisible' : ''}`}>Try again</span>
+                        <span className={`${LABEL} ${retrying ? 'invisible' : ''}`}>Try Again</span>
                         <span className={`${LABEL} ${retrying ? '' : 'invisible'}`}>
                             {/* Spins only while shown: a hidden animation still runs. */}
                             <Icon name="loading" className={retrying ? 'motion-safe:animate-spin' : undefined} />
-                            Trying again…
+                            Trying Again…
                         </span>
                     </span>
                 </Button>

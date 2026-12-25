@@ -33,7 +33,7 @@ function Tuner({ withLink = true }: { withLink?: boolean }) {
                     setIsOpen(open);
                 }}
             >
-                {withLink && <a href="/settings/reading">All reading settings ›</a>}
+                {withLink && <a href="/settings/reading">All Reading Settings ›</a>}
             </ReaderTuner>
         </span>
     );
@@ -44,7 +44,7 @@ function aa() {
 }
 
 function tuner() {
-    return screen.getByRole('dialog', { name: 'Text settings', hidden: true });
+    return screen.getByRole('dialog', { name: 'Text Settings', hidden: true });
 }
 
 function open() {
@@ -67,7 +67,7 @@ describe('ReaderTuner', () => {
         expect(screen.getByRole('radiogroup', { name: 'Line spacing' })).toBeDefined();
         expect(screen.getByRole('radiogroup', { name: 'Line length' })).toBeDefined();
         expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
-        expect(document.activeElement === screen.getByRole('button', { name: 'Smaller text' })).toBe(true);
+        expect(document.activeElement === screen.getByRole('button', { name: 'Smaller Text' })).toBe(true);
         expect(opens).toEqual([true]);
     });
 
@@ -82,7 +82,7 @@ describe('ReaderTuner', () => {
 
     test('its close button closes and focus returns to Aa', () => {
         open();
-        act(() => screen.getByRole('button', { name: 'Close text settings' }).click());
+        act(() => screen.getByRole('button', { name: 'Close Text Settings' }).click());
 
         expect(tuner().matches(':popover-open')).toBe(false);
         expect(document.activeElement === aa()).toBe(true);
@@ -97,7 +97,7 @@ describe('ReaderTuner', () => {
         expect(document.documentElement.dataset.tuner).toBe('sheet');
         expect(tuner().dataset.placement).toBe('sheet');
 
-        act(() => screen.getByRole('button', { name: 'Close text settings' }).click());
+        act(() => screen.getByRole('button', { name: 'Close Text Settings' }).click());
         expect(document.documentElement.dataset.tuner).toBeUndefined();
 
         act(() => aa().click());
@@ -154,7 +154,7 @@ describe('ReaderTuner', () => {
             <>
                 <Tuner />
                 <div id="menu" popover="auto">
-                    <button type="button">Mark as read</button>
+                    <button type="button">Mark as Read</button>
                 </div>
             </>,
         );
@@ -163,7 +163,7 @@ describe('ReaderTuner', () => {
         const menu = document.getElementById('menu')!;
 
         act(() => menu.showPopover());
-        fireEvent.keyDown(screen.getByRole('button', { name: 'Mark as read' }), { key: 'Escape' });
+        fireEvent.keyDown(screen.getByRole('button', { name: 'Mark as Read' }), { key: 'Escape' });
 
         expect(tuner().matches(':popover-open')).toBe(true);
     });

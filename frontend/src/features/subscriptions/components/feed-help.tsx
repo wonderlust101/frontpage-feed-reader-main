@@ -18,7 +18,7 @@ export function FeedHelpToggle({ isOpen, onToggle, controls }: FeedHelpTogglePro
             onClick={onToggle}
             className="relative rounded-sm underline decoration-1 underline-offset-2 after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:decoration-2"
         >
-            How to find one?
+            How to Find One?
         </button>
     );
 }

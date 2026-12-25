@@ -1,5 +1,5 @@
 // MissingPage: the reader's Missing state for a list that isn't here, as a missing article has it (DESIGN.md, Reader view
-// "Not found"): why (in a guest's words for a guest), a way on (home by default, or where the page says), All items' newest.
+// "Not found"): why (in a guest's words for a guest), a way on (home by default, or where the page says), All Items' newest.
 // Then the category and feed addresses that use it.
 
 import { withDom } from '../../../helpers/dom';
@@ -42,7 +42,7 @@ beforeEach(() => {
     api = stubApi();
     client = createQueryClient();
     seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
-    // Each render reads All items' newest.
+    // Each render reads All Items' newest.
     api.answer('GET', '/api/items', { body: NEWEST }, { body: NEWEST }, { body: NEWEST });
 });
 
@@ -59,19 +59,19 @@ const AsReader = ({ children }: { children: ReactNode }) => (
 );
 
 describe('MissingPage', () => {
-    test('link goes where it is told; default stays Go to All items', () => {
+    test('link goes where it is told; default stays Go to All Items', () => {
         const { unmount } = render(<MissingPage title="Gone" body="It went." />, { wrapper: AsReader });
 
-        expect(screen.getByRole('link', { name: 'Go to All items' }).getAttribute('href')).toBe('/all');
+        expect(screen.getByRole('link', { name: 'Go to All Items' }).getAttribute('href')).toBe('/all');
         unmount();
 
         render(<MissingPage title="Gone" body="It went." link={{ href: readerCategoryHref('design'), label: 'Go to Design' }} />, { wrapper: AsReader });
 
         expect(screen.getByRole('link', { name: 'Go to Design' }).getAttribute('href')).toBe('/category/design');
-        expect(screen.queryByRole('link', { name: 'Go to All items' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Go to All Items' })).toBeNull();
     });
 
-    test("is the Missing state a missing article has: the ghost row, the Missing pill, what and why, the way on, All items' newest", async () => {
+    test("is the Missing state a missing article has: the ghost row, the Missing pill, what and why, the way on, All Items' newest", async () => {
         const { container } = render(<MissingPage title="This category isn’t here" body="It may have been renamed or deleted." />, { wrapper: AsReader });
 
         expect(container.querySelector('.gone-row')).toBeTruthy();
@@ -79,7 +79,7 @@ describe('MissingPage', () => {
         expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('This category isn’t here');
         expect(screen.getByText('We couldn’t open this link.')).toBeTruthy();
         expect(screen.getByText('It may have been renamed or deleted.')).toBeTruthy();
-        expect(await screen.findByText('Newest in All items')).toBeTruthy();
+        expect(await screen.findByText('Newest in All Items')).toBeTruthy();
         expect(screen.getByRole('link', { name: /Newest one/ }).getAttribute('href')).toBe('/all/n1');
         expect(container.querySelector('.stickers')).toBeNull();
     });
@@ -123,7 +123,7 @@ describe('the pages that use it', () => {
         const category = 'It may have been renamed or deleted, or the link is wrong.';
         const feed = 'You may have unsubscribed from it, or it was renamed, or the link is wrong.';
 
-        expect(shown(CategoryNotFound, category)).toEqual(['This category isn’t here', true, 'Go to All items /all']);
-        expect(shown(FeedNotFound, feed)).toEqual(['This feed isn’t here', true, 'Go to All items /all']);
+        expect(shown(CategoryNotFound, category)).toEqual(['This category isn’t here', true, 'Go to All Items /all']);
+        expect(shown(FeedNotFound, feed)).toEqual(['This feed isn’t here', true, 'Go to All Items /all']);
     });
 });

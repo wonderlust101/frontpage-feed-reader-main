@@ -39,7 +39,7 @@ export function PostmarkDemo() {
 export function MediaCardDemo() {
     return (
         <Specimen
-            title="Media cards"
+            title="Media Cards"
             stage="frame"
             description="A player that can't play inside Frontpage becomes a card that opens it on its own site, led by the Postmark. Audio, a video with a poster (the card along the poster's foot) and a video without one (the card centred in a 16:9 tone). The poster is a sample picture."
         >

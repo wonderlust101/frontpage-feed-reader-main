@@ -78,8 +78,8 @@ export function findCurrentHref(pathname: string, hrefs: readonly string[]): str
 }
 
 // Home is the feed section, so category and feed pages fall under it. A category page for a category that isn't listed
-// (deleted, or a wrong link) marks no row, rather than All items. An article opened from home (`<home>/<id>`) is still
-// in home's list, so All items stays marked while it is read.
+// (deleted, or a wrong link) marks no row, rather than All Items. An article opened from home (`<home>/<id>`) is still
+// in home's list, so All Items stays marked while it is read.
 export function shellPlace(pathname: string, homeHref: string, sectionHrefs: readonly string[], categoryHrefs: readonly string[]): ShellPlace {
     // A category or feed page lives outside home's address but is its section's.
     const section = findCurrentHref(pathname, sectionHrefs) ?? (/^\/(category|feed)\//.test(pathname) ? homeHref : null);
@@ -92,7 +92,7 @@ export function shellPlace(pathname: string, homeHref: string, sectionHrefs: rea
 }
 
 // Section tabs (header) and the drawer's Sections group appear only once there is a choice: with Feed alone they would
-// just repeat All items.
+// just repeat All Items.
 export function showsSectionTabs(sections: readonly ShellView[]): boolean {
     return sections.length > 1;
 }

@@ -21,7 +21,7 @@ export function UnsubscribeDialog({ titles, onConfirm, onCancel }: UnsubscribeDi
     return (
         <ConfirmDialog
             open={titles.length > 0}
-            title={isOne ? `Unsubscribe from ${titles[0]}?` : `Unsubscribe from ${titles.length} feeds?`}
+            title={isOne ? `Unsubscribe from ${titles[0]}?` : `Unsubscribe from ${titles.length} Feeds?`}
             confirmLabel="Unsubscribe"
             onConfirm={onConfirm}
             onCancel={onCancel}

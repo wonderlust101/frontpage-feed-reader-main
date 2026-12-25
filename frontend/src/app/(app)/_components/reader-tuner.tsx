@@ -146,9 +146,9 @@ export function ReaderTuner({ id, aaRef, onOpenChange, children }: ReaderTunerPr
         <div ref={tunerRef} id={id} popover="manual" role="dialog" aria-labelledby={`${id}-title`} className="reader-tuner">
             <div className="reader-tuner-head">
                 <p id={`${id}-title`} className="text-ui font-bold">
-                    Text settings
+                    Text Settings
                 </p>
-                <button type="button" popoverTarget={id} popoverTargetAction="hide" aria-label="Close text settings" className="reader-tuner-close">
+                <button type="button" popoverTarget={id} popoverTargetAction="hide" aria-label="Close Text Settings" className="reader-tuner-close">
                     <Icon name="close" />
                 </button>
             </div>

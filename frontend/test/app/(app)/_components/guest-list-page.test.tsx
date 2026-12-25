@@ -102,7 +102,7 @@ function menuItems(title: string) {
 describe('GuestListPage', () => {
     // The server's HTML is the list's skeleton (day headings need the visitor's clock), already in the cookie's layout.
     test('the server draws the page in its layout from the cookie', () => {
-        const html = renderToString(guestPage({ scope: { kind: 'all' }, title: 'All items' }, 'all:c'));
+        const html = renderToString(guestPage({ scope: { kind: 'all' }, title: 'All Items' }, 'all:c'));
 
         expect(html).toContain('data-layout="cards"');
     });
@@ -135,7 +135,7 @@ describe('GuestListPage', () => {
         answerCounts();
         await show(guestPage({ scope: WORLD_NEWS }));
 
-        expect(menuItems('World News')).toEqual(['Change color', 'Listfrom All items', 'Media', 'Cards', 'Create an account']);
+        expect(menuItems('World News')).toEqual(['Change Color', 'Listfrom All Items', 'Media', 'Cards', 'Create an Account']);
     });
 
     // A menu item, so the arrows reach it; the note describes it, and its width is the menu's own (it never widens it).
@@ -144,7 +144,7 @@ describe('GuestListPage', () => {
         await show(guestPage({ scope: WORLD_NEWS }));
         menuItems('World News');
 
-        const link = screen.getByRole('menuitem', { name: 'Create an account' });
+        const link = screen.getByRole('menuitem', { name: 'Create an Account' });
         const note = document.getElementById(link.getAttribute('aria-describedby') ?? '');
 
         expect(link.getAttribute('href')).toBe('/sign-up');
@@ -163,7 +163,7 @@ describe('GuestListPage', () => {
         act(() => screen.getByRole('button', { name: 'Actions for World News' }).click());
         await waitFor(() => expect(document.querySelector('dialog[open]') !== null).toBeTrue());
 
-        const link = screen.getByRole('menuitem', { name: 'Create an account' });
+        const link = screen.getByRole('menuitem', { name: 'Create an Account' });
 
         // Kept from navigating (happy-dom has no router); the link's own click handler still runs.
         link.addEventListener('click', (event) => event.preventDefault(), { once: true });
@@ -176,35 +176,35 @@ describe('GuestListPage', () => {
         answerCounts();
         await show(guestPage({ scope: { kind: 'feed', id: FEED_A.id, slug: FEED_A.id }, title: 'BBC News' }));
 
-        expect(menuItems('BBC News')).toEqual(['Listfrom World News', 'Media', 'Cards', 'Create an account']);
+        expect(menuItems('BBC News')).toEqual(['Listfrom World News', 'Media', 'Cards', 'Create an Account']);
     });
 
     test('a category the feed list has no feed for waits calmly, with nothing a reader adds or moves', async () => {
         answerCounts();
         await show(guestPage({ scope: { kind: 'category', id: 'science', slug: 'science' }, title: 'Science', firstPage: settled({ ...PAGE, items: [] }) }));
 
-        expect(screen.getByRole('heading', { name: 'No articles yet' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'No Articles Yet' })).toBeTruthy();
         expect(screen.getByText('New articles will show up here as their sites post them.')).toBeTruthy();
         expect(screen.queryByText(/New feeds can take/)).toBeNull();
-        expect(screen.queryByRole('link', { name: 'Move feeds here' })).toBeNull();
-        expect(screen.queryByText(/No feeds in/)).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Move Feeds Here' })).toBeNull();
+        expect(screen.queryByText(/No Feeds in/)).toBeNull();
     });
 
-    test('the list ends with the account offer under "That\'s everything"', async () => {
+    test('the list ends with the account offer under "That\'s Everything"', async () => {
         answerCounts();
         await show(guestPage({ scope: WORLD_NEWS }));
 
-        const offer = screen.getByRole('region', { name: 'With an account' });
+        const offer = screen.getByRole('region', { name: 'With an Account' });
 
-        expect(screen.getByText('That\'s everything').compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getByText('That\'s Everything').compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     test('no account offer while there are more articles to load', async () => {
         answerCounts();
         await show(guestPage({ scope: WORLD_NEWS, firstPage: settled({ ...PAGE, nextCursor: 'next' }) }));
 
-        expect(screen.getByRole('button', { name: /Load \d+ more/ })).toBeTruthy();
-        expect(screen.queryByRole('region', { name: 'With an account' })).toBeNull();
+        expect(screen.getByRole('button', { name: /Load \d+ More/ })).toBeTruthy();
+        expect(screen.queryByRole('region', { name: 'With an Account' })).toBeNull();
     });
 
     // As the list header's: the category's CSS variable, which the device's own colour choice sets.
@@ -226,7 +226,7 @@ describe('GuestListPage', () => {
 
         await waitFor(() => expect(screen.queryByText('No articles in the last 30 days') !== null).toBeTrue());
         expect(screen.getByText('Quiet lately')).toBeTruthy();
-        expect(screen.getByRole('heading', { level: 2, name: 'Nothing in the last 30 days' })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 2, name: 'Nothing in the Last 30 Days' })).toBeTruthy();
         expect(screen.getByText('BBC News hasn\'t posted in the last 30 days, which is as far back as guest pages go. Its next article will show up here.')).toBeTruthy();
 
         const site = screen.getByRole('link', { name: 'Open bbc.co.uk (opens in new tab)' });
@@ -243,7 +243,7 @@ describe('GuestListPage', () => {
         api.answer('GET', '/api/guest/items', { body: { ...PAGE, items: [] } });
         await show(guestPage({ scope: { kind: 'feed', id: FEED_A.id, slug: FEED_A.id }, title: 'BBC News', firstPage: settled(null), unreadOnly: true }));
 
-        await waitFor(() => expect(screen.queryByRole('heading', { name: 'You\'re all caught up' }) !== null).toBeTrue());
+        await waitFor(() => expect(screen.queryByRole('heading', { name: 'You\'re All Caught Up' }) !== null).toBeTrue());
         expect(screen.queryByText('Quiet lately')).toBeNull();
     });
 
@@ -257,7 +257,7 @@ describe('GuestListPage', () => {
         await show(guestPage({ scope: { kind: 'feed', id: FEED_A.id, slug: FEED_A.id }, title: 'BBC News', firstPage: settled(null), unreadOnly: true }));
 
         await waitFor(() => expect(screen.queryByText('Quiet lately') !== null).toBeTrue());
-        expect(screen.queryByRole('heading', { name: 'You\'re all caught up' })).toBeNull();
+        expect(screen.queryByRole('heading', { name: 'You\'re All Caught Up' })).toBeNull();
     });
 
     // As a reader's No color: the ink pattern, never a grey filled tile.

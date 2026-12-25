@@ -48,7 +48,7 @@ export function TypefaceSelect({ id, value, onChange, describedBy, className = '
                     <Icon name="failing" size="text" className="mt-[0.15em]" />
                     <p>Couldn&apos;t load {choiceLabel('face', value)}. Articles show in Onest until it loads.</p>
                     <Button onClick={retry} className="col-start-2 justify-self-start">
-                        Try again
+                        Try Again
                     </Button>
                 </div>
             )}

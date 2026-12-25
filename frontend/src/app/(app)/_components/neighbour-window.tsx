@@ -14,7 +14,7 @@ import { isPlainClick } from '../_lib/plain-click';
 
 interface NeighbourWindowProps {
     listName: string;
-    // The list's colour (Lemon for All items): the headings' rule, as a list's date heading, and the current row's tint and
+    // The list's colour (Lemon for All Items): the headings' rule, as a list's date heading, and the current row's tint and
     // bar, as in the sidebar.
     color: string;
     // null while the totals load.

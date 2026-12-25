@@ -35,7 +35,7 @@ export function SignOutButton() {
         <div className="flex flex-col items-start gap-2">
             <Button variant="quiet" onClick={signOut} disabled={signingOut} aria-busy={signingOut || undefined}>
                 <Icon name={signingOut ? 'loading' : 'sign-out'} className={signingOut ? 'motion-safe:animate-spin' : ''} />
-                {signingOut ? 'Signing out…' : 'Sign out'}
+                {signingOut ? 'Signing Out…' : 'Sign Out'}
             </Button>
             {error && (
                 <p role="alert" className="flex items-start gap-1.5 text-meta font-semibold text-error">

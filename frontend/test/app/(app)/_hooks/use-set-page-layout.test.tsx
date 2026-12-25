@@ -31,7 +31,7 @@ const PHOTOS: ItemScope = { kind: 'category', id: 'photos', slug: 'photos' };
 
 const DESIGN: ItemScope = { kind: 'category', id: 'design', slug: 'design' };
 
-const GONE_CATEGORY = { status: 404, body: { error: { code: 'category_not_found', message: 'Category not found', retryable: false } } };
+const GONE_CATEGORY = { status: 404, body: { error: { code: 'category_not_found', message: 'Category Not Found', retryable: false } } };
 
 function patches() {
     return api.requests.filter((request) => request.method === 'PATCH').map(({ path, body }) => ({ path, body }));
@@ -72,7 +72,7 @@ describe('setPageLayout', () => {
         expect(toast(result)).toBeNull();
     });
 
-    test('on All items, it names the layout and the categories and feeds that follow it', async () => {
+    test('on All Items, it names the layout and the categories and feeds that follow it', async () => {
         api.answer('PATCH', '/api/preferences', {});
 
         const { result } = render();
@@ -81,7 +81,7 @@ describe('setPageLayout', () => {
 
         expect(patches()).toEqual([{ path: '/api/preferences', body: { layout: 'cards' } }]);
         expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'cards', uncategorizedLayout: null } });
-        expect(said(result)).toBe('All items now shows Cards, and so do 4 categories and 3 feeds.');
+        expect(said(result)).toBe('All Items now shows Cards, and so do 4 categories and 3 feeds.');
     });
 
     test('rapid presses keep one save in flight and send the last', async () => {
@@ -168,10 +168,10 @@ describe('setPageLayout', () => {
 
         expect(patches()).toEqual([{ path: '/api/categories/photos', body: { layout: null } }]);
         expect(categoryLayout(result.current.client, 'photos')).toBeNull();
-        expect(said(result)).toBe("Photos now shows All items' layout (Cards).");
+        expect(said(result)).toBe("Photos now shows All Items' layout (Cards).");
     });
 
-    test('Uncategorized saves to the preferences, where "Same as All items" is null', async () => {
+    test('Uncategorized saves to the preferences, where "Same as All Items" is null', async () => {
         api.answer('PATCH', '/api/preferences', {});
 
         const { result } = render({ uncategorized: 'media' });
@@ -180,7 +180,7 @@ describe('setPageLayout', () => {
 
         expect(patches()).toEqual([{ path: '/api/preferences', body: { uncategorizedLayout: null } }]);
         expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'list', uncategorizedLayout: null } });
-        expect(said(result)).toBe("Uncategorized now shows All items' layout (List), and so does 1 of its feeds.");
+        expect(said(result)).toBe("Uncategorized now shows All Items' layout (List), and so does 1 of its feeds.");
     });
 });
 
@@ -245,7 +245,7 @@ describe('setPageLayout keeps the reader\'s place', () => {
         await press(result, PHOTOS, 'media');
         unsubscribe();
 
-        // Photos' own layout was still its old one (null, as All items') when the anchor was taken.
+        // Photos' own layout was still its old one (null, as All Items') when the anchor was taken.
         expect(taken).toEqual([{ anchor: { shortId: 'a1', top: 130, focusedId: null, atTop: true }, photos: null, design: null }]);
         expect(categoryLayout(result.current.client, 'photos')).toBe('media');
     });
@@ -272,7 +272,7 @@ describe('setPageLayout keeps the reader\'s place', () => {
 
         const { result } = render({ photos: 'list' });
 
-        // "Same as All items (List)": the page still shows List, so no list takes the anchor.
+        // "Same as All Items (List)": the page still shows List, so no list takes the anchor.
         await press(result, PHOTOS, null);
         await nextFrame();
 

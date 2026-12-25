@@ -107,7 +107,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     const pathname = usePathname();
     const router = useRouter();
     const isSettings = isSettingsPath(pathname);
-    // The reader page open before Settings, for Settings' way back; a Settings page loaded first starts at All items.
+    // The reader page open before Settings, for Settings' way back; a Settings page loaded first starts at All Items.
     const [readerPath, setReaderPath] = useState(() => (isSettings ? READER_HOME : pathname));
     const [readerScope, setReaderScope] = useState<ItemScope | null>(null);
     const { state } = store;

@@ -13,7 +13,7 @@ function AccountRetry(_props: Record<string, unknown>, { retry }: ErrorInfo) {
     return (
         <button type="button" onClick={() => retry()} aria-label="Couldn't load your account. Try again" className="tool-button">
             <Icon name="refresh" />
-            <span className="sr-only in-data-[account=row]:not-sr-only">Try again</span>
+            <span className="sr-only in-data-[account=row]:not-sr-only">Try Again</span>
         </button>
     );
 }

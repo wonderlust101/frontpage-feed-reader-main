@@ -93,7 +93,7 @@ export function ChangePasswordForm() {
                     action={
                         needsSignIn && (
                             <TextLink href="/sign-in?next=/account/password" standalone className="text-ui">
-                                Sign in again
+                                Sign In Again
                             </TextLink>
                         )
                     }
@@ -111,7 +111,7 @@ export function ChangePasswordForm() {
                 />
                 <p>
                     <TextLink href="/forgot-password" standalone className="text-ui">
-                        Forgot your current password?
+                        Forgot Your Current Password?
                     </TextLink>
                 </p>
             </div>
@@ -132,7 +132,7 @@ export function ChangePasswordForm() {
             />
 
             <SubmitButton pending={isSubmitting} pendingLabel="Saving…">
-                Change password
+                Change Password
             </SubmitButton>
         </form>
     );

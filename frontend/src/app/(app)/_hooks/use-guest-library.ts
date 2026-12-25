@@ -82,7 +82,7 @@ export function useGuestLibrary(): { readActions: ReadActions; layoutActions: La
         return true;
     };
 
-    // Kept in the cookie the server reads, so the next first paint has it. All items always has a layout of its own.
+    // Kept in the cookie the server reads, so the next first paint has it. All Items always has a layout of its own.
     const setPageLayout = async (scope: ScopeIds, layout: PageLayout | null): Promise<boolean> => {
         if (!isGuestScope(scope) || (scope.kind === 'all' && layout === null))
             return false;

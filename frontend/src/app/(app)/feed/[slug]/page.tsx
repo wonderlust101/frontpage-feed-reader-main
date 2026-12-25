@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: PageProps<'/feed/[slug]'>): P
     // A failed read leaves the page itself to show the error.
     const feed = await ((await readVisitor()) === 'guest' ? readGuestFeedAt(slug) : readFeedAt(slug)).catch(() => null);
 
-    return { title: feed?.title ?? 'Feed not found' };
+    return { title: feed?.title ?? 'Feed Not Found' };
 }
 
 export default function FeedPage({ params }: PageProps<'/feed/[slug]'>) {

@@ -123,7 +123,7 @@ describe('MediaListRow', () => {
         expect(container.querySelector('.read-dot')?.hasAttribute('data-read')).toBe(false);
 
         act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
-        await act(async () => screen.getByRole('menuitem', { name: 'Mark as read' }).click());
+        await act(async () => screen.getByRole('menuitem', { name: 'Mark as Read' }).click());
 
         expect(readActions.marks).toEqual([{ ids: ['a1'], isRead: true }]);
     });

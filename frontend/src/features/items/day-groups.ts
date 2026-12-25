@@ -93,9 +93,9 @@ export function groupByDay(items: ItemSummary[], now: Date, options: DayOptions)
         } else if (day === yesterday) {
             group = { key: 'yesterday', kind: 'yesterday', label: 'Yesterday', range: dayText(yesterday, locale, { weekday: 'long', month: 'short', day: 'numeric' }) };
         } else if (day >= thisWeek) {
-            group = { key: 'this-week', kind: 'this-week', label: 'This week', range: rangeText(thisWeek, yesterday - 1, locale) };
+            group = { key: 'this-week', kind: 'this-week', label: 'This Week', range: rangeText(thisWeek, yesterday - 1, locale) };
         } else if (day >= lastWeek) {
-            group = { key: 'last-week', kind: 'last-week', label: 'Last week', range: rangeText(lastWeek, lastWeekEnd, locale) };
+            group = { key: 'last-week', kind: 'last-week', label: 'Last Week', range: rangeText(lastWeek, lastWeekEnd, locale) };
         } else {
             const first = dateOfDay(day);
             const year = first.getUTCFullYear();

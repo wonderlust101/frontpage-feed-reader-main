@@ -45,7 +45,7 @@ export function FeedRowMenu(props: FeedRowMenuProps) {
             ...(reorder ? [{ kind: 'submenu', key: 'reorder', icon: 'sort', label: 'Reorder', items: rowMoves } satisfies RowAction] : []),
             feed.isPinned
                 ? { kind: 'item', key: 'pin', icon: 'unpin', label: 'Unpin', onSelect: onTogglePin }
-                : { kind: 'item', key: 'pin', icon: 'pin', label: 'Pin to top', onSelect: onTogglePin },
+                : { kind: 'item', key: 'pin', icon: 'pin', label: 'Pin to Top', onSelect: onTogglePin },
         ],
         [
             ...(onRename ? [{ kind: 'item', key: 'rename', icon: 'edit', label: 'Rename', shortcut: place === 'sidebar' ? 'F2' : undefined, onSelect: onRename } satisfies RowAction] : []),
@@ -55,7 +55,7 @@ export function FeedRowMenu(props: FeedRowMenuProps) {
         [
             markReadAction(onMarkAllRead, unread),
             ...(settingsHref ? [{ kind: 'link', key: 'settings', icon: 'manage', label: 'Manage in Settings', href: settingsHref } satisfies RowAction] : []),
-            ...(website ? [{ kind: 'link', key: 'site', icon: 'open-original', label: 'Open website', href: website, external: true } satisfies RowAction] : []),
+            ...(website ? [{ kind: 'link', key: 'site', icon: 'open-original', label: 'Open Website', href: website, external: true } satisfies RowAction] : []),
         ],
         [{ kind: 'item', key: 'unsubscribe', icon: 'delete', label: 'Unsubscribe…', tone: 'danger', opensDialog: true, onSelect: onUnsubscribe }],
     ];
@@ -92,7 +92,7 @@ export function moveToCategoryAction(
         return destination.startsGroup ? [{ kind: 'separator', key: `before-${key}` }, move] : [move];
     });
 
-    const create: RowAction[] = onNew ? [{ kind: 'separator', key: 'before-new' }, { kind: 'item', key: 'new', icon: 'add-feed', label: 'New category…', onSelect: onNew }] : [];
+    const create: RowAction[] = onNew ? [{ kind: 'separator', key: 'before-new' }, { kind: 'item', key: 'new', icon: 'add-feed', label: 'New Category…', onSelect: onNew }] : [];
 
-    return { kind: 'submenu', key: 'move', icon: 'move-to', label: 'Move to category', items: [...items, ...create] };
+    return { kind: 'submenu', key: 'move', icon: 'move-to', label: 'Move to Category', items: [...items, ...create] };
 }

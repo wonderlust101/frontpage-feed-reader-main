@@ -1,5 +1,5 @@
 // The sidebar's two confirmations, Delete category and Unsubscribe, opened from a row's menu. On confirm the row goes at
-// once (Undo is in the toast), and focus moves to the row beside it, or to All items.
+// once (Undo is in the toast), and focus moves to the row beside it, or to All Items.
 
 import type { Route } from 'next';
 import { usePathname, useRouter } from 'next/navigation';

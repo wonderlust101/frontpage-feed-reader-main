@@ -277,7 +277,7 @@ describe('useRetryFeed after a 429', () => {
         act(() => void jest.advanceTimersByTime(1_000));
         expect(retryButton().disabled).toBe(false);
         expect(retryButton().getAttribute('aria-disabled')).toBeNull();
-        expect(within(screen.getByRole('region')).queryByText(/Try again in/, { ignore: '[aria-hidden="true"]' })).toBeNull();
+        expect(within(screen.getByRole('region')).queryByText(/Try Again in/, { ignore: '[aria-hidden="true"]' })).toBeNull();
     });
 
     // The reader's own limit asks for 1 to 600 seconds; a busy site always asks for 5.

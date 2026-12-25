@@ -150,7 +150,7 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
             />
 
             <SubmitButton pending={isSubmitting || leaving} pendingLabel="Checking…">
-                Confirm email
+                Confirm Email
             </SubmitButton>
 
             <div className="flex flex-col gap-1">
@@ -158,7 +158,7 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
                 <div className="flex flex-wrap items-center gap-x-6">
                     <ResendCode cooldown={cooldown} resending={resending} onResend={resend} />
                     <Button variant="quiet" onClick={onChangeEmail}>
-                        Use a different email
+                        Use a Different Email
                     </Button>
                 </div>
             </div>
@@ -204,17 +204,17 @@ function ResendCode({ cooldown, resending, onResend }: ResendCodeProps) {
     if (resending) {
         return (
             <Button variant="quiet" aria-disabled aria-busy>
-                Sending a new code…
+                Sending a New Code…
             </Button>
         );
     }
 
     if (cooldown > 0)
-        return <span className="inline-flex h-11 items-center text-ui text-ink-2 tabular-nums">Send a new code in {cooldown}s</span>;
+        return <span className="inline-flex h-11 items-center text-ui text-ink-2 tabular-nums">Send a New Code in {cooldown}s</span>;
 
     return (
         <Button variant="quiet" onClick={onResend}>
-            Send a new code
+            Send a New Code
         </Button>
     );
 }

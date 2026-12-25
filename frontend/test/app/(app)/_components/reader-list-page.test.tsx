@@ -161,7 +161,7 @@ describe('ReaderListPage', () => {
     test('the Unread capsule filters the list, remembers it in a cookie, and an empty result is caught up', async () => {
         api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
 
-        renderPage({ kind: 'all' }, 'All items');
+        renderPage({ kind: 'all' }, 'All Items');
 
         const capsule = screen.getByRole('button', { name: 'Show unread only', pressed: false });
 
@@ -173,9 +173,9 @@ describe('ReaderListPage', () => {
 
         expect(capsule.getAttribute('aria-pressed')).toBe('true');
         expect(document.cookie).toContain('frontpage-unread-only=1');
-        await waitFor(() => expect(screen.getByRole('heading', { name: "You're all caught up" }).textContent).toBe("You're all caught up"));
+        await waitFor(() => expect(screen.getByRole('heading', { name: "You're All Caught Up" }).textContent).toBe("You're All Caught Up"));
 
-        fireEvent.click(screen.getByRole('button', { name: 'Show read articles' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Show Read Articles' }));
 
         expect(document.cookie).toContain('frontpage-unread-only=0');
         expect(screen.getByRole('heading', { level: 3, name: 'Unread, Styling scrollbars' }).textContent).toContain('Styling scrollbars');
@@ -187,7 +187,7 @@ describe('ReaderListPage', () => {
         const skeletons = [firstPage(), new Promise<null>(() => {})].map((first) => {
             const host = document.createElement('div');
 
-            host.innerHTML = renderToString(page({ kind: 'all' }, 'All items', first));
+            host.innerHTML = renderToString(page({ kind: 'all' }, 'All Items', first));
 
             return host.querySelector<HTMLElement>('[role="status"][data-layout]')?.dataset.layout;
         });
@@ -199,8 +199,8 @@ describe('ReaderListPage', () => {
     test('a reader\'s list has no account offer', () => {
         renderPage({ kind: 'category', id: 'design', slug: 'design' }, 'Design');
 
-        expect(screen.getByText('That\'s everything')).toBeTruthy();
-        expect(screen.queryByRole('region', { name: 'With an account' })).toBeNull();
+        expect(screen.getByText('That\'s Everything')).toBeTruthy();
+        expect(screen.queryByRole('region', { name: 'With an Account' })).toBeNull();
     });
 
     // Quiet is a guest's state (their pages go back 30 days); a reader's empty feed waits for its articles.
@@ -211,20 +211,20 @@ describe('ReaderListPage', () => {
 
         renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks', Object.assign(Promise.resolve(empty), { status: 'fulfilled', value: empty }));
 
-        await waitFor(() => expect(screen.queryByRole('heading', { name: 'No articles yet' }) !== null).toBeTrue());
+        await waitFor(() => expect(screen.queryByRole('heading', { name: 'No Articles Yet' }) !== null).toBeTrue());
         expect(screen.queryByText('Quiet lately')).toBeNull();
         expect(screen.queryByText('No articles in the last 30 days')).toBeNull();
     });
 
     test('shows the header with its counts over the list, and Back to top focuses the title', () => {
-        const { container } = renderPage({ kind: 'all' }, 'All items');
+        const { container } = renderPage({ kind: 'all' }, 'All Items');
 
         expect(container.querySelector('header > div > p')?.textContent).toBe('4 unread · 1 article');
         expect(screen.getByRole('heading', { level: 3, name: 'Unread, Styling scrollbars' })).toBeTruthy();
 
-        fireEvent.click(screen.getByRole('button', { name: /Back to top/ }));
+        fireEvent.click(screen.getByRole('button', { name: /Back to Top/ }));
 
-        expect(document.activeElement === screen.getByRole('heading', { level: 1, name: 'All items' })).toBe(true);
+        expect(document.activeElement === screen.getByRole('heading', { level: 1, name: 'All Items' })).toBe(true);
     });
 
     test('a broken feed shows its problem box above the list, and no chip in the header', () => {
@@ -290,7 +290,7 @@ describe('ReaderListPage', () => {
     ])("a dead feed's Add new address… opens the add-feed dialog on its category, with its site %p filled in, offering to replace it", (siteUrl, address) => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed('dead', siteUrl), preferences: PREFERENCES });
         renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
-        fireEvent.click(screen.getByRole('button', { name: 'Add new address…' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add New Address…' }));
 
         expect(addFeedOpened).toEqual([{ categoryId: 'design', address, replaces: { subscriptionId: 's-css', title: 'CSS-Tricks' } }]);
     });
@@ -410,7 +410,7 @@ describe('ReaderListPage', () => {
 
     test('going offline is announced, once per time it happens; a page opened offline is not', () => {
         Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
-        renderPage({ kind: 'all' }, 'All items');
+        renderPage({ kind: 'all' }, 'All Items');
 
         expect(offlineStrip()).toBeTruthy();
         expect(screen.queryByRole('status')).toBeNull();
@@ -427,11 +427,11 @@ describe('ReaderListPage', () => {
     test("the strip's Try again reads a first page that failed again", async () => {
         api.answer('GET', '/api/items', { status: 500, body: { error: { code: 'internal', message: 'Boom', retryable: false } } }, { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
         api.answer('GET', '/api/items/counts', { body: COUNTS });
-        renderPage({ kind: 'all' }, 'All items', Object.assign(Promise.resolve(null), { status: 'fulfilled', value: null }));
+        renderPage({ kind: 'all' }, 'All Items', Object.assign(Promise.resolve(null), { status: 'fulfilled', value: null }));
 
         await screen.findByText("Couldn't load your articles.");
         act(goOffline);
-        fireEvent.click(within(offlineStrip()).getByRole('button', { name: 'Try again' }));
+        fireEvent.click(within(offlineStrip()).getByRole('button', { name: 'Try Again' }));
 
         await waitFor(() => expect(api.requests.filter((request) => request.path === '/api/items')).toHaveLength(2));
     });

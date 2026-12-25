@@ -9,8 +9,8 @@ const { generateMetadata } = await import('../../../../src/app/(auth)/sign-in/pa
 
 describe('sign-in metadata', () => {
     test.each([
-        [{}, 'Sign in'],
-        [{ reset: '1' }, 'Password changed'],
+        [{}, 'Sign In'],
+        [{ reset: '1' }, 'Password Changed'],
     ])('%p is titled %p', async (params, title) => {
         expect(await generateMetadata({ searchParams: Promise.resolve(params) })).toEqual({ title });
     });

@@ -67,7 +67,7 @@ export function LogoSection() {
                 </ul>
             </Specimen>
 
-            <Specimen title="Mark sizes" description="Below 16px the dot closes up; never set the mark smaller.">
+            <Specimen title="Mark Sizes" description="Below 16px the dot closes up; never set the mark smaller.">
                 <ul className="flex flex-wrap items-end gap-x-10 gap-y-6">
                     {MARK_SIZES.map((step) => (
                         <li key={step.px} className="flex flex-col items-start gap-3">

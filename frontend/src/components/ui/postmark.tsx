@@ -21,8 +21,8 @@ export function Postmark({ href, reveal = 'always', onOpen }: PostmarkProps) {
             target="_blank"
             rel="noopener noreferrer"
             onClick={onOpen}
-            title="Open original"
-            aria-label="Open original (opens in new tab)"
+            title="Open Original"
+            aria-label="Open Original (opens in new tab)"
             className={`grid size-[42px] flex-none place-items-center rounded-[9px] pointer-coarse:size-11 [forced-color-adjust:none] ${reveal === 'row' ? ROW_REVEAL : ''}`}
         >
             <svg

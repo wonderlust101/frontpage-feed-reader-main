@@ -56,7 +56,7 @@ export function OfflineStrip({ onTryAgain }: { onTryAgain: () => void }) {
                 <Button variant="quiet" aria-busy={isTrying || undefined} className="self-start pl-8 @min-[34em]:self-auto @min-[34em]:pl-0" onClick={isTrying ? undefined : tryAgain}>
                     <span className="grid">
                         <span aria-hidden={isTrying || undefined} className={`col-start-1 row-start-1 ${isTrying ? 'invisible' : ''}`}>
-                            Try again
+                            Try Again
                         </span>
                         <span aria-hidden={!isTrying || undefined} className={`col-start-1 row-start-1 ${isTrying ? '' : 'invisible'}`}>
                             Trying…

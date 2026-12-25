@@ -1,4 +1,4 @@
-// Unknown addresses. The way on is All items for a reader with a session cookie (only its presence is checked, as the
+// Unknown addresses. The way on is All Items for a reader with a session cookie (only its presence is checked, as the
 // proxy does), the home page otherwise; the cookie is read under Suspense, so the rest of the page is static.
 
 import type { Metadata } from 'next';
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "This page isn't here" };
 
 const HOME_LINK = (
     <TextLink href="/" standalone className="self-start text-ui">
-        Back to the home page
+        Back to the Home Page
     </TextLink>
 );
 
@@ -35,7 +35,7 @@ async function WayOn() {
 
     return signedIn ? (
         <TextLink href={READER_HOME} standalone className="self-start text-ui">
-            Go to All items
+            Go to All Items
         </TextLink>
     ) : (
         HOME_LINK

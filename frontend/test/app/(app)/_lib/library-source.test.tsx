@@ -119,7 +119,7 @@ describe('the library source seam', () => {
                 <Suspense>
                     <ListFrame
                         scope={SCOPE}
-                        title="All items"
+                        title="All Items"
                         color="var(--color-field-lemon)"
                         firstPage={settled(null)}
                         unreadOnly={false}

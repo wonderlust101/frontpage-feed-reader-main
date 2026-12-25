@@ -204,7 +204,7 @@ describe('markAll', () => {
         expect(Object.keys(next.marks).sort()).toEqual(['c', 'later']);
     });
 
-    test('on All items moves the start and clears every narrower cut-off', () => {
+    test('on All Items moves the start and clears every narrower cut-off', () => {
         const { state: next } = markAll(marked, { kind: 'all' }, NOW, FEEDS, []);
 
         expect(next).toEqual(state({ start: '2026-12-18T15:37:00.000Z', marks: { later: mark(FEED_A, '2026-12-18T15:38:00.000Z') } }));
@@ -284,7 +284,7 @@ describe('guestUnread', () => {
         expect(result?.total.unread).toBe(6);
     });
 
-    test('after mark all on All items, the narrower cut-offs are gone and one answer serves every feed', () => {
+    test('after mark all on All Items, the narrower cut-offs are gone and one answer serves every feed', () => {
         const { state: next } = markAll(state({ cutoffs: { 'c/world-news': '2026-12-18T10:00:00.000Z' } }), { kind: 'all' }, NOW, FEEDS, []);
 
         expect(countsSinces(next)).toEqual(['2026-12-18T15:37:00.000Z']);

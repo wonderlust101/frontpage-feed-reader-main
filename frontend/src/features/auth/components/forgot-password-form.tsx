@@ -81,7 +81,7 @@ export function ForgotPasswordForm() {
                 <p className="text-ui text-ink-2">Nothing after a few minutes? Peek in your spam folder, or try another address.</p>
                 <div>
                     <Button variant="secondary" onClick={changeEmail}>
-                        Use another email
+                        Use Another Email
                     </Button>
                 </div>
             </div>
@@ -95,7 +95,7 @@ export function ForgotPasswordForm() {
             <EmailField error={errors.email?.message} {...register('email')} />
 
             <SubmitButton pending={isSubmitting} pendingLabel="Sending…">
-                Send reset link
+                Send Reset Link
             </SubmitButton>
         </form>
     );

@@ -216,7 +216,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
         const total = counts ? totalFor(scope, counts) : null;
         const kind = source.isGuest ? guestEmptyKind(scope, unreadOnly, total) : emptyKind(scope, subscriptions?.subscriptions ?? null, unreadOnly);
 
-        // "Nothing new from All items" reads wrong: All items is every feed the reader follows.
+        // "Nothing new from All Items" reads wrong: All Items is every feed the reader follows.
         return (
             <ListEmpty
                 addFeed={<AddFeedButton />}

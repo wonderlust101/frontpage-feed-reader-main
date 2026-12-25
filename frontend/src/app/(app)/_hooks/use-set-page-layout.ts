@@ -53,7 +53,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
         return resolveLayout(scope, readLayoutSources(client)).own;
     }
 
-    // Where the page keeps its own layout. None for All items with no layout (it has no parent to follow), or for a
+    // Where the page keeps its own layout. None for All Items with no layout (it has no parent to follow), or for a
     // feed no longer followed.
     function writeFor(scope: ScopeIds, layout: PageLayout | null): LayoutWrite | null {
         if (scope.kind === 'all')

@@ -1,4 +1,4 @@
-// All items' and Uncategorized's layouts: the cache shows a change before the server has it.
+// All Items' and Uncategorized's layouts: the cache shows a change before the server has it.
 
 import { withDom } from '../../../helpers/dom';
 import { useQueryClient } from '@tanstack/react-query';

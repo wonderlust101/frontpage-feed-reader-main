@@ -78,50 +78,50 @@ export function ListEmpty({
                     )}
                     {kind === 'no-feeds' && (
                         <>
-                            <h2 className="type-headline text-balance">Nothing to read yet</h2>
+                            <h2 className="type-headline text-balance">Nothing to Read Yet</h2>
                             <p className="text-ui text-ink-2">Add a feed from any site with RSS and its articles land here.</p>
                             <div className="mt-3">{addFeed}</div>
                         </>
                     )}
                     {kind === 'empty-category' && (
                         <>
-                            <h2 className="type-headline text-balance">No feeds in {name} yet</h2>
+                            <h2 className="type-headline text-balance">No Feeds in {name} Yet</h2>
                             <p className="text-ui text-ink-2">Add a feed, or move some here from Settings.</p>
                             {/* Add feed first, as Tab reaches it: on top when stacked on a phone, on the left wider. */}
                             <div className="mt-3 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap">
                                 {addFeed}
                                 <Link href={categoryId ? subscriptionsMoveIntoHref(categoryId, { onlyUncategorized: hasUncategorized }) : SUBSCRIPTIONS_PAGE} className={buttonClassName('secondary')}>
-                                    Move feeds here
+                                    Move Feeds Here
                                 </Link>
                             </div>
                         </>
                     )}
                     {kind === 'all-filed' && (
                         <>
-                            <h2 className="type-headline text-balance">Everything&apos;s filed</h2>
+                            <h2 className="type-headline text-balance">Everything&apos;s Filed</h2>
                             <p className="text-ui text-ink-2">Every feed is in a category.</p>
                         </>
                     )}
                     {kind === 'caught-up' && (
                         <>
-                            <h2 className="type-headline text-balance">You&apos;re all caught up</h2>
+                            <h2 className="type-headline text-balance">You&apos;re All Caught Up</h2>
                             <p className="text-ui text-ink-2">Nothing unread in {name}. New articles will show up here.</p>
                             {onShowAll && (
                                 <button type="button" onClick={onShowAll} className={`mt-1 ${buttonClassName('quiet')}`}>
-                                    Show read articles
+                                    Show Read Articles
                                 </button>
                             )}
                         </>
                     )}
                     {kind === 'waiting' && (
                         <>
-                            <h2 className="type-headline text-balance">No articles yet</h2>
+                            <h2 className="type-headline text-balance">No Articles Yet</h2>
                             <p className="text-ui text-ink-2">
                                 {isBroken ? 'Once this feed works again, its articles will show up here.' : waitingLine}
                             </p>
                             {!isBroken && isWebUrl(siteUrl) && (
                                 <a href={siteUrl} target="_blank" rel="noopener noreferrer" className={SITE_LINK}>
-                                    Open website
+                                    Open Website
                                     <span className="sr-only"> (opens in new tab)</span>
                                     <Icon name="open-original" size="inline" />
                                 </a>
@@ -130,7 +130,7 @@ export function ListEmpty({
                     )}
                     {kind === 'quiet' && (
                         <>
-                            <h2 className="type-headline text-balance">Nothing in the last 30 days</h2>
+                            <h2 className="type-headline text-balance">Nothing in the Last 30 Days</h2>
                             <p className="text-ui text-ink-2">{name} hasn&apos;t posted in the last 30 days, which is as far back as guest pages go. Its next article will show up here.</p>
                             {site && isWebUrl(siteUrl) && (
                                 <a href={siteUrl} target="_blank" rel="noopener noreferrer" className={SITE_LINK}>

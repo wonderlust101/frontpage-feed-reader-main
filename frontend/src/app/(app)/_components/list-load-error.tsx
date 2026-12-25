@@ -45,7 +45,7 @@ export function ListLoadError({ heading = "Couldn't load your articles.", headin
                 <span aria-hidden="true" className="flex-1 border-t border-rule-soft" />
                 <Button aria-busy={busy || undefined} className="w-full max-w-60 justify-center" onClick={busy ? undefined : onTryAgain}>
                     {busy && <Icon name="loading" className="motion-safe:animate-spin" />}
-                    {busy ? 'Trying again…' : 'Try again'}
+                    {busy ? 'Trying Again…' : 'Try Again'}
                 </Button>
                 <span aria-hidden="true" className="flex-1 border-t border-rule-soft" />
             </div>

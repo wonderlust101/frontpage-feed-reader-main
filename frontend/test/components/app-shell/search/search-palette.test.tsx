@@ -40,7 +40,7 @@ function dialog(): HTMLDialogElement {
 }
 
 function input(): HTMLElement {
-    return screen.getByRole('combobox', { name: 'Search and jump' });
+    return screen.getByRole('combobox', { name: 'Search and Jump' });
 }
 
 // The results, not the "Search in" select's own options.
@@ -80,7 +80,7 @@ describe('SearchPalette', () => {
         expect(dialog().open).toBe(true);
 
         act(() => dialog().close());
-        act(() => screen.getByRole('button', { name: /^Search and jump/ }).click());
+        act(() => screen.getByRole('button', { name: /^Search and Jump/ }).click());
         expect(dialog().open).toBe(true);
     });
 
@@ -165,7 +165,7 @@ describe('SearchPalette', () => {
 
         render(
             <SearchPalette
-                commands={[{ label: 'Add feed', icon: 'add-feed', keywords: ['subscribe'], run: () => runs.push(dialog().open) }]}
+                commands={[{ label: 'Add Feed', icon: 'add-feed', keywords: ['subscribe'], run: () => runs.push(dialog().open) }]}
                 views={VIEWS}
                 categories={CATEGORIES}
                 currentCategoryHref={null}
@@ -174,7 +174,7 @@ describe('SearchPalette', () => {
         openWithShortcut();
 
         fireEvent.change(input(), { target: { value: 'subscr' } });
-        expect(resultTitles()).toEqual(['Add feed']);
+        expect(resultTitles()).toEqual(['Add Feed']);
         fireEvent.keyDown(input(), { key: 'Enter' });
 
         expect(runs).toEqual([false]);

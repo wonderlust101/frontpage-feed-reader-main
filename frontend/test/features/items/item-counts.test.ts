@@ -48,7 +48,7 @@ describe('countsLine', () => {
         expect(countsLine(0, 1)).toBe('All caught up · 1 article');
         expect(countsLine(1, 1)).toBe('1 unread');
         expect(countsLine(30, 30)).toBe('30 unread');
-        expect(countsLine(0, 0)).toBe('No articles yet');
+        expect(countsLine(0, 0)).toBe('No Articles Yet');
         expect(countsLine(5, null)).toBeNull();
     });
 
@@ -56,6 +56,6 @@ describe('countsLine', () => {
         expect(countsLine(9, 91, { filtered: true })).toBe('9 unread of 91 articles');
         expect(countsLine(0, 91, { filtered: true })).toBe('All caught up · 91 articles');
         expect(countsLine(1, 1, { filtered: true })).toBe('1 unread of 1 article');
-        expect(countsLine(0, 0, { filtered: true })).toBe('No articles yet');
+        expect(countsLine(0, 0, { filtered: true })).toBe('No Articles Yet');
     });
 });

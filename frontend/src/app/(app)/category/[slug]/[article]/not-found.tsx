@@ -1,4 +1,4 @@
-// An article address that leads nowhere: the reader's calm Missing state (DESIGN.md, Reader view), for All items. It never
+// An article address that leads nowhere: the reader's calm Missing state (DESIGN.md, Reader view), for All Items. It never
 // names the feed: that would tell anyone guessing a short id which feed the article is in.
 
 import type { ItemScope } from '@/features/items/items-query';

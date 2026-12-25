@@ -10,7 +10,7 @@ const LOOKUPS = {
 };
 
 describe('scopeFromPath', () => {
-    test('All items, and an article read in it', () => {
+    test('All Items, and an article read in it', () => {
         expect(scopeFromPath('/all')).toEqual({ kind: 'all' });
         expect(scopeFromPath('/all/x7Kp2mQa')).toEqual({ kind: 'all' });
     });
@@ -52,7 +52,7 @@ describe('resolvePathScope', () => {
         expect(resolvePathScope({ kind: 'feed', slug: 'the-verge' }, LOOKUPS)).toEqual({ kind: 'feed', id: 'f-uuid', slug: 'the-verge' });
     });
 
-    test('All items and Uncategorized need no lookup', () => {
+    test('All Items and Uncategorized need no lookup', () => {
         expect(resolvePathScope({ kind: 'all' }, LOOKUPS)).toEqual({ kind: 'all' });
         expect(resolvePathScope({ kind: 'category', slug: 'uncategorized' }, LOOKUPS)).toEqual({ kind: 'category', id: 'uncategorized', slug: 'uncategorized' });
     });

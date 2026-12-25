@@ -84,7 +84,7 @@ export function AddFeedForm(props: AddFeedFormProps) {
     return (
         <form noValidate onSubmit={submit} className="flex flex-col">
             <h2 id={titleId} className="type-headline">
-                Add a feed
+                Add a Feed
             </h2>
             <TextField
                 ref={addressRef}
@@ -141,14 +141,14 @@ export function AddFeedForm(props: AddFeedFormProps) {
                     <span className="grid">
                         <StackedLabel isShown={primary === 'add'}>
                             <Icon name="add-feed" />
-                            Add feed
+                            Add Feed
                         </StackedLabel>
                         <StackedLabel isShown={primary === 'searching'}>
                             <Icon name="loading" className="motion-safe:animate-spin" />
-                            Finding the feed…
+                            Finding the Feed…
                         </StackedLabel>
                         <StackedLabel isShown={primary === 'open'}>
-                            Open feed
+                            Open Feed
                             <Icon name="forward" />
                         </StackedLabel>
                     </span>

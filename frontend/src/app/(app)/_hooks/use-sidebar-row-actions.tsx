@@ -266,7 +266,7 @@ export function useSidebarRowActions(options: SidebarRowActionsOptions): { rowMe
     }
 
     // The row changes group (Pinned or Categories), so focus follows it there; an unpinned feed without a row under an
-    // open category goes to All items.
+    // open category goes to All Items.
     // Said as a drag's pin and unpin are; a pin is said once it holds (Pinned may be full).
     // `focus`: where focus goes once the row has changed group (a feed unpinned goes to its row, or its category's).
     function togglePin(target: PinTarget, isPinned: boolean, name: string, focus: () => void) {

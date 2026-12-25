@@ -1,6 +1,6 @@
 'use client';
 
-// All items: each category's tape heading with its feeds under it, Uncategorized last; a heading's box picks its feeds.
+// All Items: each category's tape heading with its feeds under it, Uncategorized last; a heading's box picks its feeds.
 // Groups from the tenth on skip rendering off screen (content-visibility), so a long library stays quick.
 
 import { UNCATEGORIZED } from '@frontpage/shared';

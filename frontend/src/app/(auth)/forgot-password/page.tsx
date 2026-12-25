@@ -29,7 +29,7 @@ export default function ForgotPasswordPage({ searchParams }: PageProps<'/forgot-
                     <ForgotHeading searchParams={searchParams} />
                 </Suspense>
             }
-            aside={{ prompt: 'Remembered it?', label: 'Sign in', href: '/sign-in' }}
+            aside={{ prompt: 'Remembered it?', label: 'Sign In', href: '/sign-in' }}
         >
             <ForgotPasswordForm />
         </AuthFrame>

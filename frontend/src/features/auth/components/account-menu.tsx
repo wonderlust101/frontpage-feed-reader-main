@@ -50,7 +50,7 @@ export function AccountMenu({ user, settingsHref }: AccountMenuProps) {
                         Email not verified yet
                     </span>
                     <TextLink href="/verify-email" standalone>
-                        Verify email
+                        Verify Email
                     </TextLink>
                 </p>
             )}
@@ -62,7 +62,7 @@ export function AccountMenu({ user, settingsHref }: AccountMenuProps) {
                 </li>
                 <li>
                     <TextLink href="/account/password" standalone className="text-ui">
-                        Change password
+                        Change Password
                     </TextLink>
                 </li>
             </ul>

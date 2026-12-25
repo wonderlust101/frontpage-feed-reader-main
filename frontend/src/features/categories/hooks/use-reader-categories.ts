@@ -333,7 +333,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
                 lead: 'Deleted',
                 message: `${names}.${feedsLine}`,
                 onUndo: restorable.length > 0 ? () => void restore(restorable) : undefined,
-                // The deleted rows are gone, so All items.
+                // The deleted rows are gone, so All Items.
                 refocus: focus.home,
                 group: DELETED_GROUP,
                 expiresAt: Date.now() + UNDO_WINDOW_MS,

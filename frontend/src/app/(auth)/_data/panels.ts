@@ -47,7 +47,7 @@ const SLOTS: readonly Slot[] = [
 
 export const AUTH_PANELS = {
     signIn: panel({
-        headline: 'Your feeds\nmissed you.',
+        headline: 'Your Feeds\nMissed You.',
         line: 'Everything new since you left, already sorted.',
         guestLink: true,
         wide: [
@@ -68,7 +68,7 @@ export const AUTH_PANELS = {
         ],
     }),
     signUp: panel({
-        headline: 'Bring your\nfeeds in.',
+        headline: 'Bring Your\nFeeds In.',
         line: 'Blogs, newsletters, news. One tidy front page.',
         guestLink: true,
         wide: [
@@ -89,7 +89,7 @@ export const AUTH_PANELS = {
         ],
     }),
     forgotPassword: panel({
-        headline: 'It happens\nto us all.',
+        headline: 'It Happens\nto Us All.',
         line: "Your feeds will keep. We'll get you back in.",
         guestLink: true,
         wide: [
@@ -110,7 +110,7 @@ export const AUTH_PANELS = {
         ],
     }),
     resetPassword: panel({
-        headline: 'Same feeds,\nnew key.',
+        headline: 'Same Feeds,\nNew Key.',
         line: 'Everything you saved stays right where it was.',
         guestLink: true,
         wide: [
@@ -131,12 +131,12 @@ export const AUTH_PANELS = {
         ],
     }),
     verifyEmail: panel({
-        headline: 'One tiny\ncode.',
+        headline: 'One Tiny\nCode.',
         line: 'Six digits stand between you and your feeds.',
         guestLink: true,
         wide: [
             null,
-            { field: field('sky'), icon: 'newsletter', label: 'Check your inbox' },
+            { field: field('sky'), icon: 'newsletter', label: 'Check Your Inbox' },
             { field: field('coral'), label: '6-digit code' },
             { field: field('tangerine'), icon: 'notification' },
             null,
@@ -152,7 +152,7 @@ export const AUTH_PANELS = {
         ],
     }),
     changePassword: panel({
-        headline: 'Fresh\npassword.',
+        headline: 'Fresh\nPassword.',
         line: 'Same desk. Nothing moves.',
         guestLink: false,
         wide: [
@@ -173,7 +173,7 @@ export const AUTH_PANELS = {
         ],
     }),
     pageError: panel({
-        headline: 'Back in\na moment.',
+        headline: 'Back in\na Moment.',
         line: 'This page just needs another go.',
         guestLink: false,
         wide: [

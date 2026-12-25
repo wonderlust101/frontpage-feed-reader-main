@@ -23,11 +23,11 @@ export function StatesSection() {
                     stage="frame"
                     description="Caught up is a good outcome, so it reads like one. No results says what was searched and how to widen it."
                 >
-                    <EmptyState icon="caught-up" title="You're all caught up" action={<Button variant="quiet">Show read items</Button>}>
+                    <EmptyState icon="caught-up" title="You're All Caught Up" action={<Button variant="quiet">Show Read Items</Button>}>
                         Nothing new since 09:42. Frontpage checks your feeds every 30 minutes.
                     </EmptyState>
                     <div className="border-t border-rule-soft">
-                        <EmptyState icon="no-results" title="No items match “kubernetes”" action={<Button variant="quiet">Search all categories</Button>}>
+                        <EmptyState icon="no-results" title="No items match “kubernetes”" action={<Button variant="quiet">Search All Categories</Button>}>
                             You searched Design and Frontend only.
                         </EmptyState>
                     </div>
@@ -47,8 +47,8 @@ export function StatesSection() {
                 </Specimen>
 
                 <Specimen
-                    title="Category panel"
-                    description="The signed-in panel while categories load (All items works at once), before the reader has any, and when the list couldn't load: the headline says it failed, so it never reads as having none. Organised, it holds pins above the categories, the ⇅ sort, and categories that unfold to their feeds; any row can be dragged (a grip shows on hover; on a touch screen, press and hold; categories in Your order), and a feed dropped on a category row lights it in its field with an ink ring."
+                    title="Category Panel"
+                    description="The signed-in panel while categories load (All Items works at once), before the reader has any, and when the list couldn't load: the headline says it failed, so it never reads as having none. Organised, it holds pins above the categories, the ⇅ sort, and categories that unfold to their feeds; any row can be dragged (a grip shows on hover; on a touch screen, press and hold; categories in Your order), and a feed dropped on a category row lights it in its field with an ink ring."
                     className="xl:col-span-2"
                 >
                     <div className="flex flex-wrap gap-4">
@@ -73,7 +73,7 @@ export function StatesSection() {
                             action={
                                 <Button variant="secondary">
                                     <Icon name="refresh" size="action" />
-                                    Try again
+                                    Try Again
                                 </Button>
                             }
                         >
@@ -83,7 +83,7 @@ export function StatesSection() {
                 </Specimen>
 
                 <Specimen
-                    title="Status pills"
+                    title="Status Pills"
                     stage="frame"
                     description="One outlined pill, tilted 2°, for every status that is only seen: a calm list, a copied link (over the ⋯ for two seconds), a missing article, a feed that broke or went quiet. A disc carries the mark; the words are always beside it for a screen reader."
                 >
@@ -114,21 +114,21 @@ export function StatesSection() {
                 </Specimen>
 
                 <Specimen
-                    title="Error toast"
+                    title="Error Toast"
                     description="The mirror image, for a save that failed and was put back: a red edge, the red diamond and lead, Try again, and no timer. It waits for the reader."
                 >
                     <ErrorToastDemo />
                 </Specimen>
 
                 <Specimen
-                    title="Signed-out toast"
+                    title="Signed-Out Toast"
                     description="Shown once on a guest page after a session ended, so the catalogue doesn't read as lost feeds: the Toast's sky sticker (this isn't a success), Sign in back to this page, Dismiss and the ten-second line."
                 >
                     <SignedOutToastDemo />
                 </Specimen>
 
                 <Specimen
-                    title="Quiet feed (guest)"
+                    title="Quiet Feed (Guest)"
                     description="A guest's feed with nothing in the last 30 days, as far back as guest pages go: the calm state with a Quiet lately pill, why, and a link to the site."
                 >
                     <QuietFeedDemo />

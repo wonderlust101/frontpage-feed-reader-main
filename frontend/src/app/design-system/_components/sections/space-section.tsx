@@ -12,11 +12,11 @@ export function SpaceSection() {
     return (
         <DocSection
             id="space"
-            title="Space and shape"
+            title="Space and Shape"
             intro="Space follows a 4px base. Density multiplies the padding between items, so compact lists fit more on screen without shrinking any type. Shapes are few: softly rounded controls, square fields for color, rules for rows."
         >
             <div className="grid gap-14 xl:grid-cols-2 xl:gap-x-10">
-                <Specimen title="Spacing scale">
+                <Specimen title="Spacing Scale">
                     <ul className="space-y-2">
                         {SPACE_STEPS.map((step) => (
                             <li key={step} className="grid grid-cols-[4rem_1fr] items-center gap-4 text-meta tabular-nums">
@@ -42,7 +42,7 @@ export function SpaceSection() {
                 <div className="grid gap-8 sm:grid-cols-3">
                     <figure>
                         <div inert className="flex h-32 flex-wrap content-center items-center gap-3">
-                            <Button>Add feed</Button>
+                            <Button>Add Feed</Button>
                             <Capsule field={SAMPLE_CATEGORY.field} on={false}>
                                 {SAMPLE_CATEGORY.name}
                             </Capsule>

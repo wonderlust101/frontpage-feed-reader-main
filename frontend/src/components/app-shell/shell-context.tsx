@@ -18,7 +18,7 @@ export interface ShellData {
     // What the sidebar and the drawer list: the categories (ShellCategoryList), or Settings' pages.
     nav: ReactNode;
     foot?: ReactNode;
-    // What the closed sidebar's rail lists in place of All items and the categories (Settings' pages), and which is current:
+    // What the closed sidebar's rail lists in place of All Items and the categories (Settings' pages), and which is current:
     // `label` names its navigation, `back` (the way out) leads, set apart from the places by a rule.
     rail?: { label: string; back?: RailPlace; places: RailPlace[]; current: string | null };
 }

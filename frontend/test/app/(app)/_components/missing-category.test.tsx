@@ -84,11 +84,11 @@ describe('a missing category', () => {
 
         expect(container.querySelector('[data-peeled="category"]')).toBeTruthy();
         expect(container.querySelector('.gone-row')).toBeTruthy();
-        expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Your categories');
+        expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Your Categories');
         expect(shownNames()).toEqual(['Design', 'Film', 'Food', 'Music']);
         expect(screen.getByRole('link', { name: /Design/ }).getAttribute('href')).toBe('/category/design');
         expect(screen.getByRole('link', { name: /Design/ }).textContent).toContain('99+ unread');
-        expect(screen.queryByText('Newest in All items')).toBeNull();
+        expect(screen.queryByText('Newest in All Items')).toBeNull();
     });
 
     test('Shuffle swaps in four other categories', () => {
@@ -112,14 +112,14 @@ describe('a missing category', () => {
     });
 
     // A reader with no categories has nothing to offer here, so the newest articles stay.
-    test("falls back to All items' newest when the reader has no categories", async () => {
+    test("falls back to All Items' newest when the reader has no categories", async () => {
         api.restore();
         api = stubApi();
         api.answer('GET', '/api/items', { body: { ...NO_ITEMS, items: [newest()] } });
         seed([]);
         render(<CategoryNotFound />, { wrapper: AsReader });
 
-        expect(await screen.findByText('Newest in All items')).toBeTruthy();
+        expect(await screen.findByText('Newest in All Items')).toBeTruthy();
         expect(screen.queryByRole('list', { name: /categories/i })).toBeNull();
         expect(screen.queryByRole('button', { name: 'Shuffle' })).toBeNull();
     });

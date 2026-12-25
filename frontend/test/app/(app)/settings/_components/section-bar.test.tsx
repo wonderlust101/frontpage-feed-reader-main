@@ -38,11 +38,11 @@ describe('SectionBar', () => {
         expect(container.querySelector('.field-dot')).not.toBeNull();
     });
 
-    test('with no earlier page, the home leads back to All items', () => {
+    test('with no earlier page, the home leads back to All Items', () => {
         path.name = '/settings';
 
         render(<SectionBar />);
 
-        expect(screen.getByRole('link', { name: 'Back to All items' }).getAttribute('href')).toBe('/all');
+        expect(screen.getByRole('link', { name: 'Back to All Items' }).getAttribute('href')).toBe('/all');
     });
 });

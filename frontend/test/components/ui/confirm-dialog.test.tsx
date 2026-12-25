@@ -6,7 +6,7 @@ import { ConfirmDialog } from '../../../src/components/ui/confirm-dialog';
 
 function renderDialog(tone?: 'destructive' | 'primary') {
     render(
-        <ConfirmDialog open={false} title="Delete Design?" confirmLabel="Delete category" tone={tone} onConfirm={() => {}} onCancel={() => {}}>
+        <ConfirmDialog open={false} title="Delete Design?" confirmLabel="Delete Category" tone={tone} onConfirm={() => {}} onCancel={() => {}}>
             Its feeds move to Uncategorized.
         </ConfirmDialog>,
     );
@@ -16,7 +16,7 @@ function renderDialog(tone?: 'destructive' | 'primary') {
 
 describe('ConfirmDialog', () => {
     test('the confirm comes before Cancel in the code', () => {
-        expect(renderDialog().map((button) => button.textContent)).toEqual(['Delete category', 'Cancel']);
+        expect(renderDialog().map((button) => button.textContent)).toEqual(['Delete Category', 'Cancel']);
     });
 
     test('a destructive confirm fills red and a primary one Lemon', () => {

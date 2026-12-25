@@ -58,7 +58,7 @@ export function PageMenu({ scope, title, onRename, extraGroups = [] }: PageMenuP
             { kind: 'item', key: 'rename', icon: 'edit', label: 'Rename', onSelect: onRename },
             colorPanelAction({ name: category.name, fieldId: category.color ?? 'none' }, id, (fieldId) => void library.categories.recolor(category, fieldId === 'none' ? null : fieldId), feedback.announce),
         );
-        danger = [{ kind: 'item', key: 'delete', icon: 'delete', label: 'Delete category…', tone: 'danger', opensDialog: true, onSelect: () => actions.confirmDelete(category) }];
+        danger = [{ kind: 'item', key: 'delete', icon: 'delete', label: 'Delete Category…', tone: 'danger', opensDialog: true, onSelect: () => actions.confirmDelete(category) }];
     }
 
     if (feed) {
@@ -75,6 +75,6 @@ export function PageMenu({ scope, title, onRename, extraGroups = [] }: PageMenuP
 
     const groups = [main, ...extraGroups, danger].filter((group) => group.length > 0);
 
-    // All items and Uncategorized have only their layout; a page with nothing to offer has no "⋯".
+    // All Items and Uncategorized have only their layout; a page with nothing to offer has no "⋯".
     return groups.length > 0 && <RowActions label={`Actions for ${title}`} sheetTitle={title} groups={groups} />;
 }

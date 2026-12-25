@@ -87,7 +87,7 @@ describe('useCanonicalAddress', () => {
         expect(navigations).toEqual([]);
     });
 
-    test('All items has no slug to follow', () => {
+    test('All Items has no slug to follow', () => {
         setup('/all', { kind: 'all' });
 
         expect(navigations).toEqual([]);

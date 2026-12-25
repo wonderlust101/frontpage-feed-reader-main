@@ -50,13 +50,13 @@ export function ManagerSkeleton({ view = 'all', reservesNote = false }: ManagerS
                         <Button variant="secondary" tabIndex={-1} className="invisible max-sm:w-11 max-sm:flex-none max-sm:justify-center max-sm:px-0">
                             <Icon name="add-feed" size="inline" className="max-sm:hidden" />
                             <Icon name="folder-plus" className="sm:hidden" />
-                            <span className="max-sm:sr-only">New category</span>
+                            <span className="max-sm:sr-only">New Category</span>
                         </Button>
                     </span>
                     <span className="flex rounded-control bg-skeleton max-sm:grow">
                         <Button tabIndex={-1} className="invisible max-sm:grow max-sm:whitespace-nowrap">
                             <Icon name="add-feed" />
-                            Add feed
+                            Add Feed
                         </Button>
                     </span>
                 </div>

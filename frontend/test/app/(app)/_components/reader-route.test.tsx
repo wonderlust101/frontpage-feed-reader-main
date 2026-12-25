@@ -180,13 +180,13 @@ describe('GuestReaderRoute', () => {
 
         await waitFor(() => expect(JSON.parse(localStorage.getItem(READ_MARKS_KEY) ?? '{}').marks?.[ITEM_ID]?.isRead === true).toBeTrue());
         expect(screen.getAllByRole('button', { name: /^Aa Text/ }).length > 0).toBeTrue();
-        expect(screen.queryByText('All reading settings')).toBeNull();
+        expect(screen.queryByText('All Reading Settings')).toBeNull();
     });
 });
 
 describe('ReaderRoute, for a reader', () => {
     const SESSION = { user: { id: 'u1', email: 'r@example.test', name: 'R', emailVerified: true }, session: { id: 's1' } };
-    // The article, read in All items: its feed's slug is where a gone list sends it.
+    // The article, read in All Items: its feed's slug is where a gone list sends it.
     const IN_ALL: ItemResponse = { item: { ...DETAIL, feed: { ...DETAIL.feed, slug: 'bbc-news' } }, newer: null, older: null };
 
     beforeEach(() => {

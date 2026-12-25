@@ -50,7 +50,7 @@ interface ArticleListSkeletonProps {
     stripe?: string;
 }
 
-// A feed's page has no byline, a category's has the feed link only, and All items adds the category link. Media adds the
+// A feed's page has no byline, a category's has the feed link only, and All Items adds the category link. Media adds the
 // picture's box; Cards draws picture cards, or band cards where the list already knows its feed is a text feed.
 export function ArticleListSkeleton({ scope = 'all', layout, variant = 'picture', stripe = 'var(--color-skeleton)' }: ArticleListSkeletonProps) {
     const isMedia = layout === 'media';
@@ -126,7 +126,7 @@ function GhostCard({ scope, variant }: { scope: ItemScope['kind']; variant: 'pic
                         <span className={`${BAR} mt-[calc(0.75em-0.3125rem)] h-2.5 w-24`} />
                     </span>
                 )}
-                {/* All items' cards name their category on a line of their own. */}
+                {/* All Items' cards name their category on a line of their own. */}
                 {scope === 'all' && (
                     <span data-category className="flex h-[1lh] items-center">
                         <span className={`${BAR} h-2.5 w-20`} />

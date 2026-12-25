@@ -11,7 +11,7 @@ import { Toast } from '@/components/feedback/toast';
 
 interface DemoToast { icon: IconName; lead: string; message: string }
 
-const MARKED_READ: DemoToast = { icon: 'mark-all-read', lead: 'Marked read.', message: '12 items in All items.' };
+const MARKED_READ: DemoToast = { icon: 'mark-all-read', lead: 'Marked read.', message: '12 items in All Items.' };
 
 const UNDONE: DemoToast = { icon: 'undo', lead: 'Undone.', message: '12 items are unread again.' };
 
@@ -22,7 +22,7 @@ export function ToastDemo() {
         <div className="flex flex-col items-start gap-6">
             <Button variant="secondary" onClick={() => setToast(MARKED_READ)}>
                 <Icon name="mark-all-read" size="action" />
-                Mark all read
+                Mark All Read
             </Button>
             <div role="status" className="w-full">
                 {toast && (
@@ -49,7 +49,7 @@ export function ErrorToastDemo() {
         <div className="flex flex-col items-start gap-6">
             <Button variant="secondary" onClick={() => setIsShown(true)}>
                 <Icon name="offline" size="action" />
-                Recolor while offline
+                Recolor While Offline
             </Button>
             <div role="status" className="w-full">
                 {isShown && (

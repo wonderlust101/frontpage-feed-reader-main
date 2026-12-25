@@ -14,7 +14,7 @@ interface DateHeadingProps {
     spokenCount: string;
 }
 
-// A list's day stripe: lemon on All items, else the page colour (Uncategorized's is its stone). The skeleton draws it too.
+// A list's day stripe: lemon on All Items, else the page colour (Uncategorized's is its stone). The skeleton draws it too.
 export function dayStripe(scope: ItemScope, pageColor: string): string {
     return scope.kind === 'all' ? 'var(--color-field-lemon)' : pageColor;
 }

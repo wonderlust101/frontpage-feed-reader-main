@@ -1,7 +1,7 @@
 'use client';
 
 // "Mark N as read" for a list, under its title: a quiet button worded with the sidebar's own count. On
-// All items it asks first (everything the reader follows); other lists mark at once, with the Undo toast.
+// All Items it asks first (everything the reader follows); other lists mark at once, with the Undo toast.
 
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -67,13 +67,13 @@ export function MarkAllRead({ scope, name }: MarkAllReadProps) {
                 <Icon name="mark-all-read" size="inline" />
                 {/* One run each, so desktop's underline is unbroken. A phone shows "Mark read" in a bordered button (the count is
                     beside it), and its name starts with those words, as said aloud by voice control (WCAG 2.5.3). */}
-                <span className="max-sm:hidden">Mark {count} as read</span>
+                <span className="max-sm:hidden">Mark {count} as Read</span>
                 <span className="sm:hidden">
-                    Mark read<span className="sr-only">, {count} unread</span>
+                    Mark Read<span className="sr-only">, {count} unread</span>
                 </span>
             </button>
             {isLive && scope.kind === 'all' && createPortal(
-                <ConfirmDialog open={isConfirming} title={`Mark all ${unread.toLocaleString()} unread articles as read?`} confirmLabel="Mark as read" tone="primary" onConfirm={confirm} onCancel={() => setIsConfirming(false)}>
+                <ConfirmDialog open={isConfirming} title={`Mark All ${unread.toLocaleString()} Unread Articles as Read?`} confirmLabel="Mark as Read" tone="primary" onConfirm={confirm} onCancel={() => setIsConfirming(false)}>
                     Everything in every feed you follow.
                 </ConfirmDialog>,
                 document.body,

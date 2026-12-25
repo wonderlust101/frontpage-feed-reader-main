@@ -105,7 +105,7 @@ export function SignInForm({ next, arrival }: SignInFormProps) {
 
     const forgotPasswordLink = (
         <TextLink href="/forgot-password" standalone className="-my-3 text-ui">
-            Forgot your password?
+            Forgot Your Password?
         </TextLink>
     );
 
@@ -116,7 +116,7 @@ export function SignInForm({ next, arrival }: SignInFormProps) {
     if (unverifiedEmail) {
         failureAction = (
             <Button variant="secondary" disabled={sendingCode} aria-busy={sendingCode || undefined} onClick={() => sendCode(unverifiedEmail)}>
-                {sendingCode ? 'Sending…' : 'Send a code'}
+                {sendingCode ? 'Sending…' : 'Send a Code'}
             </Button>
         );
     } else if (wrongCredentials) {
@@ -139,8 +139,8 @@ export function SignInForm({ next, arrival }: SignInFormProps) {
                 {...register('password')}
             />
 
-            <SubmitButton pending={isSubmitting || leaving} pendingLabel="Signing in…">
-                Sign in
+            <SubmitButton pending={isSubmitting || leaving} pendingLabel="Signing In…">
+                Sign In
             </SubmitButton>
 
             {!forgotLinkInAlert && <p>{forgotPasswordLink}</p>}

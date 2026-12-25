@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { SessionEnd } from './_components/session-end';
 
-export const metadata: Metadata = { title: 'Signing out', robots: { index: false } };
+export const metadata: Metadata = { title: 'Signing Out', robots: { index: false } };
 
 // Public: never calls requireUser, as it is where an invalid session ends.
 export default function SignedOutPage() {

@@ -75,7 +75,7 @@ describe('parseManagerQuery and managerSearch', () => {
         expect(managerSearch(query({ view: 'feeds', into: 'design' }))).toBe('?view=feeds');
     });
 
-    test('the plain page is All items in your order, and writes back as no search at all', () => {
+    test('the plain page is All Items in your order, and writes back as no search at all', () => {
         expect(query()).toEqual({ view: 'all', feed: null, into: null, category: null, status: 'all', sort: 'order', direction: 'asc' });
         expect(managerSearch(query())).toBe('');
     });

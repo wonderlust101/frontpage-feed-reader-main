@@ -69,7 +69,7 @@ export function ReaderBackRow({ scope, shortId, categoryId, inBar = false, contr
     );
 }
 
-// The trail is always one line, its category and feed cut short when it runs long (only All items keeps its width), so a
+// The trail is always one line, its category and feed cut short when it runs long (only All Items keeps its width), so a
 // long name can't wrap it (a wrapped trail left the divider hanging) or push the page wider than a phone. Below sm it
 // sits under Back, its touch area growing downward only, clear of Back's. Written out whole: Tailwind builds only
 // literals.

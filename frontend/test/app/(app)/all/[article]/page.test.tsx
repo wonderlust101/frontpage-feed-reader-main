@@ -1,4 +1,4 @@
-// An article read in All items, by its short id: a guest's public route, or a reader's, which comes back to this address
+// An article read in All Items, by its short id: a guest's public route, or a reader's, which comes back to this address
 // after signing in.
 
 import type { ReactElement } from 'react';
@@ -38,8 +38,8 @@ function open() {
     return renderPageBody(AllItemsArticlePage({ params: Promise.resolve({ article: SHORT_ID }) } as never) as never) as Promise<Route>;
 }
 
-describe('All items article page', () => {
-    test('a guest gets the public route, in All items', async () => {
+describe('All Items article page', () => {
+    test('a guest gets the public route, in All Items', async () => {
         const route = await open();
 
         expect(route.type).toBe(GuestReaderRoute);

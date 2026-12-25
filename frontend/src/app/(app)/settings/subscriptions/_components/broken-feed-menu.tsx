@@ -36,7 +36,7 @@ export function BrokenFeedMenu({ subscription, status, ...menu }: BrokenFeedMenu
         kind: 'item',
         key: 'new-address',
         icon: 'website',
-        label: 'Add new address…',
+        label: 'Add New Address…',
         opensDialog: true,
         onSelect: () =>
             openAddFeed({
@@ -50,7 +50,7 @@ export function BrokenFeedMenu({ subscription, status, ...menu }: BrokenFeedMenu
     const [first, ...rest] = [...(status.primary === 'retry' ? [retryItem] : []), ...(status.primary === 'add-new-address' || status.offersNewAddress ? [addNewAddress] : [])];
     const fixes: RowAction[] = [
         ...(first?.kind === 'item' ? [{ ...first, hint: status.what }, ...rest] : []),
-        { kind: 'link', key: 'problem', icon: 'info', label: "See what's wrong", href: readerFeedHref(subscription.slug) },
+        { kind: 'link', key: 'problem', icon: 'info', label: "See What's Wrong", href: readerFeedHref(subscription.slug) },
     ];
 
     return <FeedRowMenu {...menu} fixes={fixes} />;

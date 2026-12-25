@@ -17,7 +17,7 @@ export default function AuthError({ error, retry }: { error: unknown; retry: () 
         <AuthFrame
             panel={AUTH_PANELS.pageError}
             heading={<AuthHeading {...ERROR_PAGE_HEADING} />}
-            aside={{ label: 'Back to the home page', href: '/' }}
+            aside={{ label: 'Back to the Home Page', href: '/' }}
             arrive={!retried}
         >
             <DocumentTitle title={ERROR_PAGE_HEADING.title} />

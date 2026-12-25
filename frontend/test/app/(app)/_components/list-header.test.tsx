@@ -76,11 +76,11 @@ function seedNewest(sortAt: string | null) {
 }
 
 describe('ListHeader', () => {
-    test('All items has a title and no breadcrumb', () => {
-        renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
+    test('All Items has a title and no breadcrumb', () => {
+        renderHeader({ scope: { kind: 'all' }, title: 'All Items', color: 'var(--color-field-lemon)' });
 
         expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
-        expect(screen.getByRole('heading', { level: 1, name: 'All items' })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 1, name: 'All Items' })).toBeTruthy();
     });
 
     test('a category page shows the trail and the name', () => {
@@ -101,13 +101,13 @@ describe('ListHeader', () => {
     });
 
     test('the counts line reads unread from the sidebar list and the total from the counts', () => {
-        const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
+        const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All Items', color: 'var(--color-field-lemon)' });
 
         expect(container.querySelector('header > div > p')?.textContent).toBe('12 unread · 214 articles');
     });
 
     test('"N unread" is set in bold ink, and the rest of the line stays meta grey', () => {
-        const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
+        const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All Items', color: 'var(--color-field-lemon)' });
         const line = found(container.querySelector<HTMLElement>('header > div > p') ?? undefined);
         const unread = within(line).getByText('12 unread');
 
@@ -118,7 +118,7 @@ describe('ListHeader', () => {
     test('with nothing unread, the line says all caught up, with no bold part', () => {
         seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 0 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 
-        const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
+        const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All Items', color: 'var(--color-field-lemon)' });
 
         expect(container.querySelector('header > div > p')?.textContent).toBe('All caught up · 214 articles');
         expect(container.querySelector('header > div > p .font-semibold') === null).toBe(true);
@@ -138,13 +138,13 @@ describe('ListHeader', () => {
         try {
             seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 0 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 
-            const opened = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
+            const opened = renderHeader({ scope: { kind: 'all' }, title: 'All Items', color: 'var(--color-field-lemon)' });
 
             expect(animated).toEqual([]);
             opened.unmount();
 
             seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
-            renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
+            renderHeader({ scope: { kind: 'all' }, title: 'All Items', color: 'var(--color-field-lemon)' });
 
             const allRead = { categories: { ...CATEGORY_LIST, unreadTotal: 0 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES };
 
@@ -183,7 +183,7 @@ describe('ListHeader', () => {
 
         api.answer('GET', '/api/categories', { held: true, body: CATEGORY_LIST });
 
-        const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
+        const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All Items', color: 'var(--color-field-lemon)' });
 
         expect(container.querySelector('header > div > p > span')?.getAttribute('aria-hidden')).toBe('true');
         api.restore();
@@ -199,7 +199,7 @@ describe('ListHeader', () => {
     // The guest shell works out the counts after mount, and a streamed page can hydrate after they land: its first paint
     // must still be the server's, or React throws the page's HTML away (#418).
     test('the counts line hydrates as the server drew it, even when the counts came in first', async () => {
-        const props = { scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' } as const;
+        const props = { scope: { kind: 'all' }, title: 'All Items', color: 'var(--color-field-lemon)' } as const;
         const container = document.createElement('div');
 
         container.innerHTML = renderToString(header(props));
@@ -258,8 +258,8 @@ describe('ListHeader', () => {
         expect(screen.queryByRole('link', { name: /Can't reach/ })).toBeNull();
     });
 
-    describe('the line for broken feeds, on All items', () => {
-        const ALL = { scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' } as const;
+    describe('the line for broken feeds, on All Items', () => {
+        const ALL = { scope: { kind: 'all' }, title: 'All Items', color: 'var(--color-field-lemon)' } as const;
 
         function seedHealth(changes: Record<string, Subscription['health']>) {
             const subscriptions = SUBSCRIPTION_LIST.subscriptions.map((entry) => {
@@ -405,15 +405,15 @@ describe('a page whose menu has no Rename', () => {
                 <FeedbackProvider>
                     <ReadActionsContext value={stubReadActions().actions}>
                         <LayoutActionsContext value={{ setPageLayout: async () => true }}>
-                            <ListHeader scope={{ kind: 'all' }} title="All items" color="var(--color-field-lemon)" menu={({ title }) => <button type="button">Menu for {title}</button>} />
+                            <ListHeader scope={{ kind: 'all' }} title="All Items" color="var(--color-field-lemon)" menu={({ title }) => <button type="button">Menu for {title}</button>} />
                         </LayoutActionsContext>
                     </ReadActionsContext>
                 </FeedbackProvider>
             </ReaderQueries>,
         );
 
-        expect(screen.getByRole('heading', { level: 1, name: 'All items' })).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'Menu for All items' })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 1, name: 'All Items' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Menu for All Items' })).toBeTruthy();
     });
 });
 
@@ -531,7 +531,7 @@ describe('the page\'s layout in ⋯', () => {
         });
     }
 
-    test('picking the layout a page already takes from All items makes it the page\'s own', async () => {
+    test('picking the layout a page already takes from All Items makes it the page\'s own', async () => {
         api.answer('PATCH', '/api/categories/design', {});
         renderHeader({ scope: { kind: 'category', id: 'design', slug: 'design' }, title: 'Design', color: 'sky' });
         await pick('Design', 'List');

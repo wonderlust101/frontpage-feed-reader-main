@@ -69,7 +69,7 @@ export function ReadingSettings() {
                         <AppearanceSettings values={values} onChange={change} />
                     </SettingsSection>
 
-                    <SettingsSection id="reading-lists" title="Article lists">
+                    <SettingsSection id="reading-lists" title="Article Lists">
                         <SettingLine name={READING_SETTINGS.room.fullName} help="How much space sits around each article in your lists.">
                             {(ids) => <ChoiceSegments setting="room" value={values.room} onChange={(value) => change('room', value)} ids={ids} />}
                         </SettingLine>

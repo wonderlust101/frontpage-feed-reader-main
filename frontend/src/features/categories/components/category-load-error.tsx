@@ -1,7 +1,7 @@
 'use client';
 
 // The panel when the reader's categories couldn't load. The icon and headline say it failed, so it never reads as
-// "you have none"; All items above it still works.
+// "you have none"; All Items above it still works.
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -23,7 +23,7 @@ export function CategoryLoadError({ onRetry }: { onRetry: () => Promise<void> })
             <p className="text-ui text-ink-2">Your feeds are safe. Try again in a moment.</p>
             <Button onClick={retry} disabled={isRetrying} aria-busy={isRetrying || undefined}>
                 <Icon name="refresh" className={isRetrying ? 'motion-safe:animate-spin' : ''} />
-                Try again
+                Try Again
             </Button>
         </div>
     );

@@ -225,7 +225,7 @@ export function AppShellDemo() {
     return (
         <div className="flex flex-col gap-4">
             <div className="max-w-xs">
-                <ChoiceControl name="shell-demo-mode" legend="Show the shell" options={MODE_OPTIONS} value={mode} onChange={setMode} />
+                <ChoiceControl name="shell-demo-mode" legend="Show the Shell" options={MODE_OPTIONS} value={mode} onChange={setMode} />
             </div>
             <ShellPathname>
                 <ShellProvider
@@ -273,7 +273,7 @@ export function AppShellDemo() {
             <ConfirmDialog
                 open={deleting !== null}
                 title={`Delete ${deleting?.name ?? ''}?`}
-                confirmLabel="Delete category"
+                confirmLabel="Delete Category"
                 onConfirm={confirmDelete}
                 onCancel={() => setDeleting(null)}
             >
@@ -323,7 +323,7 @@ function demoShell(mode: DemoMode, library: Library) {
             account: <GuestRow />,
             headerEnd: <GuestActions />,
             sidebarAction: undefined,
-            title: 'All items',
+            title: 'All Items',
             titleColor: BRAND_FIELD.color,
             summary: '37 unread · 19 feeds',
             items: SAMPLE_ITEMS.slice(0, 4),
@@ -354,7 +354,7 @@ function demoShell(mode: DemoMode, library: Library) {
         sidebarAction: (
             <Button className="flex-1 justify-center">
                 <Icon name="add-feed" />
-                Add feed
+                Add Feed
             </Button>
         ),
         title: firstCategory?.name ?? 'Frontend',

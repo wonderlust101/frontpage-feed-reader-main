@@ -75,7 +75,7 @@ describe('ArticleListSkeleton', () => {
         expect(bylineLines('category')).toEqual([1, 1, 1]);
     });
 
-    test('All items\' ghost rows, and the default, have the feed line and the category line', () => {
+    test('All Items\' ghost rows, and the default, have the feed line and the category line', () => {
         expect(bylineLines('all')).toEqual([2, 2, 2]);
         expect(bylineLines()).toEqual([2, 2, 2]);
     });
@@ -96,7 +96,7 @@ describe('ArticleListSkeleton', () => {
     });
 
     // A ghost card's cells are the real picture card's, so nothing jumps when the cards arrive.
-    // On All items a card also names its category, on a line of its own under the feed's.
+    // On All Items a card also names its category, on a line of its own under the feed's.
     test('Cards\' ghost cards are the real card\'s cells: a 3:2 picture, a 3-line title, the feed line, the summary, the foot', () => {
         expect(ghostCards('all')).toEqual(Array(3).fill(['card', 'card', '3/2 picture', '3-line title', 'feed', 'category', '2-line summary', 'foot']));
         expect(ghostCards('feed')).toEqual(Array(3).fill(['card', 'card', '3/2 picture', '3-line title', '2-line summary', 'foot']));

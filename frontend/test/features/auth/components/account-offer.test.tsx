@@ -16,9 +16,9 @@ describe('AccountOffer', () => {
     test('a section named by its heading, with the three lines', () => {
         render(<AccountOffer />);
 
-        const section = screen.getByRole('region', { name: 'With an account' });
+        const section = screen.getByRole('region', { name: 'With an Account' });
 
-        expect(section.getAttribute('aria-labelledby')).toBe(screen.getByRole('heading', { level: 2, name: 'With an account' }).id);
+        expect(section.getAttribute('aria-labelledby')).toBe(screen.getByRole('heading', { level: 2, name: 'With an Account' }).id);
         expect(screen.getAllByRole('listitem').map((line) => line.textContent)).toEqual([
             'Follow any site with RSS',
             'Sort feeds into your own categories',
@@ -30,8 +30,8 @@ describe('AccountOffer', () => {
         path.name = '/category/world-news/1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32';
         render(<AccountOffer />);
 
-        expect(screen.getByRole('link', { name: 'Create an account' }).getAttribute('href')).toBe('/sign-up');
-        expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe(`/sign-in?next=${encodeURIComponent(path.name)}`);
+        expect(screen.getByRole('link', { name: 'Create an Account' }).getAttribute('href')).toBe('/sign-up');
+        expect(screen.getByRole('link', { name: 'Sign In' }).getAttribute('href')).toBe(`/sign-in?next=${encodeURIComponent(path.name)}`);
     });
 
     // The header's Create account stays the page's one Lemon primary.

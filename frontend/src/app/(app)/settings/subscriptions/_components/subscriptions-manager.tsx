@@ -240,7 +240,7 @@ function Manager() {
             return (
                 // Where you act, so the run-off; Add feed and New category are the header's, just above.
                 <RunOffEmpty>
-                    <h2 className="type-headline text-balance">Nothing to manage yet</h2>
+                    <h2 className="type-headline text-balance">Nothing to Manage Yet</h2>
                     <p className="text-ui text-ink-2">The feeds you follow and the categories you make line up here. Add a feed to start.</p>
                 </RunOffEmpty>
             );

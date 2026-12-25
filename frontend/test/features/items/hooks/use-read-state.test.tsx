@@ -176,12 +176,12 @@ describe('markAllRead', () => {
         expect(api.requests.some((request) => request.method === 'GET')).toBe(false);
     });
 
-    test('everything (All items) sends no scope, and no time when no list is cached', async () => {
+    test('everything (All Items) sends no scope, and no time when no list is cached', async () => {
         api.answer('POST', '/api/items/mark-all-read', { body: MARKED });
 
         const { result } = renderReaderLibrary();
 
-        await act(async () => void (await result.current.markAllRead({ kind: 'all' }, 'All items')));
+        await act(async () => void (await result.current.markAllRead({ kind: 'all' }, 'All Items')));
 
         expect(api.requests.at(-1)?.body).toEqual({});
     });

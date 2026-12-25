@@ -38,7 +38,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
                 <FullPageError>
                     <RetryActions error={error} retry={retry}>
                         <TextLink href="/" standalone className="text-ui">
-                            Back to the home page
+                            Back to the Home Page
                         </TextLink>
                     </RetryActions>
                 </FullPageError>

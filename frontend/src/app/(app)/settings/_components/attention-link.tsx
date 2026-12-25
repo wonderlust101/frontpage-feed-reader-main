@@ -1,4 +1,4 @@
-// "2 feeds need attention" as the sidebar and the All items line say it (the error mark, in the error tone), leading to
+// "2 feeds need attention" as the sidebar and the All Items line say it (the error mark, in the error tone), leading to
 // Feeds › Needs attention (the whole library's, or one category's); the Settings home tile says it too.
 
 import { UNCATEGORIZED } from '@frontpage/shared';

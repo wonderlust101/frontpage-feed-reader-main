@@ -32,7 +32,7 @@ describe('AddedCard', () => {
     test('Undo and Add another feed, then Start reading before Done', () => {
         card(null);
 
-        expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Undo', 'Add another feed', 'Start reading', 'Done']);
+        expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Undo', 'Add Another Feed', 'Start Reading', 'Done']);
     });
 
     test('a description that only repeats the title is left out; a real one shows', () => {

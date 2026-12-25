@@ -95,7 +95,7 @@ function GuestShellContent({ sections, previews, sources, account, headerEnd, ch
                 disc: 'var(--color-field-sky)',
                 lead: 'Signed out.',
                 message: 'Sign in to see your feeds.',
-                action: { label: 'Sign in', href: signInHref },
+                action: { label: 'Sign In', href: signInHref },
                 expiresAt: Date.now() + UNDO_WINDOW_MS,
             });
         }

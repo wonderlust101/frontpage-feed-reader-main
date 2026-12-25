@@ -19,9 +19,9 @@ export async function generateMetadata({ params }: PageProps<'/category/[slug]'>
     const { slug } = await params;
 
     if ((await readVisitor()) === 'guest')
-        return { title: findGuestCategory(slug)?.name ?? 'Category not found' };
+        return { title: findGuestCategory(slug)?.name ?? 'Category Not Found' };
 
-    return { title: (await readCategoryAt(slug))?.name ?? 'Category not found' };
+    return { title: (await readCategoryAt(slug))?.name ?? 'Category Not Found' };
 }
 
 export default function CategoryPage({ params }: PageProps<'/category/[slug]'>) {

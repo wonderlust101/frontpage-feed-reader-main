@@ -18,7 +18,7 @@ export function ShellPreviews({ previews, opens }: ShellPreviewsProps) {
         // Named apart from the account offer at a list's or article's end, the region "With an account" on the same page.
         <section aria-label="Views with an account" className={`border-t border-edge pt-3 ${opens === 'beside' ? 'mt-auto' : ''}`}>
             <h2 className="px-3 pb-1.5 text-meta font-semibold text-ink-2">
-                With an account
+                With an Account
             </h2>
             <ul className="flex flex-col gap-0.5">
                 {previews.map((view) => (

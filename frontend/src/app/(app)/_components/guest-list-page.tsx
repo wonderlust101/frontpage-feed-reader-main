@@ -29,7 +29,7 @@ export function GuestListPage(props: ListPageProps) {
             <p role="none" className="mt-1 w-0 min-w-full border-t-[1.5px] border-rule-soft px-3 pt-3 pb-2 text-meta text-ink-2">
                 <span id={`${id}-note`}>Rename, pin and make your own categories with an account.</span>{' '}
                 <Link role="menuitem" href="/sign-up" onClick={close} aria-describedby={`${id}-note`} className="font-semibold text-ink underline decoration-1 underline-offset-4 hover:decoration-2">
-                    Create an account
+                    Create an Account
                 </Link>
             </p>
         );

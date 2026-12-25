@@ -1,4 +1,4 @@
-// An article read in All items, by its short id. Its read starts with the sign-in check; the tab is titled with the
+// An article read in All Items, by its short id. Its read starts with the sign-in check; the tab is titled with the
 // article's title.
 
 import type { Metadata } from 'next';
@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // A failed read leaves the page itself to show the error.
     const response = await ((await readVisitor()) === 'guest' ? readGuestItem(ALL_ITEMS, article) : readItem('all', null, article)).catch(() => null);
 
-    return { title: response?.item.shortId === article ? response.item.title : 'Article not found' };
+    return { title: response?.item.shortId === article ? response.item.title : 'Article Not Found' };
 }
 
 export default function AllItemsArticlePage({ params }: Props) {

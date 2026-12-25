@@ -34,15 +34,15 @@ export function NewCategoryButton({ expanded = false, onClick, disabled = false,
         <button
             type="button"
             aria-expanded={disabled ? undefined : expanded}
-            aria-label={isIcon ? 'New category' : undefined}
-            title={isIcon ? 'New category' : undefined}
+            aria-label={isIcon ? 'New Category' : undefined}
+            title={isIcon ? 'New Category' : undefined}
             onClick={onClick}
             disabled={disabled}
             data-new-category
             className={isIcon ? ICON_CLASSES : BUTTON_CLASSES}
         >
             <Icon name="add-feed" size="inline" />
-            {!isIcon && 'New category'}
+            {!isIcon && 'New Category'}
         </button>
     );
 }
@@ -73,7 +73,7 @@ export function CreateCategoryForm({ suggestedField, draft, onDraftChange, onCre
     if (isRow) {
         return (
             <CategoryRowEditor
-                label="New category"
+                label="New Category"
                 emptyPrompt="Category name"
                 name={draft.name}
                 onNameChange={(name) => onDraftChange({ ...draft, name })}

@@ -97,7 +97,7 @@ export function Toast({ tone, lead, children, spoken, icon = 'undo', disc, onUnd
             </p>
             <span className="ml-auto flex flex-none items-center gap-3">
                 {onUndo && <ToastAction icon="undo" label="Undo" shortcut={{ keys: 'Control+Z Meta+Z', hint: 'Ctrl or ⌘ + Z' }} onClick={onUndo} />}
-                {onRetry && <ToastAction icon="refresh" label="Try again" onClick={onRetry} />}
+                {onRetry && <ToastAction icon="refresh" label="Try Again" onClick={onRetry} />}
                 {action && (
                     <Link href={action.href} className={ACTION_CLASSES}>
                         {action.label}

@@ -1,5 +1,5 @@
 // Where a reader page's error points, one level up from the page that failed: an article to its list, a list or the
-// Settings home to All items, a Settings section to Settings. All items itself has none; Try again stands alone.
+// Settings home to All Items, a Settings section to Settings. All Items itself has none; Try again stands alone.
 
 import type { Route } from 'next';
 import { READER_HOME, SETTINGS_HOME } from '@/lib/routes';
@@ -8,7 +8,7 @@ import { articleFromPath, scopeFromPath } from './page-scope';
 // A list's name comes from the browser's cached lists, so the page gets its address and kind and names it.
 export type ErrorWayOn = { kind: 'page'; href: Route; label: string } | { kind: 'list'; href: Route; list: 'all' | 'category' | 'feed' } | null;
 
-const ALL_ITEMS = { kind: 'page', href: READER_HOME, label: 'Go to All items' } as const;
+const ALL_ITEMS = { kind: 'page', href: READER_HOME, label: 'Go to All Items' } as const;
 
 export function errorWayOn(address: string): ErrorWayOn {
     // A trailing slash reads the same.

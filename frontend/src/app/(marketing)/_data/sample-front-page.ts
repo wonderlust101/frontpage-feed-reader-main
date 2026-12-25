@@ -17,7 +17,7 @@ export interface SampleView {
     name: string;
     icon: IconName;
     field: string;
-    // The day heading's label: the day on All items, the category's name on a category.
+    // The day heading's label: the day on All Items, the category's name on a category.
     heading: string;
     articles: SampleArticle[];
 }
@@ -41,7 +41,7 @@ const MIDFIELDER: SampleArticle = {
 };
 
 export const SAMPLE_VIEWS: SampleView[] = [
-    { key: 'all', name: 'All items', icon: 'all-items', field: 'var(--color-field-lemon)', heading: 'Today', articles: [STOCK, MIDFIELDER] },
+    { key: 'all', name: 'All Items', icon: 'all-items', field: 'var(--color-field-lemon)', heading: 'Today', articles: [STOCK, MIDFIELDER] },
     {
         key: 'football',
         name: 'Football',
@@ -101,7 +101,7 @@ export interface SampleCategoryRow {
 }
 
 export const SAMPLE_CATEGORY_ROWS: SampleCategoryRow[] = [
-    { name: 'All items', field: 'var(--color-field-lemon)', unread: 7 },
+    { name: 'All Items', field: 'var(--color-field-lemon)', unread: 7 },
     { name: 'News', field: 'var(--color-field-coral)', unread: 3 },
     { name: 'Cooking', field: 'var(--color-field-tangerine)', unread: 2 },
     { name: 'Football', field: 'var(--color-field-leaf)', unread: 2 },

@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const scope = await categoryScope(slug, isGuest).catch(() => null);
     const response = scope && (await (isGuest ? readGuestItem(scope, article) : readItem('category', scope.id, article)).catch(() => null));
 
-    return { title: response?.item.shortId === article ? response.item.title : 'Article not found' };
+    return { title: response?.item.shortId === article ? response.item.title : 'Article Not Found' };
 }
 
 export default function CategoryArticlePage({ params }: Props) {

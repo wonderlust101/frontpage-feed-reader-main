@@ -1,4 +1,4 @@
-// ListEnd: Load more and its caption, the same button when it fails, and "That's everything" with Back to top; Load
+// ListEnd: Load more and its caption, the same button when it fails, and "That's Everything" with Back to top; Load
 // more coming into view asks for the next page, only while there is one to ask for.
 
 import { withDom } from '../../../helpers/dom';
@@ -30,17 +30,17 @@ describe('ListEnd', () => {
     test('offers the next page and says how many are shown', () => {
         renderEnd({ kind: 'more', next: 30 });
 
-        expect(screen.getByRole('button', { name: 'Load 30 more' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Load 30 More' })).toBeTruthy();
         expect(screen.getByText('Showing 30 of 214')).toBeTruthy();
     });
 
     test('a failed load keeps the same button, now Try again, and says it failed', () => {
         const { rerender } = renderEnd({ kind: 'more', next: 30 });
-        const button = screen.getByRole('button', { name: 'Load 30 more' });
+        const button = screen.getByRole('button', { name: 'Load 30 More' });
 
         rerender(end({ kind: 'failed' }));
 
-        expect(screen.getByRole('button', { name: 'Try again' })).toBe(button);
+        expect(screen.getByRole('button', { name: 'Try Again' })).toBe(button);
         expect(screen.getByText("Couldn't load more.").closest('p')?.textContent).toContain('Showing 30 of 214');
     });
 
@@ -48,9 +48,9 @@ describe('ListEnd', () => {
         const onBackToTop = mock(() => {});
 
         renderEnd({ kind: 'end' }, onBackToTop);
-        fireEvent.click(screen.getByRole('button', { name: /Back to top/ }));
+        fireEvent.click(screen.getByRole('button', { name: /Back to Top/ }));
 
-        expect(screen.getByText("That's everything")).toBeTruthy();
+        expect(screen.getByText("That's Everything")).toBeTruthy();
         expect(onBackToTop).toHaveBeenCalledTimes(1);
     });
 
@@ -61,7 +61,7 @@ describe('ListEnd', () => {
         intersect();
 
         expect(onAutoLoad).toHaveBeenCalledTimes(1);
-        expect(FakeIntersectionObserver.made[0]?.targets).toEqual([screen.getByRole('button', { name: 'Load 30 more' })]);
+        expect(FakeIntersectionObserver.made[0]?.targets).toEqual([screen.getByRole('button', { name: 'Load 30 More' })]);
         expect(FakeIntersectionObserver.made[0]?.options?.rootMargin).toBe('0px 0px 100% 0px');
     });
 
@@ -81,7 +81,7 @@ describe('ListEnd', () => {
 
         render(end({ kind: 'more', next: 30 }, { onAutoLoad }));
 
-        const button = screen.getByRole('button', { name: 'Load 30 more' });
+        const button = screen.getByRole('button', { name: 'Load 30 More' });
 
         button.focus();
         intersect();

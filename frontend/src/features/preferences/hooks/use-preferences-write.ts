@@ -1,6 +1,6 @@
 'use client';
 
-// All items' and Uncategorized's layouts, kept in the reader's preferences: a change shows at once, then is saved.
+// All Items' and Uncategorized's layouts, kept in the reader's preferences: a change shows at once, then is saved.
 
 import type { UpdatePreferencesRequest } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';

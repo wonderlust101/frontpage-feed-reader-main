@@ -78,13 +78,13 @@ export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<H
                     <Button
                         variant="secondary"
                         aria-expanded={isCreating}
-                        title="New category"
+                        title="New Category"
                         onClick={() => actions.setCreating(!isCreating)}
                         className="max-sm:w-11 max-sm:flex-none max-sm:justify-center max-sm:px-0"
                     >
                         <Icon name="add-feed" size="inline" className="max-sm:hidden" />
                         <Icon name="folder-plus" className="sm:hidden" />
-                        <span className="max-sm:sr-only">New category</span>
+                        <span className="max-sm:sr-only">New Category</span>
                     </Button>
                     <AddFeedButton className="max-sm:grow max-sm:justify-center max-sm:whitespace-nowrap" />
                 </div>

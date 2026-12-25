@@ -157,10 +157,10 @@ describe('RetryActions', () => {
     test('shows the way on beside Try again', () => {
         render(
             <RetryActions error={new Error('x')} retry={() => {}}>
-                <a href="#all-items">Go to All items</a>
+                <a href="#all-items">Go to All Items</a>
             </RetryActions>,
         );
 
-        expect(screen.getByRole('link').textContent).toBe('Go to All items');
+        expect(screen.getByRole('link').textContent).toBe('Go to All Items');
     });
 });

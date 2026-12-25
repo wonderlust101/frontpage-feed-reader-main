@@ -83,7 +83,7 @@ async function confirm(open: () => void, label: string) {
 }
 
 const unsubscribeFrom = (subscription: typeof feed) => confirm(() => sidebar?.getState().actions.confirmUnsubscribe(subscription), 'Unsubscribe');
-const deleteCategory = () => confirm(() => sidebar?.getState().actions.confirmDelete(design), 'Delete category');
+const deleteCategory = () => confirm(() => sidebar?.getState().actions.confirmDelete(design), 'Delete Category');
 const undo = () => act(async () => feedback?.getState().queue.shown?.onUndo?.());
 
 describe('SidebarDialogs undo routing', () => {

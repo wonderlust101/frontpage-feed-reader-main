@@ -1,7 +1,7 @@
 'use client';
 
 // A list page whose link leads nowhere: the Missing state with why (in a guest's words for a guest, who can't delete or
-// unsubscribe), the way on (home unless the page names one), and All items' newest unless the page brings its own.
+// unsubscribe), the way on (home unless the page names one), and All Items' newest unless the page brings its own.
 
 import type { Route } from 'next';
 import type { ReactNode } from 'react';
@@ -23,7 +23,7 @@ interface MissingPageProps {
     children?: ReactNode;
 }
 
-export function MissingPage({ title, body, link = { href: READER_HOME, label: 'Go to All items' }, ghost, children }: MissingPageProps) {
+export function MissingPage({ title, body, link = { href: READER_HOME, label: 'Go to All Items' }, ghost, children }: MissingPageProps) {
     const { isGuest } = useLibrarySource();
 
     // The list page's frame, so the stage sits where the list would.

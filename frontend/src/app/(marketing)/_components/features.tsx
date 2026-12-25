@@ -16,18 +16,18 @@ export function Features() {
     return (
         <section className="landing-features" aria-labelledby="features-title">
             <h2 id="features-title" className="landing-section-title">
-                Less tab-hopping. More reading.
+                Less Tab-Hopping. More Reading.
             </h2>
             <div className="landing-feature-rows">
-                <Feature title="Sorted the way you think" line="Put feeds into color-coded categories and see what's new in each at a glance.">
+                <Feature title="Sorted the Way You Think" line="Put feeds into color-coded categories and see what's new in each at a glance.">
                     <Picture tag={{ label: '7 unread', icon: 'empty-inbox', field: 'var(--color-field-sky)', tilt: -4 }}>
                         <SeenOnce className="landing-card landing-states">
-                            <CategoryRows current="All items" />
+                            <CategoryRows current="All Items" />
                             <CategoryRows current="Cooking" />
                         </SeenOnce>
                     </Picture>
                 </Feature>
-                <Feature title="Made for actual reading" line="Open any story in a calm reader and set it your way: text size, typeface, line height, contrast.">
+                <Feature title="Made for Actual Reading" line="Open any story in a calm reader and set it your way: text size, typeface, line height, contrast.">
                     <Picture>
                         <SeenOnce className="landing-reading">
                             <span className="landing-stepper landing-card">
@@ -52,7 +52,7 @@ export function Features() {
                         </SeenOnce>
                     </Picture>
                 </Feature>
-                <Feature title="Just type the site" line="Paste a site's address and Frontpage finds its feed for you. No hunting for RSS links.">
+                <Feature title="Just Type the Site" line="Paste a site's address and Frontpage finds its feed for you. No hunting for RSS links.">
                     <Picture tag={{ label: 'Found it', icon: 'mark-read', field: 'var(--color-field-leaf)', tilt: -3 }}>
                         <div className="landing-card landing-added">
                             <span className="landing-address">
@@ -116,7 +116,7 @@ function CategoryRows({ current }: { current: string }) {
                     <NavRow
                         href={READER_HOME}
                         label={row.name}
-                        lead={row.name === 'All items' ? <Icon name="all-items" /> : <FieldDot color={row.field} />}
+                        lead={row.name === 'All Items' ? <Icon name="all-items" /> : <FieldDot color={row.field} />}
                         color={row.field}
                         isCurrent={row.name === current}
                         count={row.unread}

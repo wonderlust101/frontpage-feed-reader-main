@@ -171,7 +171,7 @@ describe('ReaderPage', () => {
         await show(reader('a', settled(A)));
 
         expect(await screen.findByRole('heading', { level: 1, name: 'Article A' })).toBeTruthy();
-        expect(screen.queryByRole('region', { name: 'With an account' })).toBeNull();
+        expect(screen.queryByRole('region', { name: 'With an Account' })).toBeNull();
     });
 
     // As the guest's route passes it: after "Next in …", in the reading column, but no part of the article itself.
@@ -180,7 +180,7 @@ describe('ReaderPage', () => {
             <ReaderPage scope={DESIGN} shortId="a" response={settled(A)} afterEnd={<AccountOffer />} />,
         );
 
-        const offer = await screen.findByRole('region', { name: 'With an account' });
+        const offer = await screen.findByRole('region', { name: 'With an Account' });
         const next = screen.getByRole('region', { name: 'Next in Design' });
 
         expect(next.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -206,12 +206,12 @@ describe('ReaderPage', () => {
 
         const trigger = await screen.findByRole('button', { name: 'More actions for Article A' });
 
-        expect(screen.queryAllByRole('link', { name: /Open original/ }).length).toBe(0);
-        expect(screen.queryAllByRole('button', { name: 'Mark as unread' }).length).toBe(0);
+        expect(screen.queryAllByRole('link', { name: /Open Original/ }).length).toBe(0);
+        expect(screen.queryAllByRole('button', { name: 'Mark as Unread' }).length).toBe(0);
         act(() => trigger.click());
-        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as unread' }).length).toBe(1));
-        expect(screen.queryAllByRole('menuitem', { name: /^Open original/ }).length).toBe(1);
-        await act(async () => screen.getByRole('menuitem', { name: 'Mark as unread' }).click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as Unread' }).length).toBe(1));
+        expect(screen.queryAllByRole('menuitem', { name: /^Open Original/ }).length).toBe(1);
+        await act(async () => screen.getByRole('menuitem', { name: 'Mark as Unread' }).click());
         expect(readActions.marks.at(-1)).toEqual({ ids: ['a'], isRead: false });
         // No toast: the same item flips it back.
         await waitFor(() => expect(feedback?.getState().said.message).toBe('Kept unread'));
@@ -232,7 +232,7 @@ describe('ReaderPage', () => {
         expect(aa.closest('nav')).toBeNull();
         expect(more.closest('nav')).toBeNull();
         expect(document.querySelectorAll('.reader-dock [aria-hidden="true"][inert] .reader-aa, .reader-phone [aria-hidden="true"][inert] .reader-aa')).toHaveLength(2);
-        expect(screen.getByRole('link', { name: 'All reading settings' }).getAttribute('href')).toBe('/settings/reading');
+        expect(screen.getByRole('link', { name: 'All Reading Settings' }).getAttribute('href')).toBe('/settings/reading');
     });
 
     // The DOM reads as the row shows: on a phone Aa and ⋯ end Back's line and the trail wraps under them; from sm the
@@ -264,8 +264,8 @@ describe('ReaderPage', () => {
 
         render(reader('a', settled({ ...A, item: linkOnly })), { wrapper: Session });
 
-        expect((await screen.findByRole('heading', { level: 2, name: 'This article is on cockroachlabs.com' })).textContent).toBeTruthy();
-        expect(screen.getAllByRole('link', { name: 'Read it there (opens in new tab)' }).length).toBe(1);
+        expect((await screen.findByRole('heading', { level: 2, name: 'This Article Is on cockroachlabs.com' })).textContent).toBeTruthy();
+        expect(screen.getAllByRole('link', { name: 'Read It There (opens in new tab)' }).length).toBe(1);
         expect(screen.queryByText('Comments')).toBeNull();
         expect(screen.queryByText(/only sends the opening/)).toBeNull();
         expect(screen.getAllByRole('region', { name: 'Next in Design' })).toHaveLength(1);
@@ -555,7 +555,7 @@ describe('ReaderPage', () => {
         expect(screen.getByRole('link', { name: /Back/ })).toBeTruthy();
 
         api.answer('GET', '/api/items/a', { body: A });
-        await act(async () => screen.getByRole('button', { name: 'Try again' }).click());
+        await act(async () => screen.getByRole('button', { name: 'Try Again' }).click());
 
         expect((await screen.findByRole('heading', { level: 1, name: 'Article A' })).textContent).toBeTruthy();
     });

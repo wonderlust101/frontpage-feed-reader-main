@@ -70,7 +70,7 @@ export function CategoryPicks() {
         <section aria-labelledby={headingId} className="relative mx-auto mt-10 max-w-[35rem] text-left">
             <div className={WINDOW_HEADING}>
                 {/* A guest catalogue's categories aren't the guest's own. */}
-                <h2 id={headingId}>{source.isGuest ? 'Categories' : 'Your categories'}</h2>
+                <h2 id={headingId}>{source.isGuest ? 'Categories' : 'Your Categories'}</h2>
                 {categories.length > SHOWN && (
                     <button
                         type="button"

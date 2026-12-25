@@ -104,21 +104,21 @@ async function addFeedWithEnter(url: string) {
 // A click on Add feed, which (in a browser) moves focus to the button.
 async function addFeed(url: string) {
     fireEvent.change(address(), { target: { value: url } });
-    button('Add feed').focus();
-    await act(async () => fireEvent.click(button('Add feed')));
+    button('Add Feed').focus();
+    await act(async () => fireEvent.click(button('Add Feed')));
 }
 
 describe('AddFeedDialog', () => {
     test('opens on the category it was given, focused on the address, with Uncategorized last', () => {
         open('design');
 
-        expect(screen.getByRole('dialog', { name: 'Add a feed' })).toBeTruthy();
+        expect(screen.getByRole('dialog', { name: 'Add a Feed' })).toBeTruthy();
         expect(document.activeElement).toBe(address());
         expect(category().value).toBe('design');
         expect(Array.from(category().options, (option) => option.text)).toEqual(['Design', 'Film', 'Uncategorized', 'New category…']);
     });
 
-    test('with no category given, opens on the page\'s: a category\'s, a feed\'s own; none on an article or All items', () => {
+    test('with no category given, opens on the page\'s: a category\'s, a feed\'s own; none on an article or All Items', () => {
         const startsOn = (pathname: string) => {
             path.name = pathname;
 
@@ -152,14 +152,14 @@ describe('AddFeedDialog', () => {
         api.answer('POST', '/api/subscriptions', { status: 409, body: { error: { code: 'already_subscribed', message: '', retryable: false, subscriptionId: 's-css' } } });
         open('design', 'https://css-tricks.com');
 
-        button('Add feed').focus();
-        await act(async () => fireEvent.click(button('Add feed')));
+        button('Add Feed').focus();
+        await act(async () => fireEvent.click(button('Add Feed')));
 
         expect(api.requests.find((request) => request.method === 'POST')?.body).toEqual({ url: 'https://css-tricks.com', categoryId: 'design' });
         expect(screen.getByText(/You already follow this, filed under/).textContent).toContain('Design');
         expect(category().disabled).toBe(true);
-        expect(button('Open feed')).toBeTruthy();
-        expect(screen.queryByRole('button', { name: /Start reading/ })).toBeNull();
+        expect(button('Open Feed')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /Start Reading/ })).toBeNull();
     });
 
     test('searching locks the address and category; Stop ends the search and keeps the form and its address', async () => {
@@ -170,7 +170,7 @@ describe('AddFeedDialog', () => {
 
         expect(address().readOnly).toBe(true);
         expect(category().disabled).toBe(true);
-        expect(button(/Finding the feed/).getAttribute('aria-busy')).toBe('true');
+        expect(button(/Finding the Feed/).getAttribute('aria-busy')).toBe('true');
 
         await act(async () => fireEvent.click(button('Stop')));
         // The answer that comes anyway is dropped: the request was aborted.
@@ -178,7 +178,7 @@ describe('AddFeedDialog', () => {
 
         expect(address().value).toBe('nngroup.com');
         expect(address().readOnly).toBe(false);
-        expect(button('Add feed')).toBeTruthy();
+        expect(button('Add Feed')).toBeTruthy();
         expect(document.activeElement).toBe(address());
         expect(said()).toBe('Stopped.');
         expect(closed).toEqual([]);
@@ -198,7 +198,7 @@ describe('AddFeedDialog', () => {
 
         expect(escape()).toBe(false);
         await act(async () => api.release());
-        expect(button('Add feed')).toBeTruthy();
+        expect(button('Add Feed')).toBeTruthy();
 
         expect(escape()).toBe(true);
     });
@@ -225,7 +225,7 @@ describe('AddFeedDialog', () => {
         expect(category().value).toBe('design');
         expect(category().disabled).toBe(true);
 
-        await act(async () => fireEvent.click(button('Open feed')));
+        await act(async () => fireEvent.click(button('Open Feed')));
 
         expect(navigations).toEqual(['/feed/f-css']);
         expect(closed).toEqual([[]]);
@@ -238,7 +238,7 @@ describe('AddFeedDialog', () => {
         await addFeed('css-tricks.com');
         fireEvent.change(address(), { target: { value: 'sidebar.io' } });
 
-        expect(button('Add feed')).toBeTruthy();
+        expect(button('Add Feed')).toBeTruthy();
         // The reader's own choice is back (Uncategorized here), and can be changed again.
         expect(category().value).toBe('');
         expect(category().disabled).toBe(false);
@@ -258,9 +258,9 @@ describe('AddFeedDialog', () => {
 
         await addFeed('https://www.example.com/blog');
 
-        expect(screen.getByText(/has no feed\./).textContent).toBe('example.com has no feed. How to find one?');
+        expect(screen.getByText(/has no feed\./).textContent).toBe('example.com has no feed. How to Find One?');
         expect(address().getAttribute('aria-invalid')).toBe('true');
-        expect(button('Add feed').hasAttribute('disabled')).toBe(false);
+        expect(button('Add Feed').hasAttribute('disabled')).toBe(false);
 
         await addFeed('https://www.example.com/feed');
 
@@ -273,7 +273,7 @@ describe('AddFeedDialog', () => {
 
         await addFeed('example.com');
 
-        const toggle = button('How to find one?');
+        const toggle = button('How to Find One?');
 
         expect(toggle.getAttribute('aria-expanded')).toBe('false');
 
@@ -298,7 +298,7 @@ describe('AddFeedDialog', () => {
         await addFeed('example.com');
 
         expect(screen.getByText(/took too long/)).toBeTruthy();
-        expect(screen.queryByRole('button', { name: 'How to find one?' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'How to Find One?' })).toBeNull();
     });
 
     test('Enter in the address: a refusal is read out, since focus never left the field', async () => {
@@ -342,9 +342,9 @@ describe('AddFeedDialog', () => {
         expect(screen.getByText(/Added to your feeds,/).textContent).toBe('Added to your feeds, filed under\u00a0Design.');
         expect(screen.getByText('UX research and training')).toBeTruthy();
         await waitFor(() => expect(screen.getByText(/20 articles · latest/).textContent).toMatch(/^20 articles · latest [^·]+\u00a0· Undo$/));
-        expect(document.activeElement).toBe(button(/Start reading/));
+        expect(document.activeElement).toBe(button(/Start Reading/));
 
-        await act(async () => fireEvent.click(button('Add another feed')));
+        await act(async () => fireEvent.click(button('Add Another Feed')));
 
         expect(address().value).toBe('');
         expect(category().value).toBe('design');
@@ -371,7 +371,7 @@ describe('AddFeedDialog', () => {
         open(null);
 
         await addFeed('https://www.nngroup.com/feed/rss/');
-        await act(async () => fireEvent.click(button(/Start reading/)));
+        await act(async () => fireEvent.click(button(/Start Reading/)));
 
         expect(navigations).toEqual(['/feed/f-nng']);
         expect(closed).toEqual([[{ feedId: 'f-nng', categoryId: 'design' }]]);
@@ -389,7 +389,7 @@ describe('AddFeedDialog', () => {
         open(null);
 
         await addFeed('nngroup.com');
-        await act(async () => fireEvent.click(button(/Start reading/)));
+        await act(async () => fireEvent.click(button(/Start Reading/)));
 
         // The feed's page arrives a moment later.
         const page = document.createElement('main');
@@ -587,7 +587,7 @@ describe('AddFeedDialog', () => {
             open('design', 'https://css-tricks.com', REPLACES);
 
             await addFeed('https://css-tricks.com/feed/new');
-            await act(async () => fireEvent.click(button(/Start reading/)));
+            await act(async () => fireEvent.click(button(/Start Reading/)));
 
             expect(replaced).toEqual([{ oldSubscriptionId: 's-css', newFeedId: 'f-nng', isReading: true }]);
         });
@@ -642,7 +642,7 @@ describe('AddFeedDialog', () => {
             open('design', 'https://css-tricks.com', REPLACES);
 
             await addFeed('https://css-tricks.com/feed/new');
-            await act(async () => fireEvent.click(button('Add another feed')));
+            await act(async () => fireEvent.click(button('Add Another Feed')));
 
             expect(replaceBox()).toBeNull();
 

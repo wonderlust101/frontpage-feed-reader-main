@@ -16,7 +16,7 @@ export function NoResults({ search, filters, onClear }: { search: string; filter
             title={`Nothing${where} matches “${search.trim()}”`}
             action={
                 <Button variant="secondary" onClick={onClear}>
-                    {filters.length === 0 ? 'Clear search' : 'Clear search and filters'}
+                    {filters.length === 0 ? 'Clear Search' : 'Clear Search and Filters'}
                 </Button>
             }
         >
@@ -32,7 +32,7 @@ export function LoadFailed({ onRetry }: { onRetry: () => void }) {
             <p className="min-w-0 flex-1 font-semibold">Some of your feeds and categories didn&rsquo;t load.</p>
             <Button variant="secondary" onClick={onRetry}>
                 <Icon name="refresh" size="inline" />
-                Try again
+                Try Again
             </Button>
         </div>
     );
@@ -51,13 +51,13 @@ export function EmptyFeeds({ query, hasFeeds, onShowAll }: { query: ManagerQuery
     const isAttention = query.status === 'attention';
     const action = (
         <Button variant="secondary" onClick={onShowAll}>
-            Show every feed
+            Show Every Feed
         </Button>
     );
 
     if (isAttention && !query.category) {
         return (
-            <EmptyState icon="healthy" title="Every feed is healthy" action={action}>
+            <EmptyState icon="healthy" title="Every Feed Is Healthy" action={action}>
                 None of your feeds are failing right now.
             </EmptyState>
         );

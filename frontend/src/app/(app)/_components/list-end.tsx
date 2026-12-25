@@ -53,7 +53,7 @@ export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToT
                 <div className="flex w-full items-center gap-4">
                     {HAIRLINE}
                     <span className="inline-flex min-h-9 min-w-0 rotate-[-3deg] items-center text-center wrap-anywhere rounded-full border-3 border-on-field bg-paper px-4 font-display text-ui font-bold text-on-field [forced-color-adjust:none]">
-                        That&apos;s everything
+                        That&apos;s Everything
                     </span>
                     {HAIRLINE}
                 </div>
@@ -61,7 +61,7 @@ export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToT
                 <p className="flex flex-wrap items-center justify-center gap-x-1 text-meta text-muted">
                     {countText ?? `${count.toLocaleString()} ${count === 1 ? 'article' : 'articles'}`} ·{' '}
                     <button type="button" onClick={onBackToTop} className="inline-flex min-h-6 items-center gap-1 font-semibold text-ink underline decoration-1 underline-offset-4 hover:decoration-2 pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5">
-                        Back to top
+                        Back to Top
                         <Icon name="move-up" size="inline" />
                     </button>
                 </p>
@@ -78,7 +78,7 @@ export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToT
                 {HAIRLINE}
                 <Button ref={buttonRef} data-load-more variant="secondary" aria-busy={isLoading || undefined} className="w-full max-w-60 justify-center" onClick={isLoading ? undefined : onLoadMore}>
                     {isLoading && <Icon name="loading" className="motion-safe:animate-spin" />}
-                    {state.kind === 'more' ? `Load ${state.next} more` : isLoading ? 'Loading…' : 'Try again'}
+                    {state.kind === 'more' ? `Load ${state.next} More` : isLoading ? 'Loading…' : 'Try Again'}
                 </Button>
                 {HAIRLINE}
             </div>

@@ -25,11 +25,11 @@ export function SignedOutToastDemo() {
         <div className="flex flex-col items-start gap-6">
             <Button variant="secondary" onClick={() => setIsShown(true)}>
                 <Icon name="sign-out" size="action" />
-                Show again
+                Show Again
             </Button>
             <div role="status" className="w-full">
                 {isShown && (
-                    <Toast tone="done" icon="sign-out" disc="var(--color-field-sky)" lead="Signed out." action={{ label: 'Sign in', href: '/sign-in' }} onDismiss={() => setIsShown(false)}>
+                    <Toast tone="done" icon="sign-out" disc="var(--color-field-sky)" lead="Signed out." action={{ label: 'Sign In', href: '/sign-in' }} onDismiss={() => setIsShown(false)}>
                         Sign in to see your feeds.
                     </Toast>
                 )}

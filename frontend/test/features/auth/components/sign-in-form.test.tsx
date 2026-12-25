@@ -20,7 +20,7 @@ function signIn() {
 
     fireEvent.change(view.getByLabelText('Email'), { target: { value: 'reader@example.test' } });
     fireEvent.change(view.container.querySelector('#password') as HTMLInputElement, { target: { value: 'correct horse battery staple 42' } });
-    fireEvent.submit(view.getByRole('button', { name: 'Sign in' }).closest('form') as HTMLFormElement);
+    fireEvent.submit(view.getByRole('button', { name: 'Sign In' }).closest('form') as HTMLFormElement);
 
     return view;
 }
@@ -32,7 +32,7 @@ describe('SignInForm', () => {
         const view = signIn();
 
         await waitFor(() => expect(fullLoads).toEqual(['/category/design']));
-        expect(view.getByRole('button', { name: /Signing in/ })).toHaveProperty('disabled', true);
+        expect(view.getByRole('button', { name: /Signing In/ })).toHaveProperty('disabled', true);
     });
 
     test('a refused sign-in stays on the form and says why', async () => {

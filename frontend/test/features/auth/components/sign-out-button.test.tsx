@@ -20,7 +20,7 @@ describe('SignOutButton', () => {
 
         const { getByRole } = render(<SignOutButton />);
 
-        fireEvent.click(getByRole('button', { name: /Sign out/ }));
+        fireEvent.click(getByRole('button', { name: /Sign Out/ }));
 
         await waitFor(() => expect(navigations).toEqual(['/']));
     });
@@ -30,7 +30,7 @@ describe('SignOutButton', () => {
 
         const { getByRole, findByRole } = render(<SignOutButton />);
 
-        fireEvent.click(getByRole('button', { name: /Sign out/ }));
+        fireEvent.click(getByRole('button', { name: /Sign Out/ }));
 
         expect(await findByRole('alert')).toBeTruthy();
         expect(navigations).toEqual([]);

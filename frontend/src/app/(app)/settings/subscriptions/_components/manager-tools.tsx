@@ -53,7 +53,7 @@ export function ManagerTools(props: ManagerToolsProps) {
     function setLayouts(layout: PageLayout | null) {
         const scopes: ScopeIds[] = summary.kind === 'feeds' ? summary.feeds.map((feed) => ({ kind: 'feed', id: feed.feedId })) : summary.categories.map((category) => ({ kind: 'category', id: category.id }));
         const rows = summary.kind === 'feeds' ? plural(summary.feeds.length, 'feed', 'feeds') : plural(summary.categories.length, 'category', 'categories');
-        const follow = summary.kind === 'feeds' ? 'their category' : 'All items';
+        const follow = summary.kind === 'feeds' ? 'their category' : 'All Items';
 
         void library.setPageLayouts(scopes, layout, layout ? `${rows} now show ${layoutName(layout)}.` : `${rows} now follow ${follow}.`);
     }

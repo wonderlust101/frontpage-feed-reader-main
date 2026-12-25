@@ -1,6 +1,6 @@
 'use client';
 
-// The category navigation the desktop panel and the phone drawer share: All items, pins, then the categories (a built-in
+// The category navigation the desktop panel and the phone drawer share: All Items, pins, then the categories (a built-in
 // Uncategorized first), which unfold to their feeds. The whole panel is one landmark; the README lists its keyboard model.
 
 import type { Route } from 'next';
@@ -44,7 +44,7 @@ interface CategoryListProps {
     rowMenu?: RowMenu;
     // Names the list ("Categories" unless given).
     heading?: string;
-    // Named for screen readers only: the reader's sidebar lets All items lead.
+    // Named for screen readers only: the reader's sidebar lets All Items lead.
     isHeadingHidden?: boolean;
     // New category, at the end of the Categories heading beside the sort; its form, under the heading.
     action?: ReactNode;
@@ -55,7 +55,7 @@ interface CategoryListProps {
     sort?: ReactNode;
     // A note under the Categories label (the one-time touch tip on how to move a row).
     labelNote?: ReactNode;
-    // All items' unread count, drawn as the categories' are; none where there is no read state (a guest).
+    // All Items' unread count, drawn as the categories' are; none where there is no read state (a guest).
     homeCount?: number;
     // Makes rows movable (Alt+↑/↓ and drag).
     arrange?: Arrange;
@@ -158,7 +158,7 @@ export function CategoryList(props: CategoryListProps) {
                     <li>
                         <NavRow
                             href={homeHref}
-                            label="All items"
+                            label="All Items"
                             lead={<Icon name="all-items" size="text" className="-mx-px" />}
                             count={homeCount}
                             color="var(--color-field-lemon)"
@@ -167,7 +167,7 @@ export function CategoryList(props: CategoryListProps) {
                             onFocus={() => setFocusedKey(HOME_KEY)}
                         />
                     </li>
-                    {/* With no heading under All items (a guest's list), the groups' rule still parts it from the categories. */}
+                    {/* With no heading under All Items (a guest's list), the groups' rule still parts it from the categories. */}
                     {pinned.length === 0 && hasFolders && !showsCategoriesLabel && <li aria-hidden="true" className="mt-3 mb-1.5 border-t border-edge" />}
                 </ul>
                 {pinned.length > 0 ? (

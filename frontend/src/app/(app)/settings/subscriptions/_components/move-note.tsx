@@ -11,8 +11,8 @@ export function MoveNote({ name, onClear }: { name: string; onClear: () => void 
         <div className={`flex items-center gap-3 rounded-panel border border-rule-soft bg-ground px-4 py-2 ${MOVE_NOTE_HEIGHT}`}>
             <Icon name="move-to" className="shrink-0" />
             <p className="min-w-0 flex-1 text-ui">
-                <span className="md:hidden">Choose Select, tick the feeds to move into {name}, then use Move to.</span>
-                <span className="max-md:hidden">Tick the feeds to move into {name}, then use Move to.</span>
+                <span className="md:hidden">Choose Select, tick the feeds to move into {name}, then use Move To.</span>
+                <span className="max-md:hidden">Tick the feeds to move into {name}, then use Move To.</span>
             </p>
             <Button variant="quiet" onClick={onClear}>
                 Clear

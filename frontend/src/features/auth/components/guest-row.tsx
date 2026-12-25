@@ -15,10 +15,10 @@ export function GuestRow() {
     return (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-1">
             <Link href="/sign-up" className={buttonClassName('primary')}>
-                Create account
+                Create Account
             </Link>
             <TextLink href={signInHref(pathname)} standalone className="text-ui">
-                Sign in
+                Sign In
             </TextLink>
         </div>
     );

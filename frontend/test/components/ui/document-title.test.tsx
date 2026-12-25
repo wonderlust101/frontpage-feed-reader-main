@@ -14,9 +14,9 @@ beforeEach(() => {
 
 describe('DocumentTitle', () => {
     test('sets the title and restores the page title on unmount', () => {
-        const { unmount } = render(<DocumentTitle title="Check your inbox" />);
+        const { unmount } = render(<DocumentTitle title="Check Your Inbox" />);
 
-        expect(document.title).toBe('Check your inbox · Frontpage');
+        expect(document.title).toBe('Check Your Inbox · Frontpage');
 
         unmount();
 
@@ -24,7 +24,7 @@ describe('DocumentTitle', () => {
     });
 
     test('leaves a title someone else set after it', () => {
-        const { unmount } = render(<DocumentTitle title="Check your inbox" />);
+        const { unmount } = render(<DocumentTitle title="Check Your Inbox" />);
 
         document.title = 'Sign in · Frontpage';
         unmount();

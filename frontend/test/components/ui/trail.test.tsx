@@ -13,7 +13,7 @@ describe('Trail', () => {
         render(<Trail home="/all" />);
 
         expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'All items' }).getAttribute('href')).toBe('/all');
+        expect(screen.getByRole('link', { name: 'All Items' }).getAttribute('href')).toBe('/all');
     });
 
     test('on a category page the category is plain text and nothing is aria-current', () => {

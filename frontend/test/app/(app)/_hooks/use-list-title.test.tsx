@@ -67,9 +67,9 @@ describe('useListTitle', () => {
         await waitFor(() => expect(result.current.live.color).toBe(NO_FIELD.color));
     });
 
-    test('All items keeps its own title', () => {
-        const { result } = setup({ kind: 'all' }, { title: 'All items', color: 'y' });
+    test('All Items keeps its own title', () => {
+        const { result } = setup({ kind: 'all' }, { title: 'All Items', color: 'y' });
 
-        expect(result.current.live).toEqual({ title: 'All items', color: 'y' });
+        expect(result.current.live).toEqual({ title: 'All Items', color: 'y' });
     });
 });

@@ -27,7 +27,7 @@ async function frames(count: number) {
 afterEach(() => document.body.replaceChildren());
 
 describe('focusWhenShown', () => {
-    // A pin or unpin: the row's new copy draws a frame later, while a later target (All items) is on screen all along.
+    // A pin or unpin: the row's new copy draws a frame later, while a later target (All Items) is on screen all along.
     test('waits for the first target, though a later one is already on screen', async () => {
         draw('all-items');
         focusWhenShown(['#pinned-copy', '#all-items'], { frames: 3 });

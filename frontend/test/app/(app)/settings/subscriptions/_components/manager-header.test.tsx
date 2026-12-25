@@ -122,14 +122,14 @@ describe('ManagerHeader', () => {
 
         expect(statusLine()?.textContent).toBe('');
         expect(document.querySelector('[data-counts-line]')?.textContent).toBe('');
-        expect(screen.getByRole('button', { name: 'New category' }).parentElement).toBe(screen.getByRole('button', { name: 'Add feed' }).parentElement);
+        expect(screen.getByRole('button', { name: 'New Category' }).parentElement).toBe(screen.getByRole('button', { name: 'Add Feed' }).parentElement);
     });
 
     test('a category created from New category is said, and its row takes focus', async () => {
         api.answer('POST', '/api/categories', { body: { category: { id: 'craft', slug: 'craft', name: 'Craft', color: null, position: 2, pinPosition: null } } });
         render(<Page />, { wrapper: Session });
 
-        act(() => screen.getByRole('button', { name: 'New category' }).click());
+        act(() => screen.getByRole('button', { name: 'New Category' }).click());
         fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Craft' } });
         act(() => screen.getByRole('button', { name: 'Create' }).click());
 
@@ -148,12 +148,12 @@ describe('ManagerHeader', () => {
             { wrapper: Session },
         );
 
-        act(() => screen.getByRole('button', { name: 'Add feed' }).click());
+        act(() => screen.getByRole('button', { name: 'Add Feed' }).click());
 
-        const addFeed = screen.getByRole('button', { name: 'Add feed' });
+        const addFeed = screen.getByRole('button', { name: 'Add Feed' });
 
         expect(opened.length).toBe(1);
         // In reading order, as in a dialog's button row: New category, then the primary (phones lift it on top with CSS).
-        expect(addFeed.compareDocumentPosition(screen.getByRole('button', { name: 'New category' })) === Node.DOCUMENT_POSITION_PRECEDING).toBe(true);
+        expect(addFeed.compareDocumentPosition(screen.getByRole('button', { name: 'New Category' })) === Node.DOCUMENT_POSITION_PRECEDING).toBe(true);
     });
 });

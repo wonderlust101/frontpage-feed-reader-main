@@ -76,7 +76,7 @@ export function ImagerySection() {
             </Specimen>
 
             <Specimen
-                title="Feed icons"
+                title="Feed Icons"
                 stage="frame"
                 description="Sticker above, tile below. A solid icon fills the paper face; a transparent mark sits on paper with a margin; a mostly light mark goes on an ink square. A favicon under 32 px is enlarged with hard pixel edges. No icon, a logo wider than 2:1 or under 16 px, or a file that fails to load shows the letter (the tile has its category color only then). The sticker keeps its tilt, ink edge and paper face in both themes; the tile never tilts. Sample icons are drawn for this page."
             >
@@ -92,7 +92,7 @@ export function ImagerySection() {
             </Specimen>
 
             <Specimen
-                title="In the feed"
+                title="In the Feed"
                 stage="frame"
                 description="A Media row: a 150px picture between the time and the text, or a full-width band above the title on a phone. While a picture loads its box is a flat tint; with no picture, or after one fails, the article's quiet pattern fills the same box."
             >
@@ -100,7 +100,7 @@ export function ImagerySection() {
             </Specimen>
 
             <Specimen
-                title="Quiet patterns"
+                title="Quiet Patterns"
                 stage="frame"
                 description="Seven soft shapes seeded by the article, so it always draws the same ones, with its feed's sticker leaning one of four ways. A category's color draws them; No color draws faint ink lines, so a band never reads as a loading skeleton. In dark the shapes take the full color, the filled ones at half the size, on the plain ground."
             >

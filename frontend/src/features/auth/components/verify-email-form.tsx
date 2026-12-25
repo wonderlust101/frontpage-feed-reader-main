@@ -29,7 +29,7 @@ interface EmailStepProps {
 }
 
 const SIGNED_IN_LINKS: FrameLinks = {
-    switchLink: { prompt: 'Not now?', label: 'Do this later', href: READER_HOME, onClick: forgetPendingEmail },
+    switchLink: { prompt: 'Not now?', label: 'Do This Later', href: READER_HOME, onClick: forgetPendingEmail },
     guestLink: false,
 };
 
@@ -126,7 +126,7 @@ function EmailStep({ defaultEmail, focusEmail, onSent }: EmailStepProps) {
             {errors.root?.message && <FormAlert lead="Couldn't send a code." message={errors.root.message} />}
             <EmailField error={errors.email?.message} {...register('email')} />
             <SubmitButton pending={isSubmitting} pendingLabel="Sending…">
-                Send code
+                Send Code
             </SubmitButton>
         </form>
     );

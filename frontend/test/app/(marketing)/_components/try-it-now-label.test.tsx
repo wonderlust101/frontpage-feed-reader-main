@@ -16,7 +16,7 @@ describe('TryItNowLabel', () => {
     test('says Try it now, with Opening… kept hidden in its box', () => {
         render(<TryItNowLabel />);
 
-        expect(screen.getByText('Try it now').className).not.toContain('invisible');
+        expect(screen.getByText('Try It Now').className).not.toContain('invisible');
         expect(screen.getByText('Opening…').className).toContain('invisible');
     });
 
@@ -25,6 +25,6 @@ describe('TryItNowLabel', () => {
         render(<TryItNowLabel />);
 
         expect(screen.getByText('Opening…').className).not.toContain('invisible');
-        expect(screen.getByText('Try it now').className).toContain('invisible');
+        expect(screen.getByText('Try It Now').className).toContain('invisible');
     });
 });

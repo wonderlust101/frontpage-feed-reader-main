@@ -157,12 +157,12 @@ export function healthLine(sub: Subscription): HealthLine {
     return { kind: 'problem', mark: status.kind === 'dead' ? 'dead' : 'failing', pill: status.pill, lastWorkedAt: sub.lastSuccessAt };
 }
 
-// The sidebar, the All items line and Settings all use this one meaning of "broken".
+// The sidebar, the All Items line and Settings all use this one meaning of "broken".
 export function needsAttention(sub: Subscription): boolean {
     return sub.health === 'error' || sub.health === 'dead';
 }
 
-// The sidebar's category mark and the All items line say it the same way.
+// The sidebar's category mark and the All Items line say it the same way.
 export function attentionLabel(count: number): string {
     return count === 1 ? '1 feed needs attention' : `${count} feeds need attention`;
 }

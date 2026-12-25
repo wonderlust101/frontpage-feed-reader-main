@@ -65,7 +65,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
                     message={errors.root.message}
                     action={
                         <TextLink href="/forgot-password" standalone className="text-ui">
-                            Get a new link
+                            Get a New Link
                         </TextLink>
                     }
                 />
@@ -82,7 +82,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
             />
 
             <SubmitButton pending={isSubmitting} pendingLabel="Saving…">
-                Save new password
+                Save New Password
             </SubmitButton>
         </form>
     );

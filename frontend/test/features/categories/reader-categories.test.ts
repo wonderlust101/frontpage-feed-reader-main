@@ -215,7 +215,7 @@ describe('readerShellCategories', () => {
 });
 
 describe('leastUsedField', () => {
-    test('starts on Coral, never Lemon, which marks All items', () => {
+    test('starts on Coral, never Lemon, which marks All Items', () => {
         expect(leastUsedField([])).toBe('coral');
         expect(leastUsedField(['coral', 'sky', 'leaf', 'lilac', 'tangerine', 'aqua', 'rose'])).toBe('coral');
     });

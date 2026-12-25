@@ -26,7 +26,7 @@ function Editor({ start = '', onSubmit = async () => undefined, onCancel = () =>
 
     return (
         <CategoryRowEditor
-            label="New category"
+            label="New Category"
             emptyPrompt="Category name"
             name={name}
             onNameChange={setName}
@@ -54,7 +54,7 @@ describe('CategoryRowEditor', () => {
     test('opens with focus in the name and the key hint under it', () => {
         render(<Editor />);
 
-        const field = screen.getByRole('textbox', { name: 'New category' });
+        const field = screen.getByRole('textbox', { name: 'New Category' });
 
         expect(document.activeElement === field).toBe(true);
         expect(noteOf(field)?.textContent).toBe('Enter to create · Esc to cancel');
@@ -65,7 +65,7 @@ describe('CategoryRowEditor', () => {
 
         render(<Editor onSubmit={onSubmit} />);
 
-        const field = screen.getByRole('textbox', { name: 'New category' });
+        const field = screen.getByRole('textbox', { name: 'New Category' });
 
         fireEvent.change(field, { target: { value: '  Film  ' } });
         await act(async () => fireEvent.submit(field.closest('form') as HTMLFormElement));
@@ -77,7 +77,7 @@ describe('CategoryRowEditor', () => {
         const onCancel = jest.fn();
 
         render(<Editor onCancel={onCancel} />);
-        fireEvent.keyDown(screen.getByRole('textbox', { name: 'New category' }), { key: 'Escape' });
+        fireEvent.keyDown(screen.getByRole('textbox', { name: 'New Category' }), { key: 'Escape' });
 
         expect(onCancel).toHaveBeenCalledTimes(1);
     });
@@ -102,7 +102,7 @@ describe('CategoryRowEditor', () => {
 
         render(<Editor onSubmit={onSubmit} />);
 
-        const field = screen.getByRole('textbox', { name: 'New category' });
+        const field = screen.getByRole('textbox', { name: 'New Category' });
 
         await act(async () => fireEvent.submit(field.closest('form') as HTMLFormElement));
 
@@ -122,7 +122,7 @@ describe('CategoryRowEditor', () => {
     test('reopened after a refusal, it shows why, tied to the focused field', () => {
         render(<Editor start="Film" initialProblem={{ message: 'You already have a category called Film.', onField: true }} />);
 
-        const field = screen.getByRole('textbox', { name: 'New category' });
+        const field = screen.getByRole('textbox', { name: 'New Category' });
 
         expect(noteOf(field)?.textContent).toBe('You already have a category called Film.');
         expect(field.getAttribute('aria-invalid')).toBe('true');
@@ -132,6 +132,6 @@ describe('CategoryRowEditor', () => {
     test('near the limit, the note counts the characters', () => {
         render(<Editor start={'x'.repeat(45)} />);
 
-        expect(noteOf(screen.getByRole('textbox', { name: 'New category' }))?.textContent).toBe('45 of 50 characters');
+        expect(noteOf(screen.getByRole('textbox', { name: 'New Category' }))?.textContent).toBe('45 of 50 characters');
     });
 });

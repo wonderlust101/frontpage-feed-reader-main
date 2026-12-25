@@ -5,7 +5,7 @@ import { formatCount } from '../nav-entries';
 import type { RowAction } from '@/components/ui/row-actions';
 
 export function markReadAction(onSelect: () => void, unread?: number | null): RowAction {
-    const label = unread === undefined || unread === null ? 'Mark all as read' : unread > 0 ? `Mark ${formatCount(unread)} as read` : 'Nothing unread';
+    const label = unread === undefined || unread === null ? 'Mark All as Read' : unread > 0 ? `Mark ${formatCount(unread)} as Read` : 'Nothing Unread';
 
     return { kind: 'item', key: 'read', icon: 'mark-all-read', label, disabled: unread === 0, onSelect };
 }

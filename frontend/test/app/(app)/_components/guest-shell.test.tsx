@@ -110,7 +110,7 @@ const COUNTS: ItemCountsResponse = {
     ],
 };
 
-// The rows of All items as the shared list reads them, with each one's read state and a Mark as read.
+// The rows of All Items as the shared list reads them, with each one's read state and a Mark as read.
 function Rows({ page }: { page: ItemListResponse }) {
     const source = useLibrarySource();
     const { setRead, markAllRead } = useReadActions();
@@ -131,7 +131,7 @@ function Rows({ page }: { page: ItemListResponse }) {
             <button type="button" onClick={() => void markAllRead({ kind: 'category', id: 'world-news' }, 'World News')}>
                 Mark World News read
             </button>
-            <button type="button" onClick={() => void markAllRead({ kind: 'all' }, 'All items')}>
+            <button type="button" onClick={() => void markAllRead({ kind: 'all' }, 'All Items')}>
                 Mark all items read
             </button>
         </>
@@ -173,12 +173,12 @@ function readState(id: string) {
 }
 
 describe('GuestShell', () => {
-    test('shows each category\'s unread count and All items\', asked for once per cut-off', async () => {
+    test('shows each category\'s unread count and All Items\', asked for once per cut-off', async () => {
         api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
         await renderGuest();
 
         await waitFor(() => expect(unreadOf('World News')).toBe('2 unread'));
-        expect(unreadOf('All items')).toBe('2 unread');
+        expect(unreadOf('All Items')).toBe('2 unread');
         expect(unreadOf('Technology')).toBeNull();
         expect(api.requests.filter((request) => request.path === '/api/guest/items/counts')).toHaveLength(1);
         expect(api.requests.every((request) => request.cookie === null)).toBeTrue();
@@ -213,7 +213,7 @@ describe('GuestShell', () => {
 
         await waitFor(() => expect(readState('a1')).toBe('true'));
         await waitFor(() => expect(unreadOf('World News')).toBe('1 unread'));
-        expect(unreadOf('All items')).toBe('1 unread');
+        expect(unreadOf('All Items')).toBe('1 unread');
     });
 
     test('mark all as read takes a category to 0 at once, says so with Undo, and Undo brings it back', async () => {
@@ -261,7 +261,7 @@ describe('GuestShell', () => {
             expect(sinces.every((since) => Date.parse(since) <= now)).toBeTrue();
             expect(['a0', 'a1', 'a2'].map(readState)).toEqual(['true', 'true', 'true']);
             expect(unreadOf('World News')).toBeNull();
-            expect(unreadOf('All items')).toBeNull();
+            expect(unreadOf('All Items')).toBeNull();
         } finally {
             setSystemTime();
         }
@@ -276,26 +276,26 @@ describe('GuestShell', () => {
 
         await waitFor(() => expect(unreadOf('World News')).toBe('1 unread'));
         expect(unreadOf('Technology')).toBe('1 unread');
-        expect(unreadOf('All items')).toBe('2 unread');
+        expect(unreadOf('All Items')).toBe('2 unread');
         expect(sinces).toEqual([start, cutoff]);
     });
 
-    test('mark all as read on All items clears every count, and Undo brings them back', async () => {
+    test('mark all as read on All Items clears every count, and Undo brings them back', async () => {
         api.answer('GET', '/api/guest/items/counts', { body: COUNTS }, { body: { ...COUNTS, feeds: COUNTS.feeds.map((feed) => ({ ...feed, unread: 0 })) } });
         await renderGuest();
-        await waitFor(() => expect(unreadOf('All items')).toBe('2 unread'));
+        await waitFor(() => expect(unreadOf('All Items')).toBe('2 unread'));
 
         fireEvent.click(screen.getByRole('button', { name: 'Mark all items read' }));
 
         await waitFor(() => expect(readState('a1')).toBe('true'));
-        await waitFor(() => expect(unreadOf('All items')).toBeNull());
+        await waitFor(() => expect(unreadOf('All Items')).toBeNull());
         expect(unreadOf('World News')).toBeNull();
         expect(JSON.parse(localStorage.getItem(READ_MARKS_KEY) ?? '{}').start).not.toBe(start);
 
         fireEvent.click(screen.getByRole('button', { name: /Undo/ }));
 
         await waitFor(() => expect(readState('a1')).toBe('false'));
-        await waitFor(() => expect(unreadOf('All items')).toBe('2 unread'));
+        await waitFor(() => expect(unreadOf('All Items')).toBe('2 unread'));
         expect(unreadOf('World News')).toBe('2 unread');
         expect(JSON.parse(localStorage.getItem(READ_MARKS_KEY) ?? '{}').start).toBe(start);
     });
@@ -359,7 +359,7 @@ describe('GuestShell', () => {
         await waitFor(() => expect(api.requests.some((request) => request.path === '/api/guest/items/counts')).toBeTrue());
         await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
 
-        expect(unreadOf('All items')).toBeNull();
+        expect(unreadOf('All Items')).toBeNull();
         expect(unreadOf('World News')).toBeNull();
         expect(document.querySelector('.toast')).toBeNull();
         expect(document.body.textContent).not.toMatch(/couldn.t|try again/i);
@@ -436,7 +436,7 @@ describe('GuestShell', () => {
         api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
         await renderGuest();
 
-        expect(screen.queryAllByRole('button', { name: 'Add feed', hidden: true })).toHaveLength(0);
+        expect(screen.queryAllByRole('button', { name: 'Add Feed', hidden: true })).toHaveLength(0);
         expect(screen.queryAllByRole('link', { name: /settings/i, hidden: true })).toHaveLength(0);
     });
 
@@ -465,7 +465,7 @@ describe('GuestShell', () => {
         await renderGuest();
 
         act(() => void fireEvent.keyDown(window, { key: 'k', ctrlKey: true }));
-        fireEvent.change(screen.getByRole('combobox', { name: 'Search and jump' }), { target: { value: 'verge' } });
+        fireEvent.change(screen.getByRole('combobox', { name: 'Search and Jump' }), { target: { value: 'verge' } });
 
         const option = within(screen.getByRole('listbox', { name: 'Results' })).getByRole('option', { name: /The Verge/ });
 
@@ -485,7 +485,7 @@ describe('GuestShell', () => {
         const toast = await screen.findByText('Sign in to see your feeds.');
 
         expect(toast.closest('p')?.textContent).toBe('Signed out. Sign in to see your feeds.');
-        expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/sign-in?next=%2Fcategory%2Fworld-news');
+        expect(screen.getByRole('link', { name: 'Sign In' }).getAttribute('href')).toBe('/sign-in?next=%2Fcategory%2Fworld-news');
         expect(screen.getByRole('button', { name: 'Dismiss' })).toBeTruthy();
         // Sky, not Lemon: the variable, so it never depends on a class Tailwind built.
         expect(toast.closest('.toast')?.querySelector<HTMLElement>('[style]')?.style.backgroundColor).toBe('var(--color-field-sky)');
@@ -504,7 +504,7 @@ describe('GuestShell', () => {
         path.name = '/category/world-news/a1';
         rerender();
 
-        expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/sign-in?next=%2Fcategory%2Fworld-news%2Fa1');
+        expect(screen.getByRole('link', { name: 'Sign In' }).getAttribute('href')).toBe('/sign-in?next=%2Fcategory%2Fworld-news%2Fa1');
     });
 
     test('shown once: the next shell mount, with the flag taken, shows none', async () => {
