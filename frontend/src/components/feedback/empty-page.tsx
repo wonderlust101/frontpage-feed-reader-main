@@ -1,8 +1,8 @@
-// A list or page with nothing in it: why, in plain words, and what to do, with a sticker for it; under them, where rows will
-// come, their faded outline. On a narrow page the sticker sits on those rows, or over the headline when there are none.
+// A list or page with nothing in it: why, what to do, and a sticker; under them, rows to come as hollow outlines (grey bars mean
+// loading). On a narrow page the sticker sits on those rows, or over the headline when there are none.
 
 import type { ReactNode } from 'react';
-import type { IconName } from '@/components/ui/icon';
+import { Icon, type IconName } from '@/components/ui/icon';
 import { Decal, field } from './decal';
 
 interface EmptyPageProps {
@@ -26,12 +26,14 @@ const SPARE = field('rose');
 const ROUND = 'rounded-full [--sticker-edge-color:light-dark(var(--color-on-field),var(--color-paper))]';
 const DRIFT: [string, string] = ['-6px', '4px'];
 
-// Each row's two bars, fainter down the list.
+// Each row's two bars, as wide as a failed row's, fainter down the list.
 const ROWS = [
-    { title: '74%', line: '50%', opacity: 1 },
-    { title: '58%', line: '34%', opacity: 0.6 },
-    { title: '66%', line: '42%', opacity: 0.28 },
+    { title: '78%', line: '46%', opacity: 1 },
+    { title: '62%', line: '34%', opacity: 0.6 },
+    { title: '70%', line: '40%', opacity: 0.28 },
 ];
+
+const HOLLOW = 'rounded-tag border-[1.5px] border-dashed border-muted';
 
 export function EmptyPage({ title, line, icon, color, squareColor = 'sky', pageColor, hasRows = false, children }: EmptyPageProps) {
     const paint = (name: string) => (field(name) === pageColor ? SPARE : field(name));
@@ -61,11 +63,13 @@ export function EmptyPage({ title, line, icon, color, squareColor = 'sky', pageC
                     <div aria-hidden="true" className="relative mt-6.5 @min-[38em]/empty:mt-7.5">
                         <Decal field={paint(color)} icon={icon} tilt={8} drift={DRIFT} className={`${ROUND} top-5 right-0.5 z-1 size-18 border-[2.5px] @min-[38em]/empty:hidden`} />
                         {ROWS.map((row) => (
-                            <div key={row.title} className="flex items-start gap-3.5 border-t-[1.5px] border-dashed border-muted py-5 @min-[38em]/empty:gap-6" style={{ opacity: row.opacity }}>
-                                <span className="ghost-bar h-3.25 w-11.5 flex-none rounded-tag bg-skeleton @min-[38em]/empty:w-29" />
-                                <span className="flex-1">
-                                    <span className="ghost-bar block h-4.25 rounded-tag bg-skeleton" style={{ width: row.title }} />
-                                    <span className="ghost-bar mt-2.75 block h-2.75 rounded-tag bg-skeleton" style={{ width: row.line }} />
+                            <div key={row.title} className="flex items-center gap-3.5 border-t-[1.5px] border-dashed border-muted py-4 @min-[36em]/empty:gap-5" style={{ opacity: row.opacity }}>
+                                <span className="grid size-9.5 flex-none place-items-center rounded-full border-2 border-dashed border-muted text-muted">
+                                    <Icon name="feed" className="size-4.75" />
+                                </span>
+                                <span className="grid flex-1 gap-2.5">
+                                    <span className={`${HOLLOW} h-4`} style={{ width: row.title }} />
+                                    <span className={`${HOLLOW} h-2.75`} style={{ width: row.line }} />
                                 </span>
                             </div>
                         ))}
