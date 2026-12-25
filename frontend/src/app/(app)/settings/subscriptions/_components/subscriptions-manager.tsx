@@ -10,10 +10,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useDeferredValue, useEffect, useEffectEvent, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { needsAttention } from '@/app/(app)/_lib/feed-status';
+import { focusHeadingIfLost } from '@/app/(app)/_lib/focus-page-heading';
 import { focusWhenShown } from '@/app/(app)/_lib/focus-when-shown';
-import { RunOffEmpty } from '@/components/feedback/run-off';
-import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
-import { NewCategoryButton } from '@/features/categories/components/new-category';
+import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
 import { fieldOrNone } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { unreadByFeed } from '@/features/categories/unread-by-feed';
@@ -43,17 +42,18 @@ import { SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/se
 import { useManagerRename } from '../_hooks/use-manager-rename';
 import { useManagerRowActions } from '../_hooks/use-manager-row-actions';
 import { useSayCount } from '../_hooks/use-say-count';
+import { useSelectMode } from '../_hooks/use-select-mode';
 import { AllItemsView } from './all-items-view';
 import { CategoriesList } from './categories-list';
 import { FeedsList } from './feeds-list';
 import type { RowKit } from './row-kit';
 import { ManagerDialogs } from './manager-dialogs';
 import { ManagerHeader } from './manager-header';
-import { EmptyFeeds, LoadFailed, NoResults } from './manager-notices';
+import { EmptyCategories, EmptyFeeds, EmptyLibrary, LoadFailed, NoResults, type FailedList } from './manager-notices';
 import { ManagerSkeleton } from './manager-skeleton';
 import { ManagerTabs } from './manager-tabs';
 import { MoveNote } from './move-note';
-import { FeedFilters, SortSelect } from './manager-toolbar';
+import { FeedFilters, SortSelect, ViewSortButton } from './manager-toolbar';
 import { ManagerTools } from './manager-tools';
 import { ListHead } from './list-head';
 import { ROW_KEYS_HINT, ROW_KEYS_HINT_ID } from '../_hooks/use-row-keys';
@@ -102,6 +102,13 @@ function Manager() {
     // Moving a category up or down only means something while the rows show the reader's own order, all of it.
     const isInOrder = query.sort === 'order' && query.direction === 'asc' && !isSearching;
     const { destinations } = library;
+    const failedLists: FailedList[] = [
+        ...(subscriptions.state.status === 'error' ? ['feeds' as const] : []),
+        ...(categories.state.status === 'error' ? ['categories' as const] : []),
+    ];
+    const hasFailed = failedLists.length > 0;
+    const retry = useTryAgain(hasFailed);
+    const { clearSelection, setSelecting } = useSelectMode();
     const { renameForm } = useManagerRename(library);
     const { categoryMenu, feedMenu, togglePin } = useManagerRowActions({ library, isInOrder });
 
@@ -141,68 +148,6 @@ function Manager() {
         return view === 'all' ? SUBSCRIPTIONS_PAGE : `${SUBSCRIPTIONS_PAGE}?view=${view}`;
     }
 
-    // The bar (and its Clear) goes away, so focus returns to the row last picked, or else the header's box or the search.
-    function clearSelection() {
-        const key = settings.getState().lastToggled;
-
-        actions.clearSelection();
-        requestAnimationFrame(() => {
-            const fallback = document.querySelector<HTMLElement>('[data-select-all]') ?? document.querySelector<HTMLElement>('input[type="search"]');
-
-            if (key && document.querySelector(`[data-row-key="${CSS.escape(key)}"]`)) {
-                focusLibraryRow(key);
-            } else {
-                fallback?.focus();
-            }
-        });
-    }
-
-    // Select turns the boxes on; Done (or Escape) turns them off and lets the selection go. Focus stays where it is (on
-    // Done, now Select), unless it was on a box that is about to hide: then it goes to that row's ⋯. In the selection
-    // bar, which goes with the selection, it goes back to the row last picked, or else to Select.
-    function setSelecting(next: boolean) {
-        const active = document.activeElement;
-        const key = settings.getState().lastToggled;
-
-        actions.setSelecting(next);
-
-        if (next)
-            return;
-
-        actions.clearSelection();
-
-        // The list head's box has no row: focus goes to Select, which Done becomes.
-        if (active instanceof HTMLInputElement && active.type === 'checkbox') {
-            (active.closest('[data-row-key]')?.querySelector<HTMLElement>('.row-menu-trigger') ?? visibleSelectButton())?.focus();
-        } else if (active?.closest('[data-bottom-bar]')) {
-            requestAnimationFrame(() => (key && document.querySelector(`[data-row-key="${CSS.escape(key)}"]`) ? focusLibraryRow(key) : visibleSelectButton()?.focus()));
-        }
-    }
-
-    function visibleSelectButton() {
-        return [...document.querySelectorAll<HTMLElement>('[data-select-toggle]')].find((button) => button.checkVisibility());
-    }
-
-    // Escape leaves select mode, unless it belongs to a menu, sheet or dialog, or to a field (which keeps its own Escape).
-    // Heard on the document: a row ticked by a tap leaves focus outside the manager.
-    const leaveOnEscape = useEffectEvent((event: KeyboardEvent) => {
-        const target = event.target instanceof Element ? event.target : null;
-
-        if (event.key === 'Escape' && !event.defaultPrevented && !target?.closest('[popover], dialog, input:not([type="checkbox"]), textarea, select'))
-            setSelecting(false);
-    });
-
-    useEffect(() => {
-        if (!isSelecting)
-            return;
-
-        const listener = (event: KeyboardEvent) => leaveOnEscape(event);
-
-        document.addEventListener('keydown', listener);
-
-        return () => document.removeEventListener('keydown', listener);
-    }, [isSelecting]);
-
     // Feeds filed into the category the note is for end it, as Clear does.
     async function moveFeeds(moving: Subscription[], categoryId: string | null) {
         if (await subscriptions.move(moving, categoryId) && categoryId === query.into)
@@ -222,6 +167,7 @@ function Manager() {
         <NoResults
             search={deferredSearch}
             filters={narrowedBy}
+            rows={query.view === 'categories' ? 'categories' : 'feeds'}
             onClear={() => {
                 actions.setSearch('');
 
@@ -231,20 +177,22 @@ function Manager() {
         />
     );
 
-    function body() {
-        if (isEmptyLibrary) {
-            // When the lists didn't load, the alert above says so; "nothing yet" would be untrue.
-            if (hasLoadFailed)
-                return null;
+    function tryAgain() {
+        retry.run(() => Promise.all([failedLists.includes('categories') && categories.reload(), failedLists.includes('feeds') && subscriptions.reload()]).finally(focusHeadingIfLost));
+    }
 
-            return (
-                // Where you act, so the run-off; Add feed and New category are the header's, just above.
-                <RunOffEmpty>
-                    <h2 className="type-headline text-balance">Nothing to manage yet</h2>
-                    <p className="text-ui text-ink-2">The feeds you follow and the categories you make line up here. Add a feed to start.</p>
-                </RunOffEmpty>
-            );
-        }
+    // The header's form opens.
+    function openCreate() {
+        actions.setCreating(true);
+    }
+
+    function body() {
+        // One list alone tells half-truths ("0 feeds" on a category whose feeds didn't load, and in its delete dialog).
+        if (hasFailed)
+            return null;
+
+        if (isEmptyLibrary)
+            return <EmptyLibrary isCreating={isCreating} onCreate={openCreate} />;
 
         switch (query.view) {
             case 'all':
@@ -254,9 +202,8 @@ function Manager() {
                     <AllItemsView groups={groups} kit={kit} uncategorizedUnread={categories.state.uncategorized?.unread ?? 0} />
                 );
             case 'categories':
-                // The sidebar's own empty state, with its New category: the header's form opens.
                 if (allCategories.length === 0)
-                    return <CategoriesEmpty action={<NewCategoryButton variant="labelled" expanded={isCreating} onClick={() => actions.setCreating(true)} />} />;
+                    return <EmptyCategories isCreating={isCreating} onCreate={openCreate} />;
 
                 return categoryList.length === 0 ? (
                     noResults
@@ -265,7 +212,7 @@ function Manager() {
                 );
             case 'feeds':
                 if (feedList.length === 0)
-                    return isSearching ? noResults : <EmptyFeeds query={query} hasFeeds={feeds.length > 0} onShowAll={() => changeQuery({ ...query, category: null, status: 'all' })} />;
+                    return isSearching ? noResults : <EmptyFeeds query={query} category={query.category ? categoryNames.get(query.category) : undefined} hasFeeds={feeds.length > 0} hasUncategorized={feeds.some((feed) => feed.categoryId === null)} onShowAll={() => changeQuery({ ...query, category: null, status: 'all' })} />;
 
                 return (
                     <FeedsList rows={feedList} kit={kit} colorOf={(categoryId) => allCategories.find((entry) => entry.id === categoryId)?.color ?? null} />
@@ -335,27 +282,25 @@ function Manager() {
     if (categories.state.status === 'loading' || subscriptions.state.status === 'loading')
         return <ManagerSkeleton view={query.view} reservesNote={query.into !== null} />;
 
-    const hasLoadFailed = categories.state.status === 'error' || subscriptions.state.status === 'error';
     // The note shows only for a category that exists; an unknown id is a stale link.
     const intoName = allCategories.find((category) => category.id === query.into)?.name ?? null;
-    const isEmptyLibrary = feeds.length === 0 && allCategories.length === 0;
+    // A list that failed is empty too, but nothing says there is nothing to manage.
+    const isEmptyLibrary = !hasFailed && feeds.length === 0 && allCategories.length === 0;
     const feedFilters = <FeedFilters query={query} onQuery={changeQuery} categories={filterCategories} attentionCount={feeds.filter(needsAttention).length} />;
 
     return (
         <div data-selecting={isSelecting} data-picking={summary.kind !== 'none'} className="group/manager flex flex-col gap-6 max-md:pb-24">
-            <ManagerHeader headingRef={headingRef} library={library} />
-            {hasLoadFailed && (
-                <LoadFailed
-                    onRetry={() => {
-                        void categories.reload();
-                        void subscriptions.reload();
-                    }}
-                />
-            )}
+            <ManagerHeader headingRef={headingRef} library={library} hasFailed={hasFailed} isEmpty={isEmptyLibrary} />
             <div ref={tableRef} className="flex flex-col gap-4">
-                {!isEmptyLibrary && (
-                    <ManagerTabs view={query.view} viewHref={viewHref} categories={allCategories.length} feeds={feeds.length} />
+                {hasFailed ? (
+                    <>
+                        <ManagerTabs view={query.view} viewHref={viewHref} />
+                        <ViewSortButton query={query} viewHref={viewHref} onQuery={changeQuery} categoryNames={categoryNames} filters={null} className="self-start" />
+                    </>
+                ) : !isEmptyLibrary && (
+                    <ManagerTabs view={query.view} viewHref={viewHref} counts={{ categories: allCategories.length, feeds: feeds.length }} />
                 )}
+                {hasFailed && <LoadFailed lists={failedLists} retry={retry.state} onTryAgain={tryAgain} />}
                 <ManagerTools
                     query={query}
                     onQuery={changeQuery}
@@ -370,9 +315,9 @@ function Manager() {
                     counts={counts}
                     togglePin={togglePin}
                     filters={query.view === 'feeds' ? feedFilters : null}
-                    isEmpty={isEmptyLibrary}
+                    isEmpty={isEmptyLibrary || hasFailed}
                 />
-                {intoName !== null && (
+                {intoName !== null && !hasFailed && (
                     <MoveNote
                         name={intoName}
                         onClear={() => {
@@ -381,7 +326,7 @@ function Manager() {
                         }}
                     />
                 )}
-                {!isEmptyLibrary && !(query.view === 'categories' && allCategories.length === 0) && (
+                {!isEmptyLibrary && !hasFailed && !(query.view === 'categories' && allCategories.length === 0) && !(query.view === 'feeds' && feeds.length === 0) && (
                     <ListHead
                         count={listCount}
                         isNarrowed={isNarrowed}

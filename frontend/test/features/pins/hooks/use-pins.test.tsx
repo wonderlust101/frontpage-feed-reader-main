@@ -67,7 +67,7 @@ describe('pins', () => {
         await act(async () => api.release());
 
         await waitFor(() => expect(film(result.current).pinPosition).toBeNull());
-        expect(shownToast()).toMatchObject({ tone: 'error', lead: 'Not pinned.' });
+        expect(shownToast()).toMatchObject({ tone: 'error', lead: 'Not pinned' });
     });
 
     test('pins changed in another tab reads both lists again', async () => {

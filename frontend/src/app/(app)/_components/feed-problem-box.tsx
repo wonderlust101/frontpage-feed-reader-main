@@ -1,214 +1,270 @@
-// A broken feed's problem box, a folder above the feed's date-headed days: what happened, what to do, when it last worked,
-// its ways out; Retry's answer takes the dates' place. On phones the details fold behind a button; a retry that works says it's back, at the box's height.
+// A broken feed's card above its articles: what happened, when it last worked and was last tried, the one thing to do and a
+// quieter way out. A check's answer takes the dates' place; one that works says the feed is back.
 
 import type { Subscription } from '@frontpage/shared';
-import Link from 'next/link';
-import { useId, useState, type Ref } from 'react';
-import { Button, buttonClassName } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
-import { TextLink } from '@/components/ui/text-link';
-import { formatDate, readerDayOptions } from '@/features/items/day-groups';
+import { useEffect, useEffectEvent, useId, useRef, type ReactNode, type Ref } from 'react';
+import { useArrival } from '@/components/feedback/hooks/use-arrival';
+import { StateCard } from '@/components/feedback/state-card';
+import { TiltedLabel } from '@/components/feedback/tilted-label';
+import { StillNoShow, TryAgainButton } from '@/components/feedback/try-again';
+import { Button } from '@/components/ui/button';
+import { agoOf, formatDate, readerDayOptions } from '@/features/items/day-groups';
+import { useHeld } from '@/lib/hooks/use-held';
 import { useNow } from '@/lib/hooks/use-now';
-import { subscriptionFeedHref } from '@/lib/routes';
+import { isMotionReduced } from '@/lib/preferences/reduced-motion';
+import { tokenEasing } from '@/lib/token-easing';
 import { isWebUrl } from '@/lib/web-url';
 import type { RetryControl } from '../_hooks/use-retry-feed';
-import { retryWaitMessage, type FeedStatus } from '../_lib/feed-status';
-import { LocalTime } from './local-time';
+import { retryWaitMessage, type FeedStatus, type ProblemTone } from '../_lib/feed-status';
+import { FeedTimeline, TimelineBadge } from './feed-timeline';
 
 interface FeedProblemBoxProps {
     subscription: Subscription;
-    // Null (or stale) once the feed works again; the box then shows only while the retry state is `recovered`.
+    // Null (or stale) once the feed works again; the card then shows only while the retry state is `recovered`.
     status: FeedStatus | null;
-    // The broken status the reader last saw: once back, an unseen copy of that box keeps its height for the visit.
+    // The broken status the reader last saw: once back, an unseen copy of that card starts at its height, then folds away.
     lastBroken?: FeedStatus;
     retry: RetryControl;
     boxRef?: Ref<HTMLElement>;
-    // Offered for a dead feed or a broken address, which may never work again.
     onUnsubscribe?: () => void;
     // Opens the add-feed dialog on the feed's site, wherever a new address may help.
     onAddNewAddress?: () => void;
+    // The feed is back and its card has shown for long enough: takes it away.
+    onLeft?: () => void;
 }
 
-// The bar's text links: 44px tall to tap, like TextLink's standalone links.
-const BAR_LINK = 'inline-flex min-h-11 items-center gap-1 font-semibold underline decoration-1 underline-offset-4 hover:decoration-2';
+const LINK = 'inline-flex min-h-11 items-center gap-1 font-semibold underline decoration-1 underline-offset-4 hover:decoration-2';
 
-// The box is a folder: a tab over a panel whose left spine carries the tone. The tab sits on the top-left corner, so that one stays square.
-const FOLDER_PANEL = '@container overflow-clip rounded-tr-panel rounded-b-panel border border-l-4 border-edge bg-ground';
-const FOLDER_TAB = 'relative top-px rounded-tr-control border border-b-0 border-l-4 border-edge';
+const LABEL_LOOKS = {
+    unreachable: { tone: 'warning', icon: 'cloud-off' },
+    passing: { tone: 'warning', icon: 'refresh' },
+    failed: { tone: 'error', icon: 'error' },
+} as const satisfies Record<ProblemTone, object>;
 
-export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef, onUnsubscribe, onAddNewAddress }: FeedProblemBoxProps) {
+const MAIN_BUTTON = 'w-full @min-[36em]:w-auto';
+
+// How long "This Feed Is Back" shows, and how long it takes to leave.
+export const BACK_WORKING_MS = 3_000;
+const LEAVE_MS = 300;
+
+export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef, onUnsubscribe, onAddNewAddress, onLeft }: FeedProblemBoxProps) {
     const headingId = useId();
-    const detailsId = useId();
-    // Phones only: the details fold away until the reader asks, which moves the content below (their choice).
-    const [open, setOpen] = useState(false);
-    const now = useNow();
-    const { state } = retry;
-    // A quiet feed works; one broken again after a retry worked shows its problem again.
+    // A quiet feed works; one broken again after a check worked shows its problem again.
     const isBack = !status || status.kind === 'stale';
-    // The broken box on screen or, once back, its ghost: without ids or a live region, so nothing names or reads it.
+    // The broken card on screen or, once back, its ghost: without ids or a live region, so nothing names or reads it.
     const broken = isBack ? lastBroken : status;
-    const tone = isBack ? 'text-success' : 'text-error';
-    const brokenIcon = broken?.kind === 'failing' ? 'cloud-off' : 'error';
-    const icon = isBack ? 'healthy' : brokenIcon;
-    const isRetrying = state.kind === 'retrying';
-    // Against the clock as well as the hook's timer, so a wait that ended while the page was hidden is over when it shows.
-    const waiting = state.kind === 'waiting' && now !== null && now.getTime() < state.until ? state : null;
-    // Off while retrying or waiting, but never `disabled`, so focus stays on it.
-    const isOff = isRetrying || waiting !== null;
-    // Only once mounted, as LocalTime does. A 12-hour time like en-CA's "1:13 p.m." already ends the sentence.
-    const triedAt = state.kind === 'still-failing' && now ? formatDate(state.triedAt, 'clock', now, readerDayOptions()) : '';
-    const settingsHref = subscriptionFeedHref(subscription.id);
-    const website = isWebUrl(subscription.siteUrl) ? subscription.siteUrl : null;
-    const offersUnsubscribe = onUnsubscribe && (broken?.kind === 'dead' || broken?.kind === 'address');
-    const isAnswered = waiting !== null || state.kind === 'still-failing';
-
-    const brokenBody = broken && (
-        <>
-            <div className="flex flex-col gap-4 px-4 py-5 @min-[34em]:px-6">
-                <h2 id={isBack ? undefined : headingId} className="flex items-start gap-3 type-title font-bold wrap-anywhere text-error">
-                    {/* The icon's shape (cloud, alert; the back heading's check) keeps the meaning when forced colours drop the tone. */}
-                    <span className="flex h-[1.2em] items-center">
-                        <Icon name={brokenIcon} />
-                    </span>
-                    {broken.headline}
-                </h2>
-                <Button
-                    variant="quiet"
-                    aria-expanded={open}
-                    aria-controls={isBack ? undefined : detailsId}
-                    className="h-auto min-h-11 self-start py-2 @min-[34em]:hidden"
-                    onClick={() => setOpen(!open)}
-                >
-                    <Icon name={open ? 'expand' : 'next'} size="inline" />
-                    Why, and what to do
-                </Button>
-                <dl id={isBack ? undefined : detailsId} className={`${open ? '' : '@max-[34em]:hidden '}grid gap-4 @min-[34em]:pl-8 @min-[40em]:grid-cols-2 @min-[40em]:gap-8`}>
-                    <div className="flex flex-col gap-1">
-                        <dt className="text-meta font-semibold text-ink-2">What happened</dt>
-                        <dd className="max-w-measure text-ui text-pretty">{broken.what}</dd>
-                    </div>
-                    <div className="flex flex-col gap-1">
-                        <dt className="text-meta font-semibold text-ink-2">What you can do</dt>
-                        <dd className="max-w-measure text-ui text-pretty">{broken.can}</dd>
-                    </div>
-                </dl>
-            </div>
-            <div className="flex flex-col gap-4 border-t border-rule-soft bg-ground-2 px-4 py-3 @min-[34em]:flex-row @min-[34em]:flex-wrap @min-[34em]:items-center @min-[34em]:px-6">
-                {/* One cell: the dates, a hidden copy of the longest answer that keeps the cell's height, and the live
-                    answer, which takes the dates' place. The answer is never hidden, so each one is read; the hook leaves that to it. */}
-                <div className="grid flex-1 text-meta">
-                    <p className={`col-start-1 row-start-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-2 ${isAnswered ? 'invisible' : ''}`}>
-                        <span className="@min-[34em]:whitespace-nowrap">Last worked {subscription.lastSuccessAt ? <LocalTime iso={subscription.lastSuccessAt} style="day" /> : 'never'}</span>
-                        <span aria-hidden="true" className="hidden min-w-8 flex-1 items-center gap-1 text-error @min-[34em]:flex">
-                            <span className="flex-1 border-t-2 border-dashed border-current" />
-                            <Icon name="close" size="inline" />
-                        </span>
-                        {subscription.lastFetchedAt && (
-                            <span className="@min-[34em]:whitespace-nowrap">
-                                Last tried <LocalTime iso={subscription.lastFetchedAt} style="recent" />
-                            </span>
-                        )}
-                    </p>
-                    <span aria-hidden="true" className="invisible col-start-1 row-start-1 font-semibold">
-                        {retryWaitMessage('limit')}
-                    </span>
-                    <p aria-live={isBack ? undefined : 'polite'} className="col-start-1 row-start-1 font-semibold">
-                        {waiting && retryWaitMessage(waiting.reason)}
-                        {state.kind === 'still-failing' && (
-                            <>
-                                Still can&apos;t reach it. Tried <time dateTime={state.triedAt}>{triedAt}</time>
-                                {triedAt.endsWith('.') ? '' : '.'}
-                            </>
-                        )}
-                    </p>
-                </div>
-                {/* Primary first: on top on phones, on the right when wide; short of room, it wraps rather than squeeze the dates. */}
-                <div className="flex flex-col gap-3 @min-[34em]:ml-auto @min-[34em]:flex-row-reverse @min-[34em]:flex-wrap @min-[34em]:items-center">
-                    {broken.primary === 'retry' && (
-                        <Button
-                            aria-busy={isRetrying || undefined}
-                            aria-disabled={waiting !== null || undefined}
-                            className="w-full justify-center aria-disabled:cursor-not-allowed aria-disabled:opacity-40 @min-[34em]:w-auto @min-[34em]:min-w-40"
-                            onClick={isOff ? undefined : () => void retry.retry()}
-                        >
-                            {isRetrying && <Icon name="loading" className="motion-safe:animate-spin" />}
-                            {isRetrying ? 'Retrying…' : 'Retry'}
-                        </Button>
-                    )}
-                    {broken.primary === 'settings' && (
-                        <Link href={settingsHref} className={buttonClassName('primary', 'w-full justify-center @min-[34em]:w-auto')}>
-                            Manage in Settings
-                        </Link>
-                    )}
-                    {broken.primary === 'add-new-address' && (
-                        <Button className="w-full justify-center @min-[34em]:w-auto" onClick={onAddNewAddress}>
-                            Add new address…
-                        </Button>
-                    )}
-                    <div className="flex flex-col items-center @min-[34em]:flex-row @min-[34em]:gap-5">
-                        {broken.primary !== 'settings' && (
-                            <TextLink standalone href={settingsHref}>
-                                Manage in Settings
-                            </TextLink>
-                        )}
-                        {broken.offersNewAddress && broken.primary !== 'add-new-address' && (
-                            <Button variant="quiet" onClick={onAddNewAddress}>
-                                Add new address…
-                            </Button>
-                        )}
-                        {/* The add-feed dialog's help links the site, so it shows only where that dialog isn't offered. */}
-                        {website && !broken.offersNewAddress && (
-                            <a href={website} target="_blank" rel="noopener noreferrer" className={BAR_LINK}>
-                                Open website
-                                <span className="sr-only"> (opens in new tab)</span>
-                                <Icon name="open-original" size="inline" />
-                            </a>
-                        )}
-                        {offersUnsubscribe && (
-                            <Button variant="quiet" onClick={onUnsubscribe}>
-                                Unsubscribe…
-                            </Button>
-                        )}
-                    </div>
-                </div>
-            </div>
-        </>
+    const problem = broken && (
+        <Problem
+            subscription={subscription}
+            status={broken}
+            retry={retry}
+            headingId={isBack ? undefined : headingId}
+            onUnsubscribe={onUnsubscribe}
+            onAddNewAddress={onAddNewAddress}
+        />
+    );
+    const label = isBack ? (
+        <TiltedLabel tone="success" icon="healthy">Back Working</TiltedLabel>
+    ) : (
+        <TiltedLabel {...LABEL_LOOKS[status.tone]}>{status.label}</TiltedLabel>
     );
 
     return (
-        <section ref={boxRef} tabIndex={-1} aria-labelledby={headingId} className="my-4 scroll-mt-24">
-            {/* The spine and tab edge carry the tone as lines, as a folder's colour; the success colour is never a fill. */}
-            <p
-                className={`${FOLDER_TAB} inline-flex items-center gap-2 bg-ground px-3.5 py-1.5 font-display text-ui font-bold ${tone}`}
-                style={{ borderLeftColor: 'currentColor' }}
-            >
-                <Icon name={icon} size="inline" />
-                {isBack ? 'Back working' : status.pill}
-            </p>
-            <div className={`${FOLDER_PANEL} ${isBack ? 'border-l-success' : 'border-l-error'}`}>
-                {isBack ? (
-                    // One cell: "This feed is back." over an unseen ghost of the box the reader saw (folded or open, as it
-                    // was), so the list below doesn't move up for the rest of the visit.
-                    <div className="grid">
-                        <div className="col-start-1 row-start-1 flex flex-col gap-4 px-4 py-5 @min-[34em]:px-6">
-                            <h2 id={headingId} className="flex items-start gap-3 type-title font-bold wrap-anywhere text-success">
-                                <span className="flex h-[1.2em] items-center">
-                                    <Icon name="healthy" />
-                                </span>
-                                This feed is back.
-                            </h2>
-                            <p className="text-ui @min-[34em]:pl-8">Its newest articles are in the list below.</p>
-                        </div>
-                        {brokenBody && (
-                            <div inert className="invisible col-start-1 row-start-1">
-                                {brokenBody}
-                            </div>
-                        )}
-                    </div>
-                ) : (
-                    brokenBody
-                )}
-            </div>
-        </section>
+        <StateCard ref={boxRef} tabIndex={-1} aria-labelledby={headingId} label={label} className="mt-7 mb-4 scroll-mt-24">
+            {isBack ? (
+                <div className="grid">
+                    <LeavingNews onLeft={onLeft}>
+                        <h2 id={headingId} className="type-state-card">
+                            This Feed Is Back
+                        </h2>
+                        <p className="mt-1.5 text-ink-2">Its newest articles are in the list below.</p>
+                        <FeedTimeline state="back" className="mt-4.5" />
+                        <p className="mt-2">
+                            <TimelineBadge tone="worked">Working now</TimelineBadge>
+                        </p>
+                    </LeavingNews>
+                    {problem && <FoldAway>{problem}</FoldAway>}
+                </div>
+            ) : (
+                problem
+            )}
+        </StateCard>
     );
+}
+
+// Good news needs no button: the card leaves by itself, waiting while the reader points at it.
+function LeavingNews({ onLeft, children }: { onLeft?: () => void; children: ReactNode }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const left = useEffectEvent(() => onLeft?.());
+
+    useEffect(() => {
+        const card = ref.current?.closest('section');
+        let timer: ReturnType<typeof setTimeout>;
+        let isHeld = false;
+        let leaving: Animation[] = [];
+
+        if (!card)
+            return;
+
+        const wait = () => {
+            timer = setTimeout(() => {
+                // Once it goes it goes: held halfway, it would stay as an unseen gap.
+                card.removeEventListener('pointerenter', hold);
+                leaving = leave(card);
+                timer = setTimeout(left, isMotionReduced() ? 150 : LEAVE_MS);
+            }, BACK_WORKING_MS);
+        };
+        const hold = () => {
+            isHeld = true;
+            clearTimeout(timer);
+        };
+        // A pointer resting there since Check Again never held it, so its leaving starts nothing.
+        const release = () => {
+            if (isHeld)
+                wait();
+
+            isHeld = false;
+        };
+
+        wait();
+        card.addEventListener('pointerenter', hold);
+        card.addEventListener('pointerleave', release);
+
+        return () => {
+            clearTimeout(timer);
+            leaving.forEach((animation) => animation.cancel());
+            card.removeEventListener('pointerenter', hold);
+            card.removeEventListener('pointerleave', release);
+        };
+    }, []);
+
+    return <div ref={ref} className="col-start-1 row-start-1">{children}</div>;
+}
+
+// It fades, then its room closes, so the articles under it glide up rather than jump. Its margins end short of nothing by
+// its two edges and the page's gap, which go with it.
+function leave(card: HTMLElement): Animation[] {
+    const easing = tokenEasing('out');
+    const { marginTop, marginBottom } = getComputedStyle(card);
+    const gap = parseFloat(getComputedStyle(card.parentElement ?? card).rowGap) || 0;
+    const edges = card.offsetHeight - card.clientHeight;
+
+    if (isMotionReduced())
+        return [card.animate({ opacity: [1, 0] }, { duration: 150, easing, fill: 'forwards' })];
+
+    return [
+        card.animate({ opacity: [1, 0] }, { duration: 120, easing, fill: 'forwards' }),
+        card.animate(
+            { height: [`${card.offsetHeight}px`, `${edges}px`], marginTop: [marginTop, '0px'], marginBottom: [marginBottom, `${-gap - edges}px`] },
+            { duration: LEAVE_MS - 100, delay: 100, easing, fill: 'forwards' },
+        ),
+    ];
+}
+
+// The broken card's unseen copy, folding away under the new words, so the card shrinks to them rather than jumps.
+function FoldAway({ children }: { children: ReactNode }) {
+    const ref = useArrival<HTMLDivElement>((copy) => {
+        // To the new words' height: on its way to nothing it would pass that in a frame, a jump all the same.
+        const words = copy.previousElementSibling as HTMLElement;
+
+        copy.animate({ height: [`${copy.scrollHeight}px`, `${words.offsetHeight}px`] }, { duration: 200, easing: tokenEasing('out') });
+    });
+
+    return (
+        <div ref={ref} inert className="invisible col-start-1 row-start-1 h-0 overflow-clip">
+            {children}
+        </div>
+    );
+}
+
+interface ProblemProps extends Pick<FeedProblemBoxProps, 'subscription' | 'retry' | 'onUnsubscribe' | 'onAddNewAddress'> {
+    status: FeedStatus;
+    // None for the unseen ghost.
+    headingId: string | undefined;
+}
+
+function Problem({ subscription, status, retry, headingId, onUnsubscribe, onAddNewAddress }: ProblemProps) {
+    const now = useNow();
+    const { state } = retry;
+    const isRetrying = state.kind === 'retrying';
+    // The last answer stays while the next check runs: the dates never flash back between two of them.
+    const answer = useHeld(state, isRetrying);
+    // Against the clock as well as the hook's timer, so a wait that ended while the page was hidden is over when it shows.
+    const waiting = state.kind === 'waiting' && now !== null && now.getTime() < state.until ? state : null;
+    // Only once mounted: the server doesn't know the reader's clock.
+    const failed = answer.kind === 'still-failing' && now ? { time: formatDate(answer.triedAt, 'clock', now, readerDayOptions()), tries: answer.tries } : null;
+    const isAnswered = waiting !== null || failed !== null;
+    const website = isWebUrl(subscription.siteUrl) ? subscription.siteUrl : null;
+    const checkAgain = () => void retry.retry();
+
+    return (
+        <>
+            <h2 id={headingId} className="type-state-card text-balance wrap-anywhere">
+                {status.headline}
+            </h2>
+            <p className="mt-1.5 max-w-[34em] text-ink-2">{status.line}</p>
+            <FeedTimeline state={status.tone} className="mt-4.5" />
+            {/* One cell: the dates, a hidden copy of the longest answer that keeps the cell's height, and the live answer,
+                which takes the dates' place. The answer is never hidden, so each one is read. */}
+            <div className="mt-2 grid">
+                <p className={`col-start-1 row-start-1 flex max-w-155 flex-wrap content-start justify-between gap-x-3 gap-y-1.5 ${isAnswered ? 'invisible' : ''}`}>
+                    <TimelineBadge tone="worked">{subscription.lastSuccessAt ? `Worked until ${now ? lastWorked(subscription.lastSuccessAt, now) : ''}` : 'Never worked yet'}</TimelineBadge>{' '}
+                    {subscription.lastFetchedAt && (
+                        <TimelineBadge tone={status.tone}>Tried {now ? inSentence(agoOf(subscription.lastFetchedAt, now, readerDayOptions())) : ''}</TimelineBadge>
+                    )}
+                </p>
+                <span aria-hidden="true" className="invisible col-start-1 row-start-1 flex items-start gap-2">
+                    <StillNoShow time="12:00 a.m." tries={22} />
+                </span>
+                <p aria-live={headingId ? 'polite' : undefined} className="col-start-1 row-start-1 flex items-start gap-2 text-ink-2">
+                    {waiting && <span className="font-semibold text-ink">{retryWaitMessage(waiting.reason)}</span>}
+                    {failed && <StillNoShow {...failed} />}
+                </p>
+            </div>
+            {/* The main one first: on top on phones, on the left when wide. */}
+            <div className="mt-4.5 flex flex-wrap items-center gap-x-5 gap-y-1.5">
+                {status.primary === 'retry' ? (
+                    <TryAgainButton label="Check Again" busyLabel="Checking…" isBusy={isRetrying} isWaiting={waiting !== null} onTryAgain={checkAgain} className={MAIN_BUTTON} />
+                ) : (
+                    <Button size="grow" className={`justify-center ${MAIN_BUTTON}`} onClick={onAddNewAddress}>
+                        Find New Address
+                    </Button>
+                )}
+                {status.primary === 'retry' && status.offersNewAddress && <QuietButton onClick={onAddNewAddress}>Find New Address</QuietButton>}
+                {!status.offersNewAddress && website && (
+                    <a href={website} target="_blank" rel="noopener noreferrer" className={LINK}>
+                        Open Website
+                        <span className="sr-only"> (opens in new tab)</span>
+                    </a>
+                )}
+                {status.primary === 'add-new-address' && status.offersRetry && (
+                    <QuietButton isOff={isRetrying || waiting !== null} onClick={checkAgain}>
+                        {isRetrying ? 'Checking…' : 'Check Again'}
+                    </QuietButton>
+                )}
+                {status.primary === 'add-new-address' && onUnsubscribe && <QuietButton onClick={onUnsubscribe}>Unsubscribe</QuietButton>}
+            </div>
+        </>
+    );
+}
+
+// Off but never `disabled`, so focus stays on it.
+function QuietButton({ isOff = false, onClick, children }: { isOff?: boolean; onClick?: () => void; children: ReactNode }) {
+    return (
+        <button type="button" aria-disabled={isOff || undefined} onClick={isOff ? undefined : onClick} className={LINK}>
+            {children}
+        </button>
+    );
+}
+
+// The clock today, else the day.
+function lastWorked(iso: string, now: Date): string {
+    const options = readerDayOptions();
+
+    return formatDate(iso, 'day', now, options) === formatDate(now.toISOString(), 'day', now, options) ? formatDate(iso, 'clock', now, options) : formatDate(iso, 'day', now, options);
+}
+
+// "Just now" after "Tried".
+function inSentence(ago: string): string {
+    return ago === 'Just now' ? 'just now' : ago;
 }

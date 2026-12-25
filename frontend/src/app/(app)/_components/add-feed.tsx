@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 
 // `categoryId`: the category to start on; left out, the page's own. `address`: the field's text to start with.
-// `replaces`: a broken feed (its Add new address…), which the feed added can replace.
+// `replaces`: a broken feed (its Find New Address…), which the feed added can replace.
 export interface AddFeedOptions {
     categoryId?: string | null;
     address?: string;
@@ -30,7 +30,7 @@ export const AddFeedDialog = dynamic(() => loadDialog().then((module) => module.
 // focus goes to the palette's Search button first: the dialog records it, and returns there when it closes.
 export function addFeedCommand(open: OpenAddFeed): ShellCommand {
     return {
-        label: 'Add feed',
+        label: 'Add Feed',
         icon: 'add-feed',
         keywords: ['new', 'follow', 'subscribe', 'rss', 'atom', 'site', 'blog'],
         run: () => {
@@ -62,7 +62,7 @@ export function AddFeedButton({ variant = 'primary', categoryId, className = '' 
     return (
         <Button variant={variant} className={className} {...handlers}>
             <Icon name="add-feed" />
-            Add feed
+            Add Feed
         </Button>
     );
 }

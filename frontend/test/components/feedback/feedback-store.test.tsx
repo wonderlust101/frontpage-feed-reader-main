@@ -8,7 +8,7 @@ import { announcementText, createFeedbackStore, FeedbackProvider, useFeedbackSto
 
 withDom();
 
-const DONE = { tone: 'done' as const, lead: 'Deleted', message: 'Design.', group: 'deleted', onUndo: () => {}, expiresAt: Date.now() + 60_000 };
+const DONE = { tone: 'done' as const, lead: 'Deleted', message: 'Design.', group: 'deleted', onUndo: () => {} };
 
 describe('feedback store', () => {
     test('show, close and withdraw follow the queue rules', () => {
@@ -44,7 +44,7 @@ describe('feedback store', () => {
     test('a failure shows nothing for a 401', () => {
         const store = createFeedbackStore();
 
-        store.getState().actions.fail({ status: 401, retryable: false }, { lead: 'Not saved.', message: 'x', retry: () => {} });
+        store.getState().actions.fail({ status: 401, retryable: false }, { lead: 'Not saved.', reason: 'x', retry: () => {} });
 
         expect(store.getState().queue.shown).toBeNull();
     });
@@ -53,7 +53,7 @@ describe('feedback store', () => {
         const store = createFeedbackStore();
         const order: string[] = [];
 
-        store.getState().actions.fail({ status: 503, retryable: true }, { lead: 'Not saved.', message: 'x', retry: () => order.push(store.getState().queue.shown ? 'retry, toast open' : 'retry') });
+        store.getState().actions.fail({ status: 503, retryable: true }, { lead: 'Not saved.', reason: 'x', retry: () => order.push(store.getState().queue.shown ? 'retry, toast open' : 'retry') });
         store.getState().queue.shown?.onRetry?.();
 
         expect(order).toEqual(['retry']);
@@ -66,7 +66,7 @@ describe('feedback store', () => {
         const toastButton = toastBox.appendChild(document.createElement('button'));
         const elsewhere = document.body.appendChild(document.createElement('button'));
         const failure = { status: 503, retryable: true };
-        const toast = { lead: 'Not saved.', message: 'x', retry: () => order.push('retry'), afterRetry: () => order.push('afterRetry') };
+        const toast = { lead: 'Not saved.', reason: 'x', retry: () => order.push('retry'), afterRetry: () => order.push('afterRetry') };
 
         toastButton.focus();
         store.getState().actions.fail(failure, toast);
@@ -84,9 +84,46 @@ describe('feedback store', () => {
     test('a failure that retrying cannot fix offers no Try again', () => {
         const store = createFeedbackStore();
 
-        store.getState().actions.fail({ status: 409, retryable: false }, { lead: 'Not saved.', message: 'x', retry: () => {} });
+        store.getState().actions.fail({ status: 409, retryable: false }, { lead: 'Not saved.', reason: 'x', retry: () => {} });
 
         expect(store.getState().queue.shown?.onRetry).toBeUndefined();
+    });
+
+    test('a message shows for 4 seconds, or as long as it asks for', () => {
+        const store = createFeedbackStore();
+
+        store.getState().actions.show(DONE);
+        expect(store.getState().queue.shown?.windowMs).toBe(4_000);
+
+        store.getState().actions.show({ ...DONE, windowMs: 10_000 });
+
+        const shown = store.getState().queue.shown;
+
+        expect(shown?.windowMs).toBe(10_000);
+        expect((shown?.expiresAt ?? 0) - Date.now()).toBeGreaterThan(9_000);
+    });
+
+    // Try again says enough about a hiccup on our side; anything else needs its reason.
+    test.each([
+        ['our side failed and it can be tried again', { status: 503, retryable: true }, undefined],
+        ['trying again can’t fix it', { status: 409, retryable: false }, 'Why.'],
+        ['the reader is offline', { status: 0, retryable: true, offline: true }, 'Why.'],
+        ['nothing answered', { status: 0, retryable: true }, 'Why.'],
+    ])('a failure where %s', (_, failure, message) => {
+        const store = createFeedbackStore();
+
+        store.getState().actions.fail(failure, { lead: 'Couldn’t move', name: 'CSS-Tricks', reason: 'Why.', retry: () => {} });
+
+        expect(store.getState().queue.shown?.name).toBe('CSS-Tricks');
+        expect(store.getState().queue.shown?.message ?? undefined).toBe(message as undefined);
+    });
+
+    test('a failure with nothing else to say always gives its reason', () => {
+        const store = createFeedbackStore();
+
+        store.getState().actions.fail({ status: 503, retryable: true }, { lead: 'Not pinned', reason: 'Why.', retry: () => {} });
+
+        expect(store.getState().queue.shown?.message).toBe('Why.');
     });
 
     test('the same words twice still change what is announced', () => {

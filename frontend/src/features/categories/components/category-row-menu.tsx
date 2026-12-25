@@ -67,7 +67,7 @@ export function CategoryRowMenu(props: CategoryRowMenuProps) {
             ...(onMarkAllRead ? [markReadAction(onMarkAllRead, unread)] : []),
             ...(settingsHref ? [{ kind: 'link', key: 'settings', icon: 'manage', label: 'Manage in Settings', href: settingsHref } satisfies RowAction] : []),
         ],
-        onDelete ? [{ kind: 'item', key: 'delete', icon: 'delete', label: 'Delete category…', tone: 'danger', opensDialog: true, onSelect: onDelete }] : [],
+        onDelete ? [{ kind: 'item', key: 'delete', icon: 'delete', label: 'Delete Category…', tone: 'danger', opensDialog: true, onSelect: onDelete }] : [],
     ];
     const hasMenu = groups.flat().length > 1;
 
@@ -92,7 +92,7 @@ export function CategoryRowMenu(props: CategoryRowMenuProps) {
 export function pinAction(isPinned: boolean, onToggle: () => void): RowAction {
     return isPinned
         ? { kind: 'item', key: 'pin', icon: 'unpin', label: 'Unpin', onSelect: onToggle }
-        : { kind: 'item', key: 'pin', icon: 'pin', label: 'Pin to top', onSelect: onToggle };
+        : { kind: 'item', key: 'pin', icon: 'pin', label: 'Pin to Top', onSelect: onToggle };
 }
 
 // Change color ›, the colour grid in place: the menu's own and a list page's "⋯" draw the same panel. `id` names the
@@ -109,7 +109,7 @@ export function colorPanelAction(
         kind: 'panel',
         key: COLOR_PANEL,
         icon: 'palette',
-        label: 'Change color',
+        label: 'Change Color',
         name: `Color for ${category.name}`,
         aside: dot,
         render: (close) => (

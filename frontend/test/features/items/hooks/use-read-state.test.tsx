@@ -8,6 +8,7 @@ import { act, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { itemsKey } from '../../../../src/features/items/items-query';
 import { stubApi, type ApiStub } from '../../../helpers/api';
+import { MESSAGE_WINDOW_MS } from '../../../../src/components/feedback/toast-queue';
 import { renderReaderLibrary, shownToast } from '../../../helpers/reader';
 
 const MARKED: MarkAllReadResponse = { asOf: '2026-12-03T10:00:00.000Z', undo: { asOf: '2026-12-03T10:00:00.000Z', cutoffs: [], marks: [] } as unknown as ReadUndo, counts: { feeds: [] } };
@@ -83,19 +84,6 @@ describe('setRead', () => {
         expect(result.current.categories.state.categories[0]?.unread).toBe(1);
     });
 
-    test('a failure on one long title shows it cut at a word break, and keeps it whole for screen readers', async () => {
-        api.answer('PUT', '/api/items/read', FAILED);
-
-        const title = 'The surprisingly long history of how a few typographers in 1970s Switzerland quietly shaped every sign';
-        const { result, client } = renderReaderLibrary();
-
-        seedList(client);
-        await act(async () => void (await result.current.setRead([{ ...ONE, title }], true)));
-
-        expect(shownToast()?.message).toStartWith('"The surprisingly long history of how a few…" as read. ');
-        expect(shownToast()?.spoken).toStartWith(`"${title}" as read. `);
-    });
-
     test('an article already in that state sends nothing', async () => {
         const { result } = renderReaderLibrary();
 
@@ -113,7 +101,7 @@ describe('setRead', () => {
 
         expect(readStates(client)).toEqual([false, false]);
         expect(result.current.categories.state.categories[0]?.unread).toBe(3);
-        expect(shownToast()).toMatchObject({ tone: 'error', lead: "Couldn't mark", message: expect.stringMatching(/^"Article 1" as read\. /) });
+        expect(shownToast()).toMatchObject({ tone: 'error', lead: 'Couldn’t mark as read', name: 'Article 1' });
         expect(shownToast()?.onRetry).toBeFunction();
     });
 
@@ -171,17 +159,17 @@ describe('markAllRead', () => {
         expect(api.requests.at(-1)?.body).toEqual({ category: 'design', asOf: '2026-12-01T09:00:00.000Z' });
         expect(readStates(client)).toEqual([true, true]);
         await waitFor(() => expect(result.current.categories.state.categories[0]?.unread).toBe(1));
-        expect(shownToast()).toMatchObject({ lead: 'Marked as read', message: 'Everything in Design.' });
+        expect(shownToast()).toMatchObject({ lead: 'Marked as read', name: 'Everything in Design', windowMs: MESSAGE_WINDOW_MS });
         expect(shownToast()?.onUndo).toBeFunction();
         expect(api.requests.some((request) => request.method === 'GET')).toBe(false);
     });
 
-    test('everything (All items) sends no scope, and no time when no list is cached', async () => {
+    test('everything (All Items) sends no scope, and no time when no list is cached', async () => {
         api.answer('POST', '/api/items/mark-all-read', { body: MARKED });
 
         const { result } = renderReaderLibrary();
 
-        await act(async () => void (await result.current.markAllRead({ kind: 'all' }, 'All items')));
+        await act(async () => void (await result.current.markAllRead({ kind: 'all' }, 'All Items')));
 
         expect(api.requests.at(-1)?.body).toEqual({});
     });
@@ -224,7 +212,7 @@ describe('markAllRead', () => {
 
         await act(async () => void (await result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design')));
 
-        expect(shownToast()?.message).toBe('Everything in Design. This one was too big to undo.');
+        expect(shownToast()?.message).toBe('This one was too big to undo.');
         expect(shownToast()?.onUndo).toBeUndefined();
     });
 
@@ -235,7 +223,7 @@ describe('markAllRead', () => {
 
         await act(async () => void (await result.current.markAllRead({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks')));
 
-        expect(shownToast()).toMatchObject({ tone: 'error', lead: "Couldn't mark", message: "CSS-Tricks as read. That's a hiccup on our side. Try again in a moment." });
+        expect(shownToast()).toMatchObject({ tone: 'error', lead: 'Couldn’t mark as read', name: 'Everything in CSS-Tricks' });
         expect(shownToast()?.onRetry).toBeFunction();
     });
 

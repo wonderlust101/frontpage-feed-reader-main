@@ -53,11 +53,11 @@ function renderDeck() {
 }
 
 describe('SampleDeck', () => {
-    test('starts on All items, saying what it shows, with buttons named for the views either side', () => {
+    test('starts on All Items, saying what it shows, with buttons named for the views either side', () => {
         const { deck, live } = renderDeck();
 
         expect(deck.dataset.view).toBe('all');
-        expect(live.textContent).toBe('All items: 2 unread, from Slow Kitchen and Half Time.');
+        expect(live.textContent).toBe('All Items: 2 unread, from Slow Kitchen and Half Time.');
         expect(screen.getByRole('button', { name: 'Previous: News' })).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Next: Football' })).toBeTruthy();
     });
@@ -69,7 +69,7 @@ describe('SampleDeck', () => {
 
         expect(deck.dataset.view).toBe('football');
         expect(live.textContent).toBe('Football: 2 unread, from Half Time and Terrace Talk.');
-        expect(screen.getByRole('button', { name: 'Previous: All items' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Previous: All Items' })).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Next: News' })).toBeTruthy();
     });
 
@@ -123,7 +123,7 @@ describe('SampleDeck', () => {
         report(1, 0.2);
 
         expect(deck.dataset.view).toBe('all');
-        expect(live.textContent).toBe('All items: 2 unread, from Slow Kitchen and Half Time.');
+        expect(live.textContent).toBe('All Items: 2 unread, from Slow Kitchen and Half Time.');
     });
 
     test('wide, where the sheets are stacked and the row does not scroll, the observer changes nothing', () => {

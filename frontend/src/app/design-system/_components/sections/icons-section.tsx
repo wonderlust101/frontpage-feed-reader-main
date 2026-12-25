@@ -12,7 +12,7 @@ const ICON_GROUPS: IconGroup[] = [
         title: 'Navigation',
         description: 'Sidebar, top bar and moving between views.',
         items: [
-            ['all-items', 'All items'],
+            ['all-items', 'All Items'],
             ['categories', 'Categories'],
             ['saved', 'Saved'],
             ['digest', 'Digest'],
@@ -30,7 +30,7 @@ const ICON_GROUPS: IconGroup[] = [
         title: 'Feeds',
         description: 'Adding, organizing and maintaining sources.',
         items: [
-            ['add-feed', 'Add feed'],
+            ['add-feed', 'Add Feed'],
             ['feed', 'RSS feed'],
             ['newsletter', 'Newsletter'],
             ['website', 'Website'],
@@ -49,15 +49,15 @@ const ICON_GROUPS: IconGroup[] = [
         title: 'Reading',
         description: 'Actions on an item, in the list and in the article view.',
         items: [
-            ['mark-read', 'Mark read'],
+            ['mark-read', 'Mark Read'],
             ['mark-unread', 'Mark unread'],
-            ['mark-all-read', 'Mark all read'],
+            ['mark-all-read', 'Mark All Read'],
             ['save', 'Save for later'],
             ['saved-item', 'Saved'],
             ['share', 'Share'],
-            ['copy-link', 'Copy link'],
+            ['copy-link', 'Copy Link'],
             ['copy', 'Copy'],
-            ['open-original', 'Open original'],
+            ['open-original', 'Open Original'],
             ['reading-time', 'Reading time'],
             ['hide-read', 'Hide read'],
             ['show-read', 'Show read'],
@@ -65,7 +65,7 @@ const ICON_GROUPS: IconGroup[] = [
         ],
     },
     {
-        title: 'Reading settings',
+        title: 'Reading Settings',
         description: 'The reader settings and accessibility preferences.',
         items: [
             ['text-size', 'Text size'],
@@ -81,10 +81,10 @@ const ICON_GROUPS: IconGroup[] = [
         ],
     },
     {
-        title: 'AI and analytics',
+        title: 'AI and Analytics',
         description: 'Summaries, tagging and reading habits.',
         items: [
-            ['ai-summary', 'AI summary'],
+            ['ai-summary', 'AI Summary'],
             ['auto-tag', 'Auto-tag'],
             ['highlights', 'Weekly highlights'],
             ['suggestion', 'Suggestion'],
@@ -105,39 +105,45 @@ const ICON_GROUPS: IconGroup[] = [
             ['dismiss', 'Dismiss'],
             ['info', 'Info'],
             ['offline', 'Offline'],
-            ['cloud-off', "Couldn't load"],
+            ['online', 'Online'],
+            ['unplugged', 'Unplugged'],
+            ['broken-link', 'Broken link'],
+            ['article', 'Article'],
+            ['calendar', 'Calendar'],
+            ['visit', 'Visit site'],
+            ['subscriptions', 'Subscriptions'],
+            ['favorites', 'Favorites'],
+            ['cloud-off', 'Couldn’t load'],
             ['loading', 'Loading'],
             ['notification', 'New items'],
         ],
     },
     {
-        title: 'Account and help',
+        title: 'Account and Help',
         description: 'Signing in, the guest session and getting help.',
         items: [
             ['account', 'Account'],
             ['guest', 'Guest'],
-            ['sign-in', 'Sign in'],
-            ['sign-out', 'Sign out'],
+            ['sign-in', 'Sign In'],
+            ['sign-out', 'Sign Out'],
             ['shortcuts', 'Keyboard shortcuts'],
             ['help', 'Help'],
         ],
     },
     {
-        title: 'Landing page',
-        description: "The sample front page's made-up categories.",
+        title: 'Landing Page',
+        description: 'The sample front page’s made-up categories.',
         items: [
             ['sport', 'Sport'],
             ['news', 'News'],
         ],
     },
     {
-        title: 'Empty states',
+        title: 'Empty States',
         description: 'Shown large, above a sentence that says what happened and what to do next.',
         items: [
             ['empty-inbox', 'No feeds yet'],
-            ['empty-folder', 'Empty category'],
             ['folder-plus', 'No categories yet'],
-            ['no-results', 'No search results'],
             ['caught-up', 'All caught up'],
         ],
     },
@@ -154,7 +160,7 @@ export function IconsSection() {
         <DocSection
             id="icons"
             title="Icons"
-            intro="Lucide icons at one stroke weight, 1.75px at every size, drawn in the current text color. Call sites use app names like mark-read, never the drawing's name. An icon always sits beside a text label or carries an accessible name; it never carries meaning alone."
+            intro="Lucide icons at one stroke weight, 1.75px at every size, drawn in the current text color. Call sites use app names like mark-read, never the drawing’s name. An icon always sits beside a text label or carries an accessible name; it never carries meaning alone."
         >
             <Specimen title="Sizes">
                 <ul className="grid gap-6 sm:grid-cols-3">

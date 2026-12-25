@@ -25,7 +25,7 @@ export function AccountOffer({ className = '' }: { className?: string }) {
                     <Icon name="create-account" />
                 </span>
                 <h2 id={headingId} className="font-display text-title leading-tight font-bold tracking-[-0.02em] text-balance wrap-anywhere">
-                    With an account
+                    With an Account
                 </h2>
             </div>
             <ul className="mt-2 grid gap-2 text-ui text-ink-2">
@@ -38,13 +38,13 @@ export function AccountOffer({ className = '' }: { className?: string }) {
             </ul>
             <p className="mt-2 text-ui">
                 <Link href="/sign-up" className={`inline-flex min-h-6 items-center ${LINK}`}>
-                    Create an account
+                    Create an Account
                 </Link>
             </p>
             <p className="mt-1 text-meta text-ink-2">
                 Already have an account?{' '}
                 <Link href={signInHref(pathname)} className={LINK}>
-                    Sign in
+                    Sign In
                 </Link>
             </p>
         </section>

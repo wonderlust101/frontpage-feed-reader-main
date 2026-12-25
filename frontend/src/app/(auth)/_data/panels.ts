@@ -12,9 +12,10 @@ export interface AuthPanel {
     stickers: Sticker[];
 }
 
-type Slot = Omit<Sticker, 'field' | 'icon' | 'label'>;
+type Slot = Omit<Sticker, 'field' | 'icon' | 'iconColor' | 'label' | 'look'>;
 
-type Decal = Pick<Sticker, 'field' | 'icon' | 'label'>;
+// A decal may leave its slot's place and tilt for its own.
+type Decal = Pick<Sticker, 'field' | 'icon' | 'iconColor' | 'label' | 'look'> & Partial<Pick<Sticker, 'x' | 'y' | 'tilt'>>;
 
 type WideDecals = readonly [Decal | null, Decal | null, Decal | null, Decal | null, Decal | null, Decal | null, Decal | null, Decal | null, Decal | null];
 
@@ -29,6 +30,10 @@ interface PanelInput {
 }
 
 const PAPER = 'var(--color-on-ink)';
+
+// The error panel's stickers that didn't come, and its one big sticker.
+const GONE = { field: 'transparent', look: 'outline' } satisfies Decal;
+const NO_CLOUD = { field: 'var(--color-destructive)', icon: 'cloud-off', iconColor: PAPER, tilt: 8 } satisfies Decal;
 
 const SLOTS: readonly Slot[] = [
     { shape: 'circle', size: '16cqi', x: '78cqi', y: '-5cqi', tilt: 12, drift: ['-3cqi', '4cqi'] },
@@ -47,7 +52,7 @@ const SLOTS: readonly Slot[] = [
 
 export const AUTH_PANELS = {
     signIn: panel({
-        headline: 'Your feeds\nmissed you.',
+        headline: 'Your Feeds\nMissed You.',
         line: 'Everything new since you left, already sorted.',
         guestLink: true,
         wide: [
@@ -68,7 +73,7 @@ export const AUTH_PANELS = {
         ],
     }),
     signUp: panel({
-        headline: 'Bring your\nfeeds in.',
+        headline: 'Bring Your\nFeeds In.',
         line: 'Blogs, newsletters, news. One tidy front page.',
         guestLink: true,
         wide: [
@@ -89,8 +94,8 @@ export const AUTH_PANELS = {
         ],
     }),
     forgotPassword: panel({
-        headline: 'It happens\nto us all.',
-        line: "Your feeds will keep. We'll get you back in.",
+        headline: 'It Happens\nto Us All.',
+        line: 'Your feeds will keep. We’ll get you back in.',
         guestLink: true,
         wide: [
             { field: field('leaf'), icon: 'mark-read' },
@@ -110,7 +115,7 @@ export const AUTH_PANELS = {
         ],
     }),
     resetPassword: panel({
-        headline: 'Same feeds,\nnew key.',
+        headline: 'Same Feeds,\nNew Key.',
         line: 'Everything you saved stays right where it was.',
         guestLink: true,
         wide: [
@@ -131,12 +136,12 @@ export const AUTH_PANELS = {
         ],
     }),
     verifyEmail: panel({
-        headline: 'One tiny\ncode.',
+        headline: 'One Tiny\nCode.',
         line: 'Six digits stand between you and your feeds.',
         guestLink: true,
         wide: [
             null,
-            { field: field('sky'), icon: 'newsletter', label: 'Check your inbox' },
+            { field: field('sky'), icon: 'newsletter', label: 'Check Your Inbox' },
             { field: field('coral'), label: '6-digit code' },
             { field: field('tangerine'), icon: 'notification' },
             null,
@@ -152,7 +157,7 @@ export const AUTH_PANELS = {
         ],
     }),
     changePassword: panel({
-        headline: 'Fresh\npassword.',
+        headline: 'Fresh\nPassword.',
         line: 'Same desk. Nothing moves.',
         guestLink: false,
         wide: [
@@ -173,24 +178,25 @@ export const AUTH_PANELS = {
         ],
     }),
     pageError: panel({
-        headline: 'Back in\na moment.',
-        line: 'This page just needs another go.',
+        headline: 'The Door\nWon’t Open.',
+        line: 'Give it another try.',
         guestLink: false,
         wide: [
-            null,
-            null,
-            null,
-            { field: field('sky'), icon: 'refresh' },
-            null,
-            { field: field('leaf'), icon: 'healthy' },
-            null,
-            null,
-            { field: PAPER, label: 'Hang on' },
+            GONE,
+            { ...GONE, icon: 'newsletter', label: 'Newsletters' },
+            { field: PAPER, icon: 'unplugged' },
+            GONE,
+            { ...GONE, icon: 'saved-item', label: 'Saved for later' },
+            // Moved in from its slot, so it is never cut off.
+            { ...NO_CLOUD, x: 'calc(72cqi - 1.5rem)', y: 'calc(100% - 24cqi - 2.8rem)' },
+            { ...GONE, icon: 'website', label: 'Any website' },
+            { field: PAPER, icon: 'refresh' },
+            GONE,
         ],
         band: [
-            { field: field('sky'), icon: 'refresh' },
-            { field: field('leaf'), icon: 'healthy' },
-            { field: field('tangerine'), icon: 'account' },
+            { field: PAPER, icon: 'refresh', x: '58cqi' },
+            { field: PAPER, icon: 'unplugged', x: '70cqi' },
+            { ...NO_CLOUD, x: '81cqi', y: 'calc(100% - 10cqi - 1.9rem)' },
         ],
     }),
 } satisfies Record<string, AuthPanel>;

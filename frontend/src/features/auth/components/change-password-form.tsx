@@ -21,6 +21,7 @@ import { authRequest } from '../auth-request';
 import { authErrorMessage } from '../auth-errors';
 import { CHANGE_PASSWORD_HEADINGS } from '../headings';
 import { useAuthFrameLinks, useAuthHeading, type FrameLinks } from '../hooks/use-auth-step';
+import { useFormErrors } from '../hooks/use-form-errors';
 import { changePasswordSchema, NEW_PASSWORD_HINT } from '../schemas';
 
 type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
@@ -41,12 +42,14 @@ export function ChangePasswordForm() {
         handleSubmit,
         setError,
         resetField,
-        formState: { errors, isSubmitting },
+        formState,
     } = useForm<ChangePasswordValues>({
         resolver: zodResolver(changePasswordSchema),
         defaultValues: { currentPassword: '', newPassword: '', revokeOtherSessions: true },
         reValidateMode: 'onChange',
     });
+    const { isSubmitting } = formState;
+    const { errors, attempt } = useFormErrors(formState);
 
     useAuthHeading(changed ? CHANGE_PASSWORD_HEADINGS.changed : null);
     useAuthFrameLinks(changed ? RESULT_LINKS : null);
@@ -88,12 +91,13 @@ export function ChangePasswordForm() {
         <form noValidate method="post" onSubmit={handleSubmit(changePassword)} className="flex flex-col gap-6">
             {errors.root?.message && (
                 <FormAlert
-                    lead="Couldn't change your password."
+                    lead="Couldn’t change your password."
                     message={errors.root.message}
+                    attempt={attempt}
                     action={
                         needsSignIn && (
                             <TextLink href="/sign-in?next=/account/password" standalone className="text-ui">
-                                Sign in again
+                                Sign In Again
                             </TextLink>
                         )
                     }
@@ -111,7 +115,7 @@ export function ChangePasswordForm() {
                 />
                 <p>
                     <TextLink href="/forgot-password" standalone className="text-ui">
-                        Forgot your current password?
+                        Forgot Your Current Password?
                     </TextLink>
                 </p>
             </div>
@@ -132,7 +136,7 @@ export function ChangePasswordForm() {
             />
 
             <SubmitButton pending={isSubmitting} pendingLabel="Saving…">
-                Change password
+                Change Password
             </SubmitButton>
         </form>
     );

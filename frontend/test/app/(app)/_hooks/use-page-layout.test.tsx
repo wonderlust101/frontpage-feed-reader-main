@@ -40,8 +40,8 @@ describe('usePageLayout', () => {
         expect(api.requests).toHaveLength(0);
     });
 
-    test('names All items and a category', () => {
-        expect(setup({ kind: 'all' }).result.current.page.pageName).toBe('All items');
+    test('names All Items and a category', () => {
+        expect(setup({ kind: 'all' }).result.current.page.pageName).toBe('All Items');
         expect(setup({ kind: 'category', id: 'design', slug: 'design' }).result.current.page.pageName).toBe('Design');
         expect(setup({ kind: 'category', id: 'uncategorized', slug: 'uncategorized' }).result.current.page.pageName).toBe('Uncategorized');
     });

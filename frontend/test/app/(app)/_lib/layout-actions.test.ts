@@ -30,7 +30,7 @@ describe('layoutChoices', () => {
         expect(action.items.every((item) => item.hint === undefined)).toBe(true);
     });
 
-    test('All items has no "Same as", and its layout is checked', () => {
+    test('All Items has no "Same as", and its layout is checked', () => {
         const action = layoutChoices({ layout: 'cards', own: 'cards', parent: null }, () => {});
 
         expect(action.items.map((item) => item.label)).toEqual(['List', 'Media', 'Cards']);

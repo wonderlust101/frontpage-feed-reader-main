@@ -1,76 +1,121 @@
-// feedStatus: the pill, headline and plain-English copy for a feed that is failing, dead or quiet.
+// feedStatus: the pill, the card's words and a plain sentence on the cause, for a feed that is failing, dead or quiet.
 // The upstream status number only picks a copy row; it never reaches the screen.
 
 import type { FeedErrorCode, Subscription } from '@frontpage/shared';
+import type { HealthMarkState } from '@/components/ui/health-mark';
 
 export type FeedStatusKind = 'failing' | 'address' | 'dead' | 'stale';
 
+// How the card looks: amber when the problem may pass by itself (its own words and icon when the site never answered), red
+// when the reader has to act.
+export type ProblemTone = 'unreachable' | 'passing' | 'failed';
+
 export interface FeedStatus {
     kind: FeedStatusKind;
+    // The card's tilted label, and the same words inside a line (Settings' rows, the sidebar, an article's byline).
+    label: string;
     pill: string;
-    // Says "this feed", never the feed's name; '' for stale (no box).
+    // Their mark, in the card's colour.
+    mark: HealthMarkState;
+    // The card's words: the headline says what happened and never names the feed. '' for stale (no card).
     headline: string;
+    line: string;
+    tone: ProblemTone;
+    // One plain sentence on the cause, for places with no room for the card (Settings' rows and menu).
     what: string;
-    can: string;
-    action: 'retry' | 'settings';
-    // The box's main button. Manage in Settings leads only for a passing problem the server stopped retrying.
-    primary: 'retry' | 'add-new-address' | 'settings';
-    // False only while the problem may pass by itself (Retry can still fix it), and for a quiet feed.
+    // The card's one main button, and which of the two actions it offers at all.
+    primary: 'retry' | 'add-new-address';
+    offersRetry: boolean;
     offersNewAddress: boolean;
 }
 
 interface Copy {
+    headline: string;
+    line: string;
+    // Left out for 'failed'.
+    tone?: ProblemTone;
     what: string;
-    can: string;
 }
 
-const RETRY = "We'll keep checking the feed for you, or you can try now.";
-const FIX_SOON = "The site needs to fix this, and it's usually fixed soon.";
-// The copy points at the box's Add new address… button by its name.
-const NEW_ADDRESS = "Use Add new address and give us the site's address. We'll look for its feed. Then unsubscribe from this one.";
-const UNSUBSCRIBE_AFTER = 'add it as a new feed, then unsubscribe from this one.';
-// When the backend says Retry can't help, Retry isn't offered, so the copy can't promise one.
-const NO_RETRY = "We'll keep checking. If it doesn't come back, use Add new address to find the feed again.";
-
+// The server checks every followed feed for good, however long it has failed, so any line may promise more checks.
 const COPY = {
-    timeout: { what: 'The site took too long to send us its feed.', can: `The site may be slow right now. ${RETRY}` },
-    network: { what: "We couldn't reach the site at all.", can: `The site may be offline for a short time. ${RETRY}` },
-    http_5xx: { what: "The site has a problem, so it couldn't send its feed.", can: `${FIX_SOON} ${RETRY}` },
-    not_a_feed: {
-        what: "The feed's address now opens a normal web page on the site, not a feed.",
-        can: `The site may have moved its feed. ${NEW_ADDRESS}`,
+    timeout: {
+        headline: 'This Site Isn’t Answering',
+        tone: 'unreachable',
+        line: 'It may be down for a bit. We’ll keep knocking.',
+        what: 'The site took too long to send us its feed.',
     },
-    parse_error: { what: "The site sent its feed in a broken form, so we couldn't read it.", can: `${FIX_SOON} ${RETRY}` },
+    network: {
+        headline: 'This Site Isn’t Answering',
+        tone: 'unreachable',
+        line: 'It may be down for a bit. We’ll keep knocking.',
+        what: 'We couldn’t reach the site at all.',
+    },
+    http_5xx: {
+        headline: 'This Site Is Having Problems',
+        tone: 'passing',
+        line: 'It tripped over its own feed. These usually get fixed soon, and we’ll keep checking.',
+        what: 'The site has a problem, so it couldn’t send its feed.',
+    },
+    not_a_feed: {
+        headline: 'This Feed Needs a New Address',
+        line: 'The site moved it or took it down without telling us. It won’t fix itself.',
+        what: 'The feed’s address now opens a normal web page on the site, not a feed.',
+    },
+    parse_error: {
+        headline: 'We Can’t Read This Feed',
+        tone: 'passing',
+        line: 'The site sent it scrambled. We’ll keep checking for one that makes sense.',
+        what: 'The site sent its feed in a broken form, so we couldn’t read it.',
+    },
     too_large: {
+        headline: 'This Feed Is Too Big to Load',
+        line: 'It’s more than we can carry. Look for a smaller one on the site, like a single topic.',
         what: 'This feed is too big for us to read.',
-        can: 'Look on the site for a smaller feed, like one for a single topic. Add that one as a new feed, then unsubscribe from this one.',
     },
     blocked_url: {
-        what: "The feed's address points to a place we don't read from, to keep your account safe.",
-        can: `Use the site's public feed instead: ${UNSUBSCRIBE_AFTER}`,
+        headline: 'We Can’t Open This Address',
+        line: 'It leads somewhere we don’t go, to keep your account safe. Try the site’s public feed.',
+        what: 'The feed’s address points to a place we don’t read from, to keep your account safe.',
     },
     invalid_url: {
-        what: "The feed's address isn't a correct web address.",
-        can: 'The address may have a typing mistake. Add the right address as a new feed, then unsubscribe from this one.',
+        headline: 'This Address Doesn’t Work',
+        line: 'A typo may have snuck in. Add the right one and we’ll take it from there.',
+        what: 'The feed’s address isn’t a correct web address.',
     },
 } satisfies Record<Exclude<FeedErrorCode, 'http_4xx'>, Copy>;
 
 const GONE = {
-    what: "The site moved or removed this feed, so the feed's address doesn't work anymore.",
-    can: `This won't fix itself. ${NEW_ADDRESS}`,
+    ...COPY.not_a_feed,
+    what: 'The site moved or removed this feed, so the feed’s address doesn’t work anymore.',
 } satisfies Copy;
 const PRIVATE = {
-    what: "The site made this feed private, so it won't send it to us.",
-    can: `We can't sign in to the site for you. If the site has a public feed, ${UNSUBSCRIBE_AFTER}`,
+    headline: 'This Feed Is Private Now',
+    line: 'The site locked it, and we don’t have a key. If there’s a public feed, add that one instead.',
+    what: 'The site made this feed private, so it won’t send it to us.',
 } satisfies Copy;
 const SLOW_DOWN = {
+    headline: 'We Checked This Site Too Often',
+    tone: 'passing',
+    line: 'It asked us to slow down, so we’re giving it some space. We’ll check again soon.',
     what: 'The site asked us to check its feed less often for now.',
-    can: "You don't need to do anything. We'll give the site a short rest, then check the feed again.",
 } satisfies Copy;
 const REFUSED = {
+    headline: 'This Site Won’t Share This Feed',
+    line: 'We asked nicely. The address may be wrong, so check the site for another feed.',
     what: 'The site said no when we asked for its feed.',
-    can: `The feed's address may be wrong. If the site lists another feed, ${UNSUBSCRIBE_AFTER}`,
 } satisfies Copy;
+const STOPPED = {
+    headline: 'This Feed Stopped Working',
+    line: 'We’ve knocked for more than a week. It may have a new address, so let’s look for it.',
+};
+
+const LOOKS: Record<ProblemTone, Pick<FeedStatus, 'label' | 'pill' | 'mark'>> = {
+    unreachable: { label: 'Can’t Reach', pill: 'Can’t reach', mark: 'unreachable' },
+    passing: { label: 'Trying Again Soon', pill: 'Trying again soon', mark: 'passing' },
+    failed: { label: 'Didn’t Load', pill: 'Didn’t load', mark: 'failing' },
+};
+const ADDRESS = { label: 'Address Broken', pill: 'Address broken', mark: 'failing' } as const;
 
 function http4xxCopy(status: number | null): Copy {
     if (status === 404 || status === 410)
@@ -97,53 +142,62 @@ export function feedStatus(sub: Subscription): FeedStatus | null {
     if (sub.health === 'stale') {
         return {
             kind: 'stale',
+            label: 'Quiet Lately',
             pill: 'Quiet lately',
+            mark: 'stale',
             headline: '',
-            what: "The feed works; the site just hasn't posted anything new for a while. We'll keep checking.",
-            can: 'Nothing is broken. Keep the feed for when the site posts again, or remove it in Settings.',
-            action: 'settings',
-            primary: 'settings',
+            line: '',
+            tone: 'passing',
+            what: 'The feed works; the site just hasn’t posted anything new for a while. We’ll keep checking.',
+            primary: 'add-new-address',
+            offersRetry: false,
             offersNewAddress: false,
         };
     }
 
     const error = sub.lastError;
     // An error feed with no lastError shouldn't happen; it gets the generic "network" copy.
-    const copy = !error ? COPY.network : error.code === 'http_4xx' ? http4xxCopy(error.upstreamStatus) : COPY[error.code];
-    const action = error?.retryable ? 'retry' : 'settings';
-    const offersRetry = copy === SLOW_DOWN || copy.can.endsWith(RETRY);
-    const can = action === 'settings' && offersRetry ? NO_RETRY : copy.can;
-    const primary = action === 'retry' ? 'retry' : 'add-new-address';
+    const copy: Copy = !error ? COPY.network : error.code === 'http_4xx' ? http4xxCopy(error.upstreamStatus) : COPY[error.code];
+    const isRetryable = error?.retryable ?? false;
 
-    if (sub.health === 'dead') {
-        const deadCan = `This may not fix itself. ${action === 'retry' ? 'Try once more, or use' : 'Use'} Add new address to find the feed again. Then unsubscribe from this one.`;
-
+    if (sub.health === 'dead')
         return {
             kind: 'dead',
+            label: 'Stopped Working',
             pill: 'Stopped working',
-            headline: 'This feed has stopped working.',
+            mark: 'dead',
+            ...STOPPED,
+            tone: 'failed',
             what: `We have tried to get this feed for more than a week. ${copy.what}`,
-            can: deadCan,
-            action,
-            primary,
+            primary: 'add-new-address',
+            offersRetry: isRetryable,
             offersNewAddress: true,
         };
-    }
 
-    const actions = { action, primary: can === NO_RETRY ? 'settings' : primary, offersNewAddress: action === 'settings' || !offersRetry } as const;
+    const isAddress = error !== null && isAddressProblem(error);
+    const { tone = 'failed' } = copy;
+    const isPassing = tone !== 'failed';
+    // A problem that may pass by itself is worth another check, even one the server calls permanent (a site it can't find).
+    const offersRetry = isPassing || isRetryable;
 
-    return error && isAddressProblem(error)
-        ? { kind: 'address', pill: 'Address broken', headline: "This feed's address stopped working.", what: copy.what, can, ...actions }
-        : { kind: 'failing', pill: "Can't reach", headline: "Couldn't reach this feed.", what: copy.what, can, ...actions };
+    return {
+        kind: isAddress ? 'address' : 'failing',
+        ...(isAddress ? ADDRESS : LOOKS[tone]),
+        ...copy,
+        tone,
+        primary: offersRetry ? 'retry' : 'add-new-address',
+        offersRetry,
+        offersNewAddress: !isPassing || !isRetryable,
+    };
 }
 
 // A Settings row's quiet line: when the feed was last checked; a quiet feed (it works) says so before that; a broken one
-// says its problem in the pill's words and when it last worked, with HealthMark's mark (`dead` for Stopped working). The
+// says its problem in the pill's words and when it last worked, with the status's mark. The
 // API has no last-new-item time, so a row never says "Updated".
 export type HealthLine =
     | { kind: 'checked'; checkedAt: string | null }
     | { kind: 'quiet'; pill: string; checkedAt: string | null }
-    | { kind: 'problem'; mark: 'failing' | 'dead'; pill: string; lastWorkedAt: string | null };
+    | { kind: 'problem'; mark: HealthMarkState; pill: string; lastWorkedAt: string | null };
 
 export function healthLine(sub: Subscription): HealthLine {
     const status = feedStatus(sub);
@@ -154,17 +208,29 @@ export function healthLine(sub: Subscription): HealthLine {
     if (status.kind === 'stale')
         return { kind: 'quiet', pill: status.pill, checkedAt: sub.lastFetchedAt };
 
-    return { kind: 'problem', mark: status.kind === 'dead' ? 'dead' : 'failing', pill: status.pill, lastWorkedAt: sub.lastSuccessAt };
+    return { kind: 'problem', mark: status.mark, pill: status.pill, lastWorkedAt: sub.lastSuccessAt };
 }
 
-// The sidebar, the All items line and Settings all use this one meaning of "broken".
+// The sidebar, the All Items line and Settings all use this one meaning of "broken".
 export function needsAttention(sub: Subscription): boolean {
     return sub.health === 'error' || sub.health === 'dead';
 }
 
-// The sidebar's category mark and the All items line say it the same way.
-export function attentionLabel(count: number): string {
-    return count === 1 ? '1 feed needs attention' : `${count} feeds need attention`;
+// How many feeds are broken, and whether any needs the reader: red then, amber while they may all fix themselves.
+export interface FeedAttention { count: number; needsReader: boolean }
+
+export function attentionOf(subs: readonly Subscription[]): FeedAttention {
+    const broken = subs.filter(needsAttention);
+
+    return { count: broken.length, needsReader: broken.some((sub) => feedStatus(sub)?.tone === 'failed') };
+}
+
+// The sidebar's category mark, the All Items line and Settings say it the same way.
+export function attentionLabel({ count, needsReader }: FeedAttention): string {
+    if (needsReader)
+        return count === 1 ? '1 feed needs attention' : `${count} feeds need attention`;
+
+    return count === 1 ? '1 feed isn’t updating' : `${count} feeds aren’t updating`;
 }
 
 export type RetryWaitReason = 'limit' | 'busy';

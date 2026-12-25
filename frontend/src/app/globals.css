@@ -50,7 +50,10 @@
     --color-lemon-wash: var(--color-lemon-wash);
     --color-glint: var(--color-glint);
     --color-warning: var(--color-warning);
+    --color-quiet-edge: var(--color-quiet-edge);
+    --color-quiet-mark: var(--color-quiet-mark);
     --color-success: var(--color-success);
+    --color-success-fill: var(--color-success-fill);
     --color-field-lemon: var(--color-field-lemon);
     --color-field-coral: var(--color-field-coral);
     --color-field-sky: var(--color-field-sky);
@@ -74,6 +77,9 @@
     --text-title: var(--text-title);
     --text-headline: var(--text-headline);
     --text-display: var(--text-display);
+    --text-label-small: var(--text-label-small);
+    --text-message-line: var(--text-message-line);
+    --text-quiet: var(--text-quiet);
     --text-specimen: var(--text-specimen);
 
     --radius-tag: var(--radius-tag);
@@ -131,6 +137,66 @@
     font-size: var(--text-headline);
     line-height: var(--leading-headline);
     font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+/* A state's tilted label: never wider than a small phone's card at the largest text. */
+@utility type-label {
+    font-family: var(--font-display);
+    font-size: min(var(--text-label), 7.2cqi);
+    line-height: 1.25;
+    font-weight: 700;
+}
+
+/* The states' headlines: bolder and tighter than a page's own, so the state leads. */
+@utility type-state-page {
+    font-family: var(--font-display);
+    font-size: var(--text-state-page);
+    line-height: 1.24;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+@utility type-state-card {
+    font-family: var(--font-display);
+    font-size: var(--text-state-card);
+    line-height: 1.24;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+@utility type-state-row {
+    font-family: var(--font-display);
+    font-size: var(--text-state-row);
+    line-height: 1.35;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+/* The same in the menu, where a line holds "Your Categories Didn't Show Up" whole. */
+@utility type-state-menu {
+    font-family: var(--font-display);
+    font-size: var(--text-label);
+    line-height: 1.35;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+/* The page bar's headline. */
+@utility type-status {
+    font-family: var(--font-display);
+    font-size: var(--text-status);
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+/* A pop-up message's headline. */
+@utility type-message {
+    font-family: var(--font-display);
+    font-size: var(--text-message);
+    line-height: 1.2;
+    font-weight: 700;
     letter-spacing: -0.02em;
 }
 

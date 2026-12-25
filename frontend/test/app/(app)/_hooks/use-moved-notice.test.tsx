@@ -40,12 +40,12 @@ function arriveAt(address: string): string {
 
 describe('useMovedNotice', () => {
     test('from a gone category: says so once, even in Strict Mode, and the address loses ?moved', () => {
-        expect(arriveAt(`${ARTICLE}?moved=category`)).toBe('1|feed|var(--color-field-sky)|Category renamed or deleted.|The article opened in its feed.');
+        expect(arriveAt(`${ARTICLE}?moved=category`)).toBe('1|feed|var(--color-field-sky)|Category renamed or deleted|The article opened in its feed.');
         expect(window.location.pathname + window.location.search).toBe(ARTICLE);
     });
 
     test('from a renamed feed', () => {
-        expect(arriveAt(`${ARTICLE}?moved=feed`)).toBe('1|feed|var(--color-field-sky)|Feed renamed.|The article opened in its feed.');
+        expect(arriveAt(`${ARTICLE}?moved=feed`)).toBe('1|feed|var(--color-field-sky)|Feed renamed|The article opened in its feed.');
         expect(window.location.search).toBe('');
     });
 

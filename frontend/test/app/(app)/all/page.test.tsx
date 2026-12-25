@@ -29,7 +29,7 @@ afterEach(() => {
     request.cookie = '';
 });
 
-describe('All items page, for a guest', () => {
+describe('All Items page, for a guest', () => {
     let api: ApiStub;
 
     beforeEach(() => {
@@ -38,14 +38,14 @@ describe('All items page, for a guest', () => {
 
     afterEach(() => api.restore());
 
-    test('draws All items with the public first page, read without a cookie', async () => {
+    test('draws All Items with the public first page, read without a cookie', async () => {
         api.answer('GET', '/api/guest/items', { body: PAGE });
 
         const page = (await renderPageBody(AllItemsPage())) as ListPage;
 
         expect(page.type).toBe(GuestListPage);
         expect(page.props.scope).toEqual({ kind: 'all' });
-        expect(page.props.title).toBe('All items');
+        expect(page.props.title).toBe('All Items');
         expect(page.props.unreadOnly).toBeFalse();
         expect(await page.props.firstPage).toEqual(PAGE);
         expect(api.requests).toEqual([{ method: 'GET', path: '/api/guest/items', body: undefined, cookie: null }]);

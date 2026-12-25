@@ -60,9 +60,9 @@ describe('ArticleView', () => {
 describe('LinkOnlyNotice', () => {
     test('says where the article is and opens it there: a heading and the primary button, nothing about the feed', () => {
         const { container } = render(<LinkOnlyNotice url="https://www.cockroachlabs.com/blog/v26" />);
-        const button = screen.getByRole('link', { name: 'Read it there (opens in new tab)' });
+        const button = screen.getByRole('link', { name: 'Read It There (opens in new tab)' });
 
-        expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('This article is on cockroachlabs.com');
+        expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('This Article Is on cockroachlabs.com');
         expect([button.getAttribute('href'), button.getAttribute('target'), button.getAttribute('rel')]).toEqual([
             'https://www.cockroachlabs.com/blog/v26',
             '_blank',
@@ -114,7 +114,7 @@ describe('ArticleView', () => {
 
         expect(screen.getByRole('link', { name: 'The Verge' }).getAttribute('href')).toBe('/feed/f1');
         expect(screen.queryByRole('button')).toBeNull();
-        expect(screen.queryByRole('link', { name: /Open original/ })).toBeNull();
+        expect(screen.queryByRole('link', { name: /Open Original/ })).toBeNull();
         expect(screen.getByText('Jane Doe')).toBeTruthy();
         // The name appears once: no domain beside it.
         expect(screen.queryByText(/theverge\.com/)).toBeNull();
@@ -125,7 +125,7 @@ describe('ArticleView', () => {
 
         expect(screen.getByText('The Verge only sends the opening of this article.')).toBeTruthy();
 
-        const rest = screen.getByRole('link', { name: /^Read the rest on theverge\.com/ });
+        const rest = screen.getByRole('link', { name: /^Read the Rest on theverge\.com/ });
 
         expect(rest.getAttribute('href')).toBe(URL_);
         expect(rest.getAttribute('target')).toBe('_blank');

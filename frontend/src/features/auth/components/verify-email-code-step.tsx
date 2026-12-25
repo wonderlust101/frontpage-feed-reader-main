@@ -20,6 +20,7 @@ import { forgetPendingEmail, rememberPendingEmail } from '../email-storage';
 import { authErrorMessage } from '../auth-errors';
 import { codeStepHeading } from '../headings';
 import { useAuthDescriptionId, useAuthHeading } from '../hooks/use-auth-step';
+import { useFormErrors } from '../hooks/use-form-errors';
 import { codeSchema } from '../schemas';
 
 type CodeValues = z.input<typeof codeSchema>;
@@ -38,6 +39,7 @@ interface VerifyEmailCodeStepProps {
 
 interface CodeStepNoticeProps {
     error: string | undefined;
+    attempt: number;
     resentCount: number;
     accountReady: boolean;
 }
@@ -59,6 +61,7 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
     const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
     const [resending, setResending] = useState(false);
     const [resentCount, setResentCount] = useState(0);
+    const [failedResends, setFailedResends] = useState(0);
     // Set once verified: the button stays busy while the reader loads, so the code isn't sent twice.
     const [leaving, setLeaving] = useState(false);
 
@@ -68,12 +71,14 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
         setError,
         clearErrors,
         setFocus,
-        formState: { errors, isSubmitting },
+        formState,
     } = useForm<CodeValues, unknown, CheckedCode>({
         resolver: zodResolver(codeSchema),
         defaultValues: { code: '' },
         reValidateMode: 'onChange',
     });
+    const { isSubmitting } = formState;
+    const { errors, attempt } = useFormErrors(formState, leaving);
 
     useAuthHeading(heading);
 
@@ -108,7 +113,6 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
     }
 
     async function resend() {
-        clearErrors('root');
         setResending(true);
 
         const { failure } = await sendVerificationCode(email);
@@ -116,11 +120,13 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
         setResending(false);
 
         if (failure) {
+            setFailedResends((count) => count + 1);
             setError('root', { message: authErrorMessage(failure) });
 
             return;
         }
 
+        clearErrors('root');
         rememberPendingEmail(email);
         setResentCount((count) => count + 1);
         setCooldown(RESEND_COOLDOWN_SECONDS);
@@ -133,7 +139,7 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
 
     return (
         <form noValidate method="post" onSubmit={handleSubmit(verify)} className="flex flex-col gap-6">
-            <CodeStepNotice error={errors.root?.message} resentCount={resentCount} accountReady={accountReady} />
+            <CodeStepNotice error={errors.root?.message} attempt={attempt + failedResends} resentCount={resentCount} accountReady={accountReady} />
 
             <TextField
                 aria-required
@@ -150,15 +156,15 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
             />
 
             <SubmitButton pending={isSubmitting || leaving} pendingLabel="Checking…">
-                Confirm email
+                Confirm Email
             </SubmitButton>
 
             <div className="flex flex-col gap-1">
-                <p className="text-ui text-ink-2">Didn&apos;t get it? Check your spam folder.</p>
+                <p className="text-ui text-ink-2">Didn’t get it? Check your spam folder.</p>
                 <div className="flex flex-wrap items-center gap-x-6">
                     <ResendCode cooldown={cooldown} resending={resending} onResend={resend} />
                     <Button variant="quiet" onClick={onChangeEmail}>
-                        Use a different email
+                        Use a Different Email
                     </Button>
                 </div>
             </div>
@@ -176,9 +182,9 @@ function isWholeCodeInserted(event: CodeInputEvent): boolean {
 }
 
 // One message at a time: an error first, then a resent code, then the welcome straight after sign-up.
-function CodeStepNotice({ error, resentCount, accountReady }: CodeStepNoticeProps) {
+function CodeStepNotice({ error, attempt, resentCount, accountReady }: CodeStepNoticeProps) {
     if (error)
-        return <FormAlert lead="Couldn't confirm your email." message={error} />;
+        return <FormAlert lead="Couldn’t confirm your email." message={error} attempt={attempt} />;
 
     if (resentCount > 0) {
         return (
@@ -204,17 +210,17 @@ function ResendCode({ cooldown, resending, onResend }: ResendCodeProps) {
     if (resending) {
         return (
             <Button variant="quiet" aria-disabled aria-busy>
-                Sending a new code…
+                Sending a New Code…
             </Button>
         );
     }
 
     if (cooldown > 0)
-        return <span className="inline-flex h-11 items-center text-ui text-ink-2 tabular-nums">Send a new code in {cooldown}s</span>;
+        return <span className="inline-flex h-11 items-center text-ui text-ink-2 tabular-nums">Send a New Code in {cooldown}s</span>;
 
     return (
         <Button variant="quiet" onClick={onResend}>
-            Send a new code
+            Send a New Code
         </Button>
     );
 }

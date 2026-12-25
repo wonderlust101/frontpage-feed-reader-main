@@ -16,6 +16,7 @@ import { forgetPendingEmail, readLinkedEmail, readPendingEmail, rememberPendingE
 import { authErrorMessage } from '../auth-errors';
 import { VERIFY_EMAIL_HEADINGS } from '../headings';
 import { useAuthFrameLinks, useAuthHeading, type FrameLinks } from '../hooks/use-auth-step';
+import { useFormErrors } from '../hooks/use-form-errors';
 import { emailSchema } from '../schemas';
 import { EmailField } from './email-field';
 import { VerifyEmailCodeStep } from './verify-email-code-step';
@@ -29,7 +30,7 @@ interface EmailStepProps {
 }
 
 const SIGNED_IN_LINKS: FrameLinks = {
-    switchLink: { prompt: 'Not now?', label: 'Do this later', href: READER_HOME, onClick: forgetPendingEmail },
+    switchLink: { prompt: 'Not now?', label: 'Do This Later', href: READER_HOME, onClick: forgetPendingEmail },
     guestLink: false,
 };
 
@@ -99,8 +100,10 @@ function EmailStep({ defaultEmail, focusEmail, onSent }: EmailStepProps) {
         handleSubmit,
         setError,
         setFocus,
-        formState: { errors, isSubmitting },
+        formState,
     } = useForm<EmailValues>({ resolver: zodResolver(emailSchema), defaultValues: { email: defaultEmail }, reValidateMode: 'onChange' });
+    const { isSubmitting } = formState;
+    const { errors, attempt } = useFormErrors(formState);
 
     useAuthHeading(VERIFY_EMAIL_HEADINGS.emailStep);
 
@@ -123,10 +126,10 @@ function EmailStep({ defaultEmail, focusEmail, onSent }: EmailStepProps) {
 
     return (
         <form noValidate method="post" onSubmit={handleSubmit(sendCode)} className="flex flex-col gap-6">
-            {errors.root?.message && <FormAlert lead="Couldn't send a code." message={errors.root.message} />}
+            {errors.root?.message && <FormAlert lead="Couldn’t send a code." message={errors.root.message} attempt={attempt} />}
             <EmailField error={errors.email?.message} {...register('email')} />
             <SubmitButton pending={isSubmitting} pendingLabel="Sending…">
-                Send code
+                Send Code
             </SubmitButton>
         </form>
     );

@@ -29,7 +29,7 @@ describe('ReadingHeader', () => {
         expect(saved?.className).toContain('opacity-100');
         expect(notSaved?.text).toBe('Not saved');
         expect(notSaved?.className).toContain('invisible');
-        expect(screen.queryByText(/isn't letting Frontpage save/)).toBeNull();
+        expect(screen.queryByText(/isn’t letting Frontpage save/)).toBeNull();
     });
 
     test('shows the storage notice and the Not saved pill when storage is blocked', () => {
@@ -39,7 +39,7 @@ describe('ReadingHeader', () => {
 
         expect(saved?.className).toContain('opacity-0');
         expect(notSaved?.className).not.toContain('invisible');
-        expect(screen.getByText(/This browser isn't letting Frontpage save\. Your settings work until you close this tab\./)).toBeDefined();
+        expect(screen.getByText(/This browser isn’t letting Frontpage save\. Your settings work until you close this tab\./)).toBeDefined();
         expect(screen.getByText(/reloading resets them, so set them again after\.$/)).toBeDefined();
         expect(screen.queryByRole('link')).toBeNull();
     });

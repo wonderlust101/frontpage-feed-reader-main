@@ -11,12 +11,12 @@ describe('Postmark', () => {
     test('is a focusable link named Open original that opens a new tab', () => {
         render(<Postmark href="https://example.com/a" />);
 
-        const link = screen.getByRole('link', { name: 'Open original (opens in new tab)' });
+        const link = screen.getByRole('link', { name: 'Open Original (opens in new tab)' });
 
         expect(link.getAttribute('href')).toBe('https://example.com/a');
         expect(link.getAttribute('target')).toBe('_blank');
         expect(link.getAttribute('rel')).toBe('noopener noreferrer');
-        expect(link.getAttribute('title')).toBe('Open original');
+        expect(link.getAttribute('title')).toBe('Open Original');
         expect(link.className).not.toContain('opacity-0');
     });
 

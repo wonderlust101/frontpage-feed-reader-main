@@ -84,8 +84,8 @@ describe('SelectionBar', () => {
         // A move reads the unread counts again.
         api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
         selectRows('CSS-Tricks');
-        act(() => within(bar()).getByRole('button', { name: 'Move to' }).click());
-        act(() => screen.getByRole('menuitem', { name: 'New category…' }).click());
+        act(() => within(bar()).getByRole('button', { name: 'Move To' }).click());
+        act(() => screen.getByRole('menuitem', { name: 'New Category…' }).click());
 
         const name = await screen.findByRole('textbox', { name: /name/i });
 
@@ -119,7 +119,7 @@ describe('SelectionBar', () => {
         open('feeds');
         selectRows('CSS-Tricks', 'Misc');
 
-        expect(within(bar()).queryByRole('button', { name: /^Select all/ })).toBeNull();
+        expect(within(bar()).queryByRole('button', { name: /^Select All/ })).toBeNull();
     });
 
     test('in All, the feeds a heading picks are named by their category', () => {
@@ -164,6 +164,6 @@ describe('SelectionBar', () => {
         fireEvent.keyDown(field, { key: 'å', code: 'KeyA', altKey: true });
         expect(document.activeElement === field).toBe(true);
         fireEvent.keyDown(document.body, { key: 'å', code: 'KeyA', altKey: true });
-        expect(document.activeElement === within(bar()).getByRole('button', { name: 'Move to' })).toBe(true);
+        expect(document.activeElement === within(bar()).getByRole('button', { name: 'Move To' })).toBe(true);
     });
 });

@@ -39,7 +39,7 @@ export function IdentitySheet({ children }: IdentitySheetProps) {
             <div className="id-foot text-ui">
                 <TextLink href="/account/password" standalone className="inline-flex items-center gap-2 whitespace-nowrap">
                     <Icon name="password" />
-                    Change password
+                    Change Password
                 </TextLink>
                 <SignOutButton />
             </div>
@@ -79,7 +79,7 @@ export function SheetIdentityView({ name, email, emailVerified }: SheetIdentityV
                             Not verified
                         </span>
                         <TextLink href="/verify-email?from=settings" standalone>
-                            Verify email
+                            Verify Email
                         </TextLink>
                     </p>
                 )}

@@ -18,7 +18,7 @@ describe('AddFeedButton', () => {
                 <AddFeedButton categoryId="design" variant="secondary" />
             </AddFeedContext>,
         );
-        screen.getAllByRole('button', { name: 'Add feed' }).forEach((button) => fireEvent.click(button));
+        screen.getAllByRole('button', { name: 'Add Feed' }).forEach((button) => fireEvent.click(button));
 
         expect(opened).toEqual([{ categoryId: undefined }, { categoryId: 'design' }]);
     });
@@ -34,7 +34,7 @@ describe('AddFeedButton', () => {
             </AddFeedContext>,
         );
         document.querySelector('dialog')?.showModal();
-        fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add Feed' }));
 
         expect(drawerOpenWhenOpened).toEqual([false]);
     });
@@ -61,6 +61,6 @@ describe('AddFeedButton', () => {
     test('outside the reader’s shell it does nothing', () => {
         render(<AddFeedButton />);
 
-        expect(() => fireEvent.click(screen.getByRole('button', { name: 'Add feed' }))).not.toThrow();
+        expect(() => fireEvent.click(screen.getByRole('button', { name: 'Add Feed' }))).not.toThrow();
     });
 });

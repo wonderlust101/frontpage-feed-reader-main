@@ -5,6 +5,7 @@ import type { Route } from 'next';
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import Link from 'next/link';
 import type { KeyboardEvent, ReactNode } from 'react';
+import { HEALTH_LOOKS } from '@/components/ui/health-mark';
 import { Icon } from '@/components/ui/icon';
 import { formatCount, type ShellCategory } from './nav-entries';
 
@@ -14,9 +15,11 @@ interface NavRowProps {
     lead: ReactNode;
     color: string;
     isCurrent: boolean;
-    // A section row is the area you are in ("true"); a category or All items row is the page itself.
+    // A section row is the area you are in ("true"); a category or All Items row is the page itself.
     ariaCurrent?: 'page' | 'true';
     count?: number | null;
+    // The counts couldn't be read: "?" stands in the count's place.
+    isCountLost?: boolean;
     menu?: ReactNode;
     onRename?: () => void;
     // A change just made ("Saved", "Filed", "Added"): for a moment a check stands in the count's place, at the count's width
@@ -75,11 +78,11 @@ const SLOT = 'absolute top-0 grid h-11 place-items-center lg:h-10 pointer-coarse
 export const DRAG_SLOT = 'rounded-toggle bg-lemon-wash outline-dashed outline-2 -outline-offset-2 outline-ink';
 
 export function NavRow(props: NavRowProps) {
-    const { href, label, lead, color, isCurrent, ariaCurrent = 'page', count, menu, onRename, saved, undo, health, isTabStop = true, onFocus } = props;
+    const { href, label, lead, color, isCurrent, ariaCurrent = 'page', count, isCountLost = false, menu, onRename, saved, undo, health, isTabStop = true, onFocus } = props;
     const { inset = 'row', toggle, isExpanded, drag, shortcuts } = props;
     const listeners = drag?.listeners;
     const isDropTarget = drag?.state === 'target';
-    const shownCount = formatCount(count);
+    const shownCount = isCountLost ? '?' : formatCount(count);
 
     const stateClasses = rowState(isCurrent, isDropTarget);
     const menuRoomClasses = menu ? 'pointer-coarse:pr-12' : '';
@@ -90,7 +93,7 @@ export function NavRow(props: NavRowProps) {
 
     // With a mouse, the menu takes the count's place while the row is hovered or its menu is open (or "⋯" itself has
     // focus). Keyboard focus on the row keeps the count, the number being decided on: Shift+F10 opens the menu.
-    const countToneClasses = isCurrent ? 'bg-workspace text-ink' : 'bg-ink/8 text-ink-2';
+    const countToneClasses = isCountLost ? 'shadow-none outline-[1.5px] -outline-offset-[1.5px] outline-meta outline-dashed text-ink-2' : isCurrent ? 'bg-workspace text-ink' : 'bg-ink/8 text-ink-2';
     const countHidingClasses = menu
         ? 'pointer-fine:group-hover/row:invisible pointer-fine:group-has-[:popover-open]/row:invisible pointer-fine:group-has-[.row-menu-trigger:focus-visible]/row:invisible'
         : '';
@@ -134,8 +137,8 @@ export function NavRow(props: NavRowProps) {
                     <span className={LABEL_CLASSES}>{label}</span>
                     {health && (
                         <>
-                            <span data-health={health.state} className="flex h-[max(1.5rem,1.35em)] flex-none items-center text-error">
-                                <Icon name="error" size="inline" />
+                            <span data-health={health.state} className={`flex h-[max(1.5rem,1.35em)] flex-none items-center ${HEALTH_LOOKS[health.state].tone}`}>
+                                <Icon name={HEALTH_LOOKS[health.state].icon} size="inline" />
                             </span>
                             <span className="sr-only">, {health.label}</span>
                         </>
@@ -160,7 +163,7 @@ export function NavRow(props: NavRowProps) {
                         <span key={shownCount} aria-hidden="true" className={`count-roll ${saved ? 'invisible' : ''}`}>
                             {shownCount}
                         </span>
-                        <span className="sr-only">{shownCount} unread</span>
+                        <span className="sr-only">{isCountLost ? 'unread count didn’t load' : `${shownCount} unread`}</span>
                         {savedCheck}
                     </span>
                 )}

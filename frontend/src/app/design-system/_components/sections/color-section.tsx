@@ -10,10 +10,10 @@ export function ColorSection() {
         <DocSection
             id="color"
             title="Color"
-            intro="Lemon is Frontpage's own color: the home field, the All view and the brand. On a category, every color, Lemon included, has one job: it tells you which category you are in. Categories are yours, about anything from frontend to film to politics, and you choose their colors. Everything else is ink on the ground, and text on a field is always ink, in both themes."
+            intro="Lemon is Frontpage’s own color: the home field, the All view and the brand. On a category, every color, Lemon included, has one job: it tells you which category you are in. Categories are yours, about anything from frontend to film to politics, and you choose their colors. Everything else is ink on the ground, and text on a field is always ink, in both themes."
         >
             <Specimen
-                title="Field palette"
+                title="Field Palette"
                 stage="none"
                 description="Flat and unmodulated. All eight go to categories, Lemon included, as many as a reader likes on each, and No color, a neutral stone, is where every new category starts. Every field keeps one color in both themes. Lemon is a warm gold rather than an acid yellow, so the hero sits as comfortably on the paper ground as on the dark one."
             >
@@ -21,8 +21,8 @@ export function ColorSection() {
             </Specimen>
 
             <Specimen
-                title="Any topic, any number"
-                description="The guest feeds happen to be about tech. A reader's own categories work the same way: any color, shared if they like, or No color until they choose. No color is a field like the others, so an uncolored category looks just as finished."
+                title="Any Topic, Any Number"
+                description="The guest feeds happen to be about tech. A reader’s own categories work the same way: any color, shared if they like, or No color until they choose. No color is a field like the others, so an uncolored category looks just as finished."
             >
                 <div className="flex flex-wrap items-center gap-2">
                     {READER_CATEGORIES.map((topic) => (
@@ -33,16 +33,16 @@ export function ColorSection() {
             </Specimen>
 
             <Specimen
-                title="Choose colors"
-                description="Readers pick each category's color, No color included. Categories may share one. Guests' choices are saved on this device; the hero and palette above use them too."
+                title="Choose Colors"
+                description="Readers pick each category’s color, No color included. Categories may share one. Guests' choices are saved on this device; the hero and palette above use them too."
             >
                 <CategoryColors categories={CATEGORIES} presets={CATEGORY_PRESETS} />
             </Specimen>
 
             <Specimen
-                title="Neutrals and status"
+                title="Neutrals and Status"
                 stage="none"
-                description="Ink and ground swap in dark mode. High contrast, from the system setting or the reader settings, raises supporting text and status to 7:1 and draws every rule and edge in ink. Status colors are for text, lines and edges, so they never compete with category fields; the one red fill is a destructive dialog's confirm."
+                description="Ink and ground swap in dark mode. High contrast, from the system setting or the reader settings, raises supporting text and status to 7:1 and draws every rule and edge in ink. Status colors are for text, lines and edges, so they never compete with category fields; the one red fill is a destructive dialog’s confirm."
             >
                 <ul className="rule-t sm:hidden">
                     {NEUTRALS.map((neutral) => (

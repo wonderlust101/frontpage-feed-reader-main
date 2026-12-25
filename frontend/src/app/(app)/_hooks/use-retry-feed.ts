@@ -11,6 +11,7 @@ import { readerSubscriptionsReducer } from '@/features/subscriptions/reader-subs
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import { failureMessage } from '@/lib/failure-message';
 import { useListWrite } from '@/lib/hooks/use-list-write';
+import { busyAtLeast } from '@/lib/min-busy';
 import { reloadList } from '@/lib/query/client';
 import { ITEM_COUNTS_KEY, ITEMS_KEY, SUBSCRIPTIONS_KEY, SUBSCRIPTIONS_ONLY } from '@/lib/query/keys';
 import type { RetryWaitReason } from '../_lib/feed-status';
@@ -18,7 +19,8 @@ import type { RetryWaitReason } from '../_lib/feed-status';
 export type RetryState =
     | { kind: 'idle' }
     | { kind: 'retrying' }
-    | { kind: 'still-failing'; triedAt: string }
+    // `tries`: how many checks in a row have failed.
+    | { kind: 'still-failing'; triedAt: string; tries: number }
     // 429: Retry stays off until `until` (a ms timestamp); `reason` says whose limit it was.
     | { kind: 'waiting'; until: number; reason: RetryWaitReason }
     | { kind: 'recovered' };
@@ -26,6 +28,8 @@ export type RetryState =
 export interface RetryControl {
     state: RetryState;
     retry: () => Promise<void>;
+    // Closes "This Feed Is Back".
+    dismiss: () => void;
 }
 
 // How a retry ended, for a caller with no problem box to show it (Settings' rows).
@@ -52,13 +56,15 @@ export function useRetryFeed(subscriptionId: string, report?: (outcome: RetryOut
     const [state, setState] = useState<RetryState>(IDLE);
     // A press while a retry runs (the toast's Try again included) sends nothing: one POST at a time.
     const inFlight = useRef(false);
+    const failedTries = useRef(0);
 
     // Working means no error left, even when the feed is stale: it works, it's just quiet.
-    function settle(subscription: Subscription) {
+    async function settle(subscription: Subscription, readable: Promise<void>) {
         if (subscription.lastError === null) {
             // Every article list, this feed's included: bylines elsewhere show its health.
             void reloadList(client, ITEMS_KEY);
             void reloadList(client, ITEM_COUNTS_KEY);
+            failedTries.current = 0;
             setState({ kind: 'recovered' });
 
             if (report) {
@@ -70,8 +76,10 @@ export function useRetryFeed(subscriptionId: string, report?: (outcome: RetryOut
             return;
         }
 
+        await readable;
         // The box's live Retry line says so; announcing it too would read it twice.
-        setState({ kind: 'still-failing', triedAt: subscription.lastFetchedAt ?? new Date().toISOString() });
+        failedTries.current += 1;
+        setState({ kind: 'still-failing', triedAt: subscription.lastFetchedAt ?? new Date().toISOString(), tries: failedTries.current });
         report?.({ kind: 'still-failing' });
     }
 
@@ -94,15 +102,21 @@ export function useRetryFeed(subscriptionId: string, report?: (outcome: RetryOut
     }
 
     async function attempt() {
+        // Only a check that failed again waits for this: good news shows at once.
+        const readable = busyAtLeast(Promise.resolve());
+
         setState({ kind: 'retrying' });
 
         const { data, failure } = await send<SubscriptionResponse>('POST', `/api/subscriptions/${subscriptionId}/retry`, undefined, { timeoutMs: RETRY_TIMEOUT_MS });
 
         if (data) {
-            client.setQueryData(subscriptionsQuery.queryKey, (list) => list && readerSubscriptionsReducer(list, { type: 'retried', subscription: data.subscription }));
-            settle(data.subscription);
+            // The card's words change with the answer, not before it.
+            if (data.subscription.lastError !== null)
+                await readable;
 
-            return;
+            client.setQueryData(subscriptionsQuery.queryKey, (list) => list && readerSubscriptionsReducer(list, { type: 'retried', subscription: data.subscription }));
+
+            return settle(data.subscription, readable);
         }
 
         if (failure.status === 429)
@@ -117,7 +131,7 @@ export function useRetryFeed(subscriptionId: string, report?: (outcome: RetryOut
             const entry = client.getQueryData(subscriptionsQuery.queryKey)?.subscriptions.find((candidate) => candidate.id === subscriptionId);
 
             if (isFresh && entry)
-                return settle(entry);
+                return settle(entry, readable);
 
             if (isFresh) {
                 setState(IDLE);
@@ -131,7 +145,7 @@ export function useRetryFeed(subscriptionId: string, report?: (outcome: RetryOut
         if (failure.status === 404)
             return gone();
 
-        toasts.fail(failure, { lead: "Couldn't retry", message: failureMessage(failure, {}), retry: () => void retry() });
+        toasts.fail(failure, { lead: 'Couldn’t check the feed', reason: failureMessage(failure, {}), retry: () => void retry() });
     }
 
     const retry = async () => {
@@ -147,5 +161,5 @@ export function useRetryFeed(subscriptionId: string, report?: (outcome: RetryOut
         }
     };
 
-    return { state, retry };
+    return { state, retry, dismiss: () => setState(IDLE) };
 }

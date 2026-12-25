@@ -16,7 +16,7 @@ export interface ReadMark {
 
 export interface ReadMarks {
     version: 1;
-    // ISO; the All items cut-off.
+    // ISO; the All Items cut-off.
     start: string;
     // 'c/<slug>' | 'f/<feedId>' → ISO.
     cutoffs: Record<string, string>;

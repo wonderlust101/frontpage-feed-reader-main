@@ -56,14 +56,14 @@ describe('IdentitySheet', () => {
 
         expect(notice.classList.contains('text-warning')).toBe(true);
         expect(notice.querySelector('svg') !== null).toBe(true);
-        expect(screen.getByRole('link', { name: 'Verify email' }).getAttribute('href')).toBe('/verify-email?from=settings');
+        expect(screen.getByRole('link', { name: 'Verify Email' }).getAttribute('href')).toBe('/verify-email?from=settings');
     });
 
     test('a verified email shows no notice', () => {
         renderSheet();
 
         expect(screen.queryByText('Not verified') === null).toBe(true);
-        expect(screen.queryByRole('link', { name: 'Verify email' }) === null).toBe(true);
+        expect(screen.queryByRole('link', { name: 'Verify Email' }) === null).toBe(true);
     });
 
     test('Change password and Sign out sit inside the sheet', () => {
@@ -71,8 +71,8 @@ describe('IdentitySheet', () => {
 
         const sheet = screen.getByRole('region', { name: 'Account' });
 
-        expect(within(sheet).getByRole('link', { name: 'Change password' }).getAttribute('href')).toBe('/account/password');
-        expect(within(sheet).getByRole('button', { name: 'Sign out' }) !== null).toBe(true);
+        expect(within(sheet).getByRole('link', { name: 'Change Password' }).getAttribute('href')).toBe('/account/password');
+        expect(within(sheet).getByRole('button', { name: 'Sign Out' }) !== null).toBe(true);
     });
 
     test('while the session is read, the fallback holds the decal slot and the lines without any reader data', () => {

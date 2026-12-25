@@ -87,7 +87,7 @@ describe('NeighbourWindow', () => {
         const slots = screen.getAllByRole('listitem');
 
         expect(slots).toHaveLength(3);
-        expect(slots[0]!.textContent).toContain("You're at the start of Design.");
+        expect(slots[0]!.textContent).toContain('You’re at the start of Design.');
     });
 
     test(`at the oldest, the bottom slot reads "You've reached the end of Design."`, () => {
@@ -96,7 +96,7 @@ describe('NeighbourWindow', () => {
         const slots = screen.getAllByRole('listitem');
 
         expect(slots).toHaveLength(3);
-        expect(slots[2]!.textContent).toContain("You've reached the end of Design.");
+        expect(slots[2]!.textContent).toContain('You’ve reached the end of Design.');
     });
 
     test("an end's slot is an invisible twin of the row it stands for: time and two title lines", () => {
@@ -193,7 +193,7 @@ describe('NeighbourWindow', () => {
         const slots = screen.getAllByRole('listitem');
 
         expect(slots).toHaveLength(1);
-        expect(slots[0]!.textContent).toContain("You've reached the end of Design.");
+        expect(slots[0]!.textContent).toContain('You’ve reached the end of Design.');
     });
 
     test('the Next row is the title, then the time with no direction arrow; its link is still named Next', () => {

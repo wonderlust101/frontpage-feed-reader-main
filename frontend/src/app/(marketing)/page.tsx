@@ -42,7 +42,7 @@ export default function Home() {
     return (
         <div className="landing-page flex flex-1 flex-col">
             <SkipLink href="#main" className="focus:top-3 focus:left-3">
-                Skip to content
+                Skip to Content
             </SkipLink>
             <header className="landing-gutter landing-bar">
                 <Link href="/" aria-label="Frontpage, home" className="landing-home">
@@ -52,12 +52,12 @@ export default function Home() {
                     className="justify-items-end"
                     signedOut={
                         <Link href="/sign-in" className={TEXT_LINK}>
-                            Sign in
+                            Sign In
                         </Link>
                     }
                     signedIn={
                         <Link href={READER_HOME} prefetch={false} className={TEXT_LINK}>
-                            Your page
+                            Your Page
                         </Link>
                     }
                 />
@@ -65,13 +65,13 @@ export default function Home() {
             <main id="main" tabIndex={-1} className="flex flex-col outline-none">
                 <section className="landing-gutter landing-hero" aria-labelledby="hero-title">
                     <h1 id="hero-title" className="landing-headline">
-                        Everything you{' '}
+                        Everything You{' '}
                         <span className="landing-label" style={{ background: 'var(--color-field-sky)', rotate: '-3deg' }}>
-                            follow,
+                            Follow,
                         </span>{' '}
                         on{' '}
                         <span className="landing-label" style={{ background: 'var(--color-field-leaf)', rotate: '2deg' }}>
-                            one page.
+                            One Page.
                         </span>
                     </h1>
                     <p className="max-w-[34rem] text-body text-ink-2">
@@ -93,8 +93,8 @@ export default function Home() {
                     </SeenOnce>
                     <SessionSwap
                         className="justify-items-center"
-                        signedOut={<h2 className="landing-closing-title">That&rsquo;s the tour. Your turn.</h2>}
-                        signedIn={<h2 className="landing-closing-title">Welcome back. Your page is ready.</h2>}
+                        signedOut={<h2 className="landing-closing-title">That&rsquo;s the Tour. Your Turn.</h2>}
+                        signedIn={<h2 className="landing-closing-title">Welcome Back. Your Page Is Ready.</h2>}
                     />
                     <SessionSwap
                         className="justify-items-center"
@@ -126,7 +126,7 @@ function StartButtons() {
         <div className="landing-buttons">
             <TryItNowLink />
             <Link href="/sign-up" className={buttonClassName('secondary', '', 'large')}>
-                Create an account
+                Create an Account
             </Link>
         </div>
     );
@@ -136,7 +136,7 @@ function OpenButton() {
     return (
         <div className="landing-buttons">
             <Link href={READER_HOME} prefetch={false} className={buttonClassName('primary', '', 'large')}>
-                Open your front page
+                Open Your Front Page
             </Link>
         </div>
     );
@@ -164,12 +164,12 @@ function FooterLinks({ isSignedIn }: { isSignedIn: boolean }): ReactNode {
                 isSignedIn={isSignedIn}
                 signedOut={
                     <Link href="/sign-in" className={TEXT_LINK}>
-                        Sign in
+                        Sign In
                     </Link>
                 }
                 signedIn={
                     <Link href={READER_HOME} prefetch={false} className={TEXT_LINK}>
-                        Your page
+                        Your Page
                     </Link>
                 }
             />

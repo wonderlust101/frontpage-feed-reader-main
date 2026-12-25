@@ -47,7 +47,7 @@ export interface CreateDraft { name: string; pickedField: FieldId | null }
 export const EMPTY_DRAFT: CreateDraft = { name: '', pickedField: null };
 
 // Where focus goes after a category change, on the screen that made it (the sidebar and Settings draw different rows):
-// `categories` focuses the first of those rows on screen; `home` is for when they're gone: All items, or Settings' heading.
+// `categories` focuses the first of those rows on screen; `home` is for when they're gone: All Items, or Settings' heading.
 export interface CategoryFocus {
     categories: (ids: string[]) => void;
     home: () => void;
@@ -193,7 +193,7 @@ export function isNameTaken(library: { categories: { id: string; name: string }[
 }
 
 // The color a new category starts on, from the categories' colors: the one fewest use, earliest in the palette on a
-// tie. Lemon is left out, since it marks All items; it and No color stay one tap away in the picker.
+// tie. Lemon is left out, since it marks All Items; it and No color stay one tap away in the picker.
 const SUGGESTED_FIELDS = FIELDS.filter((field) => field !== BRAND_FIELD);
 
 export function leastUsedField(colors: (FieldId | null)[]): FieldId {

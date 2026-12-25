@@ -8,7 +8,7 @@ import type { ShellCategory } from '../../../../src/components/app-shell/nav-ent
 
 const NONE = { altKey: false, ctrlKey: false, metaKey: false };
 const FRESH = { text: '', at: 0 };
-const TITLES = ['All items', 'Design', 'Film', 'Design news', 'World news'];
+const TITLES = ['All Items', 'Design', 'Film', 'Design news', 'World news'];
 
 function category(href: string, feeds: string[] = []): ShellCategory {
     return { href: href as ShellCategory['href'], name: href, color: '', feeds: feeds.map((feed) => ({ href: feed as ShellCategory['href'], name: feed, color: '' })) };

@@ -28,7 +28,7 @@ export function SizeStepper({ value, onChange, ids, width = 'fit', isSaidElsewhe
 
     return (
         <div role="group" aria-labelledby={ids.labelId} aria-describedby={ids.helpId} className={`reading-segments ${width === 'fill' ? 'w-full' : 'w-max'}`}>
-            <button type="button" aria-label="Smaller text" aria-disabled={!smaller || undefined} onClick={() => smaller && onChange(smaller)} className={STEP}>
+            <button type="button" aria-label="Smaller Text" aria-disabled={!smaller || undefined} onClick={() => smaller && onChange(smaller)} className={STEP}>
                 <span aria-hidden="true" className="text-[0.8em]">
                     A
                 </span>
@@ -36,7 +36,7 @@ export function SizeStepper({ value, onChange, ids, width = 'fit', isSaidElsewhe
             <output aria-labelledby={ids.labelId} aria-live={isSaidElsewhere ? 'off' : undefined} className="reading-segment min-w-[4.5em] flex-1 cursor-default tabular-nums">
                 {choiceLabel('size', value)}
             </output>
-            <button type="button" aria-label="Larger text" aria-disabled={!larger || undefined} onClick={() => larger && onChange(larger)} className={STEP}>
+            <button type="button" aria-label="Larger Text" aria-disabled={!larger || undefined} onClick={() => larger && onChange(larger)} className={STEP}>
                 <span aria-hidden="true" className="text-[1.3em]">
                     A
                 </span>

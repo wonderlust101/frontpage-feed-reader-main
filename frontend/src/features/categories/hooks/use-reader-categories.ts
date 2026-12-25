@@ -19,9 +19,8 @@ import {
     type UpdateCategoryRequest,
 } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ToastMessage } from '@/components/feedback/toast-queue';
+import { UNDO_WINDOW_MS, type NewToast } from '@/components/feedback/toast-queue';
 import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
-import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import type { RequestFailure } from '@/lib/api/browser';
 import { inTurn } from '@/lib/in-turn';
 import { joinNames, MAX_NAMED } from '@/lib/join-names';
@@ -54,8 +53,9 @@ interface ReaderCategoriesOptions {
 // `onRestored` is told the page's href when Undo brings it back (the shell routes the reader to it).
 interface DeletedCategory { category: ReaderCategory; undo: CategoryUndo | null; feedsMoved: boolean; onRestored?: (href: Route) => void }
 
-interface FailureOptions {
-    lead?: string;
+interface FailureOptions extends Pick<NewToast, 'name' | 'message'> {
+    // Why, when the failure's own code doesn't say it.
+    reason?: string;
     // Where Try again leaves focus, when not on the category's own row.
     focusAfterRetry?: () => void;
 }
@@ -84,8 +84,9 @@ function formProblem(failure: RequestFailure): FormProblem {
 export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = {}) {
     const toasts = useFeedbackActions();
     const client = useQueryClient();
-    const { data, isError } = useQuery({ ...categoriesQuery, select: asReady });
-    const state = data ?? (isError ? LOAD_FAILED : LOADING);
+    const { data, errorUpdatedAt } = useQuery({ ...categoriesQuery, select: asReady });
+    // Still failed while Try Again reads it, so the error on screen stays put instead of flashing the skeleton.
+    const state = data ?? (errorUpdatedAt > 0 ? LOAD_FAILED : LOADING);
     const write = useListWrite(CATEGORIES_ONLY);
     const writeOrder = useListWrite(CATEGORIES_ONLY, 'order');
 
@@ -118,15 +119,14 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
     // The actions, with focus landing on the rows of the screen that acts (the sidebar, or Settings): one list, any screen.
     function withFocus(focus: CategoryFocus) {
         // A 401 has already sent the reader to sign in, so it shows nothing; a refusal that retrying can't fix has no retry.
-        function showFailure(category: ReaderCategory, message: string, failure: RequestFailure, retry: () => void, options: FailureOptions = {}) {
-            const lead = options.lead ?? 'Not saved.';
+        function showFailure(category: ReaderCategory, lead: string, failure: RequestFailure, retry: () => void, options: FailureOptions = {}) {
             const focusAfterRetry = options.focusAfterRetry ?? (() => focus.categories([category.id]));
-            // With Try again on offer, a server hiccup needs no explanation; being offline, or a refusal, does.
-            const reason = failure.retryable && !failure.offline ? '' : ` ${categoryErrorMessage(failure)}`;
 
             toasts.fail(failure, {
                 lead,
-                message: `${message}${reason}`,
+                name: options.name,
+                message: options.message,
+                reason: options.reason ?? categoryErrorMessage(failure),
                 retry,
                 afterRetry: focusAfterRetry,
                 refocus: () => focus.categories([category.id]),
@@ -226,7 +226,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
             const kept = category.color ? `is still ${fieldOrNone(category.color).name}` : 'still has no color';
             const missed = color ? `, not ${fieldOrNone(color).name}` : '';
 
-            showFailure(category, `${category.name} ${kept}${missed}.`, failure, () => void recolor(category, color));
+            showFailure(category, 'Couldn’t change the color', failure, () => void recolor(category, color), { message: `${category.name} ${kept}${missed}.` });
         };
 
         // One order request at a time. A move made while one saves only shows; when that one answers, the order showing then
@@ -255,13 +255,16 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
             // Added or deleted in another tab: this list was out of date, so it is replaced.
             if (failure.code === 'categories_changed') {
                 void refresh();
-                showFailure(category, 'Your categories changed in another tab, so the list was reloaded. Try the move again.', { ...failure, retryable: false }, () => {});
+                showFailure(category, 'Couldn’t move', { ...failure, retryable: false }, () => {}, {
+                    name: category.name,
+                    reason: 'Your categories changed in another tab, so the list was reloaded. Try the move again.',
+                });
 
                 return;
             }
 
             dispatch({ type: 'reorderFailed', attempted: ids, previous });
-            showFailure(category, `${category.name} is back where it was.`, failure, () => void reorder(category, ids, previous));
+            showFailure(category, 'Couldn’t move', failure, () => void reorder(category, ids, previous), { name: category.name });
         };
 
         // `among`: the categories a list shows (the sidebar leaves pinned ones out), so a move passes only those. Returns the
@@ -312,7 +315,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
                 const failure: RequestFailure = result.failure ?? { status: 409, code: refusals.get(firstFailed.category.id), retryable: false };
                 const names = joinNames(failed.map((entry) => entry.category.name));
 
-                showFailure(firstFailed.category, `${names}.`, failure, () => void restore(failed), { lead: "Couldn't restore" });
+                showFailure(firstFailed.category, 'Couldn’t restore', failure, () => void restore(failed), { name: names });
 
                 return;
             }
@@ -321,9 +324,9 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
                 focus.categories(entries.map((entry) => entry.category.id));
         };
 
-        function deleteToast(deleted: DeletedCategory[]): Omit<ToastMessage, 'id'> {
+        function deleteToast(deleted: DeletedCategory[]): NewToast {
             const restorable = deleted.flatMap(({ category, undo, onRestored }) => (undo ? [{ category, undo, onRestored }] : []));
-            const feedsLine = deleted.some((entry) => entry.feedsMoved) ? ` ${deleted.length > 1 ? 'Their' : 'Its'} feeds are in Uncategorized.` : '';
+            const feedsLine = deleted.some((entry) => entry.feedsMoved) ? `${deleted.length > 1 ? 'Their' : 'Its'} feeds are in Uncategorized.` : undefined;
             // Past a few names, a count reads faster than a list.
             const names = deleted.length > MAX_NAMED ? `${deleted.length} categories` : joinNames(deleted.map((entry) => entry.category.name));
 
@@ -331,12 +334,13 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
                 tone: 'done',
                 icon: 'delete',
                 lead: 'Deleted',
-                message: `${names}.${feedsLine}`,
+                name: names,
+                message: feedsLine,
                 onUndo: restorable.length > 0 ? () => void restore(restorable) : undefined,
-                // The deleted rows are gone, so All items.
+                // The deleted rows are gone, so All Items.
                 refocus: focus.home,
                 group: DELETED_GROUP,
-                expiresAt: Date.now() + UNDO_WINDOW_MS,
+                windowMs: UNDO_WINDOW_MS,
             };
         }
 
@@ -365,7 +369,10 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
                     void refresh();
 
                     if (categories.length > 1)
-                        showFailure(first, `${names}. One was already deleted in another tab, so nothing changed. Try again.`, { ...failure, retryable: false }, () => {}, { lead: "Couldn't delete" });
+                        showFailure(first, 'Couldn’t delete', { ...failure, retryable: false }, () => {}, {
+                            name: names,
+                            reason: 'One was already deleted in another tab, so nothing changed. Try again.',
+                        });
 
                     return false;
                 }
@@ -373,8 +380,8 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
                 for (const category of categories)
                     dispatch({ type: 'reinserted', category });
 
-                showFailure(first, `${names}. ${categories.length > 1 ? "They're" : "It's"} back in the list.`, failure, () => void remove(categories, onRestored), {
-                    lead: "Couldn't delete",
+                showFailure(first, 'Couldn’t delete', failure, () => void remove(categories, onRestored), {
+                    name: names,
                     focusAfterRetry,
                 });
 

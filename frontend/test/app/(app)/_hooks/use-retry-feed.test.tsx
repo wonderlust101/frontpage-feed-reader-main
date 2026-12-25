@@ -91,13 +91,13 @@ function saidCount() {
 }
 
 function retryButton() {
-    return screen.getByRole('button', { name: 'Retry' }) as HTMLButtonElement;
+    return screen.getByRole('button', { name: 'Check Again' }) as HTMLButtonElement;
 }
 
 // The box's Retry line in the dates' place: a polite live region, so the hook doesn't announce it as well. The hidden
 // copy of the longest answer, which only keeps the line's height, is skipped.
 function statusLine() {
-    const line = within(screen.getByRole('region')).getByText(/Still can't reach it|Try again in/, { ignore: '[aria-hidden="true"]' });
+    const line = within(screen.getByRole('region')).getByText(/We tried again at|Try again in/, { ignore: '[aria-hidden="true"]' });
 
     expect(line.closest('[aria-live="polite"]')).toBeTruthy();
 
@@ -152,7 +152,7 @@ describe('useRetryFeed', () => {
         expect(client?.getQueryState(itemsKey({ kind: 'feed', id: 'f1' }))?.isInvalidated).toBe(true);
         expect(client?.getQueryState(ITEM_COUNTS_KEY)?.isInvalidated).toBe(true);
         expect(said()).toBe('This feed is back.');
-        expect(screen.getByRole('region', { name: 'This feed is back.' })).toBeTruthy();
+        expect(screen.getByRole('region', { name: 'This Feed Is Back' })).toBeTruthy();
     });
 
     test('an answer that is working but stale is still recovered', async () => {
@@ -161,20 +161,34 @@ describe('useRetryFeed', () => {
         await pressRetry();
 
         expect(control?.state).toEqual({ kind: 'recovered' });
-        expect(screen.getByText('Back working')).toBeTruthy();
+        expect(screen.getByText('Back Working')).toBeTruthy();
     });
 
-    test('a still-failing answer says "Still can\'t reach it." in the box\'s Retry line only', async () => {
+    test('a still-failing answer says it is still a no-show in the box\'s Retry line only', async () => {
         api.answer('POST', RETRY_PATH, { body: { subscription: { ...FAILING, lastFetchedAt: TRIED_AT } } });
         renderBox();
         await pressRetry();
 
-        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT });
+        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT, tries: 1 });
         expect(cached('s1').lastFetchedAt).toBe(TRIED_AT);
         expect(saidCount()).toBe(0);
-        expect(statusLine()).toMatch(/^Still can't reach it\. Tried \S.*\.$/);
-        expect(within(screen.getByRole('region')).getByText(/Still can't reach it/).querySelector(`time[datetime="${TRIED_AT}"]`)).toBeTruthy();
+        expect(statusLine()).toMatch(/^Still a no-show\. We tried again at \S.*\.$/);
         expect(retryButton().disabled).toBe(false);
+    });
+
+    test('failed checks in a row are counted, and one that works starts the count over', async () => {
+        const failing = { body: { subscription: { ...FAILING, lastFetchedAt: TRIED_AT } } };
+        const working = { body: { subscription: { ...FAILING, health: 'active', lastError: null } } };
+
+        api.answer('POST', RETRY_PATH, failing, failing, working, failing);
+        renderBox();
+        await pressRetry();
+        await pressRetry();
+        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT, tries: 2 });
+
+        await pressRetry();
+        await pressRetry();
+        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT, tries: 1 });
     });
 
     test('status 0 online reloads the subscriptions and shows still-failing from them', async () => {
@@ -184,7 +198,7 @@ describe('useRetryFeed', () => {
         await pressRetry();
 
         expect(api.requests.map(({ method, path }) => `${method} ${path}`)).toEqual([`POST ${RETRY_PATH}`, 'GET /api/subscriptions']);
-        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT });
+        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT, tries: 1 });
         expect(saidCount()).toBe(0);
     });
 
@@ -197,14 +211,14 @@ describe('useRetryFeed', () => {
 
         await waitFor(() => expect(api.requests).toHaveLength(2));
         expect(control?.state).toEqual({ kind: 'retrying' });
-        expect(screen.getByRole('button', { name: 'Retrying…' }).getAttribute('aria-busy')).toBe('true');
+        expect(screen.getByRole('button', { name: 'Checking…' }).getAttribute('aria-busy')).toBe('true');
 
         await act(async () => {
             api.release();
             await pressed;
         });
 
-        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT });
+        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT, tries: 1 });
     });
 
     test('a second retry while one is in flight sends nothing', async () => {
@@ -222,7 +236,7 @@ describe('useRetryFeed', () => {
             await pressed;
         });
 
-        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT });
+        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT, tries: 1 });
     });
 
     test('status 0 online, with the reload failing too, shows the failure toast', async () => {
@@ -232,7 +246,7 @@ describe('useRetryFeed', () => {
         await pressRetry();
 
         expect(control?.state).toEqual({ kind: 'idle' });
-        expect(feedback?.getState().queue.shown?.lead).toBe("Couldn't retry");
+        expect(feedback?.getState().queue.shown?.lead).toBe('Couldn’t check the feed');
     });
 });
 
@@ -277,7 +291,7 @@ describe('useRetryFeed after a 429', () => {
         act(() => void jest.advanceTimersByTime(1_000));
         expect(retryButton().disabled).toBe(false);
         expect(retryButton().getAttribute('aria-disabled')).toBeNull();
-        expect(within(screen.getByRole('region')).queryByText(/Try again in/, { ignore: '[aria-hidden="true"]' })).toBeNull();
+        expect(within(screen.getByRole('region')).queryByText(/Try Again in/, { ignore: '[aria-hidden="true"]' })).toBeNull();
     });
 
     // The reader's own limit asks for 1 to 600 seconds; a busy site always asks for 5.
@@ -344,7 +358,7 @@ describe('useRetryFeed when it fails', () => {
 
         const toast = found(feedback?.getState().queue.shown ?? undefined);
 
-        expect(toast.lead).toBe("Couldn't retry");
+        expect(toast.lead).toBe('Couldn’t check the feed');
         expect(control?.state).toEqual({ kind: 'idle' });
 
         await act(async () => toast.onRetry?.());

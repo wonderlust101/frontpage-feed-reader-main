@@ -1,4 +1,4 @@
-// The home, All items: every followed feed's articles for a reader, or the whole catalogue's for a guest, newest first,
+// The home, All Items: every followed feed's articles for a reader, or the whole catalogue's for a guest, newest first,
 // the first page streamed in with the HTML.
 
 import type { Metadata } from 'next';
@@ -14,9 +14,9 @@ import { READER_HOME } from '@/lib/routes';
 import { GuestListPage } from '../_components/guest-list-page';
 import { ReaderListPage } from '../_components/reader-list-page';
 
-export const metadata: Metadata = { title: 'Your front page' };
+export const metadata: Metadata = { title: 'Your Front Page' };
 
-const ALL_ITEMS = { scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' } as const;
+const ALL_ITEMS = { scope: { kind: 'all' }, title: 'All Items', color: 'var(--color-field-lemon)' } as const;
 
 export default function AllItemsPage() {
     return (

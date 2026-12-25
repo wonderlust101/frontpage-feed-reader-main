@@ -23,6 +23,6 @@ describe('a guest\'s Sign in', () => {
             </>,
         );
 
-        expect(screen.getAllByRole('link', { name: 'Sign in' }).map((link) => link.getAttribute('href'))).toEqual(['/sign-in?next=%2Fcategory%2Ftechnology', '/sign-in?next=%2Fcategory%2Ftechnology']);
+        expect(screen.getAllByRole('link', { name: 'Sign In' }).map((link) => link.getAttribute('href'))).toEqual(['/sign-in?next=%2Fcategory%2Ftechnology', '/sign-in?next=%2Fcategory%2Ftechnology']);
     });
 });

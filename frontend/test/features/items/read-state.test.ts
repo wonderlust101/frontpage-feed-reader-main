@@ -68,7 +68,7 @@ describe('withItemRead', () => {
 });
 
 describe('isInScope', () => {
-    test('All items holds everything; a category its feeds (Uncategorized: none); a feed its own', () => {
+    test('All Items holds everything; a category its feeds (Uncategorized: none); a feed its own', () => {
         expect(isInScope(A, { kind: 'all' })).toBe(true);
         expect(isInScope(A, { kind: 'category', id: 'c1' })).toBe(true);
         expect(isInScope(A, { kind: 'category', id: 'uncategorized' })).toBe(false);

@@ -14,8 +14,8 @@ import { TypeSection } from './_components/sections/type-section';
 import { SECTIONS } from './_data/sections';
 
 export const metadata: Metadata = {
-    title: 'Design system',
-    description: "Frontpage's tokens, type and components, shown working.",
+    title: 'Design System',
+    description: 'Frontpage’s tokens, type and components, shown working.',
     // A reference for the people building Frontpage, not a page for search results.
     robots: { index: false },
 };

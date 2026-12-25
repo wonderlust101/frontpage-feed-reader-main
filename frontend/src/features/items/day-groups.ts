@@ -93,9 +93,9 @@ export function groupByDay(items: ItemSummary[], now: Date, options: DayOptions)
         } else if (day === yesterday) {
             group = { key: 'yesterday', kind: 'yesterday', label: 'Yesterday', range: dayText(yesterday, locale, { weekday: 'long', month: 'short', day: 'numeric' }) };
         } else if (day >= thisWeek) {
-            group = { key: 'this-week', kind: 'this-week', label: 'This week', range: rangeText(thisWeek, yesterday - 1, locale) };
+            group = { key: 'this-week', kind: 'this-week', label: 'This Week', range: rangeText(thisWeek, yesterday - 1, locale) };
         } else if (day >= lastWeek) {
-            group = { key: 'last-week', kind: 'last-week', label: 'Last week', range: rangeText(lastWeek, lastWeekEnd, locale) };
+            group = { key: 'last-week', kind: 'last-week', label: 'Last Week', range: rangeText(lastWeek, lastWeekEnd, locale) };
         } else {
             const first = dateOfDay(day);
             const year = first.getUTCFullYear();
@@ -126,20 +126,20 @@ export function groupByDay(items: ItemSummary[], now: Date, options: DayOptions)
 const clockOf = (date: Date, { locale, timeZone }: DayOptions) =>
     dateFormat(locale, { timeZone, hour: 'numeric', minute: '2-digit' }).format(date);
 
-function dayOfDate(date: Date, now: Date, { locale, timeZone }: DayOptions): string {
+function dayOfDate(date: Date, now: Date, { locale, timeZone }: DayOptions, month: 'short' | 'long' = 'short'): string {
     const sameYear = yearOf(dayOf(date, timeZone)) === yearOf(dayOf(now, timeZone));
 
-    return dateFormat(locale, { timeZone, month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) }).format(date);
+    return dateFormat(locale, { timeZone, month, day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) }).format(date);
 }
 
 // 'recent' is the clock today, and the day with the clock on any other day.
-export function formatDate(iso: string, style: 'clock' | 'day' | 'recent', now: Date, options: DayOptions): string {
+export function formatDate(iso: string, style: 'clock' | 'day' | 'long-day' | 'recent', now: Date, options: DayOptions): string {
     const date = new Date(iso);
 
     if (style === 'recent')
         return dayOf(date, options.timeZone) === dayOf(now, options.timeZone) ? clockOf(date, options) : `${dayOfDate(date, now, options)}, ${clockOf(date, options)}`;
 
-    return style === 'clock' ? clockOf(date, options) : dayOfDate(date, now, options);
+    return style === 'clock' ? clockOf(date, options) : dayOfDate(date, now, options, style === 'long-day' ? 'long' : 'short');
 }
 
 // A lone article's time, as its row in a list would show it (groupByDay reads only `sortAt`). With no "Yesterday" folder

@@ -53,11 +53,11 @@ export default function OpengraphImage() {
                 <span style={{ display: 'flex' }}>Everything</span>
                 <span style={{ display: 'flex', alignItems: 'center', marginTop: 18 }}>
                     you
-                    <Label text="follow," color="#04acfb" tilt={-3} />
+                    <Label text="Follow," color="#04acfb" tilt={-3} />
                 </span>
                 <span style={{ display: 'flex', alignItems: 'center', marginTop: 22 }}>
                     on
-                    <Label text="one page." color="#63de44" tilt={2} />
+                    <Label text="One Page." color="#63de44" tilt={2} />
                 </span>
             </div>
         </div>,

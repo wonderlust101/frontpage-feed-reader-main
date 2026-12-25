@@ -4,7 +4,7 @@
 // (beside the row's link, never in it), for the toast's undo window, paused while the row is pointed at or focused.
 
 import { useEffect } from 'react';
-import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
+import { UNDO_WINDOW_MS } from '@/components/feedback/toast-queue';
 import { Icon } from '@/components/ui/icon';
 import { isTypingTarget } from '@/lib/typing-target';
 

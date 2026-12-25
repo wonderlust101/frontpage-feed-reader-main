@@ -6,6 +6,7 @@
 import { useLayoutEffect } from 'react';
 import { FullPageError } from '@/components/feedback/error-page';
 import { RetryActions } from '@/components/feedback/retry-actions';
+import { stateTitle } from '@/components/feedback/state-page';
 import { TextLink } from '@/components/ui/text-link';
 import { SAVED_PREFERENCES, SAVED_PREFERENCES_SCRIPT } from '@/lib/preferences/saved-preferences';
 import { SITE_NAME } from '@/lib/site';
@@ -34,11 +35,11 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
                 <script dangerouslySetInnerHTML={{ __html: SAVED_PREFERENCES_SCRIPT }} />
             </head>
             <body className="flex min-h-full flex-col">
-                <title>{`This page didn’t load · ${SITE_NAME}`}</title>
+                <title>{`${stateTitle('error', 'page')} · ${SITE_NAME}`}</title>
                 <FullPageError>
                     <RetryActions error={error} retry={retry}>
                         <TextLink href="/" standalone className="text-ui">
-                            Back to the home page
+                            Back to the Home Page
                         </TextLink>
                     </RetryActions>
                 </FullPageError>

@@ -12,7 +12,7 @@ export default function VerifyEmailPage() {
         <AuthFrame
             panel={AUTH_PANELS.verifyEmail}
             heading={<AuthHeading {...VERIFY_EMAIL_HEADINGS.default} />}
-            aside={{ prompt: 'Already confirmed?', label: 'Sign in', href: '/sign-in' }}
+            aside={{ prompt: 'Already confirmed?', label: 'Sign In', href: '/sign-in' }}
         >
             <VerifyEmailForm />
         </AuthFrame>

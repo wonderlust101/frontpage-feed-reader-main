@@ -35,18 +35,18 @@ describe('AuthHeading', () => {
     test('a step heading sets the tab title', () => {
         const view = render(<Frame step={FORGOT_PASSWORD_HEADINGS.sent} />);
 
-        expect(view.getByRole('heading', { level: 1 }).textContent).toBe('Check your inbox');
-        expect(document.title).toBe('Check your inbox · Frontpage');
+        expect(view.getByRole('heading', { level: 1 }).textContent).toBe('Check Your Inbox');
+        expect(document.title).toBe('Check Your Inbox · Frontpage');
     });
 
     test('ending the step brings the page title back', () => {
         const view = render(<Frame step={FORGOT_PASSWORD_HEADINGS.sent} />);
 
-        expect(document.title).toBe('Check your inbox · Frontpage');
+        expect(document.title).toBe('Check Your Inbox · Frontpage');
 
         view.rerender(<Frame step={null} />);
 
-        expect(view.getByRole('heading', { level: 1 }).textContent).toBe('Forgot your password?');
+        expect(view.getByRole('heading', { level: 1 }).textContent).toBe('Forgot Your Password?');
         expect(document.title).toBe(PAGE_TITLE);
     });
 

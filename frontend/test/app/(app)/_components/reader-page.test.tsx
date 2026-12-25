@@ -171,7 +171,7 @@ describe('ReaderPage', () => {
         await show(reader('a', settled(A)));
 
         expect(await screen.findByRole('heading', { level: 1, name: 'Article A' })).toBeTruthy();
-        expect(screen.queryByRole('region', { name: 'With an account' })).toBeNull();
+        expect(screen.queryByRole('region', { name: 'With an Account' })).toBeNull();
     });
 
     // As the guest's route passes it: after "Next in …", in the reading column, but no part of the article itself.
@@ -180,7 +180,7 @@ describe('ReaderPage', () => {
             <ReaderPage scope={DESIGN} shortId="a" response={settled(A)} afterEnd={<AccountOffer />} />,
         );
 
-        const offer = await screen.findByRole('region', { name: 'With an account' });
+        const offer = await screen.findByRole('region', { name: 'With an Account' });
         const next = screen.getByRole('region', { name: 'Next in Design' });
 
         expect(next.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -206,12 +206,12 @@ describe('ReaderPage', () => {
 
         const trigger = await screen.findByRole('button', { name: 'More actions for Article A' });
 
-        expect(screen.queryAllByRole('link', { name: /Open original/ }).length).toBe(0);
-        expect(screen.queryAllByRole('button', { name: 'Mark as unread' }).length).toBe(0);
+        expect(screen.queryAllByRole('link', { name: /Open Original/ }).length).toBe(0);
+        expect(screen.queryAllByRole('button', { name: 'Mark as Unread' }).length).toBe(0);
         act(() => trigger.click());
-        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as unread' }).length).toBe(1));
-        expect(screen.queryAllByRole('menuitem', { name: /^Open original/ }).length).toBe(1);
-        await act(async () => screen.getByRole('menuitem', { name: 'Mark as unread' }).click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as Unread' }).length).toBe(1));
+        expect(screen.queryAllByRole('menuitem', { name: /^Open Original/ }).length).toBe(1);
+        await act(async () => screen.getByRole('menuitem', { name: 'Mark as Unread' }).click());
         expect(readActions.marks.at(-1)).toEqual({ ids: ['a'], isRead: false });
         // No toast: the same item flips it back.
         await waitFor(() => expect(feedback?.getState().said.message).toBe('Kept unread'));
@@ -232,7 +232,7 @@ describe('ReaderPage', () => {
         expect(aa.closest('nav')).toBeNull();
         expect(more.closest('nav')).toBeNull();
         expect(document.querySelectorAll('.reader-dock [aria-hidden="true"][inert] .reader-aa, .reader-phone [aria-hidden="true"][inert] .reader-aa')).toHaveLength(2);
-        expect(screen.getByRole('link', { name: 'All reading settings' }).getAttribute('href')).toBe('/settings/reading');
+        expect(screen.getByRole('link', { name: 'All Reading Settings' }).getAttribute('href')).toBe('/settings/reading');
     });
 
     // The DOM reads as the row shows: on a phone Aa and ⋯ end Back's line and the trail wraps under them; from sm the
@@ -264,8 +264,8 @@ describe('ReaderPage', () => {
 
         render(reader('a', settled({ ...A, item: linkOnly })), { wrapper: Session });
 
-        expect((await screen.findByRole('heading', { level: 2, name: 'This article is on cockroachlabs.com' })).textContent).toBeTruthy();
-        expect(screen.getAllByRole('link', { name: 'Read it there (opens in new tab)' }).length).toBe(1);
+        expect((await screen.findByRole('heading', { level: 2, name: 'This Article Is on cockroachlabs.com' })).textContent).toBeTruthy();
+        expect(screen.getAllByRole('link', { name: 'Read It There (opens in new tab)' }).length).toBe(1);
         expect(screen.queryByText('Comments')).toBeNull();
         expect(screen.queryByText(/only sends the opening/)).toBeNull();
         expect(screen.getAllByRole('region', { name: 'Next in Design' })).toHaveLength(1);
@@ -282,47 +282,23 @@ describe('ReaderPage', () => {
 
         await show(reader('a', settled(A)));
 
-        expect(feedback?.getState().queue.shown).toMatchObject({ lead: 'Feed renamed.', message: 'The article opened in its feed.' });
+        expect(feedback?.getState().queue.shown).toMatchObject({ lead: 'Feed renamed', message: 'The article opened in its feed.' });
         window.history.replaceState(null, '', '/');
     });
 
-    test('a 404 renders the not-found state with Go to Design and the two newest articles', async () => {
-        const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two'), summary('n3', 'Newest three')], nextCursor: null, asOf: new Date().toISOString(), hasPictures: null };
+    test('a 404 renders the not-found state with Go to Design and the three newest articles', async () => {
+        const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two'), summary('n3', 'Newest three'), summary('n4', 'Newest four')], nextCursor: null, asOf: new Date().toISOString(), hasPictures: null };
 
         api.answer('GET', '/api/items', { body: page });
         render(reader('gone', settled(null)), { wrapper: Session });
 
-        expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('This article isn’t here');
+        expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('This Article Isn’t Here');
         expect(screen.getByRole('link', { name: 'Go to Design' }).getAttribute('href')).toBe('/category/design');
         expect(await screen.findByText('Newest in Design')).toBeTruthy();
         expect(screen.getByRole('link', { name: /Newest one/ }).getAttribute('href')).toBe('/category/design/n1');
         expect(screen.getByRole('link', { name: /Newest two/ })).toBeTruthy();
-        expect(screen.queryByText('Newest three')).toBeNull();
-    });
-
-    test("the not-found page's newest rows read like the window: the time above the title", async () => {
-        const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two')], nextCursor: null, asOf: new Date().toISOString(), hasPictures: null };
-
-        api.answer('GET', '/api/items', { body: page });
-        render(reader('gone', settled(null)), { wrapper: Session });
-
-        const row = (await screen.findByRole('link', { name: /Newest one/ })).closest('li')!;
-
-        expect(row.className).not.toContain('grid-cols-[7em_1fr]');
-        // The window's row form: an invisible twin holding the height, then the content over it.
-        expect(row.querySelector(':scope > div.self-center')).not.toBeNull();
-        expect(row.querySelector('p')!.compareDocumentPosition(row.querySelector('h3')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    });
-
-    test('the gone article is marked by the Missing status pill, and the way back is a text link', async () => {
-        api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString(), hasPictures: null } satisfies ItemListResponse });
-        render(reader('gone', settled(null)), { wrapper: Session });
-
-        await screen.findByRole('heading', { level: 1, name: 'This article isn’t here' });
-
-        expect(screen.getByText('Missing').closest('[aria-hidden="true"]')).toBeTruthy();
-        expect(document.querySelectorAll('.sticker')).toHaveLength(0);
-        expect(screen.getByRole('link', { name: /^Go to / }).className).not.toContain('rounded-control');
+        expect(screen.getByText('Newest three')).toBeTruthy();
+        expect(screen.queryByText('Newest four')).toBeNull();
     });
 
     test('the not-found state never lists the missing article itself', async () => {
@@ -541,7 +517,7 @@ describe('ReaderPage', () => {
 
         await act(() => reloadList(client, ITEMS_KEY));
 
-        expect((await screen.findByRole('heading', { level: 1, name: 'This article isn’t here' })).textContent).toBeTruthy();
+        expect((await screen.findByRole('heading', { level: 1, name: 'This Article Isn’t Here' })).textContent).toBeTruthy();
     });
 
     // The server couldn't say (undefined), the browser's read fails too: the article's own error, never the account page.
@@ -551,21 +527,13 @@ describe('ReaderPage', () => {
         await show(reader('a', settled(undefined)));
 
         // The page's one heading, so a screen reader can land on it.
-        expect((await screen.findByRole('heading', { level: 1, name: "Couldn't load this article." })).textContent).toBeTruthy();
+        expect((await screen.findByRole('heading', { level: 1, name: 'This Article Didn’t Show Up' })).textContent).toBeTruthy();
         expect(screen.getByRole('link', { name: /Back/ })).toBeTruthy();
 
         api.answer('GET', '/api/items/a', { body: A });
-        await act(async () => screen.getByRole('button', { name: 'Try again' }).click());
+        await act(async () => screen.getByRole('button', { name: 'Try Again' }).click());
 
         expect((await screen.findByRole('heading', { level: 1, name: 'Article A' })).textContent).toBeTruthy();
-    });
-
-    test('a failed article that a cached article lists as a neighbour is named in the error', async () => {
-        client.setQueryData(itemQuery(DESIGN, 'a').queryKey, A);
-        api.answer('GET', '/api/items/b', { status: 403, body: { error: 'forbidden' } });
-        await show(reader('b', settled(undefined)));
-
-        expect((await screen.findByRole('heading', { level: 1, name: "Couldn't load “Article B”." })).textContent).toBeTruthy();
     });
 
     test('Back calls router.back when opened from this list, else links to the list', async () => {

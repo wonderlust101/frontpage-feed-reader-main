@@ -4,20 +4,21 @@
 // up from the page.
 
 import { usePathname } from 'next/navigation';
-import { READER_ERROR_DESCRIPTION, ShellErrorPage } from '@/components/feedback/error-page';
+import { ShellErrorPage } from '@/components/feedback/error-page';
 import { RetryActions } from '@/components/feedback/retry-actions';
 import { TextLink } from '@/components/ui/text-link';
 import type { Route } from 'next';
 import { UNNAMED_LIST, usePathScope, useReaderList } from './_hooks/use-reader-list';
-import { errorWayOn } from './_lib/error-way-on';
+import { errorKind, errorWayOn } from './_lib/error-way-on';
 
 const WAY_ON = 'text-ui';
 
 export default function ReaderError({ error, retry }: { error: unknown; retry: () => void }) {
-    const wayOn = errorWayOn(usePathname());
+    const pathname = usePathname();
+    const wayOn = errorWayOn(pathname);
 
     return (
-        <ShellErrorPage description={READER_ERROR_DESCRIPTION}>
+        <ShellErrorPage kind={errorKind(pathname)}>
             <RetryActions error={error} retry={retry}>
                 {wayOn?.kind === 'page' && (
                     <TextLink href={wayOn.href} standalone className={WAY_ON}>

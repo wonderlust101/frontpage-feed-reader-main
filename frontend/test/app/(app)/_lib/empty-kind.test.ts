@@ -15,11 +15,11 @@ describe('emptyKind', () => {
         expect(emptyKind({ kind: 'category', id: 'empty', slug: 'empty' }, null, false)).toBe('waiting');
     });
 
-    test('All items with no subscriptions has no feeds', () => {
+    test('All Items with no subscriptions has no feeds', () => {
         expect(emptyKind({ kind: 'all' }, [], false)).toBe('no-feeds');
     });
 
-    test('All items with subscriptions waits for posts', () => {
+    test('All Items with subscriptions waits for posts', () => {
         expect(emptyKind({ kind: 'all' }, FEEDS, false)).toBe('waiting');
     });
 

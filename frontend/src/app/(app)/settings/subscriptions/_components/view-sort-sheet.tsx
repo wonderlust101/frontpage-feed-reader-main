@@ -28,7 +28,7 @@ export function ViewSortSheet({ open, onClose, query, viewHref, onQuery, filters
     const id = useId();
 
     return (
-        <BottomSheet open={open} title="View and sort" onClose={onClose}>
+        <BottomSheet open={open} title="View and Sort" onClose={onClose}>
             <div className="flex flex-col px-2">
                 <p id={`${id}-show`} className={SECTION_LABEL}>
                     Show

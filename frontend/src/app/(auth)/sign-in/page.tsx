@@ -25,7 +25,7 @@ export default function SignInPage({ searchParams }: PageProps<'/sign-in'>) {
                     <SignInHeading searchParams={searchParams} />
                 </Suspense>
             }
-            aside={{ prompt: 'New to Frontpage?', label: 'Create an account', href: '/sign-up' }}
+            aside={{ prompt: 'New to Frontpage?', label: 'Create an Account', href: '/sign-up' }}
         >
             <Suspense fallback={<FormSkeleton fields={2} />}>
                 <SignInFormFromUrl searchParams={searchParams} />

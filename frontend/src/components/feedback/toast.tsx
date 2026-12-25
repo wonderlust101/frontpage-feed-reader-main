@@ -1,22 +1,28 @@
 'use client';
 
-// A short message after an action, on paper with the menus' 1.5px edge (grey in dark), on the slab. "done" leads with a Lemon sticker and offers
-// Undo while a line runs down the time left (paused on hover or focus); "error" takes a red edge, offers Try again and waits.
+// A short message after an action: what happened, what it happened to, then Undo or Try Again and ×. "done" has a lemon
+// sticker and a line that runs down its time (paused on hover or focus); "error" is the same in red, and waits.
 
 import type { Route } from 'next';
 import Link from 'next/link';
 import { useEffect, type ReactNode } from 'react';
-import { isTypingTarget } from '@/lib/typing-target';
+import { buttonClassName } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
+import { isTypingTarget } from '@/lib/typing-target';
+import { tokenEasing } from '@/lib/token-easing';
+import { useArrival } from './hooks/use-arrival';
+import { useSwipeAway } from './hooks/use-swipe-away';
+import { MESSAGE_WINDOW_MS } from './toast-queue';
 
 export interface ToastProps {
     tone: 'done' | 'error';
-    // What happened, in bold before the message: "Deleted." or "Not saved.".
+    // What happened: "Deleted" or "Couldn't move".
     lead: string;
-    children: ReactNode;
-    // The message as screen readers hear it, where the shown one cuts a long name.
-    spoken?: string;
-    // The mark on the done tone's sticker; an error always shows the error icon.
+    // What it happened to, on one line where room is short (see ToastMessage).
+    name?: string;
+    // Anything more to say, in full.
+    children?: ReactNode;
+    // The mark on the done tone's sticker; an error has its own.
     icon?: IconName;
     // The sticker's field in place of Lemon, as CSS (see ToastMessage).
     disc?: string;
@@ -24,29 +30,32 @@ export interface ToastProps {
     onRetry?: () => void;
     action?: { label: string; href: Route };
     onDismiss: () => void;
-    // How long Undo lasts, when it isn't the full window (a toast coming back with the time it had left).
     windowMs?: number;
 }
 
-const ACTION_CLASSES = 'flex h-9 flex-none items-center gap-2 rounded-toggle px-3 font-semibold pointer-coarse:h-11 underline decoration-1 underline-offset-4 hover:decoration-2';
+// Its padding is the toast's own: tighter on a phone, so the words keep the room.
+const ACTION = 'flex-none justify-center px-3! py-2! @min-[28em]:px-4!';
+const OUTLINED = buttonClassName('secondary', `${ACTION} border-2!`, 'grow');
 
-// Long enough for a keyboard or screen-reader user to reach Undo; the pause on focus covers anyone slower (WCAG 2.2.1).
-export const UNDO_WINDOW_MS = 10_000;
-
-// Place it in a live region (the app shell's: polite for done, an alert for an error), so screen readers hear it.
-// Important, over the icon's own size-4 (later in the built CSS), so a glyph fills 14px of the sticker's 20px inside. A glyph
-// whose ink sits off the sticker's centre (measured) moves back by its offset; the feed glyph, which grows from its
-// bottom-left corner, is 12px and nudged up and right so it looks centred and clears the ring by about 3px.
-const GLYPH = 'size-3.5!';
+// A glyph fills about half its sticker. One whose ink sits off the sticker's centre (measured) moves back by its offset; the
+// feed glyph, which grows from its bottom-left corner, is smaller and nudged up and right so it looks centred.
+const GLYPH = 'size-[56%]! stroke-[2.6]';
 const GLYPHS: Partial<Record<IconName, string>> = {
-    feed: 'size-3! translate-x-[0.75px] -translate-y-[0.75px]',
-    categories: `${GLYPH} translate-x-[0.5px] translate-y-[0.5px]`,
-    'mark-all-read': `${GLYPH} -translate-x-[0.5px] -translate-y-[0.5px]`,
-    'sign-out': `${GLYPH} translate-x-px`,
+    feed: 'size-[48%]! stroke-[2.6] translate-x-[6%] -translate-y-[6%]',
+    categories: `${GLYPH} translate-x-[3.5%] translate-y-[3.5%]`,
+    'mark-all-read': `${GLYPH} -translate-x-[3.5%] -translate-y-[3.5%]`,
+    'sign-out': `${GLYPH} translate-x-[7%]`,
 };
 
-export function Toast({ tone, lead, children, spoken, icon = 'undo', disc, onUndo, onRetry, action, onDismiss, windowMs = UNDO_WINDOW_MS }: ToastProps) {
+// Place it in a live region (the app shell's: polite for done, an alert for an error), so screen readers hear it.
+export function Toast({ tone, lead, name, children, icon = 'undo', disc, onUndo, onRetry, action, onDismiss, windowMs = MESSAGE_WINDOW_MS }: ToastProps) {
     const isError = tone === 'error';
+    const swipe = useSwipeAway(onDismiss);
+    // An error's sticker knocks once as the message lands.
+    const ref = useArrival<HTMLDivElement>((message) => {
+        if (isError)
+            message.querySelector('[data-disc]')?.animate({ rotate: ['-10deg', '-24deg', '-10deg'], offset: [0, 0.35, 1] }, { duration: 280, delay: 180, easing: tokenEasing('out') });
+    });
 
     useEffect(() => {
         if (!onUndo)
@@ -65,80 +74,66 @@ export function Toast({ tone, lead, children, spoken, icon = 'undo', disc, onUnd
     }, [onUndo]);
 
     return (
-        // Undo and Dismiss move under the message when it would be left narrower than 10rem (a phone with large text), so
-        // neither is cut off.
-        // Both tones take a 1.5px edge, the menus' on done and red on error, so swapping one for the other moves nothing.
-        <div
-            className={`toast relative flex min-h-12 w-full max-w-xl flex-wrap items-center gap-x-3 gap-y-1 overflow-hidden rounded-control border-[1.5px] bg-workspace py-2 pr-1.5 pl-3.5 text-ui text-ink shadow-slab ${isError ? 'border-error' : 'border-control-edge'}`}
-        >
-            {isError ? (
-                <Icon name="error" className="text-error" />
-            ) : (
-                // Lemon in both themes (or the toast's own field), ringed in ink so it stands off the toast.
-                <span className="grid size-6.5 flex-none -rotate-10 place-items-center rounded-full border-[3px] border-ink bg-field-lemon text-on-field" style={disc ? { backgroundColor: disc } : undefined}>
-                    <Icon name={icon} size="inline" className={GLYPHS[icon] ?? GLYPH} />
-                </span>
-            )}
-            {/* Two names a reader typed ("Filed X under Y") wrap anywhere rather than run past the toast's edge. In the phone
-                drawer, where it shares the height with the list, it shows three lines at most (the live region still reads it
-                all), so a focused row can come up clear of it. */}
-            <p className="min-w-[min(10rem,100%)] flex-1 basis-0 font-medium [overflow-wrap:anywhere] [dialog_&]:line-clamp-3">
-                <b className={`font-bold ${isError ? 'text-error' : ''}`}>{lead}</b>{' '}
-                {spoken && spoken !== children ? (
-                    <>
-                        <span aria-hidden="true">{children}</span>
-                        <span className="sr-only">{spoken}</span>
-                    </>
-                ) : (
-                    children
-                )}
-                {/* The shortcut needs a keyboard, so touch screens don't hear about it. */}
-                {onUndo && <span className="sr-only pointer-coarse:hidden"> Press Control or Command Z to undo.</span>}
-            </p>
-            <span className="ml-auto flex flex-none items-center gap-3">
-                {onUndo && <ToastAction icon="undo" label="Undo" shortcut={{ keys: 'Control+Z Meta+Z', hint: 'Ctrl or ⌘ + Z' }} onClick={onUndo} />}
-                {onRetry && <ToastAction icon="refresh" label="Try again" onClick={onRetry} />}
-                {action && (
-                    <Link href={action.href} className={ACTION_CLASSES}>
-                        {action.label}
-                    </Link>
-                )}
-                <button
-                    type="button"
-                    onClick={onDismiss}
-                    className="grid size-9 flex-none place-items-center rounded-toggle hover:bg-ink/8 pointer-coarse:size-11"
+        <div ref={ref} {...swipe} className="toast @container relative w-full max-w-160 rounded-control border-2 border-control-edge bg-workspace text-ui text-ink shadow-slab">
+            {/* The buttons move under the words when those would be left too narrow (the largest text, the smallest phones), and on any phone
+                for an error with a reason. */}
+            <div
+                className="flex flex-wrap items-center justify-end gap-x-2.25 gap-y-2 pt-2.5 pr-2 pb-3.25 pl-3 @min-[28em]:gap-x-3.5 @min-[28em]:pr-3.5 @min-[28em]:pl-4"
+            >
+                {/* Lemon in both themes, or the toast's own field; red with the error mark when it failed. */}
+                <span
+                    aria-hidden="true"
+                    data-disc
+                    className={`grid size-7.5 flex-none -rotate-10 place-items-center rounded-full border-[2.5px] border-on-field @min-[28em]:size-8.5 ${isError ? 'bg-destructive text-on-ink' : 'bg-field-lemon text-on-field'}`}
+                    style={disc ? { backgroundColor: disc } : undefined}
                 >
-                    <Icon name="close" size="action" label="Dismiss" />
-                </button>
-            </span>
-            {!isError && (
-                <span aria-hidden="true" className="toast-track absolute inset-x-0 bottom-0 h-[5px]">
-                    <span className="toast-timer block h-full" style={{ '--toast-window': `${windowMs}ms` }} onAnimationEnd={onDismiss} />
+                    <Icon name={isError ? 'error' : icon} size="inline" className={isError ? 'size-[66%]!' : GLYPHS[icon] ?? GLYPH} />
                 </span>
-            )}
+                {/* In the phone drawer, where it shares the height with the list, it shows four lines at most (the live region
+                    still reads it all), so a focused row can come up clear of it. */}
+                {/* The unseen full stops keep the lines apart for screen readers; `relative` keeps a cut name's own inside the cut. */}
+                <p className={`min-w-[min(7rem,100%)] flex-1 ${isError && children ? 'basis-[70%] @min-[28em]:basis-0' : 'basis-0'} text-message-line text-ink-2 [overflow-wrap:anywhere] [dialog_&]:line-clamp-4`}>
+                    <b className="block text-balance text-ink type-message">
+                        {lead}
+                        <span className="sr-only">. </span>
+                    </b>
+                    {name && (
+                        <span title={name} className="relative mt-0.5 line-clamp-2 @min-[28em]:block @min-[28em]:truncate">
+                            {name}
+                            <span className="sr-only">. </span>
+                        </span>
+                    )}
+                    {children && <span className="mt-0.5 block">{children}</span>}
+                    {/* The shortcut needs a keyboard, so touch screens don't hear about it. */}
+                    {onUndo && <span className="sr-only pointer-coarse:hidden"> Press Control or Command Z to undo.</span>}
+                </p>
+                <span className="flex flex-none items-center gap-2.25 @min-[28em]:gap-3.5">
+                    {onUndo && (
+                        // The hint shows on hover, since the shortcut works from anywhere on the page.
+                        <button type="button" onClick={onUndo} title="Ctrl or ⌘ + Z" aria-keyshortcuts="Control+Z Meta+Z" className={OUTLINED}>
+                            <Icon name="undo" size="inline" />
+                            Undo
+                        </button>
+                    )}
+                    {onRetry && (
+                        <button type="button" onClick={onRetry} className={OUTLINED}>
+                            Try Again
+                        </button>
+                    )}
+                    {action && (
+                        <Link href={action.href} className={OUTLINED}>
+                            {action.label}
+                        </Link>
+                    )}
+                    <button type="button" aria-label="Close" onClick={onDismiss} className="grid size-11 flex-none place-items-center rounded-toggle transition-colors duration-150 hover:bg-ink/8">
+                        <Icon name="close" />
+                    </button>
+                </span>
+            </div>
+            {/* The time left; an error's stays full, since it waits to be closed. */}
+            <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-1.25 overflow-clip rounded-b-toggle ${isError ? 'bg-error' : 'toast-track'}`}>
+                {!isError && <span className="toast-timer block h-full" style={{ '--toast-window': `${windowMs}ms` }} onAnimationEnd={onDismiss} />}
+            </span>
         </div>
-    );
-}
-
-interface ToastActionProps {
-    icon: IconName;
-    label: string;
-    // Shown on hover, since the shortcut works from anywhere on the page.
-    shortcut?: { keys: string; hint: string };
-    onClick: () => void;
-}
-
-function ToastAction({ icon, label, shortcut, onClick }: ToastActionProps) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            title={shortcut?.hint}
-            aria-keyshortcuts={shortcut?.keys}
-            className={ACTION_CLASSES}
-        >
-            <Icon name={icon} size="inline" />
-            {label}
-        </button>
     );
 }

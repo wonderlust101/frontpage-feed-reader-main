@@ -5,6 +5,7 @@ import { UNCATEGORIZED, type PinTarget, type Subscription } from '@frontpage/sha
 import type { SearchSource } from '@/components/app-shell/search/search-results';
 import { rowId, type ShellCategory } from '@/components/app-shell/nav-entries';
 import { feedInitial } from '@/components/ui/feed-tile';
+import type { HealthMarkState } from '@/components/ui/health-mark';
 import { fieldOrNone } from '@/features/categories/fields';
 import { readerShellCategories, UNCATEGORIZED_NAME, type ReaderCategoriesState, type ReaderCategory } from '@/features/categories/reader-categories';
 import { sortedFeeds, sortedRows, type SidebarSort } from '@/features/categories/sidebar-sort';
@@ -20,10 +21,7 @@ export interface ShellRows {
     shownCategories: ReaderCategory[];
 }
 
-interface BrokenFeeds {
-    count: number;
-    state: 'failing' | 'dead';
-}
+interface BrokenFeeds { count: number; state: HealthMarkState }
 
 export interface ShellRowsSource {
     state: ReaderCategoriesState;
@@ -80,7 +78,7 @@ export function shellRows({ state, feeds, pinEntries, sort, keepsUncategorized }
         };
         const status = needsAttention(feed) && feedStatus(feed);
 
-        return status ? { ...row, health: { state: feed.health === 'dead' ? 'dead' : 'failing', label: status.pill } } : row;
+        return status ? { ...row, health: { state: status.mark, label: status.pill } } : row;
     }
 
     for (const { feed } of sortedFeeds(feeds.map((feed) => ({ feed, name: feed.title, unread: feedUnread.get(feed.feedId) ?? 0 })), sort)) {
@@ -95,7 +93,7 @@ export function shellRows({ state, feeds, pinEntries, sort, keepsUncategorized }
             feedsByCategory.set(key, [row]);
 
         if (row.health)
-            healthByCategory.set(key, { count: (broken?.count ?? 0) + 1, state: broken?.state === 'dead' || feed.health === 'dead' ? 'dead' : 'failing' });
+            healthByCategory.set(key, { count: (broken?.count ?? 0) + 1, state: worse(broken?.state, row.health.state) });
     }
 
     const shownCategories = sortedRows(shellState.categories, sort);
@@ -188,5 +186,12 @@ export function sidebarLookups(categories: ReaderCategory[], feeds: Subscription
 
 // A category's mark: the worst of its broken feeds (dead over failing), and how many there are.
 function categoryHealth(broken: BrokenFeeds | undefined): ShellCategory['health'] {
-    return broken && { state: broken.state, label: attentionLabel(broken.count) };
+    return broken && { state: broken.state, label: attentionLabel({ count: broken.count, needsReader: broken.state === 'failing' || broken.state === 'dead' }) };
+}
+
+// A category's one mark is its worst feed's: red as soon as one needs the reader.
+const BY_CONCERN: HealthMarkState[] = ['passing', 'unreachable', 'failing', 'dead'];
+
+function worse(a: HealthMarkState | undefined, b: HealthMarkState): HealthMarkState {
+    return a && BY_CONCERN.indexOf(a) > BY_CONCERN.indexOf(b) ? a : b;
 }

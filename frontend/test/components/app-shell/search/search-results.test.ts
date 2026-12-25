@@ -5,7 +5,7 @@ import { READER_HOME, readerCategoryHref, SUBSCRIPTIONS_PAGE } from '../../../..
 import { found } from '../../../helpers/reader';
 
 const VIEWS: ShellView[] = [
-    { href: READER_HOME, label: 'All items', icon: 'all-items' },
+    { href: READER_HOME, label: 'All Items', icon: 'all-items' },
     { href: '/sign-up', label: 'Saved', icon: 'saved', preview: 'Keep articles for later.' },
 ];
 
@@ -41,18 +41,18 @@ function titles(groups: ReturnType<typeof buildResultGroups>) {
 describe('buildResultGroups', () => {
     test('commands lead under Actions, matched by label or keyword, and carry what they run, with a second line only when given', () => {
         const run = () => {};
-        const commands = [{ label: 'Add feed', icon: 'add-feed' as const, keywords: ['subscribe', 'rss'], run }];
+        const commands = [{ label: 'Add Feed', icon: 'add-feed' as const, keywords: ['subscribe', 'rss'], run }];
         const current = { label: 'Layout for Photos: List', icon: 'layout-list' as const, detail: 'Current', run };
 
-        expect(titles(build({ commands }))[0]).toEqual(['Actions', ['Add feed']]);
-        expect(titles(build({ commands, query: 'RSS' }))[0]).toEqual(['Actions', ['Add feed']]);
+        expect(titles(build({ commands }))[0]).toEqual(['Actions', ['Add Feed']]);
+        expect(titles(build({ commands, query: 'RSS' }))[0]).toEqual(['Actions', ['Add Feed']]);
         expect(titles(build({ commands, query: 'frontend' })).map(([label]) => label)).not.toContain('Actions');
         expect(build({ commands })[0]?.options[0]).toMatchObject({ run, detail: '', lead: { icon: 'add-feed' } });
         expect(build({ commands: [current] })[0]?.options[0]).toMatchObject({ detail: 'Current' });
     });
 
     test('before a query, lists every view and category to jump to, account-only views last, and no sources', () => {
-        expect(titles(build())).toEqual([['Go to', ['All items', 'Frontend', 'Design', 'Saved']]]);
+        expect(titles(build())).toEqual([['Go To', ['All Items', 'Frontend', 'Design', 'Saved']]]);
     });
 
     test('numbers options across groups, so each has its position in the whole list', () => {
@@ -60,7 +60,7 @@ describe('buildResultGroups', () => {
         const indices = groups.flatMap((group) => group.options.map((option) => option.index));
 
         expect(titles(groups)).toEqual([
-            ['Go to', ['Frontend', 'Design', 'Saved']],
+            ['Go To', ['Frontend', 'Design', 'Saved']],
             ['Feeds', ['Sidebar.io']],
         ]);
         expect(indices).toEqual([0, 1, 2, 3]);
@@ -73,8 +73,8 @@ describe('buildResultGroups', () => {
     test('finds a view by its keywords as well as its label', () => {
         const views: ShellView[] = [...VIEWS, { href: '/settings', label: 'Settings', icon: 'manage', keywords: ['subscriptions'] }];
 
-        expect(titles(build({ views, query: 'subscr' }))).toEqual([['Go to', ['Settings']]]);
-        expect(titles(build({ views, query: 'sett' }))).toEqual([['Go to', ['Settings']]]);
+        expect(titles(build({ views, query: 'subscr' }))).toEqual([['Go To', ['Settings']]]);
+        expect(titles(build({ views, query: 'sett' }))).toEqual([['Go To', ['Settings']]]);
     });
 
     test('a view found by a keyword says which one; found by its name, it says nothing more', () => {

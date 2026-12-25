@@ -16,8 +16,17 @@ import { plural } from '../../_lib/plural';
 import { AttentionLink } from '../../_components/attention-link';
 import { useSettings, useSettingsStore } from '../_lib/settings-store';
 
-// `headingRef`: the page's heading, where focus goes once the rows it was on are gone.
-export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<HTMLHeadingElement | null>; library: ReaderLibrary }) {
+interface ManagerHeaderProps {
+    // The page's heading, where focus goes once the rows it was on are gone.
+    headingRef: RefObject<HTMLHeadingElement | null>;
+    library: ReaderLibrary;
+    // A list didn't load: the line says so, and Try Again below is the page's one primary.
+    hasFailed?: boolean;
+    // No feeds and no categories: the page's own words hold both buttons.
+    isEmpty?: boolean;
+}
+
+export function ManagerHeader({ headingRef, library, hasFailed = false, isEmpty = false }: ManagerHeaderProps) {
     const { categories, subscriptions } = library;
     const settings = useSettingsStore();
     const { actions } = settings.getState();
@@ -47,7 +56,7 @@ export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<H
 
     return (
         <>
-            <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-5">
+            <header className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-5 ${isEmpty ? 'border-b-[1.5px] border-rule pb-4' : ''} ${isEmpty && !isCreating ? '-mb-6' : ''}`}>
                 <div className="flex min-w-0 grow items-start gap-3.5">
                     <span aria-hidden="true" className="mt-1 grid size-10 flex-none place-items-center rounded-control border-[1.5px] border-control-edge bg-ground-2 text-ink shadow-slab">
                         <Icon name="feed" />
@@ -61,32 +70,40 @@ export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<H
                             which sit at the top; a phone, with the buttons on a line of their own, wraps it at large text
                             rather than pushing the page sideways. */}
                         <p data-counts-line className="mt-0.5 min-h-lh text-ui text-muted">
+                            {hasFailed && (
+                                <>
+                                    <span aria-hidden="true">
+                                        {subscriptions.state.status === 'error' ? '? feeds' : plural(summary.feeds, 'feed', 'feeds')} · {categories.state.status === 'error' ? '? categories' : plural(summary.categories, 'category', 'categories')}
+                                    </span>
+                                    <span className="sr-only">Couldn’t load</span>
+                                </>
+                            )}
                             {isReady && `${plural(summary.feeds, 'feed', 'feeds')} · ${plural(summary.categories, 'category', 'categories')}`}
                         </p>
-                        <p data-status-line className={`min-h-lh w-0 min-w-full text-ui sm:whitespace-nowrap ${summary.attention > 0 ? '' : 'text-muted'}`}>
+                        <p data-status-line hidden={isEmpty} className={`min-h-lh w-0 min-w-full text-ui sm:whitespace-nowrap ${summary.attention.count > 0 ? '' : 'text-muted'}`}>
                             {/* With no feeds, nothing is updating: the line stays, empty. */}
                             {isReady &&
                                 summary.feeds > 0 &&
-                                (summary.attention > 0 ? <AttentionLink count={summary.attention} /> : 'All feeds updating')}
+                                (summary.attention.count > 0 ? <AttentionLink attention={summary.attention} /> : 'All feeds updating')}
                         </p>
                     </div>
                 </div>
                 {/* Settings' sidebar has no Add feed, so the page's one primary is here, after New category as in a dialog's
                     button row. On phones New category is its icon (a folder, so it isn't Add feed's plus) and Add feed takes
                     the rest of one row, so the list starts higher. */}
-                <div className="flex gap-3 self-start max-sm:w-full">
+                <div hidden={isEmpty} className="flex flex-wrap gap-3 self-start max-sm:w-full">
                     <Button
                         variant="secondary"
                         aria-expanded={isCreating}
-                        title="New category"
+                        title="New Category"
                         onClick={() => actions.setCreating(!isCreating)}
                         className="max-sm:w-11 max-sm:flex-none max-sm:justify-center max-sm:px-0"
                     >
                         <Icon name="add-feed" size="inline" className="max-sm:hidden" />
                         <Icon name="folder-plus" className="sm:hidden" />
-                        <span className="max-sm:sr-only">New category</span>
+                        <span className="max-sm:sr-only">New Category</span>
                     </Button>
-                    <AddFeedButton className="max-sm:grow max-sm:justify-center max-sm:whitespace-nowrap" />
+                    <AddFeedButton variant={hasFailed ? 'secondary' : 'primary'} className="max-sm:grow max-sm:justify-center max-sm:whitespace-nowrap" />
                 </div>
             </header>
             {isCreating && (

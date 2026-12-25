@@ -10,7 +10,7 @@ export function CtrlKHint() {
 
     return (
         <p className="mt-3 hidden text-meta text-muted pointer-fine:block">
-            Know what you&apos;re after? Press{' '}
+            Know what you’re after? Press{' '}
             <kbd className="inline-block min-w-[3.75em] rounded-tag border border-edge bg-workspace px-1.5 text-center font-sans font-semibold text-ink-2">{shortcut}</kbd> to jump to
             it.
         </p>

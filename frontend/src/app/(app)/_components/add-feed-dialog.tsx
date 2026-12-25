@@ -3,16 +3,14 @@
 // The add-feed dialog: the form, then the new feed's card. Pinned from the top, so the title never moves: what changes
 // height (the card, a new category's fields) moves only its bottom, and past the screen's bottom it scrolls inside.
 
-import { MAX_CATEGORY_NAME_LENGTH, type SubscriptionDetail } from '@frontpage/shared';
+import type { SubscriptionDetail } from '@frontpage/shared';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
-import { TextField } from '@/components/ui/text-field';
-import { FieldPicker } from '@/features/categories/components/field-picker';
 import { NO_FIELD, type FieldId } from '@/features/categories/fields';
 import { leastUsedField, UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { AddFeedForm, NEW_CATEGORY, type AddFeedNote, type AddFeedStatus } from '@/features/subscriptions/components/add-feed-form';
-import { FeedHelp, FeedHelpToggle } from '@/features/subscriptions/components/feed-help';
+import { AddressHelp, FeedHelp, FeedHelpToggle } from '@/features/subscriptions/components/feed-help';
 import { AlreadyFollowed, alreadyFollowedSentence, hostOf, problemSentence, SubscribeProblem } from '@/features/subscriptions/components/subscribe-problem';
 import { subscriptionErrorMessage } from '@/features/subscriptions/subscription-errors';
 import type { RequestFailure } from '@/lib/api/browser';
@@ -24,6 +22,7 @@ import { articleFromPath, scopeFromPath } from '../_lib/page-scope';
 import type { FeedReplace } from '../_lib/replace-feed';
 import type { AddFeedOptions } from './add-feed';
 import { AddedFeedCard } from './added-feed';
+import { NewCategoryFields } from './new-category-fields';
 
 // A feed added while the dialog was open: the sidebar opens its category and marks its row once the dialog closes.
 export interface AddedFeed { feedId: string; categoryId: string | null }
@@ -32,7 +31,7 @@ interface AddFeedDialogProps {
     library: ReaderLibrary;
     // The category to start on; undefined: the page's own (a category's or a feed's page), else Uncategorized.
     categoryId: string | null | undefined;
-    // A broken feed's site, for its Add new address…; never sent until the reader asks.
+    // A broken feed's site, for its Find New Address…; never sent until the reader asks.
     startAddress?: string;
     // That broken feed, which the first feed added replaces, if the reader leaves its box ticked.
     replaces?: AddFeedOptions['replaces'];
@@ -96,8 +95,8 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
     const replaceBox = replaces && isReplaceTicked !== null ? { title: replaces.title, isTicked: isReplaceTicked, onTickedChange: setReplaceTicked } : null;
     const followed = step.kind === 'form' ? step.followed : null;
     const refusal = step.kind === 'form' ? step.refusal : null;
-    const offersHelp = refusal?.failure.code === 'not_a_feed';
     const helpId = `${titleId}-help`;
+    const help = refusal && refusalHelp(refusal, helpId);
     const refusalNote: AddFeedNote | null = refusal && {
         tone: 'error',
         content: (
@@ -106,7 +105,7 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
                 <SubscribeProblem
                     failure={refusal.failure}
                     address={refusal.address}
-                    help={offersHelp && <FeedHelpToggle isOpen={isHelpOpen} onToggle={() => setHelpOpen((isOpen) => !isOpen)} controls={helpId} />}
+                    help={help && <FeedHelpToggle label={help.label} isOpen={isHelpOpen} onToggle={() => setHelpOpen((isOpen) => !isOpen)} controls={helpId} />}
                 />
             </span>
         ),
@@ -164,10 +163,11 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
         setHelpOpen(false);
 
         const cancel = new AbortController();
-        const slowTimer = setTimeout(() => setStep((now) => (now.kind === 'form' && now.status === 'searching' ? { ...now, status: 'slow' } : now)), SLOW_MS);
+        const slowTimer = setTimeout(() => setStep((now) => (now.kind === 'form' && now.status === 'searching' ? { ...EMPTY_FORM, status: 'slow' } : now)), SLOW_MS);
 
         search.current = { cancel, slowTimer };
-        setStep({ ...EMPTY_FORM, status: 'searching' });
+        // The last refusal stays until this answer is in, or the site turns out slow.
+        setStep((now) => ({ ...EMPTY_FORM, ...(now.kind === 'form' && { note: now.note, refusal: now.refusal }), status: 'searching' }));
 
         let target = categoryId;
         let created: string | null = null;
@@ -261,7 +261,7 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
         setAddress(next);
         setHelpOpen(false);
 
-        if (step.kind === 'form' && (step.note || step.followed))
+        if (step.kind === 'form' && (step.note || step.refusal || step.followed))
             setStep(EMPTY_FORM);
     }
 
@@ -337,29 +337,6 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
         feedback.announce(`Removed ${subscription.title}.`);
     }
 
-    const newCategory = (
-        <div className="mt-5 flex flex-col gap-5">
-            <TextField
-                ref={nameRef}
-                id={`${titleId}-new-category`}
-                label="Category name"
-                autoComplete="off"
-                maxLength={MAX_CATEGORY_NAME_LENGTH}
-                value={newName}
-                onChange={(event) => changeName(event.target.value)}
-                readOnly={isSearching}
-                error={step.kind === 'form' ? (step.nameProblem ?? undefined) : undefined}
-            />
-            <div className="flex flex-col gap-2">
-                {/* Seen only: the swatches' fieldset names itself for a screen reader. */}
-                <p aria-hidden="true" className="text-ui font-semibold">
-                    Color
-                </p>
-                <FieldPicker saves="on-change" layout="wrap" name={`${titleId}-color`} legend={newName.trim() || 'the new category'} value={newField} onChange={setPickedField} disabled={isSearching} />
-            </div>
-        </div>
-    );
-
     return (
         <dialog
             ref={dialogRef}
@@ -384,7 +361,7 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
             }}
             // Side padding and margin stop growing with the text on a narrow screen (large text at 320px), so the form keeps
             // its width; at the usual sizes they are the same as 1.5rem and 2rem.
-            className="pop-dialog mx-auto mt-[max(3rem,12vh)] mb-auto max-h-[calc(100dvh-max(3rem,12vh)-1rem)] w-[min(32rem,calc(100vw-min(2rem,10vw)))] rounded-stage border-[1.5px] border-ink bg-ground px-[min(1.5rem,7.5vw)] py-6 text-ink shadow-slab backdrop:bg-on-field/45 md:p-8"
+            className="pop-dialog mx-auto mt-[max(3rem,12vh)] mb-auto max-h-[calc(100dvh-max(3rem,12vh)-1rem)] w-[min(32rem,calc(100vw-min(2rem,10vw)))] rounded-stage border-[1.5px] border-ink bg-ground px-[min(1.5rem,7.5vw)] py-6 text-ink shadow-slab backdrop:bg-on-field/45 max-sm:mt-[min(3rem,3dvh)] max-sm:max-h-[calc(100dvh-0.5rem-min(3rem,3dvh))] max-sm:w-[calc(100vw-1rem)] max-sm:max-w-none max-sm:px-[min(1rem,4vw)] max-sm:py-[min(1rem,4vw)] max-sm:has-[form]:pb-0 md:p-8"
         >
             {/* Keyed by the screen, so useScreenMotion can slide the new one in over the old one leaving. */}
             <div key={step.kind} data-screen>
@@ -398,10 +375,21 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
                         lockedCategoryId={followed?.categoryId}
                         destinations={destinations}
                         onCategoryChange={changeCategory}
-                        newCategory={newCategory}
+                        newCategory={
+                            <NewCategoryFields
+                                id={titleId}
+                                nameRef={nameRef}
+                                name={newName}
+                                onNameChange={changeName}
+                                problem={step.nameProblem}
+                                field={newField}
+                                onFieldChange={setPickedField}
+                                isLocked={isSearching}
+                            />
+                        }
                         status={step.status}
                         note={refusalNote ?? step.note}
-                        help={offersHelp && isHelpOpen && <FeedHelp id={helpId} site={hostOf(refusal.address)} />}
+                        help={isHelpOpen && help?.content}
                         replaces={replaceBox}
                         onOpenFeed={followed ? () => openFeed(followed) : null}
                         onSubmit={() => void add()}
@@ -428,10 +416,18 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
             {isMoreBelow && step.kind === 'form' && (
                 // The bottom padding's strip (sticky insets count from inside the padding), a rule along its top: the fields scroll
                 // under it. Its negative margin keeps the scroll length the same with it or without.
-                <div aria-hidden="true" className="pointer-events-none sticky -bottom-6 z-10 -mx-[min(1.5rem,7.5vw)] -mb-6 h-6 border-t border-edge bg-ground md:-bottom-8 md:-mx-8 md:-mb-8 md:h-8" />
+                <div aria-hidden="true" className="pointer-events-none max-sm:hidden sticky -bottom-6 z-10 -mx-[min(1.5rem,7.5vw)] -mb-6 h-6 border-t border-edge bg-ground md:-bottom-8 md:-mx-8 md:-mb-8 md:h-8" />
             )}
         </dialog>
     );
+}
+
+// What a refusal's toggle says and opens, for the two a reader can do something about.
+function refusalHelp({ failure, address }: Refusal, id: string) {
+    if (failure.code === 'not_a_feed')
+        return { label: 'How to Find One?', content: <FeedHelp id={id} site={hostOf(address)} /> };
+
+    return failure.code === 'blocked_url' ? { label: 'What Works?', content: <AddressHelp id={id} /> } : null;
 }
 
 // The category a list page is about: a category's page, or a feed's page (its category); null elsewhere (an article

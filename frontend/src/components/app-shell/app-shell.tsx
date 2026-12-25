@@ -5,6 +5,7 @@ import type { Route } from 'next';
 import type { ReactNode } from 'react';
 import { SkipLink } from '@/components/ui/skip-link';
 import type { ShellCategory, ShellPreview, ShellView } from './nav-entries';
+import type { SearchNotice } from './search/search-palette';
 import type { SearchSource, ShellCommand } from './search/search-results';
 import { ShellPathname, ShellProvider, type ShellData } from './shell-context';
 import { ShellDrawer } from './sidebar/shell-drawer';
@@ -21,6 +22,8 @@ interface AppShellProps {
     // Pinned categories and feeds, above the categories in the sidebar and the drawer (see CategoryList).
     pinned?: ShellCategory[];
     sources?: SearchSource[];
+    // What the search couldn't look through (a list that didn't load).
+    searchNotice?: SearchNotice;
     account: ReactNode;
     headerEnd: ReactNode;
     // Beside the sidebar's toggle, on its first row (the reader's Add feed).
@@ -28,7 +31,7 @@ interface AppShellProps {
     // What the sidebar and the drawer list (see ShellData).
     nav: ReactNode;
     foot?: ReactNode;
-    // The rail's places in place of All items and the categories (see ShellData).
+    // The rail's places in place of All Items and the categories (see ShellData).
     rail?: ShellData['rail'];
     // More entries for the search's Go to list (Settings, for a reader), and things it can do (Add feed).
     places?: ShellView[];
@@ -50,6 +53,7 @@ export function ShellFrame({
     categories = [],
     pinned = [],
     sources,
+    searchNotice,
     account,
     headerEnd,
     sidebarAction,
@@ -65,13 +69,14 @@ export function ShellFrame({
     const shell = (
         <div className="flex flex-1 flex-col bg-workspace">
             <SkipLink href="#main" className="focus:top-3 focus:left-3">
-                Skip to content
+                Skip to Content
             </SkipLink>
             <SkipLink href="#shell-search" className="focus:top-3 focus:left-3">
-                Skip to search
+                Skip to Search
             </SkipLink>
             <ShellHeader
                 sources={sources}
+                searchNotice={searchNotice}
                 places={places}
                 commands={commands}
                 onJump={onJump}

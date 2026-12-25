@@ -20,11 +20,11 @@ import { useLibrarySource } from '../_lib/library-source';
 const BAR = 'ghost-bar block rounded-tag bg-skeleton';
 const BODY_LINES = ['w-full', 'w-11/12', 'w-full', 'w-3/5'];
 
-// While no cached list has the address's slug (the lists failed to load), Back leads to All items.
+// While no cached list has the address's slug (the lists failed to load), Back leads to All Items.
 const ALL_ITEMS = { kind: 'all' } as const;
 
 // The article as a cached article lists it among its neighbours, when one does: its title and feed before its own read.
-export function cachedNeighbour(client: QueryClient, shortId: string) {
+function cachedNeighbour(client: QueryClient, shortId: string) {
     return client
         .getQueriesData<ItemResponse>({ queryKey: ITEM_KEY })
         .flatMap(([, data]) => (data ? [data.newer, data.older] : []))

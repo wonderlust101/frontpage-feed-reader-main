@@ -114,7 +114,7 @@ describe("a broken feed's ⋯", () => {
 
         const [first] = screen.getAllByRole('menuitem');
 
-        expect(first?.textContent).toContain('Retry');
+        expect(first?.textContent).toContain('Check Again');
         act(() => first?.click());
         await waitFor(() => expect(api.requests.some((request) => request.method === 'POST' && request.path === '/api/subscriptions/s-css/retry')).toBe(true));
     });
@@ -126,15 +126,15 @@ describe("a broken feed's ⋯", () => {
 
         const [first] = screen.getAllByRole('menuitem');
 
-        expect(first?.getAttribute('aria-label')).toBe('Retry');
-        expect(first?.textContent).toContain("The site has a problem, so it couldn't send its feed.");
+        expect(first?.getAttribute('aria-label')).toBe('Check Again');
+        expect(first?.textContent).toContain('The site has a problem, so it couldn’t send its feed.');
     });
 
     test("ends its fixes with See what's wrong, the feed's page with its problem box", () => {
         open('feeds', { subscriptions: BROKEN });
         act(() => screen.getByRole('button', { name: 'Actions for CSS-Tricks' }).click());
 
-        expect(screen.getByRole('menuitem', { name: "See what's wrong" }).getAttribute('href')).toBe('/feed/f-css');
+        expect(screen.getByRole('menuitem', { name: 'See What’s Wrong' }).getAttribute('href')).toBe('/feed/f-css');
     });
 
     test("a working feed's ⋯ has no Retry", () => {

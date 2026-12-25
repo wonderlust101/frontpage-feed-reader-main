@@ -8,12 +8,16 @@ export interface Sticker {
     shape: 'circle' | 'square' | 'pill';
     field: string;
     icon?: IconName;
+    // For a field too dark for the usual ink.
+    iconColor?: string;
     label?: string;
     size: string;
     x: string;
     y: string;
     tilt: number;
     drift: [string, string];
+    // Only the dashed line of a sticker that isn't there.
+    look?: 'outline';
     wideOnly?: boolean;
     narrowOnly?: boolean;
 }
@@ -37,6 +41,7 @@ export function Stickers({ stickers, className = '' }: StickersProps) {
                     '--sticker-dx': sticker.drift[0],
                     '--sticker-dy': sticker.drift[1],
                     '--sticker-order': index,
+                    color: sticker.iconColor,
                     left: sticker.x,
                     top: sticker.y,
                 } satisfies CSSProperties;
@@ -47,6 +52,7 @@ export function Stickers({ stickers, className = '' }: StickersProps) {
                         className="sticker"
                         data-shape={sticker.shape}
                         data-face={sticker.field === 'var(--color-paper)' ? 'paper' : undefined}
+                        data-look={sticker.look}
                         data-wide-only={sticker.wideOnly || undefined}
                         data-narrow-only={sticker.narrowOnly || undefined}
                         style={style}

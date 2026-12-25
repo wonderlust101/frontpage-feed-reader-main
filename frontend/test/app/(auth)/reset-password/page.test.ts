@@ -10,9 +10,9 @@ const { generateMetadata } = await import('../../../../src/app/(auth)/reset-pass
 
 describe('reset-password metadata', () => {
     test.each([
-        [{ token: 'abc' }, 'Choose a new password'],
-        [{}, 'This link no longer works'],
-        [{ token: 'abc', error: 'INVALID_TOKEN' }, 'This link no longer works'],
+        [{ token: 'abc' }, 'Choose a New Password'],
+        [{}, 'This Link No Longer Works'],
+        [{ token: 'abc', error: 'INVALID_TOKEN' }, 'This Link No Longer Works'],
     ])('%p is titled %p', async (params, title) => {
         expect(await generateMetadata({ searchParams: Promise.resolve(params) })).toEqual({ title, referrer: 'no-referrer', robots: { index: false } });
     });

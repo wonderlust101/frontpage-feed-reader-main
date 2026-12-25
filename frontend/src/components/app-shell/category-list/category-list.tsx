@@ -1,10 +1,10 @@
 'use client';
 
-// The category navigation the desktop panel and the phone drawer share: All items, pins, then the categories (a built-in
+// The category navigation the desktop panel and the phone drawer share: All Items, pins, then the categories (a built-in
 // Uncategorized first), which unfold to their feeds. The whole panel is one landmark; the README lists its keyboard model.
 
 import type { Route } from 'next';
-import { use, useId, useRef, useState, type ReactNode } from 'react';
+import { Fragment, use, useId, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { useRowMotion } from '@/lib/hooks/use-row-motion';
 import { ArrangeKitContext, rowKey, type Arrange, type RowGroup } from '../arrange/arrange-kit';
@@ -44,19 +44,24 @@ interface CategoryListProps {
     rowMenu?: RowMenu;
     // Names the list ("Categories" unless given).
     heading?: string;
-    // Named for screen readers only: the reader's sidebar lets All items lead.
+    // Named for screen readers only: the reader's sidebar lets All Items lead.
     isHeadingHidden?: boolean;
     // New category, at the end of the Categories heading beside the sort; its form, under the heading.
     action?: ReactNode;
     form?: ReactNode;
     // In place of the empty text under the list (loading, failure, empty).
     notice?: ReactNode;
+    // Under All Items, above the rows: their feeds didn't load. Where the first category's feeds would be, `missingFeeds`.
+    alert?: ReactNode;
+    missingFeeds?: ReactNode;
     // At the end of the Categories heading.
     sort?: ReactNode;
     // A note under the Categories label (the one-time touch tip on how to move a row).
     labelNote?: ReactNode;
-    // All items' unread count, drawn as the categories' are; none where there is no read state (a guest).
+    // All Items' unread count, drawn as the categories' are; none where there is no read state (a guest).
     homeCount?: number;
+    // Under All Items when the unread counts didn't load; each row then says "?".
+    lostCounts?: ReactNode;
     // Makes rows movable (Alt+↑/↓ and drag).
     arrange?: Arrange;
     rename?: RowRename;
@@ -71,7 +76,7 @@ const HOME_KEY = 'home';
 // `currentHref` is the current category's href, or `homeHref` on the home page.
 export function CategoryList(props: CategoryListProps) {
     const { homeHref, categories, pinned = [], currentHref, rowMenu, heading, isHeadingHidden = false } = props;
-    const { action, form, notice, sort, labelNote, homeCount } = props;
+    const { action, form, notice, alert, missingFeeds, sort, labelNote, homeCount, lostCounts } = props;
     const { arrange, rename, expansion } = props;
     const labelId = useId();
     const hintId = useId();
@@ -110,7 +115,8 @@ export function CategoryList(props: CategoryListProps) {
     const reachableKeys = [HOME_KEY, ...reachable.map((entry) => entry.key)];
     const currentKey = currentHref === homeHref ? HOME_KEY : reachable.find((entry) => entry.row.href === currentHref)?.key;
     const tabStopKey = focusedKey && reachableKeys.includes(focusedKey) ? focusedKey : (currentKey ?? HOME_KEY);
-    const context: RowContext = { currentKey, tabStopKey, onRowFocus: setFocusedKey, rowMenu, rename, onToggle: expansion?.onToggle, arrange };
+    const isCountLost = Boolean(lostCounts);
+    const context: RowContext = { isCountLost, currentKey, tabStopKey, onRowFocus: setFocusedKey, rowMenu, rename, onToggle: expansion?.onToggle, arrange };
     // With New category on it, the label shows whenever the reader has categories (pinned ones and Uncategorized
     // included), so creating one is always in the same place.
     const showsCategoriesLabel = action ? categories.length > 0 : hasFolders && (pinned.length > 0 || sort !== undefined);
@@ -158,18 +164,21 @@ export function CategoryList(props: CategoryListProps) {
                     <li>
                         <NavRow
                             href={homeHref}
-                            label="All items"
+                            label="All Items"
                             lead={<Icon name="all-items" size="text" className="-mx-px" />}
                             count={homeCount}
+                            isCountLost={isCountLost}
                             color="var(--color-field-lemon)"
                             isCurrent={currentHref === homeHref}
                             isTabStop={tabStopKey === HOME_KEY}
                             onFocus={() => setFocusedKey(HOME_KEY)}
                         />
                     </li>
-                    {/* With no heading under All items (a guest's list), the groups' rule still parts it from the categories. */}
+                    {lostCounts && <li>{lostCounts}</li>}
+                    {/* With no heading under All Items (a guest's list), the groups' rule still parts it from the categories. */}
                     {pinned.length === 0 && hasFolders && !showsCategoriesLabel && <li aria-hidden="true" className="mt-3 mb-1.5 border-t border-edge" />}
                 </ul>
+                {alert}
                 {pinned.length > 0 ? (
                     <Zone name="pin">
                         <div className={GROUP_LABEL}>
@@ -211,8 +220,11 @@ export function CategoryList(props: CategoryListProps) {
                                 <BuiltInRow key={rowId(row)} row={row} isOpen={isOpen(row)} context={context} />
                             ))}
                             <Group group="categories" keys={own.map((row) => rowKey('categories', rowId(row)))}>
-                                {own.map((row) => (
-                                    <GroupRow key={rowId(row)} group="categories" row={row} isOpen={isOpen(row)} canMove={canMoveCategories} isBlocked={isCategoryMoveBlocked} context={context} />
+                                {own.map((row, index) => (
+                                    <Fragment key={rowId(row)}>
+                                        <GroupRow group="categories" row={row} isOpen={isOpen(row)} canMove={canMoveCategories} isBlocked={isCategoryMoveBlocked} context={context} />
+                                        {index === 0 && missingFeeds && <li aria-hidden="true">{missingFeeds}</li>}
+                                    </Fragment>
                                 ))}
                             </Group>
                         </ul>

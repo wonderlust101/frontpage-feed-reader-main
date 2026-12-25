@@ -15,11 +15,11 @@ export function GuestActions() {
     return (
         <div className="flex flex-none items-center gap-4">
             <TextLink href={signInHref(pathname)} standalone className="text-ui max-lg:hidden">
-                Sign in
+                Sign In
             </TextLink>
             <Link href="/sign-up" className={buttonClassName('primary', 'max-[25.5rem]:px-3.5')}>
-                <span className="lg:hidden">Sign up</span>
-                <span className="max-lg:hidden">Create account</span>
+                <span className="lg:hidden">Sign Up</span>
+                <span className="max-lg:hidden">Create Account</span>
             </Link>
         </div>
     );

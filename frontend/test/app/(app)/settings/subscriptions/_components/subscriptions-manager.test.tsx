@@ -50,6 +50,40 @@ function open(feed: string, lists: Lists, extra: Record<string, string> = {}) {
     return { ...render(tree()), tree };
 }
 
+describe('lists that didn’t load', () => {
+    const FAILED = { status: 403, body: { error: 'forbidden' } };
+
+    test('both failed: one card names them, the counts go, and Try Again keeps it there until they are back', async () => {
+        api.answer('GET', '/api/categories', FAILED, { held: true, body: CATEGORY_LIST });
+        api.answer('GET', '/api/subscriptions', FAILED, { body: SUBSCRIPTION_LIST });
+        open('', { categories: null, subscriptions: null, preferences: PREFERENCES });
+
+        await screen.findByRole('heading', { name: 'Your Feeds and Categories Didn’t Show Up' });
+        // Not an empty library: its ways to add something stay.
+        expect(screen.getByRole('button', { name: 'Add Feed' }).closest('[hidden]')).toBeNull();
+        expect(screen.getByRole('button', { name: 'New Category' }).closest('[hidden]')).toBeNull();
+        expect(screen.getAllByRole('listitem').map((part) => part.textContent)).toEqual(['Feeds Didn’t Load', 'Categories Didn’t Load']);
+        expect(screen.getByRole('link', { name: 'Feeds' })).toBeTruthy();
+        expect(screen.queryByText(/Nothing to Manage/)).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+        expect((await screen.findByRole('button', { name: 'Trying…' })).getAttribute('aria-busy')).toBe('true');
+
+        api.release();
+        await screen.findByRole('checkbox', { name: 'Select CSS-Tricks' });
+        expect(screen.queryByRole('heading', { name: /Didn’t Show Up/ })).toBeNull();
+    });
+
+    test('only the feeds failed: they are named, and no category claims to hold none', async () => {
+        api.answer('GET', '/api/subscriptions', FAILED);
+        open('', { categories: CATEGORY_LIST, subscriptions: null, preferences: PREFERENCES }, { view: 'categories' });
+
+        await screen.findByRole('heading', { name: 'Your Feeds Didn’t Show Up' });
+        expect(screen.queryByText(/0 feeds/)).toBeNull();
+        expect(screen.queryByRole('checkbox')).toBeNull();
+    });
+});
+
 describe('?feed=', () => {
     test('highlights and focuses that feed, without selecting it, then drops feed from the URL', async () => {
         const scroll = spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
@@ -61,7 +95,7 @@ describe('?feed=', () => {
         expect(screen.getAllByRole<HTMLInputElement>('checkbox').filter((box) => box.checked)).toEqual([]);
         expect(container.querySelector('[data-selecting]')!.getAttribute('data-selecting')).toBe('false');
         expect(screen.getByRole('searchbox', { name: 'Search feeds and categories' }).closest('.md\\:invisible')).toBeNull();
-        expect(screen.queryByRole('button', { name: 'Clear the selection' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Clear the Selection' })).toBeNull();
         expect(screen.getByText('Showing UX Collective in Settings')).toBeTruthy();
         expect(navigations).toEqual([CLEAN_URL]);
         // The URL clean-up doesn't take the highlight away.
@@ -143,8 +177,8 @@ describe('?into=', () => {
     test('a real category shows the note, on a desktop and a phone wording', async () => {
         open('', LISTS, { into: 'design' });
 
-        expect(await screen.findByText('Tick the feeds to move into Design, then use Move to.')).toBeTruthy();
-        expect(screen.getByText('Choose Select, tick the feeds to move into Design, then use Move to.')).toBeTruthy();
+        expect(await screen.findByText('Tick the feeds to move into Design, then use Move To.')).toBeTruthy();
+        expect(screen.getByText('Choose Select, tick the feeds to move into Design, then use Move To.')).toBeTruthy();
         expect(navigations).toEqual([]);
     });
 
@@ -225,7 +259,7 @@ describe('select mode, on every screen size', () => {
 
         expect(isSelecting()).toBe(false);
         expect(screen.getAllByRole<HTMLInputElement>('checkbox').filter((box) => box.checked).length).toBe(0);
-        expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+        expect(screen.queryByRole('button', { name: 'Clear the Selection' }) === null).toBe(true);
     });
 
     test('Escape on a row leaves select mode and clears the selection', () => {
@@ -238,7 +272,7 @@ describe('select mode, on every screen size', () => {
         fireEvent.keyDown(box, { key: 'Escape' });
 
         expect(isSelecting()).toBe(false);
-        expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+        expect(screen.queryByRole('button', { name: 'Clear the Selection' }) === null).toBe(true);
     });
 
     // A row ticked by a tap leaves focus outside the manager.
@@ -284,7 +318,7 @@ describe('select mode, on every screen size', () => {
         search.params = new URLSearchParams({ view: 'categories' });
         rerender(tree());
 
-        expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+        expect(screen.queryByRole('button', { name: 'Clear the Selection' }) === null).toBe(true);
     });
 
     test('any way to another view drops the selection: here, a category\'s "2 feeds" link', () => {
@@ -292,11 +326,11 @@ describe('select mode, on every screen size', () => {
 
         act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
         fireEvent.click(screen.getByRole('checkbox', { name: 'Select Design' }));
-        expect(screen.getByRole('button', { name: 'Clear the selection' }) !== null).toBe(true);
+        expect(screen.getByRole('button', { name: 'Clear the Selection' }) !== null).toBe(true);
         search.params = new URLSearchParams({ view: 'feeds', category: 'design' });
         rerender(tree());
 
-        expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+        expect(screen.queryByRole('button', { name: 'Clear the Selection' }) === null).toBe(true);
     });
 
     test('Done leaves focus on itself (now Select), not on a row far down the list', async () => {
@@ -348,7 +382,7 @@ describe('phone tools', () => {
 
         expect(view.textContent).toBe('Categories');
         fireEvent.click(view);
-        expect(screen.getByRole('dialog', { name: 'View and sort' }) !== null).toBe(true);
+        expect(screen.getByRole('dialog', { name: 'View and Sort' }) !== null).toBe(true);
         setMedia(PHONE, false);
     });
 });
@@ -415,10 +449,10 @@ describe('the page frame', () => {
     test('no categories: the sidebar\'s "A clean desk", whose New category opens the form', () => {
         open('', { ...LISTS, categories: { ...CATEGORY_LIST, categories: [] }, subscriptions: { subscriptions: [subscription('s-a', 'f-a', 'Alpha', null)] } }, { view: 'categories' });
 
-        const empty = screen.getByText('A clean desk').parentElement!;
+        const empty = screen.getByText('A Clean Desk').parentElement!;
 
         expect(screen.queryByText('No categories yet') === null).toBe(true);
-        fireEvent.click(within(empty).getByRole('button', { name: 'New category' }));
+        fireEvent.click(within(empty).getByRole('button', { name: 'New Category' }));
         expect(screen.getByRole('textbox', { name: 'Name' }) !== null).toBe(true);
     });
 });

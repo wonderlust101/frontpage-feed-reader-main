@@ -66,8 +66,8 @@ export function CategoryForm(props: CategoryFormProps) {
             return;
         }
 
+        // A name refused before stays marked until this answer is in.
         setIsSaving(true);
-        setProblem(undefined);
 
         const result = await onSubmit(name.trim());
 

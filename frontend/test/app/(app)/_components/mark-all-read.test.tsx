@@ -1,7 +1,7 @@
-// "Mark N as read": worded with the sidebar's count, at once on a list, asking first on All items, hidden at 0.
+// "Mark N as read": worded with the sidebar's count, at once on a list, asking first on All Items, hidden at 0.
 
 import { withDom } from '../../../helpers/dom';
-import { type QueryClient } from '@tanstack/react-query';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { hydrateRoot, type Root } from 'react-dom/client';
@@ -11,7 +11,7 @@ import { seedReaderCache } from '../../../../src/app/(app)/_components/reader-se
 import { GUEST_SOURCE } from '../../../../src/app/(app)/_lib/guest-source';
 import { LibrarySourceContext } from '../../../../src/app/(app)/_lib/library-source';
 import { ReadActionsContext } from '../../../../src/app/(app)/_lib/shared-library';
-import type { ItemScope } from '../../../../src/features/items/items-query';
+import { itemsQuery, type ItemScope } from '../../../../src/features/items/items-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
@@ -70,22 +70,22 @@ describe('MarkAllRead', () => {
         });
 
         expect(mismatches).toEqual([]);
-        expect(screen.getByRole('button', { name: /^Mark 3 as read/ })).toBeTruthy();
+        expect(screen.getByRole('button', { name: /^Mark 3 as Read/ })).toBeTruthy();
         act(() => root?.unmount());
         container.remove();
     });
 
     test('the count is exact, never capped as the sidebar pills are', () => {
         client.setQueryData(['categories'], { ...CATEGORY_LIST, unreadTotal: 250 });
-        show({ kind: 'all' }, 'All items');
+        show({ kind: 'all' }, 'All Items');
 
-        expect(screen.getByRole('button', { name: /^Mark 250 as read/ })).toBeTruthy();
+        expect(screen.getByRole('button', { name: /^Mark 250 as Read/ })).toBeTruthy();
     });
 
     test("once marked, focus goes to the page's title rather than falling to the body", async () => {
         show({ kind: 'category', id: 'design', slug: 'design' }, 'Design');
 
-        const button = screen.getByRole('button', { name: /^Mark 3 as read/ });
+        const button = screen.getByRole('button', { name: /^Mark 3 as Read/ });
 
         button.focus();
         await act(async () => button.click());
@@ -97,23 +97,47 @@ describe('MarkAllRead', () => {
     test("a category marks at once, worded with the sidebar's count", () => {
         show({ kind: 'category', id: 'design', slug: 'design' }, 'Design');
 
-        fireEvent.click(screen.getByRole('button', { name: /^Mark 3 as read/ }));
+        fireEvent.click(screen.getByRole('button', { name: /^Mark 3 as Read/ }));
 
         expect<unknown>(read.markedAll).toEqual([{ scope: { kind: 'category', id: 'design', slug: 'design' }, name: 'Design' }]);
     });
 
-    test('All items asks first, and marks only on confirm', () => {
-        show({ kind: 'all' }, 'All items');
+    test('All Items asks first, and marks only on confirm', () => {
+        show({ kind: 'all' }, 'All Items');
 
-        fireEvent.click(screen.getByRole('button', { name: /^Mark 4 as read/ }));
+        fireEvent.click(screen.getByRole('button', { name: /^Mark 4 as Read/ }));
         expect(read.markedAll).toEqual([]);
-        expect(screen.getByRole('heading', { name: 'Mark all 4 unread articles as read?', hidden: true }).textContent).toBe('Mark all 4 unread articles as read?');
+        expect(screen.getByRole('heading', { name: 'Mark All 4 Unread Articles as Read?', hidden: true }).textContent).toBe('Mark All 4 Unread Articles as Read?');
 
         // Nothing is lost (Undo follows), so its confirm is the primary button, not the red one kept for deletes.
-        expect(screen.getByRole('button', { name: 'Mark as read', hidden: true }).className).not.toContain('error');
-        fireEvent.click(screen.getByRole('button', { name: 'Mark as read', hidden: true }));
+        expect(screen.getByRole('button', { name: 'Mark as Read', hidden: true }).className).not.toContain('error');
+        fireEvent.click(screen.getByRole('button', { name: 'Mark as Read', hidden: true }));
 
-        expect(read.markedAll).toEqual([{ scope: { kind: 'all' }, name: 'All items' }]);
+        expect(read.markedAll).toEqual([{ scope: { kind: 'all' }, name: 'All Items' }]);
+    });
+
+    test('while the articles failed to load it is hidden, keeping its place', async () => {
+        const items = itemsQuery({ kind: 'category', id: 'design' }, null);
+
+        client.setDefaultOptions({ queries: { retry: false } });
+
+        function List() {
+            useQuery({ queryKey: items.queryKey, queryFn: () => Promise.reject(new Error('no answer')) });
+
+            return null;
+        }
+
+        render(
+            <ReaderQueries client={client}>
+                <ReadActionsContext value={read.actions}>
+                    <List />
+                    <MarkAllRead scope={{ kind: 'category', id: 'design', slug: 'design' }} name="Design" />
+                </ReadActionsContext>
+            </ReaderQueries>,
+        );
+
+        await waitFor(() => expect(document.querySelector('[data-mark-all-read]')?.getAttribute('aria-hidden')).toBe('true'));
+        expect(document.querySelector('[data-mark-all-read]')?.className.includes('invisible')).toBe(true);
     });
 
     test('with nothing unread it keeps its place but is hidden from everyone', () => {

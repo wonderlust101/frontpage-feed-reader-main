@@ -79,6 +79,6 @@ describe('feed article page, for a reader', () => {
         api.answer('GET', `/api/items/${SHORT_ID}`, { body: { item, newer: null, older: null } });
 
         expect(await titleOf('the-verge')).toBe('A story');
-        expect(await titleOf('the-verge', item.id)).toBe('Article not found');
+        expect(await titleOf('the-verge', item.id)).toBe('This Article Isn’t Here');
     });
 });

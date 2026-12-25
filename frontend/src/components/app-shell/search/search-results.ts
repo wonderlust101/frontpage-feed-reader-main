@@ -102,7 +102,7 @@ export function buildResultGroups({ query, commands, views, categories, sources,
     const unnumbered = [
         { label: 'Actions', options: commandOptions },
         // A guest's account-only views come last, so the places they can open lead.
-        { label: 'Go to', options: [...viewOptions.filter((option) => !option.locked), ...categoryOptions, ...viewOptions.filter((option) => option.locked)] },
+        { label: 'Go To', options: [...viewOptions.filter((option) => !option.locked), ...categoryOptions, ...viewOptions.filter((option) => option.locked)] },
         { label: 'Articles', options: articleOptions },
         { label: 'Feeds', options: sourceOptions },
     ];

@@ -27,7 +27,7 @@ export function LockedView({ view }: { view: ShellPreview }) {
         <PopoverMenu label={view.label} placement="row" triggerClassName={`${TRIGGER_CLASSES} ${OPEN_ROW_CLASSES}`} trigger={trigger}>
             <LockedPreview view={view} />
             <Link href={view.href} className={buttonClassName('primary', 'mt-4')}>
-                Create account
+                Create Account
             </Link>
         </PopoverMenu>
     );

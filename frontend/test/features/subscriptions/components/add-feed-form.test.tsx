@@ -37,7 +37,7 @@ describe('AddFeedForm', () => {
     test('Add feed comes before Cancel', () => {
         render(<Form />);
 
-        expect(screen.getAllByRole('button')).toEqual([screen.getByRole('button', { name: 'Add feed' }), screen.getByRole('button', { name: 'Cancel' })]);
+        expect(screen.getAllByRole('button')).toEqual([screen.getByRole('button', { name: 'Add Feed' }), screen.getByRole('button', { name: 'Cancel' })]);
     });
 
     test('an example address, and a hint that promises only what it can keep', () => {

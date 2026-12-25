@@ -1,6 +1,6 @@
 'use client';
 
-// All items: each category's tape heading with its feeds under it, Uncategorized last; a heading's box picks its feeds.
+// All Items: each category's tape heading with its feeds under it, Uncategorized last; a heading's box picks its feeds.
 // Groups from the tenth on skip rendering off screen (content-visibility), so a long library stays quick.
 
 import { UNCATEGORIZED } from '@frontpage/shared';
@@ -9,7 +9,7 @@ import { useDeferredValue } from 'react';
 import { useSettings } from '../_lib/settings-store';
 import { feedKey } from '../_lib/focus-library-row';
 import { ROW_KEYS_HINT_ID, useRowKeys } from '../_hooks/use-row-keys';
-import { needsAttention } from '../../../_lib/feed-status';
+import { attentionOf } from '../../../_lib/feed-status';
 import { CategoryHeading } from './category-rows';
 import { FeedRow } from './feed-row';
 import type { RowKit } from './row-kit';
@@ -39,7 +39,7 @@ export function AllItemsView({ groups, kit, uncategorizedUnread }: AllItemsViewP
                         <CategoryHeading
                             category={category}
                             feedCount={feedCount}
-                            attention={feeds.filter(needsAttention).length}
+                            attention={attentionOf(feeds)}
                             unread={category?.unread ?? uncategorizedUnread}
                             layout={kit.layoutOf({ kind: 'category', id: category?.id ?? UNCATEGORIZED })}
                             feedKeys={feedKeys}

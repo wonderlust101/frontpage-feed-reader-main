@@ -50,10 +50,10 @@ export interface RowMoves { onMove: (move: 'up' | 'down' | 'top' | 'bottom') => 
 
 export function moveActions(reorder: RowMoves, showsKeys: boolean): RowAction[] {
     return [
-        { kind: 'item', key: 'up', icon: 'move-up', label: 'Move up', shortcut: showsKeys ? 'Alt+ArrowUp' : undefined, disabled: reorder.first, onSelect: () => reorder.onMove('up') },
-        { kind: 'item', key: 'down', icon: 'move-down', label: 'Move down', shortcut: showsKeys ? 'Alt+ArrowDown' : undefined, disabled: reorder.last, onSelect: () => reorder.onMove('down') },
-        { kind: 'item', key: 'top', icon: 'move-top', label: 'Move to top', disabled: reorder.first, onSelect: () => reorder.onMove('top') },
-        { kind: 'item', key: 'bottom', icon: 'move-bottom', label: 'Move to bottom', disabled: reorder.last, onSelect: () => reorder.onMove('bottom') },
+        { kind: 'item', key: 'up', icon: 'move-up', label: 'Move Up', shortcut: showsKeys ? 'Alt+ArrowUp' : undefined, disabled: reorder.first, onSelect: () => reorder.onMove('up') },
+        { kind: 'item', key: 'down', icon: 'move-down', label: 'Move Down', shortcut: showsKeys ? 'Alt+ArrowDown' : undefined, disabled: reorder.last, onSelect: () => reorder.onMove('down') },
+        { kind: 'item', key: 'top', icon: 'move-top', label: 'Move to Top', disabled: reorder.first, onSelect: () => reorder.onMove('top') },
+        { kind: 'item', key: 'bottom', icon: 'move-bottom', label: 'Move to Bottom', disabled: reorder.last, onSelect: () => reorder.onMove('bottom') },
     ];
 }
 

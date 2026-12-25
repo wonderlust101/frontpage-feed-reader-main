@@ -38,7 +38,7 @@ export function useCategory(categoryId: string | null | undefined): ReaderCatego
 // A list's name before the lists have loaded.
 export const UNNAMED_LIST = 'this list';
 
-// All items, a category, or a feed (in its category's colour).
+// All Items, a category, or a feed (in its category's colour).
 export function useReaderList(scope: ScopeIds): { name: string; color: string } {
     const source = useLibrarySource();
     const { data: subscriptions } = useQuery(source.subscriptions);
@@ -46,7 +46,7 @@ export function useReaderList(scope: ScopeIds): { name: string; color: string } 
     const category = useCategory(scope.kind === 'category' ? scope.id : feed?.categoryId);
 
     if (scope.kind === 'all')
-        return { name: 'All items', color: 'var(--color-field-lemon)' };
+        return { name: 'All Items', color: 'var(--color-field-lemon)' };
 
     return { name: (scope.kind === 'feed' ? feed?.title : category?.name) ?? UNNAMED_LIST, color: category?.color ?? NO_FIELD.color };
 }

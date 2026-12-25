@@ -12,7 +12,7 @@ export default function SignUpPage() {
         <AuthFrame
             panel={AUTH_PANELS.signUp}
             heading={<AuthHeading {...SIGN_UP_HEADING} />}
-            aside={{ prompt: 'Already have an account?', label: 'Sign in', href: '/sign-in' }}
+            aside={{ prompt: 'Already have an account?', label: 'Sign In', href: '/sign-in' }}
         >
             <SignUpForm />
         </AuthFrame>

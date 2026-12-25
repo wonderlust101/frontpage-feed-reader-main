@@ -31,11 +31,11 @@ export function HeroField() {
                 <div className="hero-field-ink on-field mx-auto max-w-page px-gutter pb-12 text-on-field">
                     <div className="flex flex-wrap items-center gap-x-8 gap-y-3 py-5">
                         <SkipLink href="#main" className="focus:top-4 focus:left-4">
-                            Skip to content
+                            Skip to Content
                         </SkipLink>
                         <p className="flex items-baseline gap-3">
                             <Logo size="md" variant="ink" />
-                            <span className="text-ui font-medium">Design system</span>
+                            <span className="text-ui font-medium">Design System</span>
                         </p>
                         <nav aria-label="Sections" className="order-3 -mx-1 flex w-full flex-wrap gap-1 md:order-none md:w-auto lg:hidden">
                             {SECTIONS.map((section) => (
@@ -79,13 +79,13 @@ function HeroTuner() {
 
     return (
         <PopoverMenu
-            label="Text settings"
+            label="Text Settings"
             placement="below"
             triggerClassName="tool-button font-display text-ui font-bold tracking-[-0.01em]"
             trigger={
                 <>
                     <span aria-hidden="true">Aa</span>
-                    <span className="sr-only">Text settings</span>
+                    <span className="sr-only">Text Settings</span>
                 </>
             }
         >

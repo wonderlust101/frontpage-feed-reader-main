@@ -7,26 +7,32 @@ import { UNCATEGORIZED, type ItemListResponse, type PageLayout } from '@frontpag
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
 import { ListEmpty } from '@/features/items/components/list-empty';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { DateHeading, dayStripe } from '@/features/items/components/date-heading';
 import { groupByDay, readerDayOptions, rowTime } from '@/features/items/day-groups';
 import { totalFor, unreadFor } from '@/features/items/item-counts';
 import type { ItemScope } from '@/features/items/items-query';
+import type { RequestFailure } from '@/lib/api/browser';
 import { useNow } from '@/lib/hooks/use-now';
 import { useFreshOnReturn } from '../_hooks/use-fresh-on-return';
+import { useMissingLists } from '../_hooks/use-missing-lists';
 import { emptyKind, guestEmptyKind } from '../_lib/empty-kind';
 import { needsAttention } from '../_lib/feed-status';
+import { focusHeadingIfLost } from '../_lib/focus-page-heading';
 import type { ItemViewProps } from '../_lib/item-view';
 import { listEndState } from '../_lib/list-end-state';
+import { nextUnread } from '../_lib/next-unread';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { AddFeedButton } from './add-feed';
 import { ArticleListRow } from './article-list-row';
 import { CardListItem } from './card-list-item';
 import { ListEnd } from './list-end';
-import { ListLoadError, shownFailure, type ShownFailure } from './list-load-error';
+import { ListLoadError, readFailure } from './list-load-error';
 import { MediaListRow } from './media-list-row';
 import { useLibrarySource } from '../_lib/library-source';
+import { UnreadCountContext } from '../_lib/unread-count';
 
 interface ArticleListProps {
     scope: ItemScope;
@@ -44,6 +50,8 @@ interface ArticleListProps {
     end?: ReactNode;
 }
 
+const EMPTY_PAGES_READ = 5;
+
 const ITEM_VIEW = { list: ArticleListRow, media: MediaListRow, cards: CardListItem } satisfies Record<PageLayout, ComponentType<ItemViewProps>>;
 
 export function ArticleList({ scope, layout, unreadOnly = false, name, color, firstPage, titleRef, onShowAll, end }: ArticleListProps) {
@@ -58,15 +66,27 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
         enabled: false,
         select: (data) => data.pages[0]?.hasPictures ?? null,
     });
+    // Counted here: an empty page more leaves the list's own data as it was, which draws nothing anew.
+    const { data: pagesRead = 0 } = useInfiniteQuery({ ...source.items(scope, null, unreadOnly), enabled: false, select: (data) => data.pages.length });
     const { data: counts } = useQuery(source.counts);
     // The sidebar's unread count for this list: what a filtered list holds and still has to read.
-    const { data: unreadNow } = useQuery({ ...source.categories, select: (list) => unreadFor(scope, list) });
+    const { isLost } = use(UnreadCountContext);
+    const { data: categories } = useQuery(source.categories);
+    // A guest's hold 0 for everything until the counts are in.
+    const counted = isLost || (source.isGuest && !counts) ? undefined : categories;
+    const unreadNow = counted && unreadFor(scope, counted);
     const { data: subscriptions } = useQuery(source.subscriptions);
     const now = useNow();
     const { announce } = useFeedbackActions();
     const readerNav = useReaderNavStore();
     const listRef = useRef<HTMLDivElement>(null);
-    const [retrying, setRetrying] = useState<ShownFailure | null>(null);
+    // The failure on screen while Try Again reads the list again.
+    const [retrying, setRetrying] = useState<RequestFailure | null>(null);
+    const retry = useTryAgain(!query.data && query.isError);
+    const missing = useMissingLists();
+    // The sidebar's lists were gone too when Try Again was pressed: its card stays until every answer is in.
+    const [isRetryingEverything, setRetryingEverything] = useState(false);
+    const isEverythingMissing = (missing.categories && missing.feeds) || (retry.state.isBusy && isRetryingEverything);
     // Where the page being loaded starts, what had focus when it was asked for and whether to move it (never for an
     // auto-load), until its rows are on screen. Hiding or leaving the list drops it, so focus never moves on return.
     const loading = useRef<{ from: number; focus: Element | null; moveFocus: boolean } | null>(null);
@@ -173,20 +193,33 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
             loading.current = null;
 
         if (result.isFetchNextPageError)
-            announce("Couldn't load more.");
+            announce('Couldn’t load more.');
     }
 
     // A re-read of a failed first page puts the query back to pending, which would swap the error for the skeleton and
     // drop focus; the failure is kept here until the re-read ends, so Try again stays on screen, busy.
-    function tryAgain(failed: ShownFailure) {
-        setRetrying(failed);
-        void query.refetch().finally(() => setRetrying(null));
+    function tryAgain(failure: RequestFailure, { isPressed }: { isPressed: boolean }) {
+        setRetrying(failure);
+        setRetryingEverything(isEverythingMissing);
+        retry.run(() =>
+            Promise.all([
+                query.refetch(),
+                isEverythingMissing && client.refetchQueries({ queryKey: source.categories.queryKey }),
+                isEverythingMissing && client.refetchQueries({ queryKey: source.subscriptions.queryKey }),
+            ]).finally(() => {
+                setRetrying(null);
+
+                if (isPressed)
+                    focusHeadingIfLost();
+            }));
     }
 
-    // Only a first page that never loaded: loaded rows stay still (A2), and a click already reading it again wins.
+    // A first page or a next one that never loaded: loaded rows stay still (A2), and a click already reading it again wins.
     const readAgainOnline = useEffectEvent(() => {
         if (!query.data && query.isError && !retrying)
-            tryAgain(shownFailure(query.error, query.errorUpdatedAt));
+            tryAgain(readFailure(query.error), { isPressed: false });
+        else if (query.isFetchNextPageError && !query.isFetchingNextPage)
+            void loadMore({ moveFocus: false });
     });
 
     useEffect(() => {
@@ -194,6 +227,26 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
 
         return () => window.removeEventListener('online', readAgainOnline);
     }, []);
+
+    // A guest's Unread filter runs in the browser, so a page can come back with nothing left on it while later ones have some.
+    // shortcut: looks through EMPTY_PAGES_READ pages by itself, then Load more asks; an unread filter in the guest API ends this.
+    const isEmptySoFar = query.data?.length === 0;
+    const isLookingFurther = isEmptySoFar && query.hasNextPage && !query.isFetchNextPageError && pagesRead < EMPTY_PAGES_READ;
+    const lookFurther = useEffectEvent(() => void query.fetchNextPage({ cancelRefetch: false }));
+
+    useEffect(() => {
+        if (isLookingFurther)
+            lookFurther();
+    }, [isLookingFurther, pagesRead]);
+
+    // The list keeps still, but nothing is on screen to move: articles counted since it was read are asked for, once a count.
+    const isBehind = unreadOnly && isEmptySoFar && !query.hasNextPage && (unreadNow ?? 0) > 0;
+    const catchUp = useEffectEvent(() => void query.refetch({ cancelRefetch: false }));
+
+    useEffect(() => {
+        if (isBehind)
+            catchUp();
+    }, [isBehind, unreadNow]);
 
     function backToTop() {
         window.scrollTo({ top: 0 });
@@ -204,30 +257,41 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
         return <ArticleListSkeleton scope={scope.kind} layout={layout} variant={variant} stripe={dayStripe(scope, color)} />;
 
     if (!query.data) {
-        const failed = query.isPending && retrying ? retrying : shownFailure(query.error, query.errorUpdatedAt);
+        const failure = query.isPending && retrying ? retrying : readFailure(query.error);
 
-        return <ListLoadError failure={failed.failure} failedAt={failed.failedAt} busy={query.isFetching} onTryAgain={() => tryAgain(failed)} />;
+        return (
+            <ListLoadError
+                missing={isEverythingMissing ? missing : undefined}
+                failure={failure}
+                retry={retry.state}
+                onTryAgain={() => tryAgain(failure, { isPressed: true })}
+            />
+        );
     }
+
+    if (isLookingFurther)
+        return <ArticleListSkeleton scope={scope.kind} layout={layout} variant={variant} stripe={dayStripe(scope, color)} />;
 
     const items = query.data;
 
-    if (items.length === 0) {
+    if (items.length === 0 && !query.hasNextPage) {
         const feed = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
         const total = counts ? totalFor(scope, counts) : null;
         const kind = source.isGuest ? guestEmptyKind(scope, unreadOnly, total) : emptyKind(scope, subscriptions?.subscriptions ?? null, unreadOnly);
 
-        // "Nothing new from All items" reads wrong: All items is every feed the reader follows.
         return (
             <ListEmpty
-                addFeed={<AddFeedButton />}
+                addFeed={<AddFeedButton className="justify-center max-sm:w-full" />}
                 kind={kind}
                 isGuest={source.isGuest}
-                name={scope.kind === 'all' ? 'your feeds' : name}
+                name={name}
                 pageColor={color}
                 siteUrl={feed?.siteUrl}
                 isBroken={!!feed && needsAttention(feed)}
                 categoryId={scope.kind === 'category' && scope.id !== UNCATEGORIZED ? scope.id : undefined}
                 hasUncategorized={!!subscriptions?.subscriptions.some((entry) => entry.categoryId === null)}
+                isEverythingRead={scope.kind === 'all' || counted?.unreadTotal === 0}
+                nextUp={counted && nextUnread(scope, counted)}
                 onShowAll={onShowAll}
             />
         );
@@ -236,7 +300,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     // Filtered, the list is what was unread when it loaded: what's still unread, plus the rows read here since (they stay).
     const readHere = unreadOnly ? items.filter((item) => item.isRead).length : 0;
     const total = unreadOnly ? (unreadNow === undefined ? null : unreadNow + readHere) : counts ? totalFor(scope, counts) : null;
-    const endCount = unreadOnly && unreadNow !== undefined ? (unreadNow > 0 ? `${unreadNow.toLocaleString()} unread` : "You're all caught up") : undefined;
+    const endCount = unreadOnly && unreadNow !== undefined ? (unreadNow > 0 ? `${unreadNow.toLocaleString()} unread` : 'You’re all caught up') : undefined;
     const options = readerDayOptions();
     const groups = groupByDay(items, now, options);
     const ItemView = ITEM_VIEW[layout];
@@ -286,7 +350,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
                 shown={items.length}
                 total={total}
                 countText={endCount}
-                onLoadMore={() => void loadMore({ moveFocus: true })}
+                onLoadMore={() => loadMore({ moveFocus: true })}
                 onAutoLoad={() => void loadMore({ moveFocus: false })}
                 onBackToTop={backToTop}
             />

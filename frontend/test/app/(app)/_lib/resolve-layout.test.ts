@@ -18,22 +18,22 @@ const SOURCES: LayoutSources = {
     ],
 };
 
-const ALL_ITEMS = { name: 'All items', layout: 'cards' } as const;
+const ALL_ITEMS = { name: 'All Items', layout: 'cards' } as const;
 
 describe('resolveLayout', () => {
-    test('All items uses the reader preference and has no parent', () => {
+    test('All Items uses the reader preference and has no parent', () => {
         expect(resolveLayout({ kind: 'all' }, SOURCES)).toEqual({ layout: 'cards', own: 'cards', parent: null });
     });
 
-    test('a category with its own layout shows it, under All items', () => {
+    test('a category with its own layout shows it, under All Items', () => {
         expect(resolveLayout({ kind: 'category', id: 'photos' }, SOURCES)).toEqual({ layout: 'media', own: 'media', parent: ALL_ITEMS });
     });
 
-    test('a category with none inherits All items', () => {
+    test('a category with none inherits All Items', () => {
         expect(resolveLayout({ kind: 'category', id: 'design' }, SOURCES)).toEqual({ layout: 'cards', own: null, parent: ALL_ITEMS });
     });
 
-    test('Uncategorized with none inherits All items', () => {
+    test('Uncategorized with none inherits All Items', () => {
         expect(resolveLayout({ kind: 'category', id: 'uncategorized' }, SOURCES)).toEqual({ layout: 'cards', own: null, parent: ALL_ITEMS });
     });
 
@@ -55,7 +55,7 @@ describe('resolveLayout', () => {
         expect(resolveLayout({ kind: 'feed', id: 'f-moved' }, SOURCES)).toEqual({ layout: 'cards', own: null, parent: { name: 'Design', layout: 'cards' } });
     });
 
-    test('an unknown feed or category falls back to All items without throwing', () => {
+    test('an unknown feed or category falls back to All Items without throwing', () => {
         expect(resolveLayout({ kind: 'feed', id: 'nope' }, SOURCES)).toEqual({ layout: 'cards', own: null, parent: ALL_ITEMS });
         expect(resolveLayout({ kind: 'category', id: 'nope' }, SOURCES)).toEqual({ layout: 'cards', own: null, parent: ALL_ITEMS });
     });
@@ -63,7 +63,7 @@ describe('resolveLayout', () => {
 
 describe('layoutSources', () => {
     // A layout this build doesn't know (a newer API's, during a deploy) must never reach the views' lookup.
-    test('an unknown layout counts as none, and on All items as List', () => {
+    test('an unknown layout counts as none, and on All Items as List', () => {
         const odd = 'grid' as never;
         const sources = layoutSources({
             preferences: { preferences: { layout: odd, uncategorizedLayout: odd } },
@@ -85,10 +85,10 @@ describe('layoutName and possessive', () => {
     });
 
     test('a name ending in s takes an apostrophe only', () => {
-        expect(possessive('All items')).toBe("All items'");
-        expect(possessive('Photos')).toBe("Photos'");
-        expect(possessive('Design')).toBe("Design's");
-        expect(possessive('SOS')).toBe("SOS'");
-        expect(possessive('Quiz')).toBe("Quiz's");
+        expect(possessive('All Items')).toBe('All Items’');
+        expect(possessive('Photos')).toBe('Photos’');
+        expect(possessive('Design')).toBe('Design’s');
+        expect(possessive('SOS')).toBe('SOS’');
+        expect(possessive('Quiz')).toBe('Quiz’s');
     });
 });

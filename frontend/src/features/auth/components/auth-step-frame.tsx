@@ -107,7 +107,7 @@ export function AuthGuestLink({ show }: { show: boolean }) {
             <p className="text-ui">
                 Just looking?{' '}
                 <TextLink href={READER_HOME} className="text-ink">
-                    Read as a guest
+                    Read as a Guest
                 </TextLink>
             </p>
         </div>

@@ -116,7 +116,7 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
 }
 
 // The feed (a link to its page, → as on list rows) and the author, then the rule in the colour of the list it was opened
-// from (Lemon from All items, else the category's). The site's domain is not shown: the feed's name is. The row keeps the
+// from (Lemon from All Items, else the category's). The site's domain is not shown: the feed's name is. The row keeps the
 // height it had when it carried the article's ⋯ (now in the reader's bars), so a byline is always the same height.
 export function ArticleViewByline({ feed, feedHref, itemId, color, author, facts }: BylineProps) {
     return (
@@ -241,10 +241,10 @@ export function LinkOnlyNotice({ url }: { url: string | null }) {
     return (
         <div>
             <h2 dir="auto" className="type-title font-bold wrap-anywhere">
-                This article is on {site}
+                This Article Is on {site}
             </h2>
             <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClassName('primary', 'mt-4 max-w-full text-center wrap-anywhere')}>
-                Read it there
+                Read It There
                 <Icon name="open-original" size="inline" />
                 <span className="sr-only">(opens in new tab)</span>
             </a>
@@ -264,7 +264,7 @@ export function ArticleEnd({ feedTitle, url, hasFullContent, children, endRef }:
                     <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2">
                         {site && url && (
                             <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClassName('primary', 'max-w-full text-center wrap-anywhere', 'grow')}>
-                                Read the rest on {site}
+                                Read the Rest on {site}
                                 <Icon name="open-original" size="inline" />
                                 <span className="sr-only">(opens in new tab)</span>
                             </a>

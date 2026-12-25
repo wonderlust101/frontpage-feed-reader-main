@@ -4,8 +4,8 @@
 // layout, then mark read), then the page's neutral rule. Rename in ⋯ turns the title into a field, with nothing moving.
 
 import { UNCATEGORIZED, type PageLayout } from '@frontpage/shared';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { use, useEffect, useId, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
 import { flushSync } from 'react-dom';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
@@ -22,12 +22,16 @@ import { useIsHydrated } from '@/lib/hooks/use-is-hydrated';
 import { useNow } from '@/lib/hooks/use-now';
 import { READER_HOME, readerCategoryHref, readerFeedHref, SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import { useListTitle } from '../_hooks/use-list-title';
+import { useNewestArticle } from '../_hooks/use-newest-article';
 import { usePageLayout } from '../_hooks/use-page-layout';
-import { attentionLabel, needsAttention, type FeedStatus } from '../_lib/feed-status';
+import { attentionLabel, attentionOf, needsAttention, type FeedStatus } from '../_lib/feed-status';
 import { layoutChoices } from '../_lib/layout-actions';
+import { ListRefreshContext } from '../_lib/list-refresh';
 import { useLayoutActions } from '../_lib/shared-library';
+import { UnreadCountContext } from '../_lib/unread-count';
 import { LayoutSwitcher } from './layout-switcher';
 import { LocalTime } from './local-time';
+import { LostCountNote } from './lost-count-note';
 import { MarkAllRead } from './mark-all-read';
 import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { tokenEasing } from '@/lib/token-easing';
@@ -38,9 +42,6 @@ import { useLibrarySource } from '../_lib/library-source';
 const TITLE_CELL = '@max-[16em]:col-span-3 @max-[16em]:col-start-1 @max-[16em]:row-start-2';
 // The count follows the title onto a line of its own there.
 const COUNT_CELL = '@max-[16em]:col-span-3 @max-[16em]:col-start-1 @max-[16em]:row-start-3';
-
-// A small red-outlined pill; a real border, so forced colours keep its outline.
-const CHIP = 'inline-flex min-h-6 items-center gap-1.5 rounded-full border border-error px-2.5 align-middle font-semibold text-error';
 
 // What the page's ⋯ menu gets from the header: the live title, the way into Rename, and the Layout group.
 export interface HeaderMenu {
@@ -70,11 +71,8 @@ interface ListHeaderProps {
     // The title as a field, for a page whose menu offers Rename (its `onRename` opens it); none for a page that can't rename.
     RenameField?: ComponentType<RenameFieldProps>;
     titleRef?: Ref<HTMLHeadingElement>;
-    // The feed's health (null: healthy or not a feed page), and whether its problem box is on the page to say it instead.
+    // The feed's health (null: healthy or not a feed page).
     status?: FeedStatus | null;
-    problemBoxShown?: boolean;
-    // The broken status a retry fixed this visit: the rule keeps its pill's line, unseen, as the box keeps its height.
-    lastBroken?: FeedStatus;
     // The list's "Unread" filter, at the toolbar's start; `filtered` while it is on.
     filter?: ReactNode;
     filtered?: boolean;
@@ -82,7 +80,7 @@ interface ListHeaderProps {
 
 export function ListHeader(props: ListHeaderProps) {
     const { scope, title: initialTitle, color: initialColor, menu, RenameField, titleRef, filter, filtered = false } = props;
-    const { status = null, problemBoxShown = false, lastBroken } = props;
+    const { status = null } = props;
     const source = useLibrarySource();
     const { title, color } = useListTitle(scope, { title: initialTitle, color: initialColor });
     const { data: categories, isPending: categoriesPending } = useQuery(source.categories);
@@ -91,6 +89,11 @@ export function ListHeader(props: ListHeaderProps) {
     // The line waits for both reads (an unread count not yet known must not say "All caught up"), and for hydration: counts
     // that landed before this page hydrated would make its first paint differ from the server's.
     const isHydrated = useIsHydrated();
+    const { isLost } = use(UnreadCountContext);
+    // Once lost, a phone keeps the note's height after the count comes back, so the buttons under it never move.
+    const [wasLost, setWasLost] = useState(false);
+    // The articles are from before a refresh that failed, so the line says from when, in the total's place.
+    const { failure } = use(ListRefreshContext);
     const linePending = !isHydrated || countsPending || categoriesPending;
     const unread = categories ? unreadFor(scope, categories) : 0;
     // A list with no articles at all (an empty category) has nothing to filter, lay out or mark: its toolbar keeps its height,
@@ -102,6 +105,10 @@ export function ListHeader(props: ListHeaderProps) {
     // The line's text stays countsLine's; only its "N unread" start is set in bold ink.
     const unreadLead = `${unread.toLocaleString()} unread`;
     const afterUnread = unread > 0 && counted?.startsWith(unreadLead) ? counted.slice(unreadLead.length) : null;
+
+    if (isLost && !wasLost)
+        setWasLost(true);
+
     const caughtUpRef = useRef<HTMLSpanElement>(null);
     const lastUnread = useRef<number | null>(null);
 
@@ -118,22 +125,12 @@ export function ListHeader(props: ListHeaderProps) {
             celebrateCaughtUp(caughtUpRef.current);
     }, [unread, linePending]);
 
-    // Read the newest loaded article without ever fetching: undefined until the list has loaded, null when it is empty.
-    // The list's own options stay (a bare key would replace them for every reader of this cache entry); only `select` differs.
-    const { data: newestSortAt } = useInfiniteQuery({
-        ...source.items(scope, null),
-        enabled: false,
-        select: (data) => data.pages[0]?.items[0]?.sortAt ?? null,
-    });
+    const newestSortAt = useNewestArticle(scope);
     const now = useNow();
-    const isBroken = status && status.kind !== 'stale';
-    // Only while the box is away (offline, the strip takes its place): the box says it all, with its ways out.
-    const chip = isBroken && !problemBoxShown && status.pill;
     const staleEnding = status?.kind === 'stale' && newestSortAt !== undefined && now !== null;
-    const heldPill = problemBoxShown && !status ? lastBroken?.pill : undefined;
-    const rule = <PageRule color={RULE_INK} status={status ? { tone: status.kind === 'stale' ? 'quiet' : 'broken', pill: status.pill } : undefined} />;
-    // All items names the broken feeds: one leads to its page, several to Settings' list of them.
+    // All Items names the broken feeds: one leads to its page, several to Settings' list of them.
     const brokenFeeds = scope.kind === 'all' ? (subscriptions?.subscriptions.filter(needsAttention) ?? []) : [];
+    const attention = attentionOf(brokenFeeds);
     const onlyBroken = brokenFeeds.length === 1 ? brokenFeeds[0] : undefined;
     // The title as a field, and what a refused name reopens it with; its buttons and error take the counts line's place.
     const [rename, setRename] = useState<{ draft?: string; error?: string } | null>(null);
@@ -149,7 +146,8 @@ export function ListHeader(props: ListHeaderProps) {
     const layoutGroups = pageLayout.pageName ? [[layoutChoices(pageLayout, pickLayout)]] : [];
     const menuArgs: HeaderMenu = { title, onRename: () => setRename({}), extraGroups: layoutGroups };
     const hiddenWhileRenaming = rename ? 'invisible' : '';
-    const hasCountsLine = linePending || Boolean(counted || chip || staleEnding);
+    // Kept empty when a read failed, so nothing below moves when it comes in.
+    const hasCountsLine = linePending || !counts || !categories || Boolean(counted || staleEnding);
 
     // A feed's trail names its category: the feed's own, or Uncategorized.
     const feedSubscription = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
@@ -212,31 +210,26 @@ export function ListHeader(props: ListHeaderProps) {
                 {/* What the list holds, under its title; a blank line holds its place while the totals load. With no total for
                     this list, the line is left out. */}
                 {hasCountsLine && (
-                    <p className={`col-start-2 row-start-2 min-w-0 text-meta text-muted ${COUNT_CELL} ${hiddenWhileRenaming}`}>
-                        {linePending ? (
+                    <p className={`col-start-2 row-start-2 min-w-0 text-meta text-muted ${COUNT_CELL} ${hiddenWhileRenaming} ${isLost ? 'max-sm:hidden' : ''}`}>
+                        {isLost ? (
+                            // As the sidebar's rows show it; the note beside them has the words.
+                            <>
+                                <span aria-hidden="true">? unread</span>
+                                <span className="sr-only">Unread count didn’t load</span>
+                            </>
+                        ) : linePending ? (
                             <span aria-hidden="true">&nbsp;</span>
                         ) : (
                             <>
                                 {afterUnread !== null ? (
                                     <>
                                         <span className="font-semibold whitespace-nowrap text-ink">{unreadLead}</span>
-                                        <span className="max-sm:hidden">{afterUnread}</span>
+                                        {failure ? <> · From <LocalTime iso={failure.from} style="recent" /></> : <span className="max-sm:hidden">{afterUnread}</span>}
                                     </>
                                 ) : (
                                     <span ref={caughtUpRef} className="inline-block origin-left">
                                         {counted}
                                     </span>
-                                )}
-                                {chip && (
-                                    <>
-                                        {/* The pill's own border sets it apart, so no "·" before it: a dot would be left alone when it wraps. */}
-                                        {counted && ' '}
-                                        <span className={`${CHIP} ml-1`}>
-                                            {/* The box's own icon: a cloud for "can't reach", an alert for a broken address or a dead feed. */}
-                                            <Icon name={status?.kind === 'failing' ? 'cloud-off' : 'error'} size="inline" />
-                                            {chip}
-                                        </span>
-                                    </>
                                 )}
                                 {staleEnding && (
                                     <>
@@ -258,6 +251,12 @@ export function ListHeader(props: ListHeaderProps) {
                     </p>
                 )}
             </div>
+            {/* Back again, the count's line takes 1lh and 2px of the room kept. */}
+            {wasLost && (
+                <div inert={!isLost} className={`text-meta sm:hidden ${isLost ? '' : 'invisible -mt-[calc(1lh+2px)]'}`}>
+                    <LostCountNote />
+                </div>
+            )}
             {/* One toolbar: how the list is shown at the start (the filter, then the layout, which a phone sets from ⋯), the one
                 action that changes it at the end, so nothing the reader reaches for moves when the counts change. The rename's
                 Save, Cancel and error take its place (kept, unseen, for its height), at its end. */}
@@ -276,23 +275,14 @@ export function ListHeader(props: ListHeaderProps) {
                 <p className="text-meta">
                     <TextLink
                         href={onlyBroken ? readerFeedHref(onlyBroken.slug) : `${SUBSCRIPTIONS_PAGE}?view=feeds&status=attention`}
-                        className="inline-flex min-h-6 items-center gap-1.5 text-error pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5"
+                        className={`inline-flex min-h-6 items-center gap-1.5 ${attention.needsReader ? 'text-error' : 'text-warning'} pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5`}
                     >
                         <Icon name="error" size="inline" />
-                        {attentionLabel(brokenFeeds.length)}
+                        {attentionLabel(attention)}
                     </TextLink>
                 </p>
             )}
-            {heldPill ? (
-                <div className="grid items-center">
-                    <div className="col-start-1 row-start-1">{rule}</div>
-                    <div className="invisible col-start-1 row-start-1">
-                        <PageRule color={RULE_INK} status={{ tone: 'broken', pill: heldPill }} />
-                    </div>
-                </div>
-            ) : (
-                rule
-            )}
+            <PageRule color={RULE_INK} />
         </header>
     );
 }

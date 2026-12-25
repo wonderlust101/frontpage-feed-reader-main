@@ -15,26 +15,28 @@ interface AuthFrameProps {
     panel: AuthPanel;
     panelText?: ReactNode;
     heading: ReactNode;
-    aside: SwitchLinkTarget;
-    // false: the panel's stickers are simply there, for a page drawn again in place (the error page after a failed retry).
-    arrive?: boolean;
+    // None on the error page, whose way on is beside Try Again.
+    aside?: SwitchLinkTarget;
+    // Whether its stickers press on as it shows: not on an error page a failed Try Again drew afresh.
+    arrives?: boolean;
     children: ReactNode;
 }
 
 // `heading` and `panelText` may be <Suspense> wrappers, for a page that picks them from the URL.
-export function AuthFrame({ panel, panelText, heading, aside, arrive = true, children }: AuthFrameProps) {
+export function AuthFrame({ panel, panelText, heading, aside, arrives = true, children }: AuthFrameProps) {
     return (
         <AuthStepProvider>
             <div className="flex flex-1">
                 <SkipLink href="#form" className="focus:top-4 focus:left-4">
-                    Skip to form
+                    Skip to Form
                 </SkipLink>
-                <div className="grid w-full lg:min-h-dvh lg:grid-cols-[1.15fr_1fr] xl:grid-cols-2">
+                {/* The error page's strip keeps to its own height; the other pages' bands share the room left over. */}
+                <div className={`grid w-full lg:min-h-dvh lg:grid-cols-[1.15fr_1fr] xl:grid-cols-2 ${aside ? '' : 'max-lg:grid-rows-[auto_1fr]'}`}>
                     <header
                         className="sticker-field on-field relative flex flex-col overflow-hidden text-on-field lg:order-2 lg:m-4 lg:ml-0 lg:rounded-stage"
                         style={{ background: BRAND_FIELD.color }}
                     >
-                        <Stickers stickers={panel.stickers} className={arrive ? 'stickers-arrive' : undefined} />
+                        <Stickers stickers={panel.stickers} className={arrives ? 'stickers-arrive' : ''} />
                         <div className="relative flex flex-1 flex-col px-gutter pt-5 pb-8 lg:p-14">
                             <Link href="/" className="w-fit rounded-toggle lg:hidden">
                                 <Logo size="md" variant="ink" />
@@ -48,16 +50,18 @@ export function AuthFrame({ panel, panelText, heading, aside, arrive = true, chi
                             <Link href="/" className="w-fit rounded-toggle text-ink">
                                 <Logo size="md" />
                             </Link>
-                            <AuthSwitchLink target={aside} />
+                            {aside && <AuthSwitchLink target={aside} />}
                         </div>
-                        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center lg:py-10">
+                        <div className={`mx-auto flex w-full max-w-md flex-1 flex-col justify-center lg:py-10 ${aside ? '' : 'max-lg:justify-start'}`}>
                             <div id="form" tabIndex={-1} className="outline-none">
                                 {heading}
                             </div>
-                            <div className="mt-7 lg:mt-8">{children}</div>
-                            <div className="mt-10 text-center lg:hidden">
-                                <AuthSwitchLink target={aside} />
-                            </div>
+                            <div className={aside ? 'mt-7 lg:mt-8' : 'mt-5'}>{children}</div>
+                            {aside && (
+                                <div className="mt-10 text-center lg:hidden">
+                                    <AuthSwitchLink target={aside} />
+                                </div>
+                            )}
                         </div>
                         <AuthGuestLink show={panel.guestLink} />
                     </main>

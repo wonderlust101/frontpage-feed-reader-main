@@ -4,14 +4,16 @@
 // searches and navigates. "Search in" sits in the query's row, or a phone's always-there second row: results never move.
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { FeedTile } from '@/components/ui/feed-tile';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { useIsApplePlatform } from '@/lib/hooks/use-is-apple-platform';
 import type { ShellCategory, ShellView } from '../nav-entries';
-import { FieldDot } from '../nav-row';
-import { MarkedText } from './marked-text';
-import { buildResultGroups, type ResultGroup, type ResultOption, type SearchFn, type SearchSource, type ShellCommand } from './search-results';
+import { NoResults } from './no-results';
+import { ResultList } from './result-list';
+import { buildResultGroups, type ResultOption, type SearchFn, type SearchSource, type ShellCommand } from './search-results';
+
+// `bar` goes over the results (SearchLoadError); `lost` is what is missing, in words: "feeds".
+export interface SearchNotice { bar: ReactNode; lost: string }
 
 interface SearchPaletteProps {
     commands?: ShellCommand[];
@@ -19,6 +21,8 @@ interface SearchPaletteProps {
     categories: ShellCategory[];
     sources?: SearchSource[];
     search?: SearchFn;
+    // What of the reader's own couldn't be searched, while there is a query.
+    notice?: SearchNotice;
     currentCategoryHref: string | null;
     // Called with the page's href after a result's link is opened (the reader focuses its heading).
     onJump?: (href: string) => void;
@@ -37,27 +41,7 @@ interface ScopeSelectProps {
     onChange: (scopeHref: string | null) => void;
 }
 
-interface ResultListProps {
-    group: ResultGroup;
-    listId: string;
-    query: string;
-    activeIndex: number;
-    onOpen: (option: ResultOption) => void;
-    onActivate: (index: number) => void;
-}
-
-interface NoResultsProps {
-    query: string;
-    scopeHref: string | null;
-    canSearchArticles: boolean;
-    onSearchEverywhere: () => void;
-}
-
-// Focus stays in the field, so the highlighted result draws the two-tone ring inside its edge, as the reader's bars do.
-const ACTIVE_RESULT =
-    'bg-ground-2 outline-2 -outline-offset-[5px] outline-(--color-focus) shadow-[inset_0_0_0_5px_var(--color-focus-halo)] forced-colors:-outline-offset-2 forced-colors:outline-[Highlight]';
-
-export function SearchPalette({ commands = [], views, categories, sources = [], search, currentCategoryHref, onJump }: SearchPaletteProps) {
+export function SearchPalette({ commands = [], views, categories, sources = [], search, notice, currentCategoryHref, onJump }: SearchPaletteProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const router = useRouter();
@@ -90,6 +74,14 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
 
         return () => window.removeEventListener('keydown', openOnShortcut);
     }, []);
+
+    // Try Again worked: its row is gone with the focus it had, which goes back to the field.
+    const hasNotice = Boolean(notice);
+
+    useEffect(() => {
+        if (!hasNotice && dialogRef.current?.open && (document.activeElement === null || document.activeElement === document.body))
+            inputRef.current?.focus();
+    }, [hasNotice]);
 
     // Selects the last query, so typing starts a new search.
     function openPalette() {
@@ -161,43 +153,47 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
                 aria-label="Search"
                 onClick={closeOnBackdropClick}
                 onKeyDown={keepTabInside}
-                className="mx-auto mt-[10vh] max-h-[80dvh] w-[min(52rem,calc(100vw-1.5rem))] overflow-hidden rounded-stage border-(length:--rule-width) border-control-edge bg-workspace p-0 text-ink shadow-slab transition-[opacity,scale,display,overlay] transition-discrete duration-150 ease-out backdrop:bg-on-field/45 starting:open:scale-97 starting:open:opacity-0 max-md:mt-3"
+                className="mx-auto mt-[10vh] max-h-[80dvh] w-[min(52rem,calc(100vw-1.5rem))] overflow-hidden rounded-stage border-(length:--rule-width) border-control-edge bg-workspace p-0 text-ink shadow-slab transition-[opacity,scale,display,overlay] transition-discrete duration-150 ease-out backdrop:bg-on-field/45 starting:open:scale-97 starting:open:opacity-0 max-md:mt-3 max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:shadow-none"
             >
-                <div className="flex max-h-[80dvh] flex-col">
-                    <div className="flex items-center gap-3 border-b border-edge px-4 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:gap-y-0 max-sm:pb-3 has-[.palette-input:focus-visible]:shadow-[inset_0_-2px_0_var(--color-ink)]">
-                        <Icon name="search" className="text-ink-2" />
-                        <input
-                            ref={inputRef}
-                            type="text"
-                            role="combobox"
-                            enterKeyHint="search"
-                            aria-label="Search and jump"
-                            aria-expanded={options.length > 0}
-                            aria-controls={listId}
-                            aria-activedescendant={activeOption ? `${listId}-${activeOption.index}` : undefined}
-                            autoComplete="off"
-                            autoFocus
-                            value={query}
-                            onChange={(event) => {
-                                setQuery(event.target.value);
-                                setActiveIndex(0);
-                            }}
-                            onKeyDown={moveOrOpen}
-                            placeholder="Views, categories, feeds"
-                            className="palette-input h-16 min-w-0 flex-1 bg-transparent placeholder:text-muted max-sm:col-span-2"
-                        />
+                <div className="flex max-h-[80dvh] flex-col max-sm:h-full max-sm:max-h-none">
+                    <div className="flex items-center gap-3 border-b border-edge px-4 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3.5 max-sm:gap-y-0.5 max-sm:pt-2 max-sm:pb-1 sm:has-[.palette-input:focus-visible]:shadow-[inset_0_-2px_0_var(--color-ink)]">
+                        {/* A phone's field is a box of its own; wider, the row is the field. */}
+                        <span className="flex min-w-0 items-center gap-2 rounded-control border-2 border-control-edge bg-control-fill px-3 has-[.palette-input:focus-visible]:border-ink max-sm:col-start-1 max-sm:row-start-1 sm:contents">
+                            <Icon name="search" className="text-ink-2" />
+                            <input
+                                ref={inputRef}
+                                type="text"
+                                role="combobox"
+                                enterKeyHint="search"
+                                aria-label="Search and Jump"
+                                aria-expanded={options.length > 0}
+                                aria-controls={listId}
+                                aria-activedescendant={activeOption ? `${listId}-${activeOption.index}` : undefined}
+                                autoComplete="off"
+                                autoFocus
+                                value={query}
+                                onChange={(event) => {
+                                    setQuery(event.target.value);
+                                    setActiveIndex(0);
+                                }}
+                                onKeyDown={moveOrOpen}
+                                placeholder="Views, categories, feeds"
+                                className="palette-input h-16 min-w-0 flex-1 bg-transparent placeholder:text-muted max-sm:h-10"
+                            />
+                        </span>
                         {categories.length > 0 && (
                             <ScopeSelect id={scopeId} isShown={Boolean(trimmedQuery)} categories={categories} scopeHref={scopeHref} onChange={setScopeHref} />
                         )}
                         <button
                             type="button"
                             onClick={() => dialogRef.current?.close()}
-                            className="min-h-11 text-ui font-semibold underline decoration-1 underline-offset-4 max-sm:col-start-3 pointer-fine:hidden"
+                            className="min-h-11 text-ui font-semibold underline decoration-1 underline-offset-4 max-sm:col-start-2 max-sm:row-start-1 sm:pointer-fine:hidden"
                         >
                             Cancel
                         </button>
                     </div>
                     <div className="min-h-0 flex-1 overflow-y-auto py-2 md:min-h-80">
+                        {trimmedQuery && notice?.bar}
                         {options.length > 0 ? (
                             <ul id={listId} role="listbox" aria-label="Results">
                                 {groups.map((group) => (
@@ -217,6 +213,7 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
                                 query={trimmedQuery}
                                 scopeHref={scopeHref}
                                 canSearchArticles={Boolean(search)}
+                                notSearched={notice?.lost}
                                 onSearchEverywhere={() => setScopeHref(null)}
                             />
                         )}
@@ -239,7 +236,7 @@ function PaletteTrigger({ shortcut, onOpen }: PaletteTriggerProps) {
             className="search-trigger inline-flex min-h-11 min-w-11 flex-none items-center justify-center gap-2 rounded-control border-[1.5px] border-control-edge px-2.5 font-semibold text-ink-2 @max-sm:ml-auto @max-sm:border-transparent transition-colors duration-150 hover:text-ink @max-sm:hover:bg-ink/5 lg:min-h-10 lg:min-w-10 @sm:w-full @sm:max-w-xl @sm:justify-start @sm:bg-ground @sm:px-3 @sm:hover:border-ink"
         >
             <Icon name="search" size="text" />
-            <span className="truncate font-medium @max-sm:sr-only">Search and jump</span>
+            <span className="truncate font-medium @max-sm:sr-only">Search and Jump</span>
             <kbd className="ml-auto rounded-tag border border-edge bg-workspace px-1.5 font-sans text-meta font-semibold whitespace-nowrap text-ink-2 @max-sm:hidden [@media(hover:none)_and_(pointer:coarse)]:hidden">
                 {shortcut}
             </kbd>
@@ -248,21 +245,21 @@ function PaletteTrigger({ shortcut, onOpen }: PaletteTriggerProps) {
 }
 
 // Shown once there's a query; until then it keeps its place, invisible and inert, so the field beside it never moves
-// (on a phone, the second row beside Cancel).
+// (on a phone, the second row).
 function ScopeSelect({ id, isShown, categories, scopeHref, onChange }: ScopeSelectProps) {
     return (
-        <span inert={!isShown} className={`flex flex-none items-center gap-2 max-sm:col-span-2 max-sm:max-[16em]:col-span-3 max-sm:max-[16em]:flex-wrap sm:max-w-[45%] ${isShown ? '' : 'invisible'}`}>
-            <label htmlFor={id} className="text-meta font-semibold text-ink-2">
-                in
+        <span inert={!isShown} className={`flex flex-none items-center gap-2 max-sm:col-span-2 max-sm:row-start-2 max-sm:max-w-full max-sm:justify-self-start sm:max-w-[45%] ${isShown ? '' : 'invisible'}`}>
+            <label htmlFor={id} className="text-meta font-semibold whitespace-nowrap text-ink-2">
+                <span className="sm:hidden">Search </span>in
             </label>
             {/* A native select (right on phones and for screen readers), drawn as Settings' Sort select. */}
-            <span className="relative flex min-w-0 items-center max-sm:flex-1">
+            <span className="relative flex min-w-0 items-center">
                 <select
                     id={id}
                     aria-label="Search in"
                     value={scopeHref ?? ''}
                     onChange={(event) => onChange(event.target.value || null)}
-                    className="h-9 w-full min-w-[min(8em,100%)] cursor-pointer appearance-none truncate rounded-toggle border-[1.5px] border-control-edge bg-control-fill pr-8 pl-2.5 text-field font-semibold text-ink hover:border-ink pointer-coarse:h-11"
+                    className="h-9 w-full min-w-[min(8em,100%)] cursor-pointer appearance-none truncate rounded-toggle border-[1.5px] border-control-edge bg-control-fill pr-8 pl-2.5 text-field font-semibold text-ink hover:border-ink max-sm:h-11 max-sm:field-sizing-content max-sm:w-auto max-sm:max-w-full max-sm:border-0 max-sm:bg-transparent max-sm:pl-0 max-sm:underline max-sm:decoration-1 max-sm:underline-offset-4 pointer-coarse:h-11"
                 >
                     <option value="">All categories</option>
                     {categories.map((category) => (
@@ -279,104 +276,6 @@ function ScopeSelect({ id, isShown, categories, scopeHref, onChange }: ScopeSele
 
 function Keycap({ className = '', children }: { className?: string; children: string }) {
     return <kbd className={`rounded-tag border border-edge px-1.5 font-sans font-semibold text-ink-2 ${className}`}>{children}</kbd>;
-}
-
-// The group's aria-label names it for screen readers; the visible label is for sighted readers.
-function ResultList({ group, listId, query, activeIndex, onOpen, onActivate }: ResultListProps) {
-    return (
-        <li role="presentation">
-            <p aria-hidden="true" className="px-4 pt-2 pb-1 text-meta font-semibold text-muted">
-                {group.label}
-            </p>
-            <ul role="group" aria-label={group.label}>
-                {group.options.map((option) => (
-                    <li
-                        key={`${group.label}-${'href' in option ? option.href : 'action'}-${option.title}`}
-                        id={`${listId}-${option.index}`}
-                        role="option"
-                        aria-selected={option.index === activeIndex}
-                        onClick={() => onOpen(option)}
-                        onMouseMove={() => onActivate(option.index)}
-                        className={`flex cursor-pointer items-center gap-3 px-4 py-2.5 ${option.index === activeIndex ? ACTIVE_RESULT : ''}`}
-                    >
-                        <ResultLead lead={option.lead} />
-                        <span className="min-w-0 flex-1">
-                            <span title={option.title} className="block truncate text-ui font-medium">
-                                <MarkedText text={option.title} query={query} />
-                            </span>
-                            {option.detail && <span className="block truncate text-meta text-muted">{option.detail}</span>}
-                        </span>
-                        {option.aside && <span className="flex-none text-meta text-muted">{option.aside}</span>}
-                        {option.locked && <Icon name="locked" size="inline" className="flex-none text-ink-2" />}
-                    </li>
-                ))}
-            </ul>
-        </li>
-    );
-}
-
-function ResultLead({ lead }: { lead: ResultOption['lead'] }) {
-    const boxClasses = 'grid size-7 flex-none place-items-center rounded-tag';
-
-    if ('icon' in lead) {
-        return (
-            <span aria-hidden="true" className={`${boxClasses} text-ink-2`}>
-                <Icon name={lead.icon} />
-            </span>
-        );
-    }
-
-    // A feed: the tile its sidebar row leads with.
-    if ('tile' in lead) {
-        return (
-            <span aria-hidden="true" className={boxClasses}>
-                <FeedTile initial={lead.tile} color={lead.color} iconUrl={lead.iconUrl} size="md" />
-            </span>
-        );
-    }
-
-    if ('color' in lead) {
-        return (
-            <span aria-hidden="true" className={boxClasses}>
-                <FieldDot color={lead.color} />
-            </span>
-        );
-    }
-
-    return (
-        <span aria-hidden="true" className={`${boxClasses} bg-panel text-meta font-bold text-ink-2`}>
-            {lead.initial}
-        </span>
-    );
-}
-
-// Says what to type before a query, or why nothing matched, with a way to widen a scoped search.
-function NoResults({ query, scopeHref, canSearchArticles, onSearchEverywhere }: NoResultsProps) {
-    let title: string;
-    let hint: string;
-
-    if (!query) {
-        title = 'Jump anywhere';
-        hint = canSearchArticles
-            ? 'Type a view, a category, an article or a feed.'
-            : 'Type a view, a category or a feed.';
-    } else {
-        title = `Nothing matches “${query}”`;
-        hint = scopeHref ? 'Try every category, or fewer letters.' : 'Try fewer letters, or another word.';
-    }
-
-    return (
-        <div role="status" className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-            <Icon name={query ? 'no-results' : 'search'} size="nav" className="text-ink-2" />
-            <p className="type-title">{title}</p>
-            <p className="max-w-80 text-ui text-ink-2">{hint}</p>
-            {query && scopeHref && (
-                <button type="button" onClick={onSearchEverywhere} className="tool-button mt-2">
-                    Search every category
-                </button>
-            )}
-        </div>
-    );
 }
 
 function PaletteFooter() {

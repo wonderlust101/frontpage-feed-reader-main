@@ -30,7 +30,7 @@ export interface ManagerQuery {
     direction: SortDirection;
 }
 
-// A category and the feeds under it in All items; `category` null is Uncategorized.
+// A category and the feeds under it in All Items; `category` null is Uncategorized.
 export interface LibraryGroup { category: ReaderCategory | null; feeds: Subscription[]; feedCount: number }
 
 // A row of the Categories view.
@@ -161,7 +161,7 @@ export function categoryRows(categories: ReaderCategory[], feeds: Subscription[]
     return rows.sort((a, b) => sign(query) * compareCategories(a, b, query.sort) || a.category.position - b.category.position);
 }
 
-// All items: categories in the chosen order with their feeds A–Z, Uncategorized last. With a search, a category shows
+// All Items: categories in the chosen order with their feeds A–Z, Uncategorized last. With a search, a category shows
 // when its name matches (with all its feeds) or when some of its feeds do (with just those).
 export function libraryGroups(categories: ReaderCategory[], feeds: Subscription[], query: ManagerQuery, search: string): LibraryGroup[] {
     const byCategory = Map.groupBy([...feeds].sort(byTitle), (feed) => feed.categoryId);

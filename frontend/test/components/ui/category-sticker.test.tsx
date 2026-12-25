@@ -1,4 +1,4 @@
-// CategorySticker: the round identity sticker that opens a category's (or All items') list page.
+// CategorySticker: the round identity sticker that opens a category's (or All Items') list page.
 
 import { render } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';

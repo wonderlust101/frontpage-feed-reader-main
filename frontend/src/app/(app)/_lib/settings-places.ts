@@ -8,7 +8,7 @@ import { SETTINGS_SECTIONS } from './settings-sections';
 export const SETTINGS_PLACES: ShellView[] = [
     { href: SETTINGS_HOME, label: 'Settings', icon: 'manage', detail: 'Your account and each section', keywords: ['preferences', 'options', 'account', 'profile', 'email'] },
     ...SETTINGS_SECTIONS.map((section) => ({ href: section.href, label: `Settings › ${section.label}`, icon: section.icon, detail: section.description, keywords: section.keywords })),
-    { href: '/account/password', label: 'Change password', icon: 'locked', detail: 'Account', keywords: ['password', 'security', 'sign in'] },
+    { href: '/account/password', label: 'Change Password', icon: 'locked', detail: 'Account', keywords: ['password', 'security', 'sign in'] },
 ];
 
 export const SETTINGS_RAIL: RailPlace[] = [

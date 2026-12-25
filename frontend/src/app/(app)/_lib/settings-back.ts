@@ -1,5 +1,5 @@
 // Where Settings' "Back to …" goes: the reader page open before Settings (at its new address if renamed since), named,
-// with its category's colour. A list that has gone since (deleted, unsubscribed) falls back to All items.
+// with its category's colour. A list that has gone since (deleted, unsubscribed) falls back to All Items.
 
 import { UNCATEGORIZED } from '@frontpage/shared';
 import type { Route } from 'next';
@@ -15,7 +15,7 @@ export interface BackTarget {
     href: Route;
     // The page's name as the link says it: "Back to {label}".
     label: string;
-    // The category's field for the link's dot; null for All items and Uncategorized, which have no field.
+    // The category's field for the link's dot; null for All Items and Uncategorized, which have no field.
     color: string | null;
 }
 

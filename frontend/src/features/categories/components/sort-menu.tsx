@@ -28,7 +28,7 @@ export function SortMenu({ sort, onChange }: { sort: SidebarSort; onChange: (sor
 
     return (
         <RowActions
-            label="Sort categories"
+            label="Sort Categories"
             showsLabel
             groups={groups}
             triggerTitle={name}

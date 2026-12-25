@@ -53,7 +53,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
         return resolveLayout(scope, readLayoutSources(client)).own;
     }
 
-    // Where the page keeps its own layout. None for All items with no layout (it has no parent to follow), or for a
+    // Where the page keeps its own layout. None for All Items with no layout (it has no parent to follow), or for a
     // feed no longer followed.
     function writeFor(scope: ScopeIds, layout: PageLayout | null): LayoutWrite | null {
         if (scope.kind === 'all')
@@ -85,7 +85,8 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
         toasts.fail(failure, {
             lead: 'Layout not saved',
             // What shows now, then why (offline, no answer, our side), as the read actions say it.
-            message: gone ?? `Back to ${layoutName(resolveLayout(scope, readLayoutSources(client)).layout)}. ${failureMessage(failure, {})}`,
+            message: gone ? undefined : `Back to ${layoutName(resolveLayout(scope, readLayoutSources(client)).layout)}.`,
+            reason: gone ?? failureMessage(failure, {}),
             retry,
             afterRetry: refocus,
             refocus,
@@ -152,7 +153,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
     };
 
     // null: "Same as" the page's parent. Resolves false when the save failed (the page is already back by then).
-    // `refocus`: where focus goes when a failed save's toast closes from under it (Dismiss, Try again).
+    // `refocus`: where focus goes when a failed save's toast closes from under it (Close, Try again).
     const setPageLayout = async (scope: ScopeIds, layout: PageLayout | null, refocus?: () => void): Promise<boolean> => {
         if (!writeFor(scope, layout))
             return false;
@@ -193,7 +194,8 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
         if (failure)
             toasts.fail(failure, {
                 lead: 'Layout not saved',
-                message: `${failed.length === 1 ? '1 page is' : `${failed.length} pages are`} back on ${failed.length === 1 ? 'its' : 'their'} layout. ${failureMessage(failure, {})}`,
+                message: `${failed.length === 1 ? '1 page is' : `${failed.length} pages are`} back on ${failed.length === 1 ? 'its' : 'their'} layout.`,
+                reason: failureMessage(failure, {}),
                 retry: () => void setPageLayouts(failed, layout, said),
             });
     };

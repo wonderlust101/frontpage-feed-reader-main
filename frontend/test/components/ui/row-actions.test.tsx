@@ -24,13 +24,13 @@ function renderMenu() {
             {
                 kind: 'submenu',
                 key: 'move',
-                label: 'Move to category',
+                label: 'Move to Category',
                 items: [
                     { kind: 'item', key: 'design', label: 'Design', current: false, onSelect: spies.moveTo },
                     { kind: 'item', key: 'film', label: 'Film', current: true, onSelect: spies.moveTo },
                 ],
             },
-            { kind: 'item', key: 'delete', label: 'Delete category…', tone: 'danger', opensDialog: true, onSelect: spies.remove },
+            { kind: 'item', key: 'delete', label: 'Delete Category…', tone: 'danger', opensDialog: true, onSelect: spies.remove },
         ],
     ];
 
@@ -100,11 +100,11 @@ describe('RowActions with a mouse', () => {
         press('ArrowDown');
         expect(document.activeElement).toBe(item('Reorder'));
         press('End');
-        expect(document.activeElement).toBe(item('Delete category…'));
+        expect(document.activeElement).toBe(item('Delete Category…'));
         press('ArrowDown');
         expect(document.activeElement).toBe(item('Rename'));
         press('ArrowUp');
-        expect(document.activeElement).toBe(item('Delete category…'));
+        expect(document.activeElement).toBe(item('Delete Category…'));
         press('Home');
         expect(document.activeElement).toBe(item('Rename'));
     });
@@ -137,7 +137,7 @@ describe('RowActions with a mouse', () => {
         renderMenu();
         await openMenu();
 
-        act(() => item('Move to category').focus());
+        act(() => item('Move to Category').focus());
         press('ArrowRight');
         await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'Film' })));
     });
@@ -146,8 +146,8 @@ describe('RowActions with a mouse', () => {
     test('the first list opens on its first item, even with a checked choice in it', async () => {
         const choice = (key: string, label: string, current: boolean): RowAction => ({ kind: 'item', key, label, current, onSelect: () => {} });
 
-        render(<RowActions label="Sort categories" groups={[[choice('yours', 'Your order', false), choice('name', 'Name', true)]]} />);
-        act(() => screen.getByRole('button', { name: 'Sort categories' }).click());
+        render(<RowActions label="Sort Categories" groups={[[choice('yours', 'Your order', false), choice('name', 'Name', true)]]} />);
+        act(() => screen.getByRole('button', { name: 'Sort Categories' }).click());
 
         await waitFor(() => expect(document.activeElement === screen.getByRole('menuitemradio', { name: 'Your order' })).toBe(true));
     });
@@ -157,13 +157,13 @@ describe('RowActions with a mouse', () => {
 
         await openMenu();
         act(() => item('Reorder').click());
-        await waitFor(() => expect(item('Move up')).toBeTruthy());
+        await waitFor(() => expect(item('Move Up')).toBeTruthy());
 
-        act(() => item('Move up').click());
+        act(() => item('Move Up').click());
         expect(spies.move).not.toHaveBeenCalled();
         expect(panel().matches(':popover-open')).toBe(true);
 
-        act(() => item('Move down').click());
+        act(() => item('Move Down').click());
         expect(spies.move).toHaveBeenCalledWith('down');
         expect(panel().matches(':popover-open')).toBe(false);
     });
@@ -207,9 +207,9 @@ describe('RowActions on touch', () => {
 
         spies.remove.mockImplementation(() => (seen.focusedWhenRun = document.activeElement));
         act(() => screen.getByRole('button', { name: 'Actions for Design' }).click());
-        await waitFor(() => expect(item('Delete category…')).toBeTruthy());
+        await waitFor(() => expect(item('Delete Category…')).toBeTruthy());
 
-        act(() => item('Delete category…').click());
+        act(() => item('Delete Category…').click());
 
         await waitFor(() => expect(spies.remove).toHaveBeenCalledTimes(1));
         expect(document.querySelector('dialog[open]')).toBeNull();

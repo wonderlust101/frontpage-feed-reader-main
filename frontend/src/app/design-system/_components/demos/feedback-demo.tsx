@@ -9,11 +9,11 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Toast } from '@/components/feedback/toast';
 
-interface DemoToast { icon: IconName; lead: string; message: string }
+interface DemoToast { icon: IconName; lead: string; name: string }
 
-const MARKED_READ: DemoToast = { icon: 'mark-all-read', lead: 'Marked read.', message: '12 items in All items.' };
+const MARKED_READ: DemoToast = { icon: 'mark-all-read', lead: 'Marked as read', name: 'Everything in All Items' };
 
-const UNDONE: DemoToast = { icon: 'undo', lead: 'Undone.', message: '12 items are unread again.' };
+const UNDONE: DemoToast = { icon: 'undo', lead: 'Undone', name: '12 items are unread again' };
 
 export function ToastDemo() {
     const [toast, setToast] = useState<DemoToast | null>(MARKED_READ);
@@ -22,7 +22,7 @@ export function ToastDemo() {
         <div className="flex flex-col items-start gap-6">
             <Button variant="secondary" onClick={() => setToast(MARKED_READ)}>
                 <Icon name="mark-all-read" size="action" />
-                Mark all read
+                Mark All Read
             </Button>
             <div role="status" className="w-full">
                 {toast && (
@@ -32,10 +32,9 @@ export function ToastDemo() {
                         icon={toast.icon}
                         lead={toast.lead}
                         onUndo={toast === MARKED_READ ? () => setToast(UNDONE) : undefined}
+                        name={toast.name}
                         onDismiss={() => setToast(null)}
-                    >
-                        {toast.message}
-                    </Toast>
+                    />
                 )}
             </div>
         </div>
@@ -49,12 +48,12 @@ export function ErrorToastDemo() {
         <div className="flex flex-col items-start gap-6">
             <Button variant="secondary" onClick={() => setIsShown(true)}>
                 <Icon name="offline" size="action" />
-                Recolor while offline
+                Recolor While Offline
             </Button>
             <div role="status" className="w-full">
                 {isShown && (
-                    <Toast tone="error" lead="Not saved." onRetry={() => setIsShown(false)} onDismiss={() => setIsShown(false)}>
-                        Design is back to Sky. You&apos;re offline. Reconnect, then try again.
+                    <Toast tone="error" lead="Couldn’t change the color" onRetry={() => setIsShown(false)} onDismiss={() => setIsShown(false)}>
+                        Design is back to Sky. You’re offline. Reconnect, then try again.
                     </Toast>
                 )}
             </div>
@@ -88,7 +87,7 @@ export function ConfirmDemo() {
                     setOutcome('Kept Netlify Blog.');
                 }}
             >
-                Its 48 saved and unread items go too. You can subscribe again later, but read history won&apos;t come back.
+                Its 48 saved and unread items go too. You can subscribe again later, but read history won’t come back.
             </ConfirmDialog>
         </div>
     );

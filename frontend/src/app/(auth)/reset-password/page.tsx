@@ -35,7 +35,7 @@ export default function ResetPasswordPage({ searchParams }: PageProps<'/reset-pa
                     <ResetHeading searchParams={searchParams} />
                 </Suspense>
             }
-            aside={{ prompt: 'Remembered it?', label: 'Sign in', href: '/sign-in' }}
+            aside={{ prompt: 'Remembered it?', label: 'Sign In', href: '/sign-in' }}
         >
             <Suspense fallback={<FormSkeleton fields={1} />}>
                 <ResetFromUrl searchParams={searchParams} />
@@ -73,7 +73,7 @@ async function ResetFromUrl({ searchParams }: ResetPageProps) {
     return (
         <div className="flex flex-col gap-4">
             <Link href="/forgot-password" className={buttonClassName('primary', 'w-full justify-center')}>
-                Send a new link
+                Send a New Link
             </Link>
             <p className="text-ui text-ink-2">New links work once and last {RESET_TOKEN_MINUTES} minutes.</p>
         </div>

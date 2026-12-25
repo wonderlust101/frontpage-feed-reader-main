@@ -39,7 +39,7 @@ export function AppearanceSettings({ values, onChange }: AppearanceSettingsProps
             </SettingLine>
             <SettingLine
                 name={READING_SETTINGS.motion.fullName}
-                help={`Follows your device unless you pick Reduced. Reduced keeps fades and tilts; nothing slides or springs. There's no Full: when your device asks for less motion, Frontpage always listens. Device is currently ${reducesMotion ? 'reduced' : 'full'} motion.`}
+                help={`Follows your device unless you pick Reduced. Reduced keeps fades and tilts; nothing slides or springs. There’s no Full: when your device asks for less motion, Frontpage always listens. Device is currently ${reducesMotion ? 'reduced' : 'full'} motion.`}
             >
                 {(ids) => <ChoiceSegments setting="motion" value={values.motion} onChange={(value) => onChange('motion', value)} ids={ids} />}
             </SettingLine>

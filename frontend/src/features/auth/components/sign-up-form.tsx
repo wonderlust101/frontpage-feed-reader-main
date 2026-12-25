@@ -18,6 +18,7 @@ import { authRequest } from '../auth-request';
 import { rememberPendingEmail, rememberSignInEmail } from '../email-storage';
 import { authErrorMessage } from '../auth-errors';
 import { signUpSchema, NEW_PASSWORD_HINT } from '../schemas';
+import { useFormErrors } from '../hooks/use-form-errors';
 import { EmailField } from './email-field';
 
 type SignUpValues = z.infer<typeof signUpSchema>;
@@ -33,8 +34,10 @@ export function SignUpForm() {
         handleSubmit,
         setError,
         resetField,
-        formState: { errors, isSubmitting },
+        formState,
     } = useForm<SignUpValues>({ resolver: zodResolver(signUpSchema), defaultValues: { name: '', email: '', password: '' }, reValidateMode: 'onChange' });
+    const { isSubmitting } = formState;
+    const { errors, attempt } = useFormErrors(formState);
 
     async function signUp(values: SignUpValues) {
         const { failure } = await authRequest((fetchOptions) => authClient.signUp.email(values, fetchOptions));
@@ -58,16 +61,17 @@ export function SignUpForm() {
         <form noValidate method="post" onSubmit={handleSubmit(signUp)} className="flex flex-col gap-6">
             {errors.root?.message && (
                 <FormAlert
-                    lead="Couldn't create your account."
+                    lead="Couldn’t create your account."
                     message={errors.root.message}
+                    attempt={attempt}
                     action={
                         takenEmail && (
                             <span className="flex flex-wrap gap-x-6">
                                 <TextLink href="/sign-in" standalone className="text-ui" onClick={() => rememberSignInEmail(takenEmail)}>
-                                    Sign in
+                                    Sign In
                                 </TextLink>
                                 <TextLink href="/forgot-password" standalone className="text-ui" onClick={() => rememberSignInEmail(takenEmail)}>
-                                    Reset password
+                                    Reset Password
                                 </TextLink>
                             </span>
                         )
@@ -87,8 +91,8 @@ export function SignUpForm() {
                 {...register('password')}
             />
 
-            <SubmitButton pending={isSubmitting} pendingLabel="Creating your account…">
-                Create account
+            <SubmitButton pending={isSubmitting} pendingLabel="Creating Your Account…">
+                Create Account
             </SubmitButton>
         </form>
     );

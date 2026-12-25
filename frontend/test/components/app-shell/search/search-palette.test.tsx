@@ -5,6 +5,7 @@
 import { navigations, trackNavigations } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import type { ShellCategory, ShellView } from '../../../../src/components/app-shell/nav-entries';
 import { SearchPalette } from '../../../../src/components/app-shell/search/search-palette';
@@ -40,7 +41,7 @@ function dialog(): HTMLDialogElement {
 }
 
 function input(): HTMLElement {
-    return screen.getByRole('combobox', { name: 'Search and jump' });
+    return screen.getByRole('combobox', { name: 'Search and Jump' });
 }
 
 // The results, not the "Search in" select's own options.
@@ -80,7 +81,7 @@ describe('SearchPalette', () => {
         expect(dialog().open).toBe(true);
 
         act(() => dialog().close());
-        act(() => screen.getByRole('button', { name: /^Search and jump/ }).click());
+        act(() => screen.getByRole('button', { name: /^Search and Jump/ }).click());
         expect(dialog().open).toBe(true);
     });
 
@@ -105,7 +106,7 @@ describe('SearchPalette', () => {
         fireEvent.change(screen.getByRole('combobox', { name: 'Search in' }), { target: { value: readerCategoryHref('film') } });
 
         expect(screen.queryByRole('listbox', { name: 'Results' }) === null).toBe(true);
-        expect(screen.getByText('Nothing matches “flaky”')).toBeTruthy();
+        expect(screen.getByText('Nothing Matches “flaky”')).toBeTruthy();
 
         fireEvent.change(screen.getByRole('combobox', { name: 'Search in' }), { target: { value: readerCategoryHref('design') } });
 
@@ -165,7 +166,7 @@ describe('SearchPalette', () => {
 
         render(
             <SearchPalette
-                commands={[{ label: 'Add feed', icon: 'add-feed', keywords: ['subscribe'], run: () => runs.push(dialog().open) }]}
+                commands={[{ label: 'Add Feed', icon: 'add-feed', keywords: ['subscribe'], run: () => runs.push(dialog().open) }]}
                 views={VIEWS}
                 categories={CATEGORIES}
                 currentCategoryHref={null}
@@ -174,7 +175,7 @@ describe('SearchPalette', () => {
         openWithShortcut();
 
         fireEvent.change(input(), { target: { value: 'subscr' } });
-        expect(resultTitles()).toEqual(['Add feed']);
+        expect(resultTitles()).toEqual(['Add Feed']);
         fireEvent.keyDown(input(), { key: 'Enter' });
 
         expect(runs).toEqual([false]);
@@ -188,9 +189,35 @@ describe('SearchPalette', () => {
         fireEvent.change(input(), { target: { value: 'zzz' } });
         fireEvent.keyDown(input(), { key: 'Enter' });
 
-        expect(screen.getByRole('status').textContent).toContain('Nothing matches “zzz”');
+        expect(screen.getByRole('status').textContent).toContain('Nothing Matches “zzz”');
         expect(navigations).toEqual([]);
         expect(dialog().open).toBe(true);
+    });
+
+    test('what couldn’t be searched shows over the results once there is a query, and nothing found says it may be in there', () => {
+        render(<SearchPalette views={VIEWS} categories={CATEGORIES} currentCategoryHref={null} notice={{ lost: 'feeds', bar: <p>Your Feeds Didn’t Show Up</p> }} />);
+        openWithShortcut();
+
+        expect(screen.queryByText('Your Feeds Didn’t Show Up')).toBeNull();
+
+        fireEvent.change(input(), { target: { value: 'design' } });
+        expect(screen.getByText('Your Feeds Didn’t Show Up')).toBeTruthy();
+        expect(resultTitles()).toEqual(['Design']);
+
+        fireEvent.change(input(), { target: { value: 'zzz' } });
+        expect(screen.getByRole('status').textContent).toBe('Nothing Matches “zzz” So FarIt could be one of your feeds, which didn’t load.');
+    });
+
+    test('once the rest loads, focus goes from its Try Again back to the field', () => {
+        const palette = (notice: ReactNode) => <SearchPalette views={VIEWS} categories={CATEGORIES} currentCategoryHref={null} notice={notice ? { lost: 'feeds', bar: notice } : undefined} />;
+        const { rerender } = render(palette(<button type="button">Try Again</button>));
+
+        openWithShortcut();
+        fireEvent.change(input(), { target: { value: 'design' } });
+        screen.getByRole('button', { name: 'Try Again' }).focus();
+        rerender(palette(null));
+
+        expect(document.activeElement === input()).toBe(true);
     });
 
     test('a click on the backdrop closes it; a click inside doesn’t', () => {

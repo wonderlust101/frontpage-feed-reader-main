@@ -22,7 +22,7 @@ describe('VerifyEmailNotice', () => {
         render(<VerifyEmailNotice userId="reader-a" />);
 
         expect(notice()?.textContent).toContain('So we can reach you for things like password resets.');
-        expect(screen.getByRole('link', { name: 'Verify email' }).getAttribute('href')).toBe('/verify-email');
+        expect(screen.getByRole('link', { name: 'Verify Email' }).getAttribute('href')).toBe('/verify-email');
         expect(screen.queryByRole('status')).toBeNull();
     });
 
@@ -34,7 +34,7 @@ describe('VerifyEmailNotice', () => {
                 </div>
                 <div>
                     <VerifyEmailNotice userId="reader-a" />
-                    <h1 tabIndex={-1}>All items</h1>
+                    <h1 tabIndex={-1}>All Items</h1>
                 </div>
             </>,
         );
@@ -43,7 +43,7 @@ describe('VerifyEmailNotice', () => {
 
         expect(notice()).toBeNull();
         expect(isVerifyDismissedInBrowser('reader-a')).toBe(true);
-        expect(document.activeElement?.textContent).toBe('All items');
+        expect(document.activeElement?.textContent).toBe('All Items');
     });
 
     test('a page cached before Dismiss stays quiet; another reader still sees theirs', () => {

@@ -10,7 +10,7 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { FieldDot, NavRow } from '../nav-row';
 
 interface SettingsNavProps {
-    // The reader page to go back to; `color` draws its category's dot (none for All items and Uncategorized).
+    // The reader page to go back to; `color` draws its category's dot (none for All Items and Uncategorized).
     back: { href: Route; label: string; color: string | null };
     homeHref: Route;
     pages: readonly { href: Route; label: string; icon: IconName }[];

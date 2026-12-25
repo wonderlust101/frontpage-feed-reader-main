@@ -13,7 +13,7 @@ const CHARACTERS: Record<ReadingValues['length'], number> = { narrow: 58, auto: 
 export function SampleArticle({ length }: SampleArticleProps) {
     return (
         <figure className="reading-preview">
-            <figcaption className="mb-2 text-meta font-semibold text-ink-2">Reading preview</figcaption>
+            <figcaption className="mb-2 text-meta font-semibold text-ink-2">Reading Preview</figcaption>
             <div className="reading-preview-panel">
                 <p className="sample-article-title">Why your stock tastes flat, and the one-hour fix</p>
                 <p className="sample-article-byline">Slow Kitchen · 6 min read</p>

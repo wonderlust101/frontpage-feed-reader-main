@@ -7,12 +7,14 @@ import Link from 'next/link';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { showsSectionTabs, type ShellView } from './nav-entries';
-import { SearchPalette } from './search/search-palette';
+import { SearchPalette, type SearchNotice } from './search/search-palette';
 import type { SearchFn, SearchSource, ShellCommand } from './search/search-results';
 import { useShell } from './shell-context';
 
 interface ShellHeaderProps {
     sources?: SearchSource[];
+    // What the search couldn't look through.
+    searchNotice?: SearchNotice;
     places?: ShellView[];
     commands?: ShellCommand[];
     drawer: ReactNode;
@@ -21,12 +23,12 @@ interface ShellHeaderProps {
     onJump?: (href: string) => void;
 }
 
-export function ShellHeader({ sources, places = [], commands, drawer, end, search, onJump }: ShellHeaderProps) {
+export function ShellHeader({ sources, searchNotice, places = [], commands, drawer, end, search, onJump }: ShellHeaderProps) {
     const { homeHref, sections, previews, categories, place } = useShell();
     const currentCategoryHref = place.category !== homeHref ? place.category : null;
     const hasSectionTabs = showsSectionTabs(sections);
-    // Without tabs, home is the sidebar's All items, so search names it that rather than "Feed".
-    const goToSections = hasSectionTabs ? sections : sections.map((section) => (section.href === homeHref ? { ...section, label: 'All items' } : section));
+    // Without tabs, home is the sidebar's All Items, so search names it that rather than "Feed".
+    const goToSections = hasSectionTabs ? sections : sections.map((section) => (section.href === homeHref ? { ...section, label: 'All Items' } : section));
     const headerRef = useRef<HTMLElement>(null);
 
     // --shell-header-h is the room the header takes at the top while it sticks: 4rem, more when large text wraps it,
@@ -67,7 +69,7 @@ export function ShellHeader({ sources, places = [], commands, drawer, end, searc
             {drawer}
             {/* Below 22.75rem (364px at the default text size) the wordmark can't fit beside a guest's Sign up, so only the
                 tile shows; the wordmark stays the link's name. From lg the tile's centre lines up with the sidebar's icons below
-                it (the toggle, All items). */}
+                it (the toggle, All Items). */}
             <Link href={homeHref} className="flex min-h-11 flex-none items-center rounded-control lg:ml-1">
                 <Logo size="md" className="[&>span]:max-[22.75rem]:sr-only" />
             </Link>
@@ -90,6 +92,7 @@ export function ShellHeader({ sources, places = [], commands, drawer, end, searc
                     views={[...goToSections, ...places, ...previews]}
                     categories={categories}
                     sources={sources}
+                    notice={searchNotice}
                     search={search}
                     onJump={onJump}
                     currentCategoryHref={currentCategoryHref}

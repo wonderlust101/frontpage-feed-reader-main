@@ -1,17 +1,16 @@
-// FeedProblemBox: the problem a broken feed has, what to do about it and when it last worked, its ways out (Retry,
-// Settings, a new address or the site, Unsubscribe…) and the Retry line, then "Back working".
+// FeedProblemBox: what happened to a broken feed, when it last worked, its one main action and quieter ways out, the live
+// answer to a check, then "Back Working".
 
 import { withDom } from '../../../helpers/dom';
 import type { Subscription } from '@frontpage/shared';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, mock, test } from 'bun:test';
+import { describe, expect, jest, mock, test } from 'bun:test';
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
-import { FeedProblemBox } from '../../../../src/app/(app)/_components/feed-problem-box';
+import { BACK_WORKING_MS, FeedProblemBox } from '../../../../src/app/(app)/_components/feed-problem-box';
 import type { RetryControl, RetryState } from '../../../../src/app/(app)/_hooks/use-retry-feed';
-import { feedStatus, retryWaitMessage } from '../../../../src/app/(app)/_lib/feed-status';
+import { feedStatus } from '../../../../src/app/(app)/_lib/feed-status';
 import { readerDayOptions } from '../../../../src/features/items/day-groups';
-import { subscriptionFeedHref } from '../../../../src/lib/routes';
 import { found, subscription } from '../../../helpers/reader';
 
 withDom();
@@ -28,7 +27,7 @@ const ADDRESS: Subscription = { ...FAILING, lastError: { code: 'not_a_feed', mes
 const SITE = 'https://www.theverge.com';
 
 function control(state: RetryState = { kind: 'idle' }, retry = async () => {}): RetryControl {
-    return { state, retry };
+    return { state, retry, dismiss: () => {} };
 }
 
 function box(sub: Subscription, retry: RetryControl = control(), onUnsubscribe?: () => void, onAddNewAddress?: () => void) {
@@ -40,11 +39,11 @@ function back() {
     return <FeedProblemBox subscription={{ ...FAILING, health: 'active', lastError: null }} status={null} lastBroken={feedStatus(FAILING) ?? undefined} retry={control({ kind: 'recovered' })} />;
 }
 
-// The action bar's links and buttons, in DOM order.
+// The card's links and buttons, in DOM order.
 function actionNames() {
-    return screen.getAllByRole('link').concat(screen.getAllByRole('button', { name: (name) => name !== 'Why, and what to do' }))
+    return screen.queryAllByRole('link').concat(screen.getAllByRole('button'))
         .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
-        .map((element) => element.textContent);
+        .map((element) => element.textContent?.replace('Checking…', '') || element.textContent);
 }
 
 function retryLine() {
@@ -52,88 +51,69 @@ function retryLine() {
 }
 
 describe('FeedProblemBox', () => {
-    test('a feed that may come back offers Retry and a quiet Manage in Settings link to its own row in Settings', () => {
-        render(box(FAILING));
-
-        expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'Manage in Settings' }).getAttribute('href')).toBe(subscriptionFeedHref('s1'));
-    });
-
-    // Every site address is a web one, so "Open website" would show wherever it may. The primary comes first in the DOM
-    // (on top on phones; on the right when wide, the links reversed onto its left), then the links in order.
+    // The main one comes first in the DOM: on top on phones, on the left when wide.
     test.each<[string, Subscription, string[]]>([
-        ['Retry, for a feed that may come back', { ...FAILING, siteUrl: SITE }, ['Retry', 'Manage in Settings', 'Open website (opens in new tab)']],
+        ['Check Again, for a feed that may come back', { ...FAILING, siteUrl: SITE }, ['Check Again', 'Open Website (opens in new tab)']],
         [
-            'Retry, for a failing feed a new address may fix',
-            { ...FAILING, siteUrl: SITE, lastError: { code: 'http_4xx', message: 'Forbidden', upstreamStatus: 403, retryable: true } },
-            ['Retry', 'Manage in Settings', 'Add new address…'],
+            'Check Again, for a site that can’t be found',
+            { ...FAILING, siteUrl: SITE, lastError: { code: 'network', message: 'No host', upstreamStatus: null, retryable: false } },
+            ['Check Again', 'Find New Address'],
         ],
-        ['Retry, for a dead feed', DEAD, ['Retry', 'Manage in Settings', 'Add new address…', 'Unsubscribe…']],
+        ['Find New Address, for a broken address', { ...ADDRESS, siteUrl: SITE }, ['Find New Address', 'Unsubscribe']],
+        ['Find New Address, for a dead feed', DEAD, ['Find New Address', 'Check Again', 'Unsubscribe']],
         [
-            'Manage in Settings, for a passing problem the server stopped retrying',
-            { ...FAILING, siteUrl: SITE, lastError: { code: 'http_5xx', message: 'Service Unavailable', upstreamStatus: 503, retryable: false } },
-            ['Manage in Settings', 'Add new address…'],
-        ],
-        ['Add new address…, for a broken address', { ...ADDRESS, siteUrl: SITE }, ['Add new address…', 'Manage in Settings', 'Unsubscribe…']],
-        [
-            'Add new address…, for a dead feed Retry can’t help',
-            { ...DEAD, lastError: { code: 'timeout', message: 'Timed out', upstreamStatus: null, retryable: false } },
-            ['Add new address…', 'Manage in Settings', 'Unsubscribe…'],
+            'Find New Address, for a dead feed a check can’t help',
+            { ...DEAD, lastError: { code: 'too_large', message: 'Too large', upstreamStatus: null, retryable: false } },
+            ['Find New Address', 'Unsubscribe'],
         ],
     ])('leads with %s, then its links', (_, sub, names) => {
         render(box(sub, control(), mock(() => {}), mock(() => {})));
 
         expect(actionNames()).toEqual(names);
-        expect(screen.getByRole('link', { name: 'Manage in Settings' }).getAttribute('href')).toBe(subscriptionFeedHref('s1'));
     });
 
-    test('Add new address… calls onAddNewAddress, as the primary and as a link', () => {
+    test('Find New Address calls onAddNewAddress', () => {
         const onAddNewAddress = mock(() => {});
-        const { unmount } = render(box(ADDRESS, control(), undefined, onAddNewAddress));
 
-        fireEvent.click(screen.getByRole('button', { name: 'Add new address…' }));
-        unmount();
-        render(box(DEAD, control(), undefined, onAddNewAddress));
-        fireEvent.click(screen.getByRole('button', { name: 'Add new address…' }));
+        render(box(ADDRESS, control(), undefined, onAddNewAddress));
+        fireEvent.click(screen.getByRole('button', { name: 'Find New Address' }));
 
-        expect(onAddNewAddress).toHaveBeenCalledTimes(2);
+        expect(onAddNewAddress).toHaveBeenCalledTimes(1);
     });
 
-    test('Open website opens the site in a new tab, with the open-original icon', () => {
+    test('Open Website opens the site in a new tab', () => {
         render(box({ ...FAILING, siteUrl: SITE }));
 
-        const site = screen.getByRole('link', { name: 'Open website (opens in new tab)' });
+        const site = screen.getByRole('link', { name: 'Open Website (opens in new tab)' });
 
         expect(site.getAttribute('href')).toBe('https://www.theverge.com');
         expect(site.getAttribute('target')).toBe('_blank');
         expect(site.getAttribute('rel')).toBe('noopener noreferrer');
-        expect(site.querySelector('svg.lucide-external-link')?.getAttribute('aria-hidden')).toBe('true');
-        expect(site.textContent).not.toContain('↗');
     });
 
     // The address comes from the feed, so only a web address becomes a link.
     test.each([null, '', 'javascript:alert(1)', 'data:text/html,x', '//evil.example'])('a site address of %p gives no Open website', (siteUrl) => {
         render(box({ ...FAILING, siteUrl }));
 
-        expect(screen.queryByRole('link', { name: /Open website/ })).toBeNull();
+        expect(screen.queryByRole('link', { name: /Open Website/ })).toBeNull();
     });
 
     test.each([
         ['a dead feed', () => DEAD],
         ['a broken address', () => ADDRESS],
-    ])('%s offers Unsubscribe…, a quiet button that calls onUnsubscribe', (_, sub) => {
+    ])('%s offers Unsubscribe, a quiet button that calls onUnsubscribe', (_, sub) => {
         const onUnsubscribe = mock(() => {});
 
         render(box(sub(), control(), onUnsubscribe));
-        fireEvent.click(screen.getByRole('button', { name: 'Unsubscribe…' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Unsubscribe' }));
 
         expect(onUnsubscribe).toHaveBeenCalledTimes(1);
     });
 
-    test('a feed that is only unreachable has no Unsubscribe…', () => {
+    test('a feed that is only unreachable has no Unsubscribe', () => {
         render(box(FAILING, control(), mock(() => {})));
 
-        expect(screen.queryByRole('button', { name: 'Unsubscribe…' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Unsubscribe' })).toBeNull();
     });
 
     test('is a region named by its headline, and can take focus', () => {
@@ -141,7 +121,7 @@ describe('FeedProblemBox', () => {
 
         render(<FeedProblemBox subscription={FAILING} status={feedStatus(FAILING)} retry={control()} boxRef={boxRef} />);
 
-        const region = screen.getByRole('region', { name: "Couldn't reach this feed." });
+        const region = screen.getByRole('region', { name: 'This Site Is Having Problems' });
 
         expect(boxRef.current).toBe(region);
 
@@ -152,7 +132,7 @@ describe('FeedProblemBox', () => {
 
     // The answer takes the dates' line: one cell stacks the dates, a hidden copy of the longest answer that keeps the
     // cell's height, and the live line, so the box never grows when a retry answers and each answer is read once.
-    test('the Retry line shares one cell with the dates and the longest answer, and is the bar\'s only live region', () => {
+    test('the answer shares one cell with the dates and the longest answer, and is the card\'s only live region', () => {
         render(box(DEAD, control(), mock(() => {})));
 
         const line = retryLine();
@@ -163,10 +143,10 @@ describe('FeedProblemBox', () => {
         expect(cell.classList.contains('grid')).toBe(true);
         expect(layers).toHaveLength(3);
         expect(layers.every((layer) => layer.classList.contains('col-start-1') && layer.classList.contains('row-start-1'))).toBe(true);
-        expect(dates?.textContent).toMatch(/^Last worked /);
+        expect(dates?.textContent).toMatch(/^Worked until /);
         expect(ghost?.getAttribute('aria-hidden')).toBe('true');
         expect(ghost?.classList.contains('invisible')).toBe(true);
-        expect(ghost?.textContent).toBe(retryWaitMessage('limit'));
+        expect(ghost?.textContent).toBe('Still a no-show. We’ve tried again 22 times, last at 12:00 a.m. Give it a few minutes.');
         expect(layers.at(-1)).toBe(line);
         expect(line.textContent).toBe('');
         expect(line.classList.contains('invisible')).toBe(false);
@@ -175,81 +155,66 @@ describe('FeedProblemBox', () => {
     });
 
     test('an answer hides the dates and shows in their place, still visible to be read', () => {
-        render(box(FAILING, control({ kind: 'still-failing', triedAt: '2026-12-04T13:13:00.000Z' })));
+        render(box(FAILING, control({ kind: 'still-failing', triedAt: '2026-12-04T13:13:00.000Z', tries: 1 })));
 
         const line = retryLine();
         const dates = found(line.parentElement?.firstElementChild ?? undefined);
 
         expect(dates.classList.contains('invisible')).toBe(true);
         expect(line.classList.contains('invisible')).toBe(false);
-        expect(line.textContent).toMatch(/^Still can't reach it\. Tried /);
+        expect(line.textContent).toMatch(/^Still a no-show\. We tried again at /);
     });
 
-    test('the Retry line says a retry still failed, or how long to wait', () => {
-        const { rerender } = render(box(FAILING, control({ kind: 'still-failing', triedAt: '2026-12-04T13:13:00.000Z' })));
+    test('the answer says a check still failed, or how long to wait', () => {
+        const { rerender } = render(box(FAILING, control({ kind: 'still-failing', triedAt: '2026-12-04T13:13:00.000Z', tries: 1 })));
 
-        expect(retryLine().textContent).toMatch(/^Still can't reach it\. Tried /);
+        expect(retryLine().textContent).toMatch(/^Still a no-show\. We tried again at /);
+
+        rerender(box(FAILING, control({ kind: 'still-failing', triedAt: '2026-12-04T13:13:00.000Z', tries: 2 })));
+
+        expect(retryLine().textContent).toMatch(/^Still a no-show\. We’ve tried again twice, last at .+ Give it a few minutes\.$/);
 
         rerender(box(FAILING, control({ kind: 'waiting', until: Date.now() + 60_000, reason: 'limit' })));
 
         expect(retryLine().textContent).toBe('Too many retries at once. Try again in a little while.');
     });
 
-    // Below 34em the details fold behind a button; from 34em up they always show and the button is gone.
-    test('on phones the details sit behind "Why, and what to do", which opens them', () => {
-        render(box(FAILING));
+    test('the last answer stays while the next check runs: the dates never flash back', () => {
+        const { rerender } = render(box(FAILING, control({ kind: 'still-failing', triedAt: '2026-12-04T13:13:00.000Z', tries: 1 })));
+        const said = retryLine().textContent;
 
-        const toggle = screen.getByRole('button', { name: 'Why, and what to do' });
-        const details = found(screen.getByRole('region').querySelector('dl') ?? undefined);
+        rerender(box(FAILING, control({ kind: 'retrying' })));
 
-        expect(toggle.className).toContain('@min-[34em]:hidden');
-        expect(toggle.className).toContain('h-auto');
-        expect(toggle.className).toContain('min-h-11');
-        expect(toggle.getAttribute('aria-expanded')).toBe('false');
-        expect(toggle.getAttribute('aria-controls')).toBe(details.id);
-        expect(details.className).toContain('@max-[34em]:hidden');
-        fireEvent.click(toggle);
-        expect(toggle.getAttribute('aria-expanded')).toBe('true');
-        expect(details.className).not.toContain('@max-[34em]:hidden');
+        expect(retryLine().textContent).toBe(said);
+        expect(found(retryLine().parentElement?.firstElementChild ?? undefined).classList.contains('invisible')).toBe(true);
     });
 
-    test('the DOM order is the headline, the button, the details, the dates and answer, then the actions', () => {
-        render(box(FAILING));
+    test('says what happened under its label, which is red only when the reader has to act, as is its Tried badge', () => {
+        const { rerender } = render(box(FAILING));
 
-        const region = screen.getByRole('region');
-        const dl = found(region.querySelector('dl') ?? undefined);
-        const cell = found(region.querySelector('[aria-live="polite"]') ?? undefined);
-        const order = [screen.getByRole('heading'), screen.getByRole('button', { name: 'Why, and what to do' }), dl, cell, screen.getByRole('button', { name: 'Retry' })];
+        expect(screen.getByText('Trying Again Soon').className).toContain('bg-workspace text-warning');
+        expect(screen.getByText(/tripped over its own feed/)).toBeTruthy();
 
-        order.slice(1).forEach((node, i) => expect(order[i]!.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
-        expect(dl.contains(cell)).toBe(false);
+        rerender(box({ ...FAILING, lastError: { code: 'timeout', message: 'Timed out', upstreamStatus: null, retryable: true } }));
+        expect(screen.getByText('Can’t Reach').className).toContain('bg-workspace text-warning');
+        expect(screen.getByText(/^Tried/).className).toContain('text-warning');
+
+        rerender(box(ADDRESS));
+        expect(screen.getByText('Address Broken').className).toContain('bg-destructive');
+        expect(screen.getByText(/^Tried/).className).toContain('text-error');
     });
 
-    test('a feed that is back has no details to fold, so no button', () => {
-        render(<FeedProblemBox subscription={FAILING} status={null} retry={control({ kind: 'recovered' })} />);
-
-        expect(screen.queryByRole('button', { name: 'Why, and what to do' })).toBeNull();
-    });
-
-    test('shows the tab, what happened and what the reader can do', () => {
-        render(box(FAILING));
-
-        expect(screen.getByText("Can't reach")).toBeTruthy();
-        expect(screen.getByText('What happened').nextElementSibling?.textContent).toBe(feedStatus(FAILING)?.what);
-        expect(screen.getByText('What you can do').nextElementSibling?.textContent).toBe(feedStatus(FAILING)?.can);
-    });
-
-    test('Retry calls the control, and while it runs reads "Retrying…" and is busy', () => {
+    test('Check Again calls the control, and while it runs reads "Checking…" and is busy', () => {
         const retry = mock(async () => {});
         const { rerender } = render(box(FAILING, control({ kind: 'idle' }, retry)));
 
-        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Check Again' }));
 
         expect(retry).toHaveBeenCalledTimes(1);
 
         rerender(box(FAILING, control({ kind: 'retrying' }, retry)));
 
-        const busy = screen.getByRole('button', { name: 'Retrying…' });
+        const busy = screen.getByRole('button', { name: 'Checking…' });
 
         expect(busy.getAttribute('aria-busy')).toBe('true');
 
@@ -258,32 +223,80 @@ describe('FeedProblemBox', () => {
         expect(retry).toHaveBeenCalledTimes(1);
     });
 
-    test('"Last tried" shows the clock today and the day with it on any other day', () => {
-        const { unmount } = render(box({ ...FAILING, lastFetchedAt: new Date().toISOString() }));
+    test('"Worked until" gives the clock today and the day before that', () => {
+        const { unmount } = render(box({ ...FAILING, lastSuccessAt: new Date().toISOString() }));
 
-        expect(screen.getByText(/Last tried/).textContent).not.toMatch(/[A-Z][a-z]{2} \d/);
+        expect(screen.getByText(/Worked until/).textContent).toMatch(/^Worked until \d{1,2}:\d{2}/);
         unmount();
-        render(box({ ...FAILING, lastFetchedAt: '2020-01-05T09:40:00.000Z' }));
-        expect(screen.getByText(/Last tried/).textContent).toMatch(/Last tried \w{3} 5, 2020, /);
+        render(box({ ...FAILING, lastSuccessAt: '2020-01-05T09:40:00.000Z', lastFetchedAt: new Date().toISOString() }));
+        expect(screen.getByText(/Worked until/).textContent).toMatch(/^Worked until \w{3} 5, 2020$/);
+        expect(screen.getByText(/^Tried/).textContent).toBe('Tried just now');
     });
 
-    test('a feed that never worked says "never"', () => {
+    test('a feed that never worked says so', () => {
         render(box({ ...FAILING, lastSuccessAt: null }));
 
-        expect(screen.getByText(/Last worked/).textContent).toBe('Last worked never');
+        expect(screen.getByText('Never worked yet')).toBeTruthy();
     });
 
-    test('a recovered feed with no problem left says it is back, with no actions', () => {
+    test('a recovered feed with no problem left says it is back, with no button to press', () => {
         render(<FeedProblemBox subscription={{ ...FAILING, health: 'active', lastError: null }} status={null} retry={control({ kind: 'recovered' })} />);
 
-        expect(screen.getByRole('region', { name: 'This feed is back.' })).toBeTruthy();
-        expect(screen.getByText('Back working')).toBeTruthy();
+        expect(screen.getByRole('region', { name: 'This Feed Is Back' })).toBeTruthy();
+        expect(screen.getByText('Back Working').className).toContain('bg-success-fill');
         expect(screen.getByText('Its newest articles are in the list below.')).toBeTruthy();
-        expect(screen.queryByRole('button')).toBeNull();
+        expect(screen.queryAllByRole('button')).toHaveLength(0);
     });
 
-    // The box the reader saw stays as an unseen ghost behind "This feed is back.", so the list below never moves up.
-    test('a recovered feed keeps the broken box as an inert, invisible ghost in the same cell, with no ids or live region', () => {
+    test('a feed that is back leaves by itself after 3 seconds, but not while it is pointed at', () => {
+        const onLeft = mock(() => {});
+
+        jest.useFakeTimers();
+
+        try {
+            render(<FeedProblemBox subscription={{ ...FAILING, health: 'active', lastError: null }} status={null} retry={control({ kind: 'recovered' })} onLeft={onLeft} />);
+
+            const card = screen.getByRole('region');
+
+            jest.advanceTimersByTime(BACK_WORKING_MS - 100);
+            fireEvent(card, new PointerEvent('pointerenter'));
+            jest.advanceTimersByTime(BACK_WORKING_MS * 2);
+            expect(onLeft).toHaveBeenCalledTimes(0);
+
+            fireEvent(card, new PointerEvent('pointerleave'));
+            jest.advanceTimersByTime(BACK_WORKING_MS - 100);
+            expect(onLeft).toHaveBeenCalledTimes(0);
+
+            // Pointed at once it is going: it still goes, once.
+            jest.advanceTimersByTime(150);
+            fireEvent(card, new PointerEvent('pointerenter'));
+            fireEvent(card, new PointerEvent('pointerleave'));
+            jest.advanceTimersByTime(BACK_WORKING_MS * 2);
+            expect(onLeft).toHaveBeenCalledTimes(1);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    test('a pointer already on the card, from pressing Check Again, neither holds it nor starts it over', () => {
+        const onLeft = mock(() => {});
+
+        jest.useFakeTimers();
+
+        try {
+            render(<FeedProblemBox subscription={{ ...FAILING, health: 'active', lastError: null }} status={null} retry={control({ kind: 'recovered' })} onLeft={onLeft} />);
+
+            jest.advanceTimersByTime(BACK_WORKING_MS - 100);
+            fireEvent(screen.getByRole('region'), new PointerEvent('pointerleave'));
+            jest.advanceTimersByTime(1000);
+            expect(onLeft).toHaveBeenCalledTimes(1);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    // The card the reader saw stays as an unseen ghost that folds away, so the list below slides up rather than jumps.
+    test('a recovered feed folds the broken card away as an inert, invisible ghost in the same cell, with no ids or live region', () => {
         const { container } = render(back());
         const ghost = found(container.querySelector<HTMLElement>('[inert]') ?? undefined);
         const cell = found(ghost.parentElement ?? undefined);
@@ -291,42 +304,28 @@ describe('FeedProblemBox', () => {
         const label = found(document.getElementById(region.getAttribute('aria-labelledby') ?? '') ?? undefined);
 
         expect(ghost.classList.contains('invisible')).toBe(true);
-        expect(ghost.textContent).toContain("Couldn't reach this feed.");
+        expect(ghost.classList.contains('h-0')).toBe(true);
+        expect(ghost.textContent).toContain('This Site Is Having Problems');
         expect(ghost.querySelectorAll('[id], [aria-live]')).toHaveLength(0);
         expect(cell.classList.contains('grid')).toBe(true);
         expect([...cell.children].every((layer) => layer.classList.contains('col-start-1') && layer.classList.contains('row-start-1'))).toBe(true);
-        expect(label.textContent).toBe('This feed is back.');
+        expect(label.textContent).toBe('This Feed Is Back');
         expect(label.closest('[inert]')).toBeNull();
         expect(region.querySelectorAll('[aria-live]')).toHaveLength(0);
-    });
-
-    // On phones the ghost is only as tall as the box was: folded, or opened by the reader.
-    test.each([
-        ['folded', false],
-        ['open', true],
-    ])("the ghost's details are %s, as the box's were", (_, opened) => {
-        const { rerender, container } = render(box(FAILING, control({ kind: 'retrying' })));
-
-        if (opened)
-            fireEvent.click(screen.getByRole('button', { name: 'Why, and what to do' }));
-
-        rerender(back());
-
-        expect(found(container.querySelector('[inert] dl') ?? undefined).className.includes('@max-[34em]:hidden')).toBe(!opened);
     });
 
     test('a feed broken again after a retry worked shows its problem again', () => {
         render(box(FAILING, control({ kind: 'recovered' })));
 
-        expect(screen.getByRole('region', { name: "Couldn't reach this feed." })).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+        expect(screen.getByRole('region', { name: 'This Site Is Having Problems' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Check Again' })).toBeTruthy();
     });
 
     // en-CA writes "1:13 p.m.", which already ends the sentence.
     test.each([
-        ['en-CA', "Still can't reach it. Tried 1:13 p.m."],
-        ['en-GB', "Still can't reach it. Tried 13:13."],
-    ])('"Tried" in %s ends with one full stop', (locale, text) => {
+        ['en-CA', 'Still a no-show. We tried again at 1:13 p.m.'],
+        ['en-GB', 'Still a no-show. We tried again at 13:13.'],
+    ])('the time in %s ends with one full stop', (locale, text) => {
         // The reader's options are read once per page load; this test swaps them for its own and puts them back.
         const options = readerDayOptions();
         const saved = { ...options };
@@ -334,9 +333,9 @@ describe('FeedProblemBox', () => {
         Object.assign(options, { locale, timeZone: 'UTC' });
 
         try {
-            render(box(FAILING, control({ kind: 'still-failing', triedAt: '2026-12-04T13:13:00.000Z' })));
+            render(box(FAILING, control({ kind: 'still-failing', triedAt: '2026-12-04T13:13:00.000Z', tries: 1 })));
 
-            expect(screen.getByText(/^Still can't reach it/).textContent).toBe(text);
+            expect(retryLine().textContent).toBe(text);
         } finally {
             Object.assign(options, saved);
         }
@@ -345,7 +344,7 @@ describe('FeedProblemBox', () => {
     test('the server HTML has no dates, so it never disagrees with the browser', () => {
         const html = renderToString(box(FAILING));
 
-        expect(html).toContain('Last worked');
-        expect(html).not.toContain('<time');
+        expect(html).toContain('Worked until <');
+        expect(html).not.toMatch(/Dec|ago/);
     });
 });

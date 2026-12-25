@@ -22,12 +22,11 @@ import {
     type UpdateSubscriptionRequest,
 } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ToastMessage } from '@/components/feedback/toast-queue';
+import { UNDO_WINDOW_MS, type NewToast } from '@/components/feedback/toast-queue';
 import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
-import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import type { RequestFailure } from '@/lib/api/browser';
 import { inTurn } from '@/lib/in-turn';
-import { joinNames, MAX_NAMED, shortName } from '@/lib/join-names';
+import { joinNames, MAX_NAMED } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { SUBSCRIPTIONS_KEY, SUBSCRIPTIONS_ONLY } from '@/lib/query/keys';
 import { readerFeedHref } from '@/lib/routes';
@@ -71,8 +70,9 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
     const { categoryName, onCountsChanged } = options;
     const toasts = useFeedbackActions();
     const client = useQueryClient();
-    const { data, isError } = useQuery({ ...subscriptionsQuery, select: asReady });
-    const state = data ?? (isError ? LOAD_FAILED : LOADING);
+    const { data, errorUpdatedAt } = useQuery({ ...subscriptionsQuery, select: asReady });
+    // Still failed while Try Again reads it, so the error on screen stays put instead of flashing the skeleton.
+    const state = data ?? (errorUpdatedAt > 0 ? LOAD_FAILED : LOADING);
     const write = useListWrite(SUBSCRIPTIONS_ONLY);
 
     // A change shows at once, in every view of the list.
@@ -106,15 +106,13 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         // A 401 has already sent the reader to sign in, so it shows nothing; a 404 reloads the list first, since it means the
         // list was out of date. Only a failure that retrying can fix offers Try again. `refocus`: where focus goes when the
         // toast closes from inside; the feeds' rows when they are still there.
-        function showFailure(lead: string, message: string, failure: RequestFailure, retry: () => void, refocusTo?: () => void) {
+        function showFailure(lead: string, name: string, failure: RequestFailure, retry: () => void, refocusTo?: () => void) {
             const refocus = refocusTo ?? focus.home;
 
             if (failure.status === 404)
                 void reload();
 
-            const reason = failure.retryable && !failure.offline ? '' : ` ${subscriptionErrorMessage(failure)}`;
-
-            toasts.fail(failure, { lead, message: `${message}${reason}`, retry, refocus });
+            toasts.fail(failure, { lead, name, reason: subscriptionErrorMessage(failure), retry, refocus });
         }
 
         // Adds a feed (or the feed a site links to). `signal`: the reader's Cancel, which stops it on the server too.
@@ -173,9 +171,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
 
             dispatch({ type: 'moveFailed', attempted: categoryId, previous });
 
-            const stays = subscriptions.length > 1 ? 'They stay where they were' : 'It stays where it was';
-
-            showFailure("Couldn't move", `${feedNames(subscriptions)}. ${stays}.`, failure, () => void moveTo(subscriptions, categoryId), () => focus.feeds(subscriptions));
+            showFailure('Couldn’t move', feedNames(subscriptions), failure, () => void moveTo(subscriptions, categoryId), () => focus.feeds(subscriptions));
 
             return false;
         };
@@ -211,13 +207,12 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
                 tone: 'done',
                 icon: 'categories',
                 // Desk language: a feed is filed under a category.
-                lead: 'Filed',
-                message: `${feedNames(moving)} under ${categoryName(categoryId)}.`,
+                lead: `Filed under ${categoryName(categoryId)}`,
+                name: feedNames(moving),
                 onUndo: () => void moveBack(moving, categoryId),
                 // Dismiss: where the feeds are now.
                 refocus: () => focus.feeds(moving.map((subscription) => ({ ...subscription, categoryId }))),
                 group: MOVED_GROUP,
-                expiresAt: Date.now() + UNDO_WINDOW_MS,
             });
 
             return true;
@@ -270,7 +265,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
             onCountsChanged?.();
 
             if (firstFailure) {
-                showFailure("Couldn't restore", `${feedNames(failed.flatMap((entry) => entry.subscriptions))}.`, firstFailure, () => void restore(failed));
+                showFailure('Couldn’t restore', feedNames(failed.flatMap((entry) => entry.subscriptions)), firstFailure, () => void restore(failed));
 
                 return;
             }
@@ -280,23 +275,20 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
                 focus.feeds(entries.flatMap((entry) => entry.subscriptions));
         };
 
-        function unsubscribedToast(entries: Unsubscribed[]): Omit<ToastMessage, 'id'> {
+        function unsubscribedToast(entries: Unsubscribed[]): NewToast {
             const restorable = entries.filter((entry): entry is Unsubscribed & { undo: SubscriptionUndo } => entry.undo !== null);
             const lost = entries.filter((entry) => entry.undo === null).flatMap((entry) => entry.subscriptions);
-            // Shown with long titles cut; heard whole.
-            const sentence = (cut?: (title: string) => string) =>
-                `from ${feedNames(entries.flatMap((entry) => entry.subscriptions), cut)}.${lost.length > 0 ? ` Undo can't bring back ${feedNames(lost, cut)}.` : ''}`;
 
             return {
                 tone: 'done',
                 icon: 'delete',
                 lead: 'Unsubscribed',
-                message: sentence(shortName),
-                spoken: sentence(),
+                name: feedNames(entries.flatMap((entry) => entry.subscriptions)),
+                message: lost.length > 0 ? `Undo can’t bring back ${feedNames(lost)}.` : undefined,
                 onUndo: restorable.length > 0 ? () => void restore(restorable) : undefined,
                 refocus: focus.home,
                 group: UNSUBSCRIBED_GROUP,
-                expiresAt: Date.now() + UNDO_WINDOW_MS,
+                windowMs: UNDO_WINDOW_MS,
             };
         }
 
@@ -315,7 +307,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
 
                 const refocus = isGone ? focus.home : () => focus.feeds(subscriptions);
 
-                showFailure("Couldn't unsubscribe", `from ${feedNames(subscriptions)}.`, failure, () => void unsubscribe(subscriptions, onRestored), refocus);
+                showFailure('Couldn’t unsubscribe', feedNames(subscriptions), failure, () => void unsubscribe(subscriptions, onRestored), refocus);
 
                 return false;
             }
@@ -412,10 +404,10 @@ function customTitleOf(subscription: Subscription, title: string): string | null
     return trimmed === '' || trimmed === subscription.feedTitle ? null : trimmed;
 }
 
-// "CSS-Tricks", "CSS-Tricks and Sidebar.io", or a count past three names. `cut`: shortName, for the toast's shown text.
-function feedNames(subscriptions: Subscription[], cut = (title: string) => title): string {
+// "CSS-Tricks", "CSS-Tricks and Sidebar.io", or a count past three names.
+function feedNames(subscriptions: Subscription[]): string {
     if (subscriptions.length > MAX_NAMED)
         return `${subscriptions.length} feeds`;
 
-    return joinNames(subscriptions.map((subscription) => cut(subscription.title)));
+    return joinNames(subscriptions.map((subscription) => subscription.title));
 }

@@ -6,7 +6,7 @@ import { guestItemListPath, guestItemPath, isGuestScope, parseScopeKey, scopeKey
 const FEED = '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21';
 
 describe('isGuestScope', () => {
-    test('takes All items, a catalogue category and a feed UUID', () => {
+    test('takes All Items, a catalogue category and a feed UUID', () => {
         expect(isGuestScope({ kind: 'all' })).toBe(true);
         expect(isGuestScope({ kind: 'category', id: 'world-news' })).toBe(true);
         expect(isGuestScope({ kind: 'feed', id: FEED })).toBe(true);

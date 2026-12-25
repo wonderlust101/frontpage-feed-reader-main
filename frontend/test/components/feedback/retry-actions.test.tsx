@@ -4,7 +4,7 @@
 import { withDom } from '../../helpers/dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test';
-import { RetryActions } from '../../../src/components/feedback/retry-actions';
+import { HiccupLine, RetryActions } from '../../../src/components/feedback/retry-actions';
 
 withDom();
 
@@ -52,13 +52,12 @@ describe('RetryActions', () => {
         view.rerender(<RetryActions error={error} retry={() => {}} />);
 
         expect(button.getAttribute('aria-busy')).toBe('true');
-        expect(button.getAttribute('aria-disabled')).toBe('true');
         // Still focusable (a disabled button would drop the focus), and a second click doesn't retry again.
         expect(button.hasAttribute('disabled')).toBe(false);
         expect(screen.getByRole('status').textContent).toBe('');
     });
 
-    test('a retry that fails at once still shows Trying again for a moment', () => {
+    test('a retry that fails at once still shows Trying… for a moment', () => {
         const { view, button } = setUp();
 
         fireEvent.click(button);
@@ -74,7 +73,7 @@ describe('RetryActions', () => {
         fireEvent.click(button);
         view.rerender(<RetryActions error={new Error('second')} retry={() => {}} />);
 
-        expect(await failedLine()).toMatch(/^Still not working\. We tried again at .+\.$/);
+        expect(await failedLine()).toMatch(/^Still a no-show\. We tried again at .+\.$/);
         expect(button.getAttribute('aria-busy')).toBeNull();
     });
 
@@ -87,8 +86,10 @@ describe('RetryActions', () => {
         fireEvent.click(button);
         view.rerender(<RetryActions error={new Error('third')} retry={() => {}} />);
 
-        await waitFor(() => expect((screen.getByRole('status').textContent ?? '').includes('2 times')).toBe(true), { timeout: 2000 });
-        expect(screen.getByRole('status').textContent).toMatch(/^Still not working\. We’ve tried again 2 times, last at .+\. Give it a few minutes\.$/);
+        await waitFor(() => expect((screen.getByRole('status').textContent ?? '').includes('twice')).toBe(true), { timeout: 2000 });
+        expect(screen.getByRole('status').textContent).toMatch(/^Still a no-show\. We’ve tried again twice, last at .+\. Give it a few minutes\.$/);
+        // The page drawn after it no longer says to try again.
+        expect(render(<HiccupLine />).container.textContent).toBe('That’s a hiccup on our side, and trying again isn’t helping yet.');
     });
 
     test('a fresh error page drawn after a failed retry says it is still not working, with the focus on Try again', async () => {
@@ -99,7 +100,7 @@ describe('RetryActions', () => {
         // Next's boundary throws the old page away and draws a new one in the same commit; a new key does the same.
         view.rerender(<RetryActions key="fresh" error={new Error('second')} retry={() => {}} />);
 
-        expect((await failedLine()).startsWith('Still not working.')).toBe(true);
+        expect((await failedLine()).startsWith('Still a no-show.')).toBe(true);
         expect(document.activeElement === screen.getByRole('button')).toBe(true);
     });
 
@@ -128,7 +129,7 @@ describe('RetryActions', () => {
 
         expect(screen.getByRole('status').textContent).toBe('');
         // The unseen sample keeps the line's room, so the sentence's arrival moves nothing.
-        expect(view.container.querySelector('[aria-hidden="true"].invisible')?.textContent?.startsWith('Still not working.')).toBe(true);
+        expect(view.container.querySelector('p[aria-hidden="true"]')?.textContent?.startsWith('Still a no-show.')).toBe(true);
     });
 
     test('never shows the error message, digest or stack', async () => {
@@ -157,10 +158,10 @@ describe('RetryActions', () => {
     test('shows the way on beside Try again', () => {
         render(
             <RetryActions error={new Error('x')} retry={() => {}}>
-                <a href="#all-items">Go to All items</a>
+                <a href="#all-items">Go to All Items</a>
             </RetryActions>,
         );
 
-        expect(screen.getByRole('link').textContent).toBe('Go to All items');
+        expect(screen.getByRole('link').textContent).toBe('Go to All Items');
     });
 });

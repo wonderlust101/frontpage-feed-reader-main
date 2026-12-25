@@ -10,7 +10,7 @@ import { useDeferredValue } from 'react';
 import { useSettings } from '../_lib/settings-store';
 import { categoryKey } from '../_lib/focus-library-row';
 import { ROW_KEYS_HINT_ID, useRowKeys } from '../_hooks/use-row-keys';
-import { needsAttention } from '../../../_lib/feed-status';
+import { attentionOf } from '../../../_lib/feed-status';
 import { CategoryRow } from './category-rows';
 import type { RowKit } from './row-kit';
 
@@ -38,7 +38,7 @@ export function CategoriesList({ rows, feeds, kit, feedsHref }: CategoriesListPr
                         key={category.id}
                         category={category}
                         feeds={own}
-                        attention={own.filter(needsAttention).length}
+                        attention={attentionOf(own)}
                         layout={kit.layoutOf({ kind: 'category', id: category.id })}
                         isSelected={selected.has(categoryKey(category.id))}
                         search={search}

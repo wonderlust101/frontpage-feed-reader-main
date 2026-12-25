@@ -6,7 +6,7 @@ export const SECTIONS = [
     { id: 'color', label: 'Color' },
     { id: 'imagery', label: 'Imagery' },
     { id: 'type', label: 'Type' },
-    { id: 'space', label: 'Space and shape' },
+    { id: 'space', label: 'Space and Shape' },
     { id: 'icons', label: 'Icons' },
     { id: 'components', label: 'Components' },
     { id: 'states', label: 'States' },

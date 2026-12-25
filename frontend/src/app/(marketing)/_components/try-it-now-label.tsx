@@ -11,7 +11,7 @@ export function TryItNowLabel() {
 
     return (
         <span className="grid *:[grid-area:1/1] *:flex *:items-center *:justify-center *:gap-2">
-            <span className={pending ? 'invisible' : ''}>Try it now</span>
+            <span className={pending ? 'invisible' : ''}>Try It Now</span>
             <span className={pending ? '' : 'invisible'}>
                 {/* Spins only while shown, so a hidden spinner costs nothing. */}
                 <Icon name="loading" size="action" className={pending ? 'motion-safe:animate-spin' : ''} />

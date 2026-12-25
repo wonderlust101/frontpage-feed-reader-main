@@ -1,5 +1,5 @@
-// A missing category's page (DESIGN.md, Reader view "Not found"): the category header with its sticker peeled off, and the
-// reader's categories four at a time in place of the newest articles, with Shuffle to see four others without leaving.
+// Under a missing category: the reader's categories four at a time in place of the newest articles, with Shuffle to see
+// four others without leaving.
 
 import { withDom } from '../../../helpers/dom';
 import type { CategoryListResponse, ItemListResponse, ItemSummary } from '@frontpage/shared';
@@ -77,18 +77,16 @@ function shownNames() {
 }
 
 describe('a missing category', () => {
-    test("shows the peeled category header and the reader's first four categories, not the newest articles", () => {
+    test("shows the reader's first four categories, not the newest articles", () => {
         seed(NAMES);
 
-        const { container } = render(<CategoryNotFound />, { wrapper: AsReader });
+        render(<CategoryNotFound />, { wrapper: AsReader });
 
-        expect(container.querySelector('[data-peeled="category"]')).toBeTruthy();
-        expect(container.querySelector('.gone-row')).toBeTruthy();
-        expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Your categories');
+        expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Your Other Categories');
         expect(shownNames()).toEqual(['Design', 'Film', 'Food', 'Music']);
         expect(screen.getByRole('link', { name: /Design/ }).getAttribute('href')).toBe('/category/design');
         expect(screen.getByRole('link', { name: /Design/ }).textContent).toContain('99+ unread');
-        expect(screen.queryByText('Newest in All items')).toBeNull();
+        expect(screen.queryByText('Newest in All Items')).toBeNull();
     });
 
     test('Shuffle swaps in four other categories', () => {
@@ -112,20 +110,20 @@ describe('a missing category', () => {
     });
 
     // A reader with no categories has nothing to offer here, so the newest articles stay.
-    test("falls back to All items' newest when the reader has no categories", async () => {
+    test("falls back to All Items' newest when the reader has no categories", async () => {
         api.restore();
         api = stubApi();
         api.answer('GET', '/api/items', { body: { ...NO_ITEMS, items: [newest()] } });
         seed([]);
         render(<CategoryNotFound />, { wrapper: AsReader });
 
-        expect(await screen.findByText('Newest in All items')).toBeTruthy();
+        expect(await screen.findByText('Newest in All Items')).toBeTruthy();
         expect(screen.queryByRole('list', { name: /categories/i })).toBeNull();
         expect(screen.queryByRole('button', { name: 'Shuffle' })).toBeNull();
     });
 
     // The guest catalogue's categories aren't the guest's own.
-    test('a guest sees them headed Categories', () => {
+    test('a guest sees them headed Other Categories', () => {
         seed(NAMES);
         api.answer('GET', /\/api\/guest\/items/, { body: NO_ITEMS });
         render(
@@ -138,7 +136,7 @@ describe('a missing category', () => {
             </QueryClientProvider>,
         );
 
-        expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Categories');
+        expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Other Categories');
         expect(shownNames()).toEqual(['Design', 'Film', 'Food', 'Music']);
     });
 });

@@ -38,7 +38,7 @@ import { SampleFolders } from '../sample-item-row';
 
 type DemoMode = 'reader' | 'guest';
 
-interface DemoToast { icon: IconName; lead: string; message: string; undo: Library }
+interface DemoToast { icon: IconName; lead: string; name?: string; message: string; undo: Library }
 
 // `as const` keeps the literal type in the objects below, where typedRoutes checks it.
 const THIS_PAGE = '/design-system' as const;
@@ -160,7 +160,7 @@ export function AppShellDemo() {
                 onRecolor={(fieldId) =>
                     applyEdit(updateCategory(library, category.id, { fieldId }), {
                         icon: 'categories',
-                        lead: 'Recolored.',
+                        lead: 'Recolored',
                         message: `${category.name} is now ${categoryFieldById(fieldId)?.name}.`,
                     })
                 }
@@ -218,14 +218,14 @@ export function AppShellDemo() {
         if (!deleting)
             return;
 
-        applyEdit(deleteCategory(library, deleting.id), { icon: 'delete', lead: 'Deleted', message: `${deleting.name}. Its feeds are in Uncategorized.` });
+        applyEdit(deleteCategory(library, deleting.id), { icon: 'delete', lead: 'Deleted', name: deleting.name, message: 'Its feeds are in Uncategorized.' });
         setDeleting(null);
     }
 
     return (
         <div className="flex flex-col gap-4">
             <div className="max-w-xs">
-                <ChoiceControl name="shell-demo-mode" legend="Show the shell" options={MODE_OPTIONS} value={mode} onChange={setMode} />
+                <ChoiceControl name="shell-demo-mode" legend="Show the Shell" options={MODE_OPTIONS} value={mode} onChange={setMode} />
             </div>
             <ShellPathname>
                 <ShellProvider
@@ -262,7 +262,7 @@ export function AppShellDemo() {
                         </div>
                         <div role="status" className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center *:pointer-events-auto">
                             {toast && (
-                                <Toast key={toast.message} tone="done" icon={toast.icon} lead={toast.lead} onUndo={() => undo(toast.undo)} onDismiss={dismissToast}>
+                                <Toast key={`${toast.name} ${toast.message}`} tone="done" icon={toast.icon} lead={toast.lead} name={toast.name} onUndo={() => undo(toast.undo)} onDismiss={dismissToast}>
                                     {toast.message}
                                 </Toast>
                             )}
@@ -273,7 +273,7 @@ export function AppShellDemo() {
             <ConfirmDialog
                 open={deleting !== null}
                 title={`Delete ${deleting?.name ?? ''}?`}
-                confirmLabel="Delete category"
+                confirmLabel="Delete Category"
                 onConfirm={confirmDelete}
                 onCancel={() => setDeleting(null)}
             >
@@ -323,7 +323,7 @@ function demoShell(mode: DemoMode, library: Library) {
             account: <GuestRow />,
             headerEnd: <GuestActions />,
             sidebarAction: undefined,
-            title: 'All items',
+            title: 'All Items',
             titleColor: BRAND_FIELD.color,
             summary: '37 unread · 19 feeds',
             items: SAMPLE_ITEMS.slice(0, 4),
@@ -354,7 +354,7 @@ function demoShell(mode: DemoMode, library: Library) {
         sidebarAction: (
             <Button className="flex-1 justify-center">
                 <Icon name="add-feed" />
-                Add feed
+                Add Feed
             </Button>
         ),
         title: firstCategory?.name ?? 'Frontend',

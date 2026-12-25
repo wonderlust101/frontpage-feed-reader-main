@@ -32,7 +32,7 @@ interface SelectionBarProps {
     feedsByCategory: ReturnType<typeof feedCounts>;
 }
 
-const ON_INK_BUTTON = 'on-ink-button flex h-9 items-center gap-1.5 rounded-control px-3 text-ui font-semibold pointer-coarse:h-11';
+const ON_INK_BUTTON = 'on-ink-button flex h-9 items-center gap-1.5 rounded-control px-3 text-ui font-semibold whitespace-nowrap pointer-coarse:h-11';
 
 // Under 48rem (a laptop with the sidebar open, or large text) the bar keeps one line: Layout and Pin keep only their
 // icons (the word stays their name) and the Clear word goes, as the box the bar starts with clears. A phone's bar does
@@ -107,9 +107,9 @@ export function SelectionBar(props: SelectionBarProps) {
             <span className="flex min-w-0 items-center gap-3">
                 {/* An ×, not a box: the list head's select-all box sits just below, and this one only ever clears. Its
                     hover pad hangs past it, so it takes a box's room. */}
-                <button type="button" title="Clear the selection" onClick={onClear} className="on-ink-button -mx-1 grid size-7 place-items-center rounded-control hover:bg-ground/10 max-md:hidden">
+                <button type="button" title="Clear the Selection" onClick={onClear} className="on-ink-button -mx-1 grid size-7 place-items-center rounded-control hover:bg-ground/10 max-md:hidden">
                     <Icon name="close" size="inline" />
-                    <span className="sr-only">Clear the selection</span>
+                    <span className="sr-only">Clear the Selection</span>
                 </button>
                 {/* A narrow bar says "2 selected"; a wide one's label never pushes the actions onto a second line, so a long
                     category name ends in an ellipsis (beside the search's chip, sooner). Select all is the list head's box. */}
@@ -201,7 +201,7 @@ function actions({ summary, destinations, onMove, onMoveToNew, onLayout, onUnsub
                     onSelect: () => onMove(destination.id),
                 })),
                 { kind: 'separator', key: 'before-new' },
-                { kind: 'item', key: 'new', icon: 'add-feed', label: 'New category…', onSelect: onMoveToNew },
+                { kind: 'item', key: 'new', icon: 'add-feed', label: 'New Category…', onSelect: onMoveToNew },
             ];
 
             return (
@@ -212,7 +212,7 @@ function actions({ summary, destinations, onMove, onMoveToNew, onLayout, onUnsub
                         trigger={{
                             content: (
                                 <>
-                                    Move to
+                                    Move To
                                     <Icon name="expand" size="inline" />
                                 </>
                             ),
@@ -230,7 +230,7 @@ function actions({ summary, destinations, onMove, onMoveToNew, onLayout, onUnsub
         case 'categories':
             return (
                 <>
-                    <LayoutMenu label={`Layout for ${plural(summary.categories.length, 'category', 'categories')}`} parent="All items" onLayout={onLayout} />
+                    <LayoutMenu label={`Layout for ${plural(summary.categories.length, 'category', 'categories')}`} parent="All Items" onLayout={onLayout} />
                     <PinButton label={pinLabel} onPin={onPin} className="max-md:hidden" />
                     {/* The label counts them, so the button stays one word wide (its name says how many). */}
                     <button type="button" aria-haspopup="dialog" onClick={onDelete} className={`${ON_INK_BUTTON} border-[1.5px] border-error-inverse whitespace-nowrap text-error-inverse hover:bg-ground/10`}>

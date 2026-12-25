@@ -16,6 +16,7 @@ import { plural } from '../../_lib/plural';
 import { categoryKey } from '../_lib/focus-library-row';
 import { categorySearchNote } from '../_lib/manager-view';
 import { useSettings, useSettingsActions } from '../_lib/settings-store';
+import type { FeedAttention } from '../../../_lib/feed-status';
 import { AttentionLink, AttentionNote } from '../../_components/attention-link';
 import { CategoryTape } from './category-tape';
 import { LibraryRow, RowLayout, UnreadCount } from './library-row';
@@ -25,7 +26,7 @@ interface CategoryHeadingProps {
     // null is Uncategorized, which can't be picked, renamed or deleted.
     category: ReaderCategory | null;
     feedCount: number;
-    attention: number;
+    attention: FeedAttention;
     unread: number;
     layout: ResolvedLayout;
     // The heading's feeds shown under it, which its box picks, and how many of them are picked.
@@ -39,7 +40,7 @@ interface CategoryHeadingProps {
 interface CategoryRowProps {
     category: ReaderCategory;
     feeds: Subscription[];
-    attention: number;
+    attention: FeedAttention;
     layout: ResolvedLayout;
     isSelected: boolean;
     // The list's search: marked in the name and feed names, and said why when only a feed it holds matches.
@@ -93,7 +94,7 @@ export function CategoryHeading({ category, feedCount, attention, unread, layout
                 </span>
                 <span className="lib-quiet">
                     <span>{plural(feedCount, 'feed', 'feeds')}</span>
-                    {attention > 0 && <Attention count={attention} categoryId={category?.id ?? null} />}
+                    {attention.count > 0 && <Attention attention={attention} categoryId={category?.id ?? null} />}
                 </span>
             </span>
             <UnreadCount count={unread} />
@@ -144,8 +145,8 @@ export function CategoryRow({ category, feeds, attention, layout, isSelected, se
                                 </Link>
                             )}
                         </span>
-                        {attention > 0 ? (
-                            <Attention count={attention} categoryId={category.id} />
+                        {attention.count > 0 ? (
+                            <Attention attention={attention} categoryId={category.id} />
                         ) : (
                             feeds.length > 0 && (
                                 <span className="lib-status">
@@ -168,8 +169,8 @@ function namesOf(feeds: Subscription[]): string {
 }
 
 // While selecting, a row's links are words: a tap anywhere on it picks it rather than leaving the view.
-function Attention({ count, categoryId }: { count: number; categoryId: string | null }) {
+function Attention({ attention, categoryId }: { attention: FeedAttention; categoryId: string | null }) {
     const isSelecting = useSettings((state) => state.isSelecting);
 
-    return <span className="lib-status lib-problem">{isSelecting ? <AttentionNote count={count} /> : <AttentionLink count={count} categoryId={categoryId} />}</span>;
+    return <span className="lib-status lib-problem">{isSelecting ? <AttentionNote attention={attention} /> : <AttentionLink attention={attention} categoryId={categoryId} />}</span>;
 }

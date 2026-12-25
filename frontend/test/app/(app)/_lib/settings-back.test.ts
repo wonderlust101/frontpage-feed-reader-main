@@ -12,7 +12,7 @@ const LISTS = {
     ],
 };
 
-const ALL_ITEMS = { href: '/all', label: 'All items', color: null };
+const ALL_ITEMS = { href: '/all', label: 'All Items', color: null };
 
 // The target with its href read as a plain string, so the expected values can be written as text.
 function back(path: string): { href: string; label: string; color: string | null } {
@@ -20,7 +20,7 @@ function back(path: string): { href: string; label: string; color: string | null
 }
 
 describe('backTarget', () => {
-    test('All items, by name and with no dot', () => {
+    test('All Items, by name and with no dot', () => {
         expect(back('/all')).toEqual(ALL_ITEMS);
     });
 
@@ -68,7 +68,7 @@ describe('backTarget', () => {
         expect<unknown>(backTarget('/category/photos', renamed, { kind: 'feed', id: 'c-photos', slug: 'photos' })).toEqual(ALL_ITEMS);
     });
 
-    test('a list the reader no longer has falls back to All items', () => {
+    test('a list the reader no longer has falls back to All Items', () => {
         expect(back('/category/deleted')).toEqual(ALL_ITEMS);
         expect(back('/feed/gone')).toEqual(ALL_ITEMS);
         // An id where the slug goes names no list.
@@ -76,7 +76,7 @@ describe('backTarget', () => {
         expect(back('/category/deleted/i1')).toEqual(ALL_ITEMS);
     });
 
-    test('a path that is no reader page falls back to All items', () => {
+    test('a path that is no reader page falls back to All Items', () => {
         expect(back('/settings')).toEqual(ALL_ITEMS);
         expect(back('/elsewhere')).toEqual(ALL_ITEMS);
     });

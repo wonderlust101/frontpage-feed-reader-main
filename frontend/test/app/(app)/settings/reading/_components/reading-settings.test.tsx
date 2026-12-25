@@ -23,7 +23,7 @@ describe('ReadingSettings', () => {
     test('Typography, Appearance and Article lists in that order, every setting in its own row, then the reset', () => {
         render(<ReadingSettings />, { wrapper: WithFeedback });
 
-        expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Typography', 'Appearance', 'Article lists', 'Reset']);
+        expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Typography', 'Appearance', 'Article Lists', 'Reset']);
         expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
             'Text size',
             'Typeface',
@@ -35,14 +35,14 @@ describe('ReadingSettings', () => {
             'List density',
         ]);
         expect(screen.queryByRole('button', { name: /^Size/ })).toBeNull();
-        expect(screen.getByText('Reading preview').closest('figure')).not.toBeNull();
+        expect(screen.getByText('Reading Preview').closest('figure')).not.toBeNull();
     });
 
     test('a change applies at once, shows Saved and is said politely', () => {
         render(<ReadingSettings />, { wrapper: WithFeedback });
 
         expect(savedPill()).toContain('opacity-0');
-        fireEvent.click(screen.getByRole('button', { name: 'Larger text' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Larger Text' }));
 
         expect(document.documentElement.dataset.textSize).toBe('125');
         expect(savedPill()).toContain('opacity-100');
@@ -79,7 +79,7 @@ describe('ReadingSettings', () => {
 
         expect(document.documentElement.dataset.density).toBe('spacious');
         expect(screen.getByTestId('said').textContent).toBe('List density: Roomy. Not saved.');
-        expect(await screen.findByText(/This browser isn't letting Frontpage save/)).toBeDefined();
+        expect(await screen.findByText(/This browser isn’t letting Frontpage save/)).toBeDefined();
         expect(savedPill()).toContain('opacity-0');
     });
 

@@ -36,7 +36,7 @@ export function countsLine(unread: number, total: number | null, { filtered = fa
         return null;
 
     if (total === 0)
-        return 'No articles yet';
+        return 'No Articles Yet';
 
     // Nothing left unread: the line says it's done (the sidebar has no caught-up mark of its own).
     if (unread === 0)

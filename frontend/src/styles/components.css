@@ -147,26 +147,6 @@
         transition-duration: 150ms !important;
     }
 
-    /* Play moments: a status pill stamps on with a small overshoot (400ms; the gone page's Missing, a calm list's pill), and
-       a gone article's dashed ghost row peels in just after it (300ms, 80ms later). Reduced motion: both fade. */
-    .stamp-pill {
-        animation: stamp-on 400ms var(--ease-spring) backwards;
-    }
-
-    .gone-row {
-        animation: ghost-peel 300ms var(--ease-out) 80ms backwards;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        :is(.stamp-pill, .gone-row) {
-            animation: fade-in 150ms var(--ease-out) backwards !important;
-        }
-    }
-
-    :where(:root[data-motion='reduce']) :is(.stamp-pill, .gone-row) {
-        animation: fade-in 150ms var(--ease-out) backwards !important;
-    }
-
     /* The added-feed card's lines come in after its sticker presses on, 30ms apart (--line: 0, 1, 2). */
     .added-line {
         animation: line-in 200ms var(--ease-out) calc(120ms + var(--line, 0) * 30ms) backwards;
@@ -416,6 +396,42 @@
         transition: color var(--duration-field) var(--ease-out);
     }
 
+    /* A bar of a row that failed (failed-rows.tsx); forced colours drop the fill, so it takes one of theirs. */
+    .failed-bar {
+        display: block;
+        background: color-mix(in srgb, var(--color-error) 22%, var(--color-workspace));
+
+        @media (forced-colors: active) {
+            background: GrayText;
+            forced-color-adjust: none;
+        }
+    }
+
+    /* A piece of one, snapped off and dropped a little. While a Try Again runs the pieces pull together (200ms), then snap */
+    /* again if it fails; the menu's without the bounce. Reduced motion: they stay broken. */
+    .failed-piece {
+        rotate: var(--piece-tilt);
+        translate: 0 var(--piece-drop);
+        transition:
+            rotate 320ms var(--ease-spring) var(--row-delay),
+            translate 320ms var(--ease-spring) var(--row-delay);
+    }
+
+    .failed-rows[data-calm] .failed-piece {
+        transition-duration: 220ms;
+        transition-timing-function: var(--ease-out);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        :where(:root:not([data-motion='reduce'])) .failed-rows[data-trying] .failed-piece {
+            rotate: 0deg;
+            translate: var(--piece-shut) 0;
+            transition:
+                rotate 200ms var(--ease-out),
+                translate 200ms var(--ease-out);
+        }
+    }
+
     /* Stickers: die-cut decals on a brand field. Sizes and drift are in container units of the field (`cqi`), so a */
     /* layout keeps its proportions at any width. Ink and paper are fixed, like print: on-field ink edge and text, and */
     /* the pill's on-ink paper, in both themes. The 3px sticker edge is twice a control's, and every sticker is tilted. */
@@ -505,6 +521,17 @@
     .sticker-disc > svg {
         width: 58%;
         height: auto;
+    }
+
+    /* A sticker that isn't there: its dashed outline on the brand field, its words kept for its size. */
+    .sticker[data-look='outline'] {
+        border: 2px dashed color-mix(in srgb, var(--color-on-field) 45%, transparent);
+        background: none;
+        color: transparent;
+    }
+
+    .sticker[data-look='outline'] > .sticker-disc {
+        visibility: hidden;
     }
 
     /* Below lg a field is a short band: wide-only stickers drop out, and narrow-only ones (the band's bottom-edge */
@@ -1617,6 +1644,8 @@
         .lib-row .lib-health > [data-health] {
             grid-column: 2;
             grid-row: 3;
+            /* "Trying again soon" may reach under the unread count: only the short layout word is at that line's end. */
+            white-space: nowrap;
         }
 
         .lib-row .lib-since {
@@ -1765,6 +1794,10 @@
             grid-column: 2 / 5;
         }
 
+        .lib-row .lib-health > [data-health] {
+            white-space: normal;
+        }
+
         .lib-row > .lib-unread {
             grid-column: 2;
             grid-row: auto;
@@ -1877,22 +1910,6 @@
     }
 }
 
-@keyframes stamp-on {
-    from {
-        opacity: 0;
-        scale: 0.8;
-        rotate: -8deg;
-    }
-}
-
-@keyframes ghost-peel {
-    from {
-        opacity: 0;
-        translate: 0 6px;
-        rotate: -1.5deg;
-    }
-}
-
 @keyframes page-rise {
     from {
         opacity: 0;
@@ -1939,13 +1956,58 @@
     /* While a toast shows, the workspace gets room under its content, so whatever the toast covers (an article's end, the
        list's end) can be scrolled into view. It only grows the page below its end: nothing on screen moves. */
     body:has(.toast) #main {
-        padding-bottom: 7.5rem;
+        padding-bottom: 8.5rem;
+    }
+
+    /* Focus scrolled into view stops above the page bar. */
+    html:has([data-page-bar]) {
+        scroll-padding-bottom: 5rem;
+    }
+
+    /* The page bar slides up as it shows, turns green in place once back online, and slides out as its time ends (its */
+    /* animation is set in page-bar.tsx). Reduced motion: it fades in. */
+    .page-bar {
+        --page-bar-from: 0 100%;
+
+        transition:
+            translate 220ms var(--ease-out),
+            opacity 150ms var(--ease-out),
+            background-color 200ms var(--ease-out),
+            color 200ms var(--ease-out);
+
+        @starting-style {
+            translate: var(--page-bar-from);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .page-bar {
+            --page-bar-from: 0 0;
+
+            transition: opacity 150ms var(--ease-out) !important;
+
+            @starting-style {
+                opacity: 0;
+            }
+        }
+    }
+
+    :where(:root[data-motion='reduce']) .page-bar {
+        --page-bar-from: 0 0;
+
+        transition: opacity 150ms var(--ease-out) !important;
+
+        @starting-style {
+            opacity: 0;
+        }
     }
 
     /* A toast rises from the workspace's foot as it appears (keyed by its id, so a merged message doesn't rise again). */
     .toast {
         --toast-from: 0 calc(100% + 1.5rem);
 
+        /* Sideways is ours (a swipe closes it); up and down scroll the page. */
+        touch-action: pan-y;
         transition:
             translate 220ms var(--ease-out),
             opacity 150ms var(--ease-out);
@@ -1954,6 +2016,11 @@
             translate: var(--toast-from);
             opacity: 0;
         }
+    }
+
+    /* It keeps up with the finger. */
+    .toast[data-swiping] {
+        transition: none !important;
     }
 
     /* Reduced motion: the toast only fades in. */
@@ -1986,7 +2053,7 @@
     }
 
     /* A row's in-place Undo (RowUndo) runs the same window, unseen, paused while its row is pointed at or focused. */
-    .toast:is(:hover, :focus-within) .toast-timer,
+    .toast:is(:hover, :focus-within, [data-swiping]) .toast-timer,
     .group\/row:is(:hover, :focus-within) .toast-timer {
         animation-play-state: paused;
     }
@@ -2003,6 +2070,12 @@
     :where(:root[data-motion='reduce']) .toast-timer {
         animation-name: toast-timer-still;
         animation-duration: var(--toast-window) !important;
+    }
+}
+
+@keyframes page-bar-leave {
+    to {
+        translate: 0 100%;
     }
 }
 
@@ -2159,6 +2232,25 @@
 @media (width < 48rem) {
     body:has([data-bottom-bar]) .toast-anchor {
         bottom: calc(var(--bottom-bar-height, 6rem) + 0.75rem);
+    }
+
+    /* A page bar (offline) stands right on it: no list shows between them, and the foot's safe area is the toolbar's. */
+    body:has([data-bottom-bar]) .toast-anchor:has([data-page-bar]) {
+        bottom: var(--bottom-bar-height, 6rem);
+    }
+
+    body:has([data-bottom-bar]) [data-page-bar] {
+        padding-bottom: 0;
+    }
+
+    /* At the largest text the two would fill the screen, so the page bar keeps to its title; the rest is still read out. */
+    :root[data-text-size='200'] body:has([data-bottom-bar]) [data-page-bar] p > span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 }
 

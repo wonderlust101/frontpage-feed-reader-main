@@ -9,8 +9,8 @@ const { generateMetadata } = await import('../../../../src/app/(auth)/forgot-pas
 
 describe('forgot-password metadata', () => {
     test.each([
-        [{}, 'Forgot your password?'],
-        [{ from: 'changed' }, 'Lock your account back down'],
+        [{}, 'Forgot Your Password?'],
+        [{ from: 'changed' }, 'Lock Your Account Back Down'],
     ])('%p is titled %p', async (params, title) => {
         expect(await generateMetadata({ searchParams: Promise.resolve(params) })).toEqual({ title });
     });

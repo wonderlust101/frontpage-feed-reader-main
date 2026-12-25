@@ -8,7 +8,7 @@ export function ReadingSettingsLink() {
     return (
         <Link href={READING_PAGE}>
             <Icon name="settings" />
-            <span className="flex-1">All reading settings</span>
+            <span className="flex-1">All Reading Settings</span>
             <Icon name="next" />
         </Link>
     );

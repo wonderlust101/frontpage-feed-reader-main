@@ -152,7 +152,7 @@ describe('ArticleRow', () => {
     test('a row has no Postmark', () => {
         renderRow();
 
-        expect(screen.queryByRole('link', { name: /Open original/ })).toBeNull();
+        expect(screen.queryByRole('link', { name: /Open Original/ })).toBeNull();
     });
 
     // No container width hides the menu (large text in a narrow folder), and its slot in the time row grows with the trigger.

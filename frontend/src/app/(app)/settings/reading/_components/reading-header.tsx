@@ -28,7 +28,7 @@ export function ReadingHeader({ isSavedShown, isBlocked }: ReadingHeaderProps) {
                         <div className="mt-3 flex max-w-[40em] items-start gap-2.5 rounded-panel border-[1.5px] border-ink bg-panel px-3.5 py-3 text-ui">
                             <Icon name="info" size="text" className="mt-[0.15em]" />
                             <p>
-                                This browser isn&apos;t letting Frontpage save. Your settings work until you close this tab.
+                                This browser isn’t letting Frontpage save. Your settings work until you close this tab.
                                 <span className="mt-1 block text-ink-2">
                                     To keep them, allow site data for Frontpage in your browser settings, then reload; reloading resets them, so set them again
                                     after.

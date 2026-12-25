@@ -16,8 +16,8 @@ export function SidebarToggle({ panelId }: { panelId: string }) {
     const [sidebar, setSidebar] = useSidebarCollapsed();
     const buttonRef = useRef<HTMLButtonElement>(null);
     const isCollapsed = sidebar === 'collapsed';
-    const action = isCollapsed ? 'Show sidebar' : 'Hide sidebar';
-    // Escape hides the hint until the pointer or focus leaves (WCAG 1.4.13: it may cover All items for a moment).
+    const action = isCollapsed ? 'Show Sidebar' : 'Hide Sidebar';
+    // Escape hides the hint until the pointer or focus leaves (WCAG 1.4.13: it may cover All Items for a moment).
     const [isHintDismissed, setHintDismissed] = useState(false);
 
     // Collapsing hides the list, so its open preview closes and focus that was in it moves to this button, where [ (or
@@ -81,7 +81,7 @@ export function SidebarToggle({ panelId }: { panelId: string }) {
             <Icon name={isCollapsed ? 'sidebar-open' : 'sidebar-close'} size="text" />
             <span className="sr-only">Sidebar</span>
             {/* On hover and keyboard focus, so [ is findable without a mouse (screen readers get aria-keyshortcuts). */}
-            {/* Under the button while the sidebar is open (it may cover All items for a moment); beside it in the rail. While */}
+            {/* Under the button while the sidebar is open (it may cover All Items for a moment); beside it in the rail. While */}
             {/* shown the pointer can rest on it (an 8px bridge spans the gap), Escape hides it, and forced colors draw its edge. */}
             <span
                 aria-hidden="true"

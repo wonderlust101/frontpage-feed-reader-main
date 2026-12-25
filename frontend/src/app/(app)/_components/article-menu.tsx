@@ -37,7 +37,7 @@ export function ArticleMenu({ item, onToggleRead, feedHref, categoryHref, trigge
             setIsCopied(true);
             toasts.announce('Link copied');
         } catch {
-            toasts.show({ tone: 'error', icon: 'copy-link', lead: "Couldn't copy", message: 'The browser kept the clipboard closed. Open the original and copy its address there.' });
+            toasts.show({ tone: 'error', lead: 'Couldn’t copy the link', message: 'The browser kept the clipboard closed. Open the original and copy its address there.' });
         }
     }
 
@@ -53,7 +53,7 @@ export function ArticleMenu({ item, onToggleRead, feedHref, categoryHref, trigge
     const toggle: RowAction = {
         kind: 'item',
         key: 'read',
-        label: item.isRead ? 'Mark as unread' : 'Mark as read',
+        label: item.isRead ? 'Mark as Unread' : 'Mark as Read',
         // The verb's own icon, as its siblings have one (the design system's Mark read and Mark unread), never the row's
         // state dot.
         icon: item.isRead ? 'mark-unread' : 'mark-read',
@@ -66,14 +66,14 @@ export function ArticleMenu({ item, onToggleRead, feedHref, categoryHref, trigge
         ? []
         : discussion
             ? [
-                    { kind: 'link', key: 'open', icon: 'open-original', label: 'Open article', site: siteHost(href) ?? undefined, href, external: true, onOpen: () => void setRead([item], true) },
-                    { kind: 'link', key: 'discussion', icon: 'discussion', label: 'Open discussion', site: siteHost(discussion) ?? undefined, href: discussion, external: true },
+                    { kind: 'link', key: 'open', icon: 'open-original', label: 'Open Article', site: siteHost(href) ?? undefined, href, external: true, onOpen: () => void setRead([item], true) },
+                    { kind: 'link', key: 'discussion', icon: 'discussion', label: 'Open Discussion', site: siteHost(discussion) ?? undefined, href: discussion, external: true },
                 ]
-            : [{ kind: 'link', key: 'open', icon: 'open-original', label: 'Open original', href, external: true, onOpen: () => void setRead([item], true) }];
-    const original: RowAction[] = href ? [...open, { kind: 'item', key: 'copy', icon: 'copy-link', label: 'Copy link', onSelect: () => void copyLink(href) }] : [];
+            : [{ kind: 'link', key: 'open', icon: 'open-original', label: 'Open Original', href, external: true, onOpen: () => void setRead([item], true) }];
+    const original: RowAction[] = href ? [...open, { kind: 'item', key: 'copy', icon: 'copy-link', label: 'Copy Link', onSelect: () => void copyLink(href) }] : [];
 
-    const goToFeed: RowAction[] = feedHref ? [{ kind: 'link', key: 'feed', icon: 'feed', label: 'Go to feed', href: feedHref }] : [];
-    const goToCategory: RowAction[] = categoryHref ? [{ kind: 'link', key: 'category', icon: 'categories', label: 'Go to category', href: categoryHref }] : [];
+    const goToFeed: RowAction[] = feedHref ? [{ kind: 'link', key: 'feed', icon: 'feed', label: 'Go to Feed', href: feedHref }] : [];
+    const goToCategory: RowAction[] = categoryHref ? [{ kind: 'link', key: 'category', icon: 'categories', label: 'Go to Category', href: categoryHref }] : [];
     const links = [...goToFeed, ...goToCategory, ...original];
 
     return (

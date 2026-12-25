@@ -3,8 +3,9 @@
 import '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, mock, test } from 'bun:test';
 import { AddFeedButton, AddFeedContext, type AddFeedOptions } from '../../../../src/app/(app)/_components/add-feed';
+import { readerCategoryHref } from '../../../../src/lib/routes';
 import { ListEmpty } from '../../../../src/features/items/components/list-empty';
 
 withDom();
@@ -15,12 +16,12 @@ describe('ListEmpty', () => {
 
         render(
             <AddFeedContext value={(options) => opened.push(options)}>
-                <ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-coral)" kind="no-feeds" name="All items" />
+                <ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-coral)" kind="no-feeds" name="All Items" />
             </AddFeedContext>,
         );
-        fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add Feed' }));
 
-        expect(screen.getByRole('heading', { level: 2, name: 'Nothing to read yet' })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 2, name: 'Nothing to Read Yet' })).toBeTruthy();
         expect(opened).toEqual([{ categoryId: undefined }]);
     });
 
@@ -32,46 +33,46 @@ describe('ListEmpty', () => {
                 <ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-coral)" kind="empty-category" name="Design" />
             </AddFeedContext>,
         );
-        fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add Feed' }));
 
-        expect(screen.getByRole('heading', { level: 2, name: 'No feeds in Design yet' })).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'Move feeds here' }).getAttribute('href')).toBe('/settings/subscriptions');
+        expect(screen.getByRole('heading', { level: 2, name: 'No Feeds in Design Yet' })).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Move Feeds Here' }).getAttribute('href')).toBe('/settings/subscriptions');
         expect(opened).toEqual([{ categoryId: undefined }]);
         // Add feed first, as Tab reaches it (on top when stacked on a phone).
-        expect(screen.getByRole('button', { name: 'Add feed' }).compareDocumentPosition(screen.getByRole('link', { name: 'Move feeds here' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Add Feed' }).compareDocumentPosition(screen.getByRole('link', { name: 'Move Feeds Here' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     test('Move feeds here opens Settings ready to move into a real category, and keeps the plain link for Uncategorized', () => {
         const { rerender } = render(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-coral)" kind="empty-category" name="Design" categoryId="design" />);
 
-        expect(screen.getByRole('link', { name: 'Move feeds here' }).getAttribute('href')).toBe('/settings/subscriptions?view=feeds&into=design');
+        expect(screen.getByRole('link', { name: 'Move Feeds Here' }).getAttribute('href')).toBe('/settings/subscriptions?view=feeds&into=design');
         rerender(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-coral)" kind="empty-category" name="Design" categoryId="design" hasUncategorized />);
-        expect(screen.getByRole('link', { name: 'Move feeds here' }).getAttribute('href')).toBe('/settings/subscriptions?view=feeds&into=design&category=uncategorized');
+        expect(screen.getByRole('link', { name: 'Move Feeds Here' }).getAttribute('href')).toBe('/settings/subscriptions?view=feeds&into=design&category=uncategorized');
         rerender(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-coral)" kind="empty-category" name="Uncategorized" hasUncategorized />);
-        expect(screen.getByRole('link', { name: 'Move feeds here' }).getAttribute('href')).toBe('/settings/subscriptions');
+        expect(screen.getByRole('link', { name: 'Move Feeds Here' }).getAttribute('href')).toBe('/settings/subscriptions');
     });
 
     test("all filed: Uncategorized's page says every feed is in a category, and offers nothing to do", () => {
         render(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-coral)" kind="all-filed" name="Uncategorized" />);
 
-        expect(screen.getByRole('heading', { level: 2, name: "Everything's filed" })).toBeTruthy();
-        expect(screen.getByText('Every feed is in a category.')).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 2, name: 'Everything’s Filed' })).toBeTruthy();
+        expect(screen.getByText('Every feed has a home. Any you don’t sort will wait here.')).toBeTruthy();
         expect(screen.queryAllByRole('link')).toHaveLength(0);
         expect(screen.queryAllByRole('button')).toHaveLength(0);
     });
 
-    test('waiting names the list, says how often we check, and offers nothing to do without a site', () => {
+    test('waiting says how often we check, and offers nothing to do without a site', () => {
         render(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-coral)" kind="waiting" name="CSS-Tricks" />);
 
-        expect(screen.getByRole('heading', { level: 2, name: 'No articles yet' })).toBeTruthy();
-        expect(screen.getByText('No articles from CSS-Tricks yet. New feeds can take a few minutes; we check about every 15 minutes.')).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 2, name: 'No Articles Yet' })).toBeTruthy();
+        expect(screen.getByText('New feeds can take a few minutes to settle in. We check about every 15 minutes.')).toBeTruthy();
         expect(screen.queryAllByRole('link')).toHaveLength(0);
     });
 
     test("waiting offers the feed's website, in a new tab", () => {
         render(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-coral)" kind="waiting" name="CSS-Tricks" siteUrl="https://css-tricks.com" />);
 
-        const link = screen.getByRole('link', { name: 'Open website (opens in new tab)' });
+        const link = screen.getByRole('link', { name: 'Open css-tricks.com (opens in new tab)' });
 
         expect(link.getAttribute('href')).toBe('https://css-tricks.com');
         expect(link.getAttribute('target')).toBe('_blank');
@@ -82,7 +83,7 @@ describe('ListEmpty', () => {
     test('a broken feed makes no promise and offers no second website link', () => {
         render(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-coral)" kind="waiting" name="CSS-Tricks" siteUrl="https://css-tricks.com" isBroken />);
 
-        expect(screen.getByRole('heading', { level: 2, name: 'No articles yet' })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 2, name: 'No Articles Yet' })).toBeTruthy();
         expect(screen.getByText('Once this feed works again, its articles will show up here.')).toBeTruthy();
         expect(screen.queryByText(/15 minutes/)).toBeNull();
         expect(screen.queryAllByRole('link')).toHaveLength(0);
@@ -96,37 +97,45 @@ describe('ListEmpty', () => {
         expect(screen.queryAllByRole('button')).toHaveLength(0);
     });
 
-    test('its stickers are drawn, but none is in the accessibility tree', () => {
-        render(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-coral)" kind="no-feeds" name="All items" />);
+    test('its stickers are out of the accessibility tree', () => {
+        const { container } = render(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-coral)" kind="no-feeds" name="All Items" />);
+        const stickers = [...container.querySelectorAll('.sticker')];
 
-        for (const label of ['Any website', 'Newsletters', 'New!'])
-            expect(screen.getAllByText(label).every((sticker) => sticker.closest('[aria-hidden="true"]'))).toBe(true);
-
-        expect(screen.queryByText('Saved for later')).toBeNull();
+        expect(stickers.length).toBeGreaterThan(0);
+        expect(stickers.every((sticker) => sticker.closest('[aria-hidden="true"]') !== null)).toBe(true);
     });
 
-    // Run-off decals never wear the page's colour, so none can pass for the category; Coral's circle turns Lilac.
-    test("no decal wears the page's colour", () => {
-        const { container } = render(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-coral)" kind="empty-category" name="Design" />);
+    // So none can pass for the category.
+    test("no sticker wears the page's colour", () => {
+        const { container } = render(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-lilac)" kind="empty-category" name="Design" />);
         const fills = [...container.querySelectorAll<HTMLElement>('.sticker')].map((sticker) => sticker.style.getPropertyValue('--sticker-fill'));
 
-        expect(fills).not.toContain('var(--color-field-coral)');
-        expect(fills).toContain('var(--color-field-lilac)');
-        expect(fills).not.toContain('var(--color-field-lemon)');
+        expect(fills).not.toContain('var(--color-field-lilac)');
+        expect(fills).toContain('var(--color-field-rose)');
     });
 
     test('where you act, Add feed is the Lemon primary', () => {
-        render(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-sky)" kind="no-feeds" name="All items" />);
+        render(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-sky)" kind="no-feeds" name="All Items" />);
 
-        expect(screen.getByRole('button', { name: 'Add feed' }).className).toContain('bg-field-lemon');
+        expect(screen.getByRole('button', { name: 'Add Feed' }).className).toContain('bg-field-lemon');
     });
 
-    test('a calm state shows its status pill and its one sticker on the peeled sheet, and no run-off', () => {
-        const { container } = render(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-sky)" kind="caught-up" name="Design" />);
+    test('all read: names the list, leads to the next one with unread articles, and can show the read ones', () => {
+        const onShowAll = mock(() => {});
 
-        expect(screen.getByText('All caught up').closest('[aria-hidden="true"]')).toBeTruthy();
-        expect(screen.getByRole('heading', { level: 2, name: "You're all caught up" }).className).toContain('type-headline');
-        expect(new Set([...container.querySelectorAll<HTMLElement>('.sticker')].map((sticker) => sticker.style.getPropertyValue('--sticker-fill')))).toEqual(new Set(['var(--color-field-tangerine)']));
-        expect(container.querySelectorAll('.border-dashed').length).toBeGreaterThan(0);
+        render(<ListEmpty pageColor="var(--color-field-sky)" kind="caught-up" name="Design" nextUp={{ name: 'News', href: readerCategoryHref('news'), unread: '6' }} onShowAll={onShowAll} />);
+
+        expect(screen.getByRole('heading', { level: 2, name: 'Design Is All Read' })).toBeTruthy();
+        expect(screen.getByText('Next up: News, with 6 unread.')).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Read News' }).getAttribute('href')).toBe('/category/news');
+        fireEvent.click(screen.getByRole('button', { name: 'Show Read Articles' }));
+        expect(onShowAll).toHaveBeenCalledTimes(1);
+    });
+
+    test('with nothing unread anywhere, everything is read and there is nowhere to go next', () => {
+        render(<ListEmpty pageColor="var(--color-field-sky)" kind="caught-up" name="Design" isEverythingRead />);
+
+        expect(screen.getByRole('heading', { level: 2, name: 'You’ve Read Everything' })).toBeTruthy();
+        expect(screen.queryAllByRole('link')).toHaveLength(0);
     });
 });

@@ -34,7 +34,7 @@ function counted(count: number, one: string, many: string): string {
     return count === 0 ? '' : `${count} ${count === 1 ? one : many}`;
 }
 
-// Categories (Uncategorized among them, when it holds a feed) and feeds that take All items' layout, directly or through
+// Categories (Uncategorized among them, when it holds a feed) and feeds that take All Items' layout, directly or through
 // their category.
 function followingAllItems(sources: LayoutSources): string[] {
     const categoryLayout = (id: string | null) => (id === null ? sources.uncategorized : sources.categories.find((entry) => entry.id === id)?.layout ?? null);

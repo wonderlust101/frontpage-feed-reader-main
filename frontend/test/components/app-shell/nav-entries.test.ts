@@ -26,11 +26,11 @@ describe('findCurrentHref', () => {
 describe('shellPlace', () => {
     const categories = ['/category/design'];
 
-    test('marks the feed section and All items on the home page', () => {
+    test('marks the feed section and All Items on the home page', () => {
         expect(shellPlace('/all', '/all', ['/all'], categories)).toEqual({ section: '/all', category: '/all' });
     });
 
-    test('keeps All items marked on an article opened from it', () => {
+    test('keeps All Items marked on an article opened from it', () => {
         expect(shellPlace('/all/item-1', '/all', ['/all'], categories)).toEqual({ section: '/all', category: '/all' });
     });
 
@@ -60,7 +60,7 @@ describe('showsSectionTabs', () => {
     const feed: ShellView = { href: '/all', label: 'Feed', icon: 'all-items' };
     const settings: ShellView = { href: '/settings', label: 'Settings', icon: 'manage' };
 
-    test('hides the tabs while Feed is the only section, since it would repeat All items', () => {
+    test('hides the tabs while Feed is the only section, since it would repeat All Items', () => {
         expect(showsSectionTabs([feed])).toBe(false);
     });
 

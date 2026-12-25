@@ -1,4 +1,4 @@
-// Which layout a page shows: its own, else its parent's (feed -> category or Uncategorized -> All items).
+// Which layout a page shows: its own, else its parent's (feed -> category or Uncategorized -> All Items).
 
 import { PAGE_LAYOUTS, UNCATEGORIZED, type CategoryListResponse, type PageLayout, type PreferencesResponse, type SubscriptionListResponse } from '@frontpage/shared';
 import type { QueryClient } from '@tanstack/react-query';
@@ -24,11 +24,11 @@ export interface ResolvedLayout {
     layout: PageLayout;
     // What this page saved; null when it uses its parent's.
     own: PageLayout | null;
-    // What "Same as …" points to; null on All items.
+    // What "Same as …" points to; null on All Items.
     parent: { name: string; layout: PageLayout } | null;
 }
 
-export const ALL_ITEMS_NAME = 'All items';
+export const ALL_ITEMS_NAME = 'All Items';
 
 export function resolveLayout(scope: ScopeIds, sources: LayoutSources): ResolvedLayout {
     const root = { name: ALL_ITEMS_NAME, layout: sources.allItems };
@@ -66,7 +66,7 @@ function feedSource(feedId: string, sources: LayoutSources): FeedSource | undefi
     return index.get(feedId);
 }
 
-// The cached lists as layouts read them: one not read yet counts as empty, and All items as List. A layout this build
+// The cached lists as layouts read them: one not read yet counts as empty, and All Items as List. A layout this build
 // doesn't know (a newer API's) counts as none, so it never reaches the views' lookup.
 export function layoutSources(lists: CachedLists): LayoutSources {
     return {
@@ -109,7 +109,7 @@ function categoryLayout(id: string, sources: LayoutSources): { name: string; lay
     return sources.categories.find((entry) => entry.id === id);
 }
 
-// A page under All items with this own layout (null: none).
+// A page under All Items with this own layout (null: none).
 function inherit(own: PageLayout | null, root: { name: string; layout: PageLayout }): ResolvedLayout {
     return { layout: own ?? root.layout, own, parent: root };
 }
@@ -123,7 +123,7 @@ export function layoutName(layout: PageLayout): 'List' | 'Media' | 'Cards' {
 // Each layout's glyph, the same in the switcher, the page menu and Ctrl K.
 export const LAYOUT_ICONS: Record<PageLayout, IconName> = { list: 'layout-list', media: 'layout-media', cards: 'layout-cards' };
 
-// "All items" -> "All items'", "Design" -> "Design's".
+// "All Items" -> "All Items'", "Design" -> "Design's".
 export function possessive(name: string): string {
-    return /s$/i.test(name) ? `${name}'` : `${name}'s`;
+    return /s$/i.test(name) ? `${name}’` : `${name}’s`;
 }

@@ -10,7 +10,7 @@ type Face = ReadingValues['face'];
 export interface FaceStatus {
     isFailed: boolean;
     // Downloads the face again.
-    retry: () => void;
+    retry: () => Promise<void>;
 }
 
 const failedFaces = new Set<Face>();
@@ -28,7 +28,7 @@ export function useFaceStatus(face: Face): FaceStatus {
         document.documentElement.toggleAttribute('data-face-fallback', isFailed);
     }, [isFailed]);
 
-    return { isFailed, retry: () => void retryFace(face) };
+    return { isFailed, retry: () => retryFace(face) };
 }
 
 function subscribe(listener: () => void) {

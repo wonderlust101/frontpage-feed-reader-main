@@ -1,28 +1,23 @@
-// A quiet feed's note over its articles, in the offline strip's slim shape with a warning spine: nothing is broken, the
-// site just hasn't posted, and the feed's place in Settings.
+// A quiet feed's note over its articles: since when, that nothing is broken, and the feed's place in Settings.
 
-import { Icon } from '@/components/ui/icon';
+import { QUIET_ACTION, QuietBar } from '@/components/feedback/quiet-bar';
 import { TextLink } from '@/components/ui/text-link';
+import type { ItemScope } from '@/features/items/items-query';
 import { subscriptionFeedHref } from '@/lib/routes';
-import type { FeedStatus } from '../_lib/feed-status';
+import { useNewestArticle } from '../_hooks/use-newest-article';
+import { LocalTime } from './local-time';
 
-export function QuietNote({ subscriptionId, status }: { subscriptionId: string; status: FeedStatus }) {
+export function QuietNote({ subscriptionId, scope }: { subscriptionId: string; scope: ItemScope }) {
+    const newest = useNewestArticle(scope);
+
     return (
-        <div className="@container my-4">
-            <div className="flex flex-col gap-x-6 gap-y-1 rounded-panel border border-l-4 border-rule-soft border-l-warning bg-ground px-4 py-2 @min-[34em]:flex-row @min-[34em]:items-center @min-[34em]:pl-5">
-                <p className="flex flex-1 items-start gap-3 py-1 text-ui">
-                    {/* The quiet mark keeps the meaning when forced colours drop the warning tone. */}
-                    <span className="flex h-[1.5em] items-center text-warning">
-                        <Icon name="quiet" />
-                    </span>
-                    <span>
-                        <strong className="font-semibold">Nothing is broken.</strong> <span className="text-ink-2">{status.what}</span>
-                    </span>
-                </p>
-                <TextLink standalone href={subscriptionFeedHref(subscriptionId)} className="self-start pl-8 @min-[34em]:self-auto @min-[34em]:pl-0">
-                    Manage in Settings
-                </TextLink>
-            </div>
-        </div>
+        <QuietBar
+            icon="feed"
+            title={newest ? <>Quiet since <LocalTime iso={newest} style="long-day" />.</> : 'Quiet lately.'}
+            action={<TextLink href={subscriptionFeedHref(subscriptionId)} className={QUIET_ACTION}>Manage in Settings</TextLink>}
+            className="mt-4 mb-5"
+        >
+            Nothing’s broken, and we’ll keep checking.
+        </QuietBar>
     );
 }

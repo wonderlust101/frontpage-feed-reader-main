@@ -7,6 +7,7 @@ import { act, waitFor } from '@testing-library/react';
 import { focusManager } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { stubApi, type ApiStub } from '../../../helpers/api';
+import { UNDO_WINDOW_MS } from '../../../../src/components/feedback/toast-queue';
 import { CATEGORY_LIST, found, navigations, renderReaderLibrary, shownToast, SUBSCRIPTION_LIST, type ReaderLibrary, PREFERENCES } from '../../../helpers/reader';
 
 withDom();
@@ -179,7 +180,7 @@ describe('delete', () => {
         await act(async () => void (await result.current.categories.remove([first])));
         await act(async () => void (await result.current.categories.remove([second])));
 
-        expect(shownToast()?.message).toBe('Design and Film. Their feeds are in Uncategorized.');
+        expect(shownToast()).toMatchObject({ name: 'Design and Film', message: 'Their feeds are in Uncategorized.', windowMs: UNDO_WINDOW_MS });
         await act(async () => shownToast()?.onUndo?.());
 
         await waitFor(() => expect(api.requests.some((request) => request.path === '/api/categories/restore')).toBeTrue());

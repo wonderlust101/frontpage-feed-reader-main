@@ -15,8 +15,8 @@ function viewHref(view: ManagerView): Route {
     return view === 'all' ? '/settings/subscriptions' : `/settings/subscriptions?view=${view}`;
 }
 
-function renderTabs(view: ManagerView) {
-    render(<ManagerTabs view={view} viewHref={viewHref} categories={2} feeds={5} />);
+function renderTabs(view: ManagerView, counts = { categories: 2, feeds: 5 }) {
+    render(<ManagerTabs view={view} viewHref={viewHref} counts={counts} />);
 }
 
 describe('ManagerTabs', () => {
@@ -28,6 +28,13 @@ describe('ManagerTabs', () => {
         expect(links.map((link) => link.textContent)).toEqual(['All', 'Categories 2', 'Feeds 5']);
         expect(links.map((link) => link.getAttribute('href'))).toEqual(['/settings/subscriptions', '/settings/subscriptions?view=categories', '/settings/subscriptions?view=feeds']);
         expect(screen.getByRole('navigation', { name: 'Views' }).contains(links[0] ?? null)).toBe(true);
+    });
+
+    // Zeros would read as an empty library.
+    test('without counts (the lists didn’t load) the tabs give their names alone', () => {
+        render(<ManagerTabs view="feeds" viewHref={viewHref} />);
+
+        expect(screen.getAllByRole('link').map((link) => link.textContent?.trim())).toEqual(['All', 'Categories', 'Feeds']);
     });
 
     test('the current view is marked, and only it', () => {

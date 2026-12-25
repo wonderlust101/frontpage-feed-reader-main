@@ -18,13 +18,13 @@ function renderMenu(page = 'Photos') {
     const spies = { mark: jest.fn(), pick: jest.fn() };
     const option = (key: string, label: string, current: boolean): Extract<RowAction, { kind: 'item' }> => ({ kind: 'item', key, label, current, onSelect: () => spies.pick(key) });
     const groups: RowAction[][] = [
-        [{ kind: 'item', key: 'mark', label: 'Mark all as read', onSelect: spies.mark }],
+        [{ kind: 'item', key: 'mark', label: 'Mark All as Read', onSelect: spies.mark }],
         [
             {
                 kind: 'choices',
                 key: 'layout',
                 label: 'Layout',
-                items: [option('same', 'Same as All items (List)', false), option('list', 'List', false), option('media', 'Media', true), option('cards', 'Cards', false)],
+                items: [option('same', 'Same as All Items (List)', false), option('list', 'List', false), option('media', 'Media', true), option('cards', 'Cards', false)],
             },
         ],
     ];
@@ -58,26 +58,26 @@ describe('choices with a mouse', () => {
     test('the options sit inline under "Layout", one press away, with no submenu to open', async () => {
         renderMenu();
         open();
-        await waitFor(() => expect(isFocused(item('Mark all as read'))).toBe(true));
+        await waitFor(() => expect(isFocused(item('Mark All as Read'))).toBe(true));
 
         const group = screen.getByRole('group', { name: 'Layout' });
 
         expect(within(group).getAllByRole('menuitemradio').map((option) => [option.textContent, option.getAttribute('aria-checked')])).toEqual([
-            ['Same as All items (List)', 'false'],
+            ['Same as All Items (List)', 'false'],
             ['List', 'false'],
             ['Media', 'true'],
             ['Cards', 'false'],
         ]);
         expect(screen.queryByRole('menuitem', { name: 'Layout' })).toBeNull();
         press('ArrowDown');
-        expect(isFocused(radio('Same as All items (List)'))).toBe(true);
+        expect(isFocused(radio('Same as All Items (List)'))).toBe(true);
     });
 
     test('picking a choice closes the menu and runs it', async () => {
         const spies = renderMenu();
 
         open();
-        await waitFor(() => expect(isFocused(item('Mark all as read'))).toBe(true));
+        await waitFor(() => expect(isFocused(item('Mark All as Read'))).toBe(true));
         act(() => radio('Cards').click());
 
         expect(spies.pick.mock.calls).toEqual([['cards']]);
@@ -91,13 +91,13 @@ describe('choices in a sheet', () => {
         renderMenu();
         open();
 
-        await waitFor(() => expect(isFocused(item('Mark all as read'))).toBe(true));
+        await waitFor(() => expect(isFocused(item('Mark All as Read'))).toBe(true));
 
         const group = screen.getByRole('group', { name: 'Layout' });
 
         expect(within(group).getByText('Layout')).toBeTruthy();
         expect(within(group).getAllByRole('menuitemradio').map((option) => [option.textContent, option.getAttribute('aria-checked')])).toEqual([
-            ['Same as All items (List)', 'false'],
+            ['Same as All Items (List)', 'false'],
             ['List', 'false'],
             ['Media', 'true'],
             ['Cards', 'false'],
@@ -109,10 +109,10 @@ describe('choices in a sheet', () => {
         setMedia('(pointer: coarse)', true);
         renderMenu();
         open();
-        await waitFor(() => expect(isFocused(item('Mark all as read'))).toBe(true));
+        await waitFor(() => expect(isFocused(item('Mark All as Read'))).toBe(true));
 
         press('ArrowDown');
-        expect(isFocused(radio('Same as All items (List)'))).toBe(true);
+        expect(isFocused(radio('Same as All Items (List)'))).toBe(true);
         press('End');
         expect(isFocused(radio('Cards'))).toBe(true);
     });
@@ -123,7 +123,7 @@ describe('choices in a sheet', () => {
         const spies = renderMenu();
 
         open();
-        await waitFor(() => expect(isFocused(item('Mark all as read'))).toBe(true));
+        await waitFor(() => expect(isFocused(item('Mark All as Read'))).toBe(true));
         act(() => radio('List').click());
 
         await waitFor(() => expect(spies.pick.mock.calls).toEqual([['list']]));
@@ -135,7 +135,7 @@ describe('choices in a sheet', () => {
         renderMenu(LONG_NAME);
         open(LONG_NAME);
 
-        await waitFor(() => expect(isFocused(item('Mark all as read'))).toBe(true));
+        await waitFor(() => expect(isFocused(item('Mark All as Read'))).toBe(true));
         expect(screen.getByRole('heading', { name: LONG_NAME })).toBeTruthy();
         expect(screen.getByRole('group', { name: 'Layout' })).toBeTruthy();
     });

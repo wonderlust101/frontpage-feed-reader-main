@@ -1,24 +1,21 @@
-// What a list with no articles shows: why, in the list's own name, and the way to fill it. Where you act, decals run off
-// the empty area's edges; a calm state (caught up, all filed, waiting, quiet) shows its status pill and the peeled sheet.
+// What a list with no articles shows: why, in the list's own name, and the way to fill it, or what to read next.
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Stickers, type Sticker } from '@/components/brand/stickers';
-import { field, FIELD, MESSAGE, MINI_RUN_OFF, RUN_OFF, RUN_OFF_ROOM } from '@/components/feedback/run-off';
+import { EmptyPage } from '@/components/feedback/empty-page';
 import { buttonClassName } from '@/components/ui/button';
-import { Icon, type IconName } from '@/components/ui/icon';
-import { StatusPill } from '@/components/ui/status-pill';
+import { Icon } from '@/components/ui/icon';
 import { SUBSCRIPTIONS_PAGE, subscriptionsMoveIntoHref } from '@/lib/routes';
 import { isWebUrl, siteHost } from '@/lib/web-url';
 import type { EmptyKind } from '../list-empty-kind';
-import { PeeledSheet } from './peeled-sheet';
+import { ListAllRead, type NextUp } from './list-all-read';
 
 interface ListEmptyProps {
     // The Add feed button, which the empty states that ask for a feed draw (the reader's own, passed in).
     addFeed?: ReactNode;
     kind: EmptyKind;
     name: string;
-    // The page's colour as CSS: no decal wears it, so none can pass for the category.
+    // The page's colour as CSS: no sticker wears it, so none can pass for the category.
     pageColor: string;
     // A feed's own site, offered while it waits for articles; only an http(s) address becomes a link.
     siteUrl?: string | null;
@@ -28,121 +25,69 @@ interface ListEmptyProps {
     categoryId?: string;
     // Whether Uncategorized holds feeds, so that link can show just those.
     hasUncategorized?: boolean;
+    // Caught up: nothing anywhere is unread, or the next category that has some.
+    isEverythingRead?: boolean;
+    nextUp?: NextUp;
     // Turns the "Unread" filter off (caught up).
     onShowAll?: () => void;
     // A guest's list: the catalogue's feeds, so waiting never talks of feeds just added.
     isGuest?: boolean;
 }
 
-// The one field no decal uses: it stands in for a decal that would wear the page's colour.
-const SPARE = field('lilac');
-
 const SITE_LINK = 'inline-flex min-h-11 items-center gap-1 font-semibold text-ui underline decoration-1 underline-offset-4 hover:decoration-2';
 
-// Each calm state's pill and the one sticker left on its sheet.
-const CALM: Partial<Record<EmptyKind, { label: string; field: string; icon: IconName }>> = {
-    'caught-up': { label: 'All caught up', field: field('tangerine'), icon: 'caught-up' },
-    'all-filed': { label: 'All filed', field: field('sky'), icon: 'categories' },
-    waiting: { label: 'Auto-refresh', field: field('leaf'), icon: 'refresh' },
-    quiet: { label: 'Quiet lately', field: field('tangerine'), icon: 'caught-up' },
-};
+export function ListEmpty({
+    addFeed, kind, name, pageColor, siteUrl, isBroken = false, categoryId, hasUncategorized = false, onShowAll, isGuest, isEverythingRead = false, nextUp,
+}: ListEmptyProps) {
+    const site = !isBroken && isWebUrl(siteUrl) && (
+        <a href={siteUrl} target="_blank" rel="noopener noreferrer" className={SITE_LINK}>
+            Open {siteHost(siteUrl)}
+            <span className="sr-only"> (opens in new tab)</span>
+            <Icon name="visit" size="inline" />
+        </a>
+    );
 
-function awayFrom(pageColor: string, stickers: Sticker[]): Sticker[] {
-    return stickers.map((sticker) => (sticker.field === pageColor ? { ...sticker, field: SPARE } : sticker));
+    switch (kind) {
+        case 'caught-up':
+            return <ListAllRead name={isEverythingRead ? null : name} nextUp={nextUp} onShowAll={onShowAll} />;
+        case 'no-feeds':
+            return (
+                <EmptyPage title="Nothing to Read Yet" line="Add a site you like, and its new articles land here." icon="add-feed" color="leaf" pageColor={pageColor} hasRows>
+                    {addFeed}
+                </EmptyPage>
+            );
+        case 'empty-category':
+            return (
+                <EmptyPage title={`No Feeds in ${name} Yet`} line="Add a feed, or move a few over from another category." icon="categories" color="lilac" pageColor={pageColor} hasRows>
+                    {addFeed}
+                    <Link
+                        href={categoryId ? subscriptionsMoveIntoHref(categoryId, { onlyUncategorized: hasUncategorized }) : SUBSCRIPTIONS_PAGE}
+                        className={buttonClassName('secondary', 'justify-center max-sm:w-full')}
+                    >
+                        Move Feeds Here
+                    </Link>
+                </EmptyPage>
+            );
+        case 'all-filed':
+            return <EmptyPage title="Everything’s Filed" line="Every feed has a home. Any you don’t sort will wait here." icon="mark-read" color="leaf" pageColor={pageColor} />;
+        case 'waiting':
+            return (
+                <EmptyPage title="No Articles Yet" line={waitingLine(isBroken, isGuest)} icon="refresh" color="aqua" pageColor={pageColor} hasRows>
+                    {site}
+                </EmptyPage>
+            );
+        case 'quiet':
+            return (
+                <EmptyPage title="Nothing in the Last 30 Days" line={`${name} has gone quiet. When it posts again, you’ll see it here.`} icon="calendar" color="tangerine" pageColor={pageColor} hasRows>
+                    {site}
+                </EmptyPage>
+            );
+    }
 }
 
-export function ListEmpty({
-    addFeed, kind, name, pageColor, siteUrl, isBroken = false, categoryId, hasUncategorized = false, onShowAll, isGuest,
-}: ListEmptyProps) {
-    const calm = CALM[kind];
-    const calmField = calm && (calm.field === pageColor ? SPARE : calm.field);
-    const site = isWebUrl(siteUrl) ? siteHost(siteUrl) : null;
-    const waitingLine = isGuest ? 'New articles will show up here as their sites post them.' : `No articles from ${name} yet. New feeds can take a few minutes; we check about every 15 minutes.`;
+function waitingLine(isBroken: boolean, isGuest = false): string {
+    if (isBroken)
+        return 'Once this feed works again, its articles will show up here.';
 
-    return (
-        <div className="@container/empty mt-6">
-            <div className={`${FIELD} ${calm ? '@min-[47.5rem]:min-h-80 @min-[47.5rem]:justify-center @min-[47.5rem]:p-14' : RUN_OFF_ROOM}`}>
-                {calm && calmField ? (
-                    <PeeledSheet field={calmField} icon={calm.icon} />
-                ) : (
-                    <>
-                        <Stickers stickers={awayFrom(pageColor, RUN_OFF)} className="stickers-arrive @max-[47.5rem]/empty:hidden" />
-                        <Stickers stickers={awayFrom(pageColor, MINI_RUN_OFF)} className="stickers-arrive @min-[47.5rem]/empty:hidden" />
-                    </>
-                )}
-                <div className={`${MESSAGE} ${calm ? 'pt-4 @min-[47.5rem]:pt-0' : ''}`}>
-                    {calm && calmField && (
-                        <StatusPill icon={calm.icon} disc={calmField} className="stamp-pill mb-2 [animation-delay:120ms]">
-                            {calm.label}
-                        </StatusPill>
-                    )}
-                    {kind === 'no-feeds' && (
-                        <>
-                            <h2 className="type-headline text-balance">Nothing to read yet</h2>
-                            <p className="text-ui text-ink-2">Add a feed from any site with RSS and its articles land here.</p>
-                            <div className="mt-3">{addFeed}</div>
-                        </>
-                    )}
-                    {kind === 'empty-category' && (
-                        <>
-                            <h2 className="type-headline text-balance">No feeds in {name} yet</h2>
-                            <p className="text-ui text-ink-2">Add a feed, or move some here from Settings.</p>
-                            {/* Add feed first, as Tab reaches it: on top when stacked on a phone, on the left wider. */}
-                            <div className="mt-3 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap">
-                                {addFeed}
-                                <Link href={categoryId ? subscriptionsMoveIntoHref(categoryId, { onlyUncategorized: hasUncategorized }) : SUBSCRIPTIONS_PAGE} className={buttonClassName('secondary')}>
-                                    Move feeds here
-                                </Link>
-                            </div>
-                        </>
-                    )}
-                    {kind === 'all-filed' && (
-                        <>
-                            <h2 className="type-headline text-balance">Everything&apos;s filed</h2>
-                            <p className="text-ui text-ink-2">Every feed is in a category.</p>
-                        </>
-                    )}
-                    {kind === 'caught-up' && (
-                        <>
-                            <h2 className="type-headline text-balance">You&apos;re all caught up</h2>
-                            <p className="text-ui text-ink-2">Nothing unread in {name}. New articles will show up here.</p>
-                            {onShowAll && (
-                                <button type="button" onClick={onShowAll} className={`mt-1 ${buttonClassName('quiet')}`}>
-                                    Show read articles
-                                </button>
-                            )}
-                        </>
-                    )}
-                    {kind === 'waiting' && (
-                        <>
-                            <h2 className="type-headline text-balance">No articles yet</h2>
-                            <p className="text-ui text-ink-2">
-                                {isBroken ? 'Once this feed works again, its articles will show up here.' : waitingLine}
-                            </p>
-                            {!isBroken && isWebUrl(siteUrl) && (
-                                <a href={siteUrl} target="_blank" rel="noopener noreferrer" className={SITE_LINK}>
-                                    Open website
-                                    <span className="sr-only"> (opens in new tab)</span>
-                                    <Icon name="open-original" size="inline" />
-                                </a>
-                            )}
-                        </>
-                    )}
-                    {kind === 'quiet' && (
-                        <>
-                            <h2 className="type-headline text-balance">Nothing in the last 30 days</h2>
-                            <p className="text-ui text-ink-2">{name} hasn&apos;t posted in the last 30 days, which is as far back as guest pages go. Its next article will show up here.</p>
-                            {site && isWebUrl(siteUrl) && (
-                                <a href={siteUrl} target="_blank" rel="noopener noreferrer" className={SITE_LINK}>
-                                    Open {site}
-                                    <span className="sr-only"> (opens in new tab)</span>
-                                    <Icon name="open-original" size="inline" />
-                                </a>
-                            )}
-                        </>
-                    )}
-                </div>
-            </div>
-        </div>
-    );
+    return isGuest ? 'New articles will show up here as their sites post them.' : 'New feeds can take a few minutes to settle in. We check about every 15 minutes.';
 }

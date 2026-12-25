@@ -40,7 +40,7 @@ export function SearchField({ id, label, value, onChange, className = '', ...inp
                     }}
                     className="absolute right-1 grid size-9 place-items-center rounded-toggle hover:bg-ground-2"
                 >
-                    <Icon name="close" size="action" label="Clear search" />
+                    <Icon name="close" size="action" label="Clear Search" />
                 </button>
             )}
         </div>

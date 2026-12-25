@@ -100,17 +100,17 @@ describe('CategoryList', () => {
 });
 
 // Unfolded, a category's feeds show their own marks, so its row's would only repeat them.
-describe('All items', () => {
+describe('All Items', () => {
     test('shows the total unread count when given one, as the categories show theirs', () => {
         renderList({ homeCount: 28 });
 
-        expect(link(/^All items/).textContent).toContain('28');
+        expect(link(/^All Items/).textContent).toContain('28');
     });
 
     test('shows no count without one (a guest)', () => {
         renderList();
 
-        expect(link(/^All items/).textContent).toBe('All items');
+        expect(link(/^All Items/).textContent).toBe('All Items');
     });
 });
 
@@ -148,18 +148,18 @@ describe('the list\'s keys', () => {
     test('the list is one Tab stop, and the stop follows focus', () => {
         renderList();
 
-        expect(link(/^All items/).getAttribute('tabindex')).toBeNull();
+        expect(link(/^All Items/).getAttribute('tabindex')).toBeNull();
         expect(link(/^Design/).getAttribute('tabindex')).toBe('-1');
 
         act(() => link(/^Film/).focus());
 
         expect(link(/^Film/).getAttribute('tabindex')).toBeNull();
-        expect(link(/^All items/).getAttribute('tabindex')).toBe('-1');
+        expect(link(/^All Items/).getAttribute('tabindex')).toBe('-1');
     });
 
     test('↓ and ↑ step between rows, Home and End go to the ends, and the ends hold', () => {
         renderList();
-        act(() => link(/^All items/).focus());
+        act(() => link(/^All Items/).focus());
 
         press('ArrowDown');
         expect(document.activeElement).toBe(link(/^Design/));
@@ -168,7 +168,7 @@ describe('the list\'s keys', () => {
         press('ArrowDown');
         expect(document.activeElement).toBe(link(/^World news/));
         press('Home');
-        expect(document.activeElement).toBe(link(/^All items/));
+        expect(document.activeElement).toBe(link(/^All Items/));
     });
 
     test('→ unfolds a folded category', () => {
@@ -193,7 +193,7 @@ describe('the list\'s keys', () => {
     // Letters within 700 ms of each other are one run ("wo"); after a pause a letter starts a new one.
     test('typing goes to a name: a run of letters, then a new run after a pause', async () => {
         renderList();
-        act(() => link(/^All items/).focus());
+        act(() => link(/^All Items/).focus());
 
         press('w');
         press('o');
@@ -245,7 +245,7 @@ describe('the list\'s keys', () => {
 // As the signed-in sidebar draws it: under the Categories label, with New category and the sort.
 describe('Uncategorized', () => {
     function renderFolders(settings: Partial<ShellCategoryListProps & { currentHref: string }> = {}, categories = [UNFILED, DESIGN, FILM]) {
-        return renderList({ heading: 'Feeds', action: <button type="button">New category</button>, sort: <button type="button">Your order</button>, ...settings }, categories);
+        return renderList({ heading: 'Feeds', action: <button type="button">New Category</button>, sort: <button type="button">Your order</button>, ...settings }, categories);
     }
 
     function rowOf(name: RegExp): HTMLElement {

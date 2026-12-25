@@ -86,14 +86,14 @@ describe('FeedRow', () => {
     test('a failing feed: its problem in the pill\'s words, and when it last worked', () => {
         inList(<FeedRow feed={FAILING} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} search="" kit={KIT} />);
 
-        expect(quietLine()).toContain("Can't reach");
+        expect(quietLine()).toContain('Trying again soon');
         expect(quietLine()).toContain('last worked 3 days ago');
     });
 
     test("a failing feed's problem says why on hover, in the problem box's words", () => {
         inList(<FeedRow feed={FAILING} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} search="" kit={KIT} />);
 
-        expect(document.querySelector('.lib-health')?.getAttribute('title')).toBe("The site has a problem, so it couldn't send its feed.");
+        expect(document.querySelector('.lib-health')?.getAttribute('title')).toBe('The site has a problem, so it couldn’t send its feed.');
     });
 
     test('a feed never fetched yet says so, not a broken time', () => {
@@ -145,7 +145,7 @@ describe('FeedRow', () => {
 
 describe('CategoryHeading', () => {
     test('its tape, how many feeds, and how many need attention', () => {
-        inList(<CategoryHeading category={DESIGN} feedCount={2} attention={1} unread={3} layout={LIST} feedKeys={[]} pickedCount={0} search="" kit={KIT} />);
+        inList(<CategoryHeading category={DESIGN} feedCount={2} attention={{ count: 1, needsReader: true }} unread={3} layout={LIST} feedKeys={[]} pickedCount={0} search="" kit={KIT} />);
 
         expect(screen.getByText('Design').classList.contains('lib-tape')).toBe(true);
         expect(screen.getByText('2 feeds') !== null).toBe(true);
@@ -157,7 +157,7 @@ describe('CategoryRow', () => {
     test('a category of many feeds names three, then how many more', () => {
         const feeds = ['A', 'B', 'C', 'D', 'E'].map((title) => ({ ...HEALTHY, id: title, title }));
 
-        inList(<CategoryRow category={DESIGN} feeds={feeds} attention={0} layout={LIST} isSelected={false} search="" kit={KIT} feedsHref={() => '/settings/subscriptions'} />);
+        inList(<CategoryRow category={DESIGN} feeds={feeds} attention={{ count: 0, needsReader: false }} layout={LIST} isSelected={false} search="" kit={KIT} feedsHref={() => '/settings/subscriptions'} />);
 
         expect(quietLine()).toContain('A, B, C and 2 more');
     });
@@ -167,7 +167,7 @@ describe('CategoryRow', () => {
             <CategoryRow
                 category={DESIGN}
                 feeds={[HEALTHY, { ...HEALTHY, id: 's-ux', title: 'UX Collective' }]}
-                attention={0}
+                attention={{ count: 0, needsReader: false }}
                 layout={LIST}
                 isSelected={false}
                 search=""

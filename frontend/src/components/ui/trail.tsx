@@ -1,4 +1,4 @@
-// The breadcrumb above a list page's title (or beside an article's Back): All items, then the category, then the feed.
+// The breadcrumb above a list page's title (or beside an article's Back): All Items, then the category, then the feed.
 // A crumb with an `href` is a link; a list page's own crumb has none. Long names are cut by CSS.
 
 import type { Route } from 'next';
@@ -48,8 +48,8 @@ export function Trail({ home, category, feed, landmark = true, parentOnlyOnPhone
         </>
     );
 
-    // The page one step up: a feed's category, or All items.
-    const parent = feed && category?.href ? { href: category.href, lead: dot, name: category.name } : { href: home, lead: <Icon name="all-items" size="inline" />, name: 'All items' };
+    // The page one step up: a feed's category, or All Items.
+    const parent = feed && category?.href ? { href: category.href, lead: dot, name: category.name } : { href: home, lead: <Icon name="all-items" size="inline" />, name: 'All Items' };
 
     return (
         <Wrapper aria-label={landmark ? 'Breadcrumb' : undefined} className="min-w-0 text-ui">
@@ -64,7 +64,7 @@ export function Trail({ home, category, feed, landmark = true, parentOnlyOnPhone
                 <li>
                     <Link href={home} className={LINK}>
                         <Icon name="all-items" size="inline" />
-                        All items
+                        All Items
                     </Link>
                 </li>
                 {category && (

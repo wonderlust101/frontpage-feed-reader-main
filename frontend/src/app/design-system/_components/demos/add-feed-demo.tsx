@@ -47,7 +47,7 @@ const STATES: State[] = [
         status: 'idle',
         note: {
             tone: 'error',
-            content: <SubscribeProblem failure={NO_FEED} address="example.com" help={<FeedHelpToggle isOpen onToggle={noop} controls="demo-feed-help" />} />,
+            content: <SubscribeProblem failure={NO_FEED} address="example.com" help={<FeedHelpToggle label="How to Find One?" isOpen onToggle={noop} controls="demo-feed-help" />} />,
         },
         help: <FeedHelp id="demo-feed-help" site="example.com" />,
     },

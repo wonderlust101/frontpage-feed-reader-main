@@ -22,7 +22,7 @@ describe('ResetRow', () => {
     test('with nothing changed it says so and Reset to defaults does nothing', () => {
         render(<Row />, { wrapper: WithFeedback });
 
-        const button = screen.getByRole('button', { name: 'Reset to defaults' });
+        const button = screen.getByRole('button', { name: 'Reset to Defaults' });
 
         expect(screen.getByText('All settings are at their defaults.')).toBeDefined();
         expect(button.getAttribute('aria-disabled')).toBe('true');
@@ -40,11 +40,11 @@ describe('ResetRow', () => {
 
         expect(screen.getByText('3 settings changed from the defaults.')).toBeDefined();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Reset to defaults' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Reset to Defaults' }));
 
         expect(result.current.values).toEqual(READING_DEFAULTS);
         expect(document.documentElement.dataset.motion).toBeUndefined();
-        expect(screen.getByTestId('toast').textContent).toBe('Reset. Typeface, Line spacing, and Motion back to default.');
+        expect(screen.getByTestId('toast').textContent).toBe('Reset Typeface, Line spacing, and Motion back to default.');
         expect(screen.getByText('All settings are at their defaults.')).toBeDefined();
 
         fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
@@ -58,7 +58,7 @@ describe('ResetRow', () => {
 
         act(() => result.current.setAll({ ...READING_DEFAULTS, spacing: 'loose' }));
         render(<Row />, { wrapper: WithFeedback });
-        fireEvent.click(screen.getByRole('button', { name: 'Reset to defaults' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Reset to Defaults' }));
 
         const undo = screen.getByRole('button', { name: 'Undo' });
 
@@ -68,7 +68,7 @@ describe('ResetRow', () => {
         expect(result.current.values.spacing).toBe('loose');
         expect(screen.getByTestId('toast').textContent).toBe('');
         expect(screen.getByTestId('said').textContent).toBe('Put back: Line spacing.');
-        expect(document.activeElement === screen.getByRole('button', { name: 'Reset to defaults' })).toBe(true);
+        expect(document.activeElement === screen.getByRole('button', { name: 'Reset to Defaults' })).toBe(true);
     });
 
     test('one changed setting reads singular', () => {

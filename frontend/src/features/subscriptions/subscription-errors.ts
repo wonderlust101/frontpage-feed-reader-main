@@ -8,10 +8,10 @@ const MESSAGES: Partial<Record<string, string>> = {
     not_found: 'Looks like a feed was removed in another tab.',
     category_not_found: 'Looks like that category was deleted in another tab.',
     subscription_limit_reached: `${MAX_SUBSCRIPTIONS} feeds is the limit. Unfollow one to make room.`,
-    already_subscribed: "It's already back in your feeds.",
-    feed_not_found: "Sorry, that feed doesn't exist any more.",
-    subscription_exists: "Sorry, it can't be brought back.",
-    bad_request: `That title won't work. Try one up to ${MAX_CUSTOM_TITLE_LENGTH} characters long.`,
+    already_subscribed: 'It’s already back in your feeds.',
+    feed_not_found: 'Sorry, that feed doesn’t exist any more.',
+    subscription_exists: 'Sorry, it can’t be brought back.',
+    bad_request: `That title won’t work. Try one up to ${MAX_CUSTOM_TITLE_LENGTH} characters long.`,
 };
 
 export function subscriptionErrorMessage(failure: RequestFailure): string {

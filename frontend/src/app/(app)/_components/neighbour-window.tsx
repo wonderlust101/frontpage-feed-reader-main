@@ -14,7 +14,7 @@ import { isPlainClick } from '../_lib/plain-click';
 
 interface NeighbourWindowProps {
     listName: string;
-    // The list's colour (Lemon for All items): the headings' rule, as a list's date heading, and the current row's tint and
+    // The list's colour (Lemon for All Items): the headings' rule, as a list's date heading, and the current row's tint and
     // bar, as in the sidebar.
     color: string;
     // null while the totals load.
@@ -40,14 +40,15 @@ interface SlotProps {
 
 // The window's date heading, shared with the not-found page's "Newest in" list; not sticky, it sits beside the article.
 // Its rule is ink here (the not-found page's list); the window draws it in the list's colour, as a list's date heading does.
-export const WINDOW_HEADING = 'flex items-center gap-2.5 border-b-[3px] border-ink px-4 pb-2 font-display text-ui font-bold';
+const WINDOW_HEADING = 'flex items-center gap-2.5 border-b-[3px] border-ink px-4 pb-2 font-display text-ui font-bold';
 // Shared with the not-found page's "Newest in" rows, so the same thing looks the same in the reader. Its one column
 // may shrink below a long word, so a title wraps inside the panel at large text rather than running out of it.
-export const WINDOW_ROW = 'relative grid-cols-[minmax(0,1fr)] border-b border-rule-soft last:border-b-0';
-export const WINDOW_ROW_PADDING = 'px-4 pt-2.5 pb-3';
+const WINDOW_ROW = 'relative grid-cols-[minmax(0,1fr)] border-b border-rule-soft last:border-b-0';
+const WINDOW_ROW_PADDING = 'px-4 pt-2.5 pb-3';
+
 // Proportional figures: relative times never line up in a column, and tabular ones split "10h" into "1 0h".
-export const WINDOW_TIME_LINE = 'flex min-h-[1lh] items-center gap-1 text-meta text-muted';
-export const WINDOW_ROW_TITLE = 'font-display text-ui leading-[1.3] wrap-break-word';
+const WINDOW_TIME_LINE = 'flex min-h-[1lh] items-center gap-1 text-meta text-muted';
+const WINDOW_ROW_TITLE = 'font-display text-ui leading-[1.3] wrap-break-word';
 // Meta grey is 3.9:1 on the current row's tint; ink-2 holds contrast there.
 const CURRENT_TIME_LINE = WINDOW_TIME_LINE.replace('text-muted', 'text-ink-2');
 // While the end window shows, the margin's neighbours step back by tone, never by weight (weight says read or unread) or
@@ -59,15 +60,15 @@ const FADED =
 // Every row keeps the height of its longest form (the time line and two title lines; for Next, its label, two title lines
 // and the time) through an invisible twin in the same grid cell; the real content sits centred over it, time and title
 // together, so a one-line title leaves no hole and stays tied to its time. The window's height never changes.
-export const TWO_LINES = 'block min-h-[2lh]';
+const TWO_LINES = 'block min-h-[2lh]';
 // No `block` beside it: `.block` comes later in the CSS and would switch the clamp off.
-export const CLAMP = 'line-clamp-2';
-export const STACKED = '[grid-area:1/1]';
+const CLAMP = 'line-clamp-2';
+const STACKED = '[grid-area:1/1]';
 const NEXT_PADDING = 'pr-14 pb-3.5';
 const NEXT_TITLE = 'text-title leading-[1.25] font-bold';
 
 // The invisible twin of a row (or of the large Next row) that holds its height.
-export function RowTwin({ isNext = false }: { isNext?: boolean }) {
+function RowTwin({ isNext = false }: { isNext?: boolean }) {
     return (
         <span aria-hidden="true" className={`invisible ${STACKED} ${WINDOW_ROW_PADDING} ${isNext ? NEXT_PADDING : ''}`}>
             {isNext ? (
@@ -143,7 +144,7 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
                 <RowTwin isNext={isNext} />
                 <p className={`flex items-center gap-2 self-center [grid-area:1/1] ${WINDOW_ROW_PADDING} text-meta text-muted`}>
                     <Icon name="caught-up" size="inline" />
-                    {isNewer ? `You're at the start of ${listName}.` : `You've reached the end of ${listName}.`}
+                    {isNewer ? `You’re at the start of ${listName}.` : `You’ve reached the end of ${listName}.`}
                 </p>
             </li>
         );

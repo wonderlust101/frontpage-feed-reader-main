@@ -1,9 +1,12 @@
 'use client';
 
-// What the shell hands every screen inside it: the one library, and the read and layout actions made from it.
+// What the shell hands every screen inside it: the one library, the read and layout actions made from it, and
+// how the list on screen's last refresh went.
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useListRefresh } from '../_hooks/use-list-refresh';
 import type { ReaderLibrary, SharedLibrary } from '../_hooks/use-reader-library';
+import { ListRefreshContext } from '../_lib/list-refresh';
 import { LayoutActionsContext, ReadActionsContext, SharedLibraryContext, type LayoutActions, type ReadActions } from '../_lib/shared-library';
 
 interface ReaderProvidersProps {
@@ -25,12 +28,15 @@ export function ReaderProviders({ library, shared, children }: ReaderProvidersPr
         latestLibrary.current = library;
     });
 
+    const listRefresh = useListRefresh();
     const layoutActions: LayoutActions = { setPageLayout: library.setPageLayout };
 
     return (
         <SharedLibraryContext value={shared}>
             <ReadActionsContext value={readActions}>
-                <LayoutActionsContext value={layoutActions}>{children}</LayoutActionsContext>
+                <LayoutActionsContext value={layoutActions}>
+                    <ListRefreshContext value={listRefresh}>{children}</ListRefreshContext>
+                </LayoutActionsContext>
             </ReadActionsContext>
         </SharedLibraryContext>
     );
