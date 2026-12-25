@@ -12,10 +12,10 @@ export interface AuthPanel {
     stickers: Sticker[];
 }
 
-type Slot = Omit<Sticker, 'field' | 'icon' | 'label' | 'look'>;
+type Slot = Omit<Sticker, 'field' | 'icon' | 'iconColor' | 'label' | 'look'>;
 
 // A decal may leave its slot's place and tilt for its own.
-type Decal = Pick<Sticker, 'field' | 'icon' | 'label' | 'look'> & Partial<Pick<Sticker, 'x' | 'y' | 'tilt'>>;
+type Decal = Pick<Sticker, 'field' | 'icon' | 'iconColor' | 'label' | 'look'> & Partial<Pick<Sticker, 'x' | 'y' | 'tilt'>>;
 
 type WideDecals = readonly [Decal | null, Decal | null, Decal | null, Decal | null, Decal | null, Decal | null, Decal | null, Decal | null, Decal | null];
 
@@ -33,7 +33,7 @@ const PAPER = 'var(--color-on-ink)';
 
 // The error panel's stickers that didn't come, and its one big sticker.
 const GONE = { field: 'transparent', look: 'outline' } satisfies Decal;
-const NO_CLOUD = { field: PAPER, icon: 'cloud-off', tilt: 8 } satisfies Decal;
+const NO_CLOUD = { field: 'var(--color-destructive)', icon: 'cloud-off', iconColor: PAPER, tilt: 8 } satisfies Decal;
 
 const SLOTS: readonly Slot[] = [
     { shape: 'circle', size: '16cqi', x: '78cqi', y: '-5cqi', tilt: 12, drift: ['-3cqi', '4cqi'] },
