@@ -441,7 +441,7 @@ describe('ArticleList', () => {
             await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Copy Link' }).length).toBe(1));
             act(() => screen.getByRole('menuitem', { name: 'Copy Link' }).click());
 
-            await waitFor(() => expect(feedback?.getState().queue.shown?.lead).toBe("Couldn't copy"));
+            await waitFor(() => expect(feedback?.getState().queue.shown?.lead).toBe("Couldn't copy the link"));
             expect(feedback?.getState().queue.shown?.tone).toBe('error');
         } finally {
             Reflect.deleteProperty(navigator, 'clipboard');

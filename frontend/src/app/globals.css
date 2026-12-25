@@ -76,6 +76,7 @@
     --text-headline: var(--text-headline);
     --text-display: var(--text-display);
     --text-label-small: var(--text-label-small);
+    --text-message-line: var(--text-message-line);
     --text-specimen: var(--text-specimen);
 
     --radius-tag: var(--radius-tag);
@@ -174,6 +175,15 @@
     font-family: var(--font-display);
     font-size: var(--text-label);
     line-height: 1.35;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+/* A pop-up message's headline. */
+@utility type-message {
+    font-family: var(--font-display);
+    font-size: var(--text-message);
+    line-height: 1.2;
     font-weight: 700;
     letter-spacing: -0.02em;
 }

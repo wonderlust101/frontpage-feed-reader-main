@@ -7,6 +7,7 @@ import { act, waitFor } from '@testing-library/react';
 import { focusManager } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { stubApi, type ApiStub } from '../../../helpers/api';
+import { UNDO_WINDOW_MS } from '../../../../src/components/feedback/toast-queue';
 import { CATEGORY_LIST, found, renderReaderLibrary, shownToast, subscription, SUBSCRIPTION_LIST, type ReaderLibrary } from '../../../helpers/reader';
 
 const SERVER_ERROR = { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } };
@@ -73,7 +74,7 @@ describe('unsubscribe', () => {
         await act(async () => void (await result.current.subscriptions.unsubscribe([feed(result.current, 's-css')])));
         await act(async () => void (await result.current.subscriptions.unsubscribe([feed(result.current, 's-misc')])));
 
-        expect(shownToast()?.message).toBe('from CSS-Tricks and Misc.');
+        expect(shownToast()).toMatchObject({ name: 'CSS-Tricks and Misc', windowMs: UNDO_WINDOW_MS });
     });
 
     test('a restore that fails names the feeds', async () => {
@@ -85,7 +86,7 @@ describe('unsubscribe', () => {
         await act(async () => void (await result.current.subscriptions.unsubscribe([feed(result.current, 's-css')])));
         await act(async () => shownToast()?.onUndo?.());
 
-        await waitFor(() => expect(shownToast()).toMatchObject({ tone: 'error', lead: "Couldn't restore", message: 'CSS-Tricks.' }));
+        await waitFor(() => expect(shownToast()).toMatchObject({ tone: 'error', lead: "Couldn't restore", name: 'CSS-Tricks' }));
     });
 });
 

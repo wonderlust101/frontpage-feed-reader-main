@@ -282,7 +282,7 @@ describe('ReaderPage', () => {
 
         await show(reader('a', settled(A)));
 
-        expect(feedback?.getState().queue.shown).toMatchObject({ lead: 'Feed renamed.', message: 'The article opened in its feed.' });
+        expect(feedback?.getState().queue.shown).toMatchObject({ lead: 'Feed renamed', message: 'The article opened in its feed.' });
         window.history.replaceState(null, '', '/');
     });
 

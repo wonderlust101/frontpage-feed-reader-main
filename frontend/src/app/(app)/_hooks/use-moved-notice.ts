@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 
 // Old slugs aren't kept, so a category can't tell renamed from deleted; an unfollowed feed's article can't be read at all.
-const LEADS = { category: 'Category renamed or deleted.', feed: 'Feed renamed.' } as const;
+const LEADS = { category: 'Category renamed or deleted', feed: 'Feed renamed' } as const;
 
 export function useMovedNotice(): void {
     const feedback = useFeedbackActions();

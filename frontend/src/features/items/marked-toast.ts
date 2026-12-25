@@ -1,22 +1,21 @@
 // "Marked as read" after marking everything in a list, with Undo: one wording for the reader and the guest.
 
-import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
-import type { ToastMessage } from '@/components/feedback/toast-queue';
+import type { NewToast } from '@/components/feedback/toast-queue';
 
 // Withdrawn as one when Undo runs.
 export const MARKED_GROUP = 'marked-read';
 
 // `onUndo`: null when the change was too big to undo.
-export function markedToast(name: string, onUndo: (() => void) | null, refocus?: () => void): Omit<ToastMessage, 'id'> {
+export function markedToast(name: string, onUndo: (() => void) | null, refocus?: () => void): NewToast {
     return {
         tone: 'done',
         icon: 'mark-all-read',
         lead: 'Marked as read',
-        message: onUndo ? `Everything in ${name}.` : `Everything in ${name}. This one was too big to undo.`,
+        name: `Everything in ${name}`,
+        message: onUndo ? undefined : 'This one was too big to undo.',
         onUndo: onUndo ?? undefined,
         refocus,
         group: MARKED_GROUP,
-        expiresAt: Date.now() + UNDO_WINDOW_MS,
     };
 }
 

@@ -72,7 +72,7 @@ describe('useReaderLibrary in two views', () => {
         await act(async () => void (await result.current.sidebar.categories.remove([design])));
         await act(async () => void (await result.current.settings.categories.remove([film])));
 
-        expect(result.current.feedback.getState().queue.shown?.message).toBe('Design and Film.');
+        expect(result.current.feedback.getState().queue.shown?.name).toBe('Design and Film');
     });
 
     test("an Undo in Settings sends focus to Settings' rows, not the sidebar's", async () => {

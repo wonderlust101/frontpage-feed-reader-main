@@ -17,8 +17,9 @@ export function useRefusedRename(isBusy: () => boolean) {
 
         feedback.show({
             tone: 'error',
-            lead: 'Not renamed.',
-            message: `${oldName} keeps its name. ${reason}`,
+            lead: 'Not renamed',
+            name: oldName,
+            message: reason,
             onRetry: () => {
                 feedback.close();
                 reopen();

@@ -125,7 +125,7 @@ describe('useSidebarRowActions: pins', () => {
 
         act(() => result.current.arrange.onPin(row('Design'), 0));
 
-        await waitFor(() => expect(result.current.feedback.getState().queue.shown?.lead).toBe('Not pinned.'));
+        await waitFor(() => expect(result.current.feedback.getState().queue.shown?.lead).toBe('Not pinned'));
         expect(sent().map((request) => request.split(' {')[0])).toEqual(['POST /api/pins']);
         expect(said()).toBe('');
     });

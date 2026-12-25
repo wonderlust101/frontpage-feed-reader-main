@@ -486,7 +486,7 @@ describe('GuestShell', () => {
 
         expect(toast.closest('p')?.textContent).toBe('Signed out. Sign in to see your feeds.');
         expect(screen.getByRole('link', { name: 'Sign In' }).getAttribute('href')).toBe('/sign-in?next=%2Fcategory%2Fworld-news');
-        expect(screen.getByRole('button', { name: 'Dismiss' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
         // Sky, not Lemon: the variable, so it never depends on a class Tailwind built.
         expect(toast.closest('.toast')?.querySelector<HTMLElement>('[style]')?.style.backgroundColor).toBe('var(--color-field-sky)');
         expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();

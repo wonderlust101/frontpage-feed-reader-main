@@ -64,7 +64,7 @@ describe('replaceFeed', () => {
         await replace();
 
         expect(deletes().map((request) => request.body)).toEqual([{ ids: ['s-css'] }]);
-        expect(shownToast()?.message).toBe('from CSS-Tricks.');
+        expect(shownToast()?.name).toBe('CSS-Tricks');
         expect(shownToast()?.onUndo).toBeDefined();
         expect(replaced).toEqual(['/feed/f-new']);
         expect(document.activeElement).toBe(heading);
@@ -75,7 +75,7 @@ describe('replaceFeed', () => {
 
         await replace();
 
-        expect(shownToast()?.message).toBe("from CSS-Tricks. Undo can't bring back CSS-Tricks.");
+        expect(shownToast()?.message).toBe("Undo can't bring back CSS-Tricks.");
         expect(shownToast()?.onUndo).toBeUndefined();
     });
 

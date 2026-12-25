@@ -28,7 +28,7 @@ export function usePins({ readEntries, place, reload }: PinsOptions) {
     const send = useListWrite(BOTH_LISTS);
 
     function showFailure(lead: string, failure: RequestFailure, retry: () => void) {
-        toasts.fail(failure, { lead, message: pinErrorMessage(failure), retry });
+        toasts.fail(failure, { lead, reason: pinErrorMessage(failure), retry });
     }
 
     // Resolves to whether they are pinned now (a drag that pins at a place reorders only after that).
@@ -41,7 +41,7 @@ export function usePins({ readEntries, place, reload }: PinsOptions) {
 
         // Caught here first, so the pins never show and then vanish.
         if (pinCountAfter(entries, targets) > MAX_PINS) {
-            showFailure('Not pinned.', LIMIT_REACHED, () => {});
+            showFailure('Not pinned', LIMIT_REACHED, () => {});
 
             return false;
         }
@@ -54,7 +54,7 @@ export function usePins({ readEntries, place, reload }: PinsOptions) {
             return true;
 
         place(placements.map((placement) => ({ ...placement, pinPosition: null })));
-        showFailure('Not pinned.', failure, () => void pin(targets));
+        showFailure('Not pinned', failure, () => void pin(targets));
 
         return false;
     };
@@ -74,7 +74,7 @@ export function usePins({ readEntries, place, reload }: PinsOptions) {
             return;
 
         place(previous);
-        showFailure('Still pinned.', failure, () => void unpin(targets));
+        showFailure('Still pinned', failure, () => void unpin(targets));
     };
 
     // `order` is every pin in its new order; the positions follow it from 0, as the server numbers them.
@@ -91,13 +91,13 @@ export function usePins({ readEntries, place, reload }: PinsOptions) {
         // Pinned or unpinned in another tab: this order was out of date, so the lists are read again.
         if (failure.code === 'pins_changed') {
             reload();
-            showFailure('Not moved.', failure, () => {});
+            showFailure('Not moved', failure, () => {});
 
             return;
         }
 
         place(previous);
-        showFailure('Not moved.', failure, () => void reorder(order));
+        showFailure('Not moved', failure, () => void reorder(order));
     };
 
     return { pin, unpin, reorder };

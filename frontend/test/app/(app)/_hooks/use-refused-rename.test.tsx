@@ -40,8 +40,9 @@ describe('useRefusedRename', () => {
         expect(reopen).not.toHaveBeenCalled();
         expect(result.current.feedback.getState().queue.shown).toMatchObject({
             tone: 'error',
-            lead: 'Not renamed.',
-            message: 'Design keeps its name. You already have a category called that.',
+            lead: 'Not renamed',
+            name: 'Design',
+            message: 'You already have a category called that.',
         });
 
         act(() => result.current.feedback.getState().queue.shown?.onRetry?.());
@@ -62,6 +63,6 @@ describe('useRefusedRename', () => {
         act(() => result.current.refuse('Design', 'Taken.', reopen));
 
         expect(reopen).not.toHaveBeenCalled();
-        expect(result.current.feedback.getState().queue.shown?.lead).toBe('Not renamed.');
+        expect(result.current.feedback.getState().queue.shown?.lead).toBe('Not renamed');
     });
 });

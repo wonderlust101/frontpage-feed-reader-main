@@ -4,15 +4,23 @@
 import type { Route } from 'next';
 import type { IconName } from '@/components/ui/icon';
 
+// How long a message shows. Deleting and unsubscribing keep their Undo longer: they take something away.
+export const MESSAGE_WINDOW_MS = 4_000;
+export const UNDO_WINDOW_MS = 10_000;
+
 export interface ToastMessage {
     // A new id per toast remounts it, so its Undo timer starts again.
     id: number;
     tone: 'done' | 'error';
     icon?: IconName;
+    // An error's tilted label, when "Didn't Save" isn't what happened.
+    label?: string;
+    // What happened, as the headline: "Deleted" or "Couldn't move".
     lead: string;
-    message: string;
-    // The message as screen readers hear it, where the shown one cuts a long name (shortName).
-    spoken?: string;
+    // What it happened to. It takes one line where room is short, cut by CSS alone: hover shows it whole, and it is read whole.
+    name?: string;
+    // Anything more to say, in full.
+    message?: string;
     // The done tone's disc, as CSS, where Lemon would say success (a sign-out): the field's variable.
     disc?: string;
     onUndo?: () => void;
@@ -23,11 +31,13 @@ export interface ToastMessage {
     refocus?: () => void;
     // Which story an undoable toast tells (e.g. deleted categories), so the next action of the same kind can join it.
     group?: string;
-    // When Undo runs out, and how long the toast shows: the full window, or what was left of it when it comes back from
-    // behind an error.
-    expiresAt?: number;
+    // How long the toast shows (MESSAGE_WINDOW_MS when left out), or what was left of it when it comes back from behind an
+    // error; and when that ends, which the store works out.
     windowMs?: number;
+    expiresAt?: number;
 }
+
+export type NewToast = Omit<ToastMessage, 'id' | 'expiresAt'>;
 
 export interface ToastQueue { shown: ToastMessage | null; queued: ToastMessage | null }
 

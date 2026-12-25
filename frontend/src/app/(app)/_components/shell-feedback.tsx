@@ -25,8 +25,9 @@ export function ShellFeedback() {
                         icon={toast.icon}
                         disc={toast.disc}
                         action={action}
+                        label={toast.label}
                         lead={toast.lead}
-                        spoken={toast.spoken}
+                        name={toast.name}
                         onUndo={toast.onUndo}
                         onRetry={toast.onRetry}
                         onDismiss={feedback.dismiss}

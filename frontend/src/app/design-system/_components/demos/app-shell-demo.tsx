@@ -38,7 +38,7 @@ import { SampleFolders } from '../sample-item-row';
 
 type DemoMode = 'reader' | 'guest';
 
-interface DemoToast { icon: IconName; lead: string; message: string; undo: Library }
+interface DemoToast { icon: IconName; lead: string; name?: string; message: string; undo: Library }
 
 // `as const` keeps the literal type in the objects below, where typedRoutes checks it.
 const THIS_PAGE = '/design-system' as const;
@@ -160,7 +160,7 @@ export function AppShellDemo() {
                 onRecolor={(fieldId) =>
                     applyEdit(updateCategory(library, category.id, { fieldId }), {
                         icon: 'categories',
-                        lead: 'Recolored.',
+                        lead: 'Recolored',
                         message: `${category.name} is now ${categoryFieldById(fieldId)?.name}.`,
                     })
                 }
@@ -218,7 +218,7 @@ export function AppShellDemo() {
         if (!deleting)
             return;
 
-        applyEdit(deleteCategory(library, deleting.id), { icon: 'delete', lead: 'Deleted', message: `${deleting.name}. Its feeds are in Uncategorized.` });
+        applyEdit(deleteCategory(library, deleting.id), { icon: 'delete', lead: 'Deleted', name: deleting.name, message: 'Its feeds are in Uncategorized.' });
         setDeleting(null);
     }
 
@@ -262,7 +262,7 @@ export function AppShellDemo() {
                         </div>
                         <div role="status" className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center *:pointer-events-auto">
                             {toast && (
-                                <Toast key={toast.message} tone="done" icon={toast.icon} lead={toast.lead} onUndo={() => undo(toast.undo)} onDismiss={dismissToast}>
+                                <Toast key={`${toast.name} ${toast.message}`} tone="done" icon={toast.icon} lead={toast.lead} name={toast.name} onUndo={() => undo(toast.undo)} onDismiss={dismissToast}>
                                     {toast.message}
                                 </Toast>
                             )}

@@ -44,7 +44,7 @@ describe('ResetRow', () => {
 
         expect(result.current.values).toEqual(READING_DEFAULTS);
         expect(document.documentElement.dataset.motion).toBeUndefined();
-        expect(screen.getByTestId('toast').textContent).toBe('Reset. Typeface, Line spacing, and Motion back to default.');
+        expect(screen.getByTestId('toast').textContent).toBe('Reset Typeface, Line spacing, and Motion back to default.');
         expect(screen.getByText('All settings are at their defaults.')).toBeDefined();
 
         fireEvent.click(screen.getByRole('button', { name: 'Undo' }));

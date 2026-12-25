@@ -106,7 +106,8 @@ export function ShellToast({ toast, announcement }: { toast: ShellToastElement |
             <div role="status" className="flex justify-center *:pointer-events-auto">
                 {isError ? null : toast}
             </div>
-            <div role="alert" className="flex justify-center *:pointer-events-auto">
+            {/* Room for the label over the toast's edge, so focus kept clear of the toast is clear of that too. */}
+            <div role="alert" className="flex justify-center not-empty:pt-6 *:pointer-events-auto">
                 {isError ? toast : null}
             </div>
             <p role="status" className="sr-only">
@@ -120,7 +121,8 @@ export function ShellToast({ toast, announcement }: { toast: ShellToastElement |
         return createPortal(<div ref={holder} className="pointer-events-none absolute inset-x-3 bottom-24 z-10 flex flex-col">{regions}</div>, drawer);
 
     return (
-        <div className="toast-anchor pointer-events-none sticky bottom-6 z-30 h-0 flex-none">
+        // Clipped sideways, so a message swiped to the right never widens the page.
+        <div className="toast-anchor pointer-events-none sticky bottom-6 z-30 h-0 flex-none overflow-x-clip">
             <div ref={holder} className="absolute inset-x-4 bottom-0 flex flex-col">{regions}</div>
         </div>
     );

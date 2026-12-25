@@ -29,7 +29,7 @@ export function SignedOutToastDemo() {
             </Button>
             <div role="status" className="w-full">
                 {isShown && (
-                    <Toast tone="done" icon="sign-out" disc="var(--color-field-sky)" lead="Signed out." action={{ label: 'Sign In', href: '/sign-in' }} onDismiss={() => setIsShown(false)}>
+                    <Toast tone="done" icon="sign-out" disc="var(--color-field-sky)" lead="Signed out" action={{ label: 'Sign In', href: '/sign-in' }} onDismiss={() => setIsShown(false)}>
                         Sign in to see your feeds.
                     </Toast>
                 )}

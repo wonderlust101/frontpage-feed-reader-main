@@ -17,7 +17,7 @@ export function categoryRowKeys(categoryId: string): string[] {
     return categoryId === UNCATEGORIZED ? [rowKey('built-in', categoryId)] : [rowKey('pinned', categoryId), rowKey('categories', categoryId)];
 }
 
-// After a move, an unpin, or Undo or Dismiss on its toast: each feed's row where one is drawn (pinned, or under a category
+// After a move, an unpin, or Undo or Close on its toast: each feed's row where one is drawn (pinned, or under a category
 // in `expanded`, by id), by its key in that group, else its category's, so focus never rests on a row that is going.
 export function focusFeedRows(moved: Subscription[], expanded: ReadonlySet<string>) {
     const categoryIds = moved.map((feed) => feed.categoryId ?? UNCATEGORIZED);

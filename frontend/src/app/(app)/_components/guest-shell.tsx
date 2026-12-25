@@ -10,7 +10,6 @@ import { ShellCategoryList } from '@/components/app-shell/category-list/category
 import type { ShellCategory, ShellPreview, ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchSource } from '@/components/app-shell/search/search-results';
 import { FeedbackProvider, useFeedbackActions } from '@/components/feedback/feedback-store';
-import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import { takeSignedOutFlag } from '@/features/auth/signed-out-flag';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { findGuestCategory, GUEST_CATEGORIES, guestCategoryColor } from '@/features/categories/guest-categories';
@@ -93,10 +92,9 @@ function GuestShellContent({ sections, previews, sources, account, headerEnd, ch
                 tone: 'done',
                 icon: 'sign-out',
                 disc: 'var(--color-field-sky)',
-                lead: 'Signed out.',
+                lead: 'Signed out',
                 message: 'Sign in to see your feeds.',
                 action: { label: 'Sign In', href: signInHref },
-                expiresAt: Date.now() + UNDO_WINDOW_MS,
             });
         }
     }, [show]);

@@ -8,10 +8,10 @@ import { createStore } from 'zustand/vanilla';
 import type { RequestFailure } from '@/lib/api/browser';
 import { createStoreContext } from '@/lib/store-context';
 import { isTypingTarget } from '@/lib/typing-target';
-import { closeToast, hasToast, NO_TOASTS, pushToast, waitingUndo, withdrawToast, type ToastMessage, type ToastQueue } from './toast-queue';
+import { closeToast, hasToast, MESSAGE_WINDOW_MS, NO_TOASTS, pushToast, waitingUndo, withdrawToast, type NewToast, type ToastQueue } from './toast-queue';
 
 export interface FeedbackActions {
-    show: (toast: Omit<ToastMessage, 'id'>) => void;
+    show: (toast: NewToast) => void;
     has: (group: string) => boolean;
     withdraw: (group: string) => void;
     close: () => void;
@@ -20,12 +20,18 @@ export interface FeedbackActions {
     // An inline error is now the news, so an earlier error toast would only compete with it.
     clearError: () => void;
     // A failed save: nothing for a 401 (the reader is already being sent to sign in); Try again only when retrying can
-    // fix it. `afterRetry` moves focus once Try again has closed the toast from under it.
-    fail: (failure: RequestFailure, toast: Pick<ToastMessage, 'lead' | 'message' | 'spoken' | 'refocus'> & { retry?: () => void; afterRetry?: () => void }) => void;
+    // fix it. `reason` shows when Try again isn't the whole answer. `afterRetry` moves focus once Try again has closed the toast from under it.
+    fail: (failure: RequestFailure, toast: FailureToast) => void;
     // The items `group`'s toast covers (deleted categories, say), while that toast shows or waits; none once it's gone.
     groupItems: <T>(group: string) => T[];
     setGroupItems: (group: string, items: unknown[]) => void;
     announce: (message: string) => void;
+}
+
+interface FailureToast extends Pick<NewToast, 'label' | 'lead' | 'name' | 'message' | 'refocus'> {
+    reason: string;
+    retry?: () => void;
+    afterRetry?: () => void;
 }
 
 export interface FeedbackState {
@@ -63,7 +69,11 @@ export function createFeedbackStore() {
             items: {},
             said: { message: '', count: 0 },
             actions: {
-                show: (toast) => setQueue(pushToast(get().queue, { ...toast, id: nextId() })),
+                show: (toast) => {
+                    const windowMs = toast.windowMs ?? MESSAGE_WINDOW_MS;
+
+                    setQueue(pushToast(get().queue, { ...toast, id: nextId(), windowMs, expiresAt: Date.now() + windowMs }));
+                },
                 has: (group) => hasToast(get().queue, group),
                 withdraw: (group) => setQueue(withdrawToast(get().queue, group)),
                 close,
@@ -78,7 +88,7 @@ export function createFeedbackStore() {
                     if (get().queue.shown?.tone === 'error')
                         close();
                 },
-                fail: (failure, { lead, message, spoken, retry, afterRetry, refocus }) => {
+                fail: (failure, { reason, message, retry, afterRetry, ...toast }) => {
                     if (failure.status === 401)
                         return;
 
@@ -92,7 +102,11 @@ export function createFeedbackStore() {
                             afterRetry?.();
                     }
 
-                    get().actions.show({ tone: 'error', lead, message, spoken, onRetry: failure.retryable && retry ? retryNow : undefined, refocus });
+                    const onRetry = failure.retryable && retry ? retryNow : undefined;
+                    // A hiccup on our side: Try again says enough, once the toast says what it is about.
+                    const isPlain = onRetry && failure.status !== 0 && (toast.name || message);
+
+                    get().actions.show({ ...toast, tone: 'error', message: isPlain ? message : [message, reason].filter(Boolean).join(' '), onRetry });
                 },
                 // The store holds any group's items; each caller reads back the kind it wrote under its own group.
                 groupItems<T>(group: string): T[] {

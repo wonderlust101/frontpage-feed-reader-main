@@ -1950,13 +1950,15 @@
     /* While a toast shows, the workspace gets room under its content, so whatever the toast covers (an article's end, the
        list's end) can be scrolled into view. It only grows the page below its end: nothing on screen moves. */
     body:has(.toast) #main {
-        padding-bottom: 7.5rem;
+        padding-bottom: 8.5rem;
     }
 
     /* A toast rises from the workspace's foot as it appears (keyed by its id, so a merged message doesn't rise again). */
     .toast {
         --toast-from: 0 calc(100% + 1.5rem);
 
+        /* Sideways is ours (a swipe closes it); up and down scroll the page. */
+        touch-action: pan-y;
         transition:
             translate 220ms var(--ease-out),
             opacity 150ms var(--ease-out);
@@ -1965,6 +1967,11 @@
             translate: var(--toast-from);
             opacity: 0;
         }
+    }
+
+    /* It keeps up with the finger. */
+    .toast[data-swiping] {
+        transition: none !important;
     }
 
     /* Reduced motion: the toast only fades in. */
@@ -1997,7 +2004,7 @@
     }
 
     /* A row's in-place Undo (RowUndo) runs the same window, unseen, paused while its row is pointed at or focused. */
-    .toast:is(:hover, :focus-within) .toast-timer,
+    .toast:is(:hover, :focus-within, [data-swiping]) .toast-timer,
     .group\/row:is(:hover, :focus-within) .toast-timer {
         animation-play-state: paused;
     }

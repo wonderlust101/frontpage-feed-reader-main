@@ -43,7 +43,7 @@ export function ResetRow({ values, setAll }: ResetRowProps) {
         }
 
         setAll(READING_DEFAULTS);
-        show({ tone: 'done', lead: 'Reset.', message: `${names} back to default.`, group: RESET_GROUP, onUndo: undo });
+        show({ tone: 'done', lead: 'Reset', message: `${names} back to default.`, group: RESET_GROUP, onUndo: undo });
     }
 
     return (
