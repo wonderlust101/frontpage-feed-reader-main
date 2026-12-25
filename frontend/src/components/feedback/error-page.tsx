@@ -6,15 +6,16 @@
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { DocumentTitle } from '@/components/ui/document-title';
+import { HiccupLine } from './retry-actions';
 import type { ArtKind } from './state-art';
-import { HICCUP, StatePage, stateTitle } from './state-page';
+import { StatePage, stateTitle } from './state-page';
 
 // Inside the reader's or the guest's shell, in the place the page would have filled. `children`: the page's RetryActions.
 export function ShellErrorPage({ kind, children }: { kind: ArtKind; children: ReactNode }) {
     return (
         <>
             <DocumentTitle title={stateTitle('error', kind)} />
-            <StatePage tone="error" kind={kind} line={HICCUP}>{children}</StatePage>
+            <StatePage tone="error" kind={kind} line={<HiccupLine />}>{children}</StatePage>
         </>
     );
 }
@@ -24,7 +25,7 @@ export function FullPageError({ children }: { children: ReactNode }) {
     return (
         <LonePage>
             <DocumentTitle title={stateTitle('error', 'page')} />
-            <StatePage tone="error" kind="page" line={HICCUP} isAlone>{children}</StatePage>
+            <StatePage tone="error" kind="page" line={<HiccupLine />} isAlone>{children}</StatePage>
         </LonePage>
     );
 }

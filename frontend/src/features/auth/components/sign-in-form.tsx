@@ -20,6 +20,7 @@ import { rememberPendingEmail, takeSignInEmail } from '../email-storage';
 import { authErrorMessage } from '../auth-errors';
 import { SIGN_IN_HEADINGS, type SignInArrival } from '../headings';
 import { useAuthHeading } from '../hooks/use-auth-step';
+import { useFormErrors } from '../hooks/use-form-errors';
 import { signInSchema } from '../schemas';
 import { EmailField } from './email-field';
 
@@ -46,8 +47,10 @@ export function SignInForm({ next, arrival }: SignInFormProps) {
         setFocus,
         setValue,
         resetField,
-        formState: { errors, isSubmitting },
+        formState,
     } = useForm<SignInValues>({ resolver: zodResolver(signInSchema), defaultValues: { email: '', password: '' }, reValidateMode: 'onChange' });
+    const { isSubmitting } = formState;
+    const { errors, attempt } = useFormErrors(formState, leaving);
 
     useAuthHeading(arrival && attemptFailed ? SIGN_IN_HEADINGS.default : null);
 
@@ -126,7 +129,7 @@ export function SignInForm({ next, arrival }: SignInFormProps) {
     return (
         <form noValidate method="post" onSubmit={handleSubmit(signIn)} className="flex flex-col gap-6">
             {errors.root?.message && (
-                <FormAlert lead="Couldn’t sign you in." message={errors.root.message} action={failureAction} />
+                <FormAlert lead="Couldn’t sign you in." message={errors.root.message} attempt={attempt} action={failureAction} />
             )}
 
             <EmailField error={errors.email?.message} {...register('email')} />

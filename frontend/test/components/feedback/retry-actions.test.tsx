@@ -4,7 +4,7 @@
 import { withDom } from '../../helpers/dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test';
-import { RetryActions } from '../../../src/components/feedback/retry-actions';
+import { HiccupLine, RetryActions } from '../../../src/components/feedback/retry-actions';
 
 withDom();
 
@@ -86,8 +86,10 @@ describe('RetryActions', () => {
         fireEvent.click(button);
         view.rerender(<RetryActions error={new Error('third')} retry={() => {}} />);
 
-        await waitFor(() => expect((screen.getByRole('status').textContent ?? '').includes('2 times')).toBe(true), { timeout: 2000 });
-        expect(screen.getByRole('status').textContent).toMatch(/^Still a no-show\. We’ve tried again 2 times, last at .+\. Give it a few minutes\.$/);
+        await waitFor(() => expect((screen.getByRole('status').textContent ?? '').includes('twice')).toBe(true), { timeout: 2000 });
+        expect(screen.getByRole('status').textContent).toMatch(/^Still a no-show\. We’ve tried again twice, last at .+\. Give it a few minutes\.$/);
+        // The page drawn after it no longer says to try again.
+        expect(render(<HiccupLine />).container.textContent).toBe('That’s a hiccup on our side, and trying again isn’t helping yet.');
     });
 
     test('a fresh error page drawn after a failed retry says it is still not working, with the focus on Try again', async () => {

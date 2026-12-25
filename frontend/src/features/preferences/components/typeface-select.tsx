@@ -1,7 +1,7 @@
 // The typefaces as the house Select (phones keep their own picker), the chosen face shown in itself and each option in
 // its own where the browser draws options. A face that failed to load shows in Onest, with a quiet warning.
 
-import { QuietBar, QuietBarButton } from '@/components/feedback/quiet-bar';
+import { QuietBar, QuietRetryButton } from '@/components/feedback/quiet-bar';
 import { Select } from '@/components/ui/select';
 import { useFaceStatus } from '../hooks/use-face-status';
 import { READING_SETTINGS } from '../reader-preferences';
@@ -43,7 +43,7 @@ export function TypefaceSelect({ id, value, onChange, describedBy, className = '
                 ))}
             </Select>
             {isFailed && (
-                <QuietBar icon="font" title={`${choiceLabel('face', value)} didn’t load.`} action={<QuietBarButton label="Try Again" busyLabel="Trying…" onPress={retry} />} className="mt-3">
+                <QuietBar icon="font" title={`${choiceLabel('face', value)} didn’t load.`} action={<QuietRetryButton label="Try Again" busyLabel="Trying…" onPress={retry} />} className="mt-3">
                     Onest is filling in for now.
                 </QuietBar>
             )}

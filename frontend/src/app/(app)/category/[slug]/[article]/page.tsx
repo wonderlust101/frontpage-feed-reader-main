@@ -4,6 +4,7 @@
 import type { Metadata } from 'next';
 import { prefetch } from 'next/cache';
 import { Suspense } from 'react';
+import { stateTitle } from '@/components/feedback/state-page';
 import { readVisitor } from '@/features/auth/read-visitor';
 import { readCategoryAt } from '@/features/categories/categories-server';
 import { findGuestCategory } from '@/features/categories/guest-categories';
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const scope = await categoryScope(slug, isGuest).catch(() => null);
     const response = scope && (await (isGuest ? readGuestItem(scope, article) : readItem('category', scope.id, article)).catch(() => null));
 
-    return { title: response?.item.shortId === article ? response.item.title : 'Article Not Found' };
+    return { title: response?.item.shortId === article ? response.item.title : stateTitle('missing', 'article') };
 }
 
 export default function CategoryArticlePage({ params }: Props) {

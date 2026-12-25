@@ -4,7 +4,10 @@
 // a line kept from the start, so nothing on the page moves.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { StillNoShow, TryAgainButton } from './try-again';
+import { MIN_BUSY_MS } from '@/lib/min-busy';
+import { recentRetry, rememberRetry, type Retry } from './last-retry';
+import { HICCUP } from './state-page';
+import { STILL_FAILING, StillNoShow, TryAgainButton } from './try-again';
 
 interface RetryActionsProps {
     error: unknown;
@@ -22,32 +25,16 @@ const LINE = 'col-start-1 row-start-1 flex items-start gap-2';
 // The sample is the longest the line gets (a repeat failure), so its arrival never moves anything.
 const SAMPLE = { time: '12:00 a.m.', tries: 22 };
 
-// A retry that fails comes back in a blink, so the busy label holds this long: long enough to read, and a second click
-// within it does nothing.
-const MIN_BUSY_MS = 600;
+// An error page's line. A failed retry draws the page afresh, so it reads the tries once; a server render has none.
+export function HiccupLine() {
+    const [tries] = useState(() => recentRetry()?.tries ?? 0);
 
-interface Retry {
-    at: Date;
-    tries: number;
-}
-
-// The last Try again, kept outside the page: a retry that fails makes the error boundary draw a fresh error page, which
-// reads it. Only a browser click sets it, so a server render always starts idle.
-let lastRetry: (Retry & { path: string }) | null = null;
-
-// shortcut: any error on the same address within 30 s of a click reads as that retry failing; a real "retry done" signal
-// from Next would replace this.
-const RETRY_WINDOW_MS = 30_000;
-
-function recentRetry(): Retry | null {
-    const recent = lastRetry && lastRetry.path === window.location.pathname && Date.now() - lastRetry.at.getTime() < RETRY_WINDOW_MS;
-
-    return recent ? lastRetry : null;
+    return tries > 1 ? STILL_FAILING : HICCUP;
 }
 
 export function RetryActions({ error, retry, children }: RetryActionsProps) {
     const button = useRef<HTMLButtonElement>(null);
-    const [mountedRetry] = useState(() => (typeof window === 'undefined' ? null : recentRetry()));
+    const [mountedRetry] = useState(recentRetry);
     // A page drawn after a failed retry starts from that retry; its error is never the `undefined` it is compared with.
     const [attempt, setAttempt] = useState<(Retry & { after: unknown }) | null>(() => mountedRetry && { ...mountedRetry, after: undefined });
     const [holding, setHolding] = useState(() => mountedRetry !== null && Date.now() - mountedRetry.at.getTime() < MIN_BUSY_MS);
@@ -83,7 +70,7 @@ export function RetryActions({ error, retry, children }: RetryActionsProps) {
     function retryNow() {
         const next = { at: new Date(), tries: (attempt?.tries ?? 0) + 1 };
 
-        lastRetry = { ...next, path: window.location.pathname };
+        rememberRetry(next);
         setAttempt({ ...next, after: error });
         setHolding(true);
         retry();

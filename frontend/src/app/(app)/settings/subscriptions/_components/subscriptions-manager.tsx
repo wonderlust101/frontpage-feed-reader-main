@@ -212,7 +212,7 @@ function Manager() {
                 );
             case 'feeds':
                 if (feedList.length === 0)
-                    return isSearching ? noResults : <EmptyFeeds query={query} category={query.category ? categoryNames.get(query.category) : undefined} hasFeeds={feeds.length > 0} onShowAll={() => changeQuery({ ...query, category: null, status: 'all' })} />;
+                    return isSearching ? noResults : <EmptyFeeds query={query} category={query.category ? categoryNames.get(query.category) : undefined} hasFeeds={feeds.length > 0} hasUncategorized={feeds.some((feed) => feed.categoryId === null)} onShowAll={() => changeQuery({ ...query, category: null, status: 'all' })} />;
 
                 return (
                     <FeedsList rows={feedList} kit={kit} colorOf={(categoryId) => allCategories.find((entry) => entry.id === categoryId)?.color ?? null} />
@@ -284,7 +284,8 @@ function Manager() {
 
     // The note shows only for a category that exists; an unknown id is a stale link.
     const intoName = allCategories.find((category) => category.id === query.into)?.name ?? null;
-    const isEmptyLibrary = feeds.length === 0 && allCategories.length === 0;
+    // A list that failed is empty too, but nothing says there is nothing to manage.
+    const isEmptyLibrary = !hasFailed && feeds.length === 0 && allCategories.length === 0;
     const feedFilters = <FeedFilters query={query} onQuery={changeQuery} categories={filterCategories} attentionCount={feeds.filter(needsAttention).length} />;
 
     return (

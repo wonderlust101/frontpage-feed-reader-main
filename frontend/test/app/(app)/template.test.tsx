@@ -77,6 +77,33 @@ describe('AppTemplate', () => {
         expect(container.querySelector('p')?.hasAttribute('data-lands')).toBe(false);
     });
 
+    test('a list that loads in an error card’s place, after a Try Again, fades in too', async () => {
+        const { container, rerender } = render(
+            <AppTemplate>
+                <div>
+                    <p>Title</p>
+                    <div data-load-error>Your Articles Didn’t Show Up</div>
+                </div>
+            </AppTemplate>,
+        );
+
+        expect(container.querySelector('[data-lands]')).toBeNull();
+
+        rerender(
+            <AppTemplate>
+                <div>
+                    <p>Title</p>
+                    <ul>
+                        <li>An article</li>
+                    </ul>
+                </div>
+            </AppTemplate>,
+        );
+
+        await waitFor(() => expect(container.querySelector('ul')?.hasAttribute('data-lands')).toBe(true));
+        expect(container.querySelector('p')?.hasAttribute('data-lands')).toBe(false);
+    });
+
     test("an article taking its skeleton's place fades only its body in; the title the skeleton already showed holds still", async () => {
         const { container, rerender } = render(
             <AppTemplate>

@@ -96,6 +96,7 @@ function PageArrival({ pathname, children }: { pathname: string; children: React
     );
 }
 
+// Or an error card, whose Try Again worked.
 function isSkeleton(node: Node): boolean {
-    return node instanceof HTMLElement && node.hasAttribute('data-skeleton');
+    return node instanceof HTMLElement && (node.hasAttribute('data-skeleton') || node.hasAttribute('data-load-error'));
 }

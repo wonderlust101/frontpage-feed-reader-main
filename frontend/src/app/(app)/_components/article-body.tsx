@@ -4,7 +4,7 @@
 // visited page mounted but hidden: hiding pauses its media and takes its iframes out (changing src would add history).
 
 import { useEffect, useId, useLayoutEffect, useRef, type MouseEvent } from 'react';
-import { QuietBar, QuietBarButton } from '@/components/feedback/quiet-bar';
+import { QuietBar, QuietRetryButton } from '@/components/feedback/quiet-bar';
 import { focusPageHeading } from '../_lib/focus-page-heading';
 import { isPlainClick } from '../_lib/plain-click';
 import { useHideBrokenImages } from '../_hooks/use-hide-broken-images';
@@ -140,7 +140,7 @@ export function ArticleBody({ html }: { html: string }) {
     return (
         <>
             {pictures.hasBroken && (
-                <QuietBar icon="pictures" title="Some pictures didn’t load." action={<QuietBarButton label="Try Again" busyLabel="Trying…" onPress={loadPictures} />} className="mb-6">
+                <QuietBar icon="pictures" title="Some pictures didn’t load." action={<QuietRetryButton label="Try Again" busyLabel="Trying…" onPress={loadPictures} />} className="mb-6">
                     The words are all here.
                 </QuietBar>
             )}

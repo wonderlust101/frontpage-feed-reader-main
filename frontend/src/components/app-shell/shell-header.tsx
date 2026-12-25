@@ -7,14 +7,14 @@ import Link from 'next/link';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { showsSectionTabs, type ShellView } from './nav-entries';
-import { SearchPalette } from './search/search-palette';
+import { SearchPalette, type SearchNotice } from './search/search-palette';
 import type { SearchFn, SearchSource, ShellCommand } from './search/search-results';
 import { useShell } from './shell-context';
 
 interface ShellHeaderProps {
     sources?: SearchSource[];
-    // Over the search's results: what couldn't be searched.
-    searchNotice?: ReactNode;
+    // What the search couldn't look through.
+    searchNotice?: SearchNotice;
     places?: ShellView[];
     commands?: ShellCommand[];
     drawer: ReactNode;

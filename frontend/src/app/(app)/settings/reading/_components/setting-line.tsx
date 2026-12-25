@@ -19,11 +19,12 @@ interface SettingLineProps {
 export function SettingLine({ name, help, place = 'side', children }: SettingLineProps) {
     const id = useId();
     const ids = { labelId: `${id}-name`, helpId: `${id}-help` };
-    const columns = place === 'side' ? '@min-[32em]/line:grid-cols-[minmax(0,1fr)_auto] @min-[32em]/line:gap-x-8' : '';
+    // A warning under the control doesn't pull the name down: both start at the top then, where centring had them.
+    const columns = place === 'side' ? '@min-[32em]/line:grid-cols-[minmax(0,1fr)_auto] @min-[32em]/line:gap-x-8 @min-[32em]/line:has-[[data-quiet-bar]]:items-start' : '';
 
     return (
         <div className="@container/line">
-            <div className={`grid items-center gap-y-3 ${columns}`}>
+            <div className={`group/line grid items-center gap-y-3 ${columns}`}>
                 <div className="min-w-0">
                     <h3 id={ids.labelId} className="text-ui font-bold">
                         {name}
@@ -32,7 +33,7 @@ export function SettingLine({ name, help, place = 'side', children }: SettingLin
                         {help}
                     </p>
                 </div>
-                <div className="min-w-0">{children(ids)}</div>
+                <div className="min-w-0 @min-[32em]/line:group-has-[[data-quiet-bar]]/line:mt-0.5">{children(ids)}</div>
             </div>
         </div>
     );

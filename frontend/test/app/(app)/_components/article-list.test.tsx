@@ -322,11 +322,10 @@ describe('ArticleList', () => {
         expect(api.requests).toHaveLength(1);
     });
 
-    // Offline, or a page the server can't give: one try, then the reader decides, so there's no request loop.
+    // A page the server can't give: one try, then the reader decides, so there's no request loop.
     test('a failed auto-load leaves Try again and asks no more on its own', async () => {
         setGlobal('IntersectionObserver', FakeIntersectionObserver);
-        Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
-        api.answer('GET', '/api/items', { networkError: true });
+        api.answer('GET', '/api/items', { status: 400, body: { error: { code: 'invalid_input', message: 'Bad', retryable: false } } });
         renderList(ALL, settled(page(articles(1, 30), 'c1')));
 
         act(() => intersect());
@@ -339,6 +338,18 @@ describe('ArticleList', () => {
         expect(api.requests).toHaveLength(1);
         expect(button.textContent).toBe('Try Again');
         expect(feedback?.getState().said.message).toBe('Couldn’t load more.');
+    });
+
+    test('a next page that failed is read again once the connection is back', async () => {
+        api.answer('GET', '/api/items', { status: 400, body: { error: { code: 'invalid_input', message: 'Bad', retryable: false } } }, { body: page(articles(31, 30), 'c2') });
+        renderList(ALL, settled(page(articles(1, 30), 'c1')));
+        fireEvent.click(screen.getByRole('button', { name: /^Load/ }));
+        await screen.findByRole('button', { name: 'Try Again' });
+
+        act(() => void window.dispatchEvent(new Event('online')));
+
+        await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(60));
+        expect(api.requests).toHaveLength(2);
     });
 
     test("the feed page's rows have no feed sticker or name", () => {

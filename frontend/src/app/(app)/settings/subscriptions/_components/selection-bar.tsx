@@ -32,7 +32,7 @@ interface SelectionBarProps {
     feedsByCategory: ReturnType<typeof feedCounts>;
 }
 
-const ON_INK_BUTTON = 'on-ink-button flex h-9 items-center gap-1.5 rounded-control px-3 text-ui font-semibold pointer-coarse:h-11';
+const ON_INK_BUTTON = 'on-ink-button flex h-9 items-center gap-1.5 rounded-control px-3 text-ui font-semibold whitespace-nowrap pointer-coarse:h-11';
 
 // Under 48rem (a laptop with the sidebar open, or large text) the bar keeps one line: Layout and Pin keep only their
 // icons (the word stays their name) and the Clear word goes, as the box the bar starts with clears. A phone's bar does

@@ -4,6 +4,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { stateTitle } from '@/components/feedback/state-page';
 import { readVisitor } from '@/features/auth/read-visitor';
 import { requireUser } from '@/features/auth/require-user';
 import { fieldOrNone } from '@/features/categories/fields';
@@ -19,9 +20,9 @@ export async function generateMetadata({ params }: PageProps<'/category/[slug]'>
     const { slug } = await params;
 
     if ((await readVisitor()) === 'guest')
-        return { title: findGuestCategory(slug)?.name ?? 'Category Not Found' };
+        return { title: findGuestCategory(slug)?.name ?? stateTitle('missing', 'category') };
 
-    return { title: (await readCategoryAt(slug))?.name ?? 'Category Not Found' };
+    return { title: (await readCategoryAt(slug))?.name ?? stateTitle('missing', 'category') };
 }
 
 export default function CategoryPage({ params }: PageProps<'/category/[slug]'>) {

@@ -214,10 +214,12 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
             }));
     }
 
-    // Only a first page that never loaded: loaded rows stay still (A2), and a click already reading it again wins.
+    // A first page or a next one that never loaded: loaded rows stay still (A2), and a click already reading it again wins.
     const readAgainOnline = useEffectEvent(() => {
         if (!query.data && query.isError && !retrying)
             tryAgain(readFailure(query.error), { isPressed: false });
+        else if (query.isFetchNextPageError && !query.isFetchingNextPage)
+            void loadMore({ moveFocus: false });
     });
 
     useEffect(() => {
@@ -348,7 +350,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
                 shown={items.length}
                 total={total}
                 countText={endCount}
-                onLoadMore={() => void loadMore({ moveFocus: true })}
+                onLoadMore={() => loadMore({ moveFocus: true })}
                 onAutoLoad={() => void loadMore({ moveFocus: false })}
                 onBackToTop={backToTop}
             />

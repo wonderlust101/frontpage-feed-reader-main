@@ -5,6 +5,7 @@ import type { Route } from 'next';
 import type { ReactNode } from 'react';
 import { SkipLink } from '@/components/ui/skip-link';
 import type { ShellCategory, ShellPreview, ShellView } from './nav-entries';
+import type { SearchNotice } from './search/search-palette';
 import type { SearchSource, ShellCommand } from './search/search-results';
 import { ShellPathname, ShellProvider, type ShellData } from './shell-context';
 import { ShellDrawer } from './sidebar/shell-drawer';
@@ -21,8 +22,8 @@ interface AppShellProps {
     // Pinned categories and feeds, above the categories in the sidebar and the drawer (see CategoryList).
     pinned?: ShellCategory[];
     sources?: SearchSource[];
-    // Over the search's results: what couldn't be searched (a list that didn't load).
-    searchNotice?: ReactNode;
+    // What the search couldn't look through (a list that didn't load).
+    searchNotice?: SearchNotice;
     account: ReactNode;
     headerEnd: ReactNode;
     // Beside the sidebar's toggle, on its first row (the reader's Add feed).

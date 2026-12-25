@@ -26,7 +26,7 @@ const DESIGN = { id: 'design', slug: 'design', name: 'Design', color: null, posi
 
 // UX Collective is broken, so Design's heading says it needs attention.
 const GROUPS = [
-    { category: DESIGN, feeds: [subscription('s-css', 'f-css', 'CSS-Tricks', 'design'), { ...subscription('s-ux', 'f-ux', 'UX Collective', 'design'), health: 'error' as const }], feedCount: 2 },
+    { category: DESIGN, feeds: [subscription('s-css', 'f-css', 'CSS-Tricks', 'design'), { ...subscription('s-ux', 'f-ux', 'UX Collective', 'design'), health: 'error' as const, lastError: { code: 'not_a_feed' as const, message: 'Not a feed', upstreamStatus: null, retryable: false } }], feedCount: 2 },
     { category: null, feeds: [subscription('s-misc', 'f-misc', 'Misc', null)], feedCount: 1 },
 ];
 

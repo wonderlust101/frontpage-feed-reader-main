@@ -24,7 +24,7 @@ import { READER_HOME, readerCategoryHref, readerFeedHref, SUBSCRIPTIONS_PAGE } f
 import { useListTitle } from '../_hooks/use-list-title';
 import { useNewestArticle } from '../_hooks/use-newest-article';
 import { usePageLayout } from '../_hooks/use-page-layout';
-import { attentionLabel, needsAttention, type FeedStatus } from '../_lib/feed-status';
+import { attentionLabel, attentionOf, needsAttention, type FeedStatus } from '../_lib/feed-status';
 import { layoutChoices } from '../_lib/layout-actions';
 import { ListRefreshContext } from '../_lib/list-refresh';
 import { useLayoutActions } from '../_lib/shared-library';
@@ -130,6 +130,7 @@ export function ListHeader(props: ListHeaderProps) {
     const staleEnding = status?.kind === 'stale' && newestSortAt !== undefined && now !== null;
     // All Items names the broken feeds: one leads to its page, several to Settings' list of them.
     const brokenFeeds = scope.kind === 'all' ? (subscriptions?.subscriptions.filter(needsAttention) ?? []) : [];
+    const attention = attentionOf(brokenFeeds);
     const onlyBroken = brokenFeeds.length === 1 ? brokenFeeds[0] : undefined;
     // The title as a field, and what a refused name reopens it with; its buttons and error take the counts line's place.
     const [rename, setRename] = useState<{ draft?: string; error?: string } | null>(null);
@@ -211,7 +212,11 @@ export function ListHeader(props: ListHeaderProps) {
                 {hasCountsLine && (
                     <p className={`col-start-2 row-start-2 min-w-0 text-meta text-muted ${COUNT_CELL} ${hiddenWhileRenaming} ${isLost ? 'max-sm:hidden' : ''}`}>
                         {isLost ? (
-                            'Couldn’t load unread count'
+                            // As the sidebar's rows show it; the note beside them has the words.
+                            <>
+                                <span aria-hidden="true">? unread</span>
+                                <span className="sr-only">Unread count didn’t load</span>
+                            </>
                         ) : linePending ? (
                             <span aria-hidden="true">&nbsp;</span>
                         ) : (
@@ -270,10 +275,10 @@ export function ListHeader(props: ListHeaderProps) {
                 <p className="text-meta">
                     <TextLink
                         href={onlyBroken ? readerFeedHref(onlyBroken.slug) : `${SUBSCRIPTIONS_PAGE}?view=feeds&status=attention`}
-                        className="inline-flex min-h-6 items-center gap-1.5 text-error pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5"
+                        className={`inline-flex min-h-6 items-center gap-1.5 ${attention.needsReader ? 'text-error' : 'text-warning'} pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5`}
                     >
                         <Icon name="error" size="inline" />
-                        {attentionLabel(brokenFeeds.length)}
+                        {attentionLabel(attention)}
                     </TextLink>
                 </p>
             )}

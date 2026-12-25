@@ -43,4 +43,29 @@ describe('SignInForm', () => {
         expect(await view.findByText('Couldn’t sign you in.')).toBeTruthy();
         expect(navigations).toEqual([]);
     });
+
+    test('refused twice, the alert never leaves the form, and the second one takes focus again', async () => {
+        authServer.answer = { data: null, error: { status: 401, code: 'INVALID_EMAIL_OR_PASSWORD' } };
+
+        const view = signIn();
+        const alert = () => view.queryByRole('group', { name: 'Couldn’t sign you in.' });
+
+        await view.findByText('Couldn’t sign you in.');
+        await waitFor(() => expect(view.getByRole('button', { name: 'Sign In' })).toHaveProperty('disabled', false));
+
+        const first = alert();
+        let wasGone = false;
+        const observer = new MutationObserver(() => {
+            wasGone ||= alert() === null;
+        });
+
+        observer.observe(view.container, { childList: true, subtree: true });
+        fireEvent.change(view.container.querySelector('#password') as HTMLInputElement, { target: { value: 'another wrong password' } });
+        fireEvent.submit(view.getByRole('button', { name: 'Sign In' }).closest('form') as HTMLFormElement);
+
+        await waitFor(() => expect(alert() !== null && alert() !== first).toBe(true));
+        observer.disconnect();
+        expect(wasGone).toBe(false);
+        expect(document.activeElement === alert()).toBe(true);
+    });
 });

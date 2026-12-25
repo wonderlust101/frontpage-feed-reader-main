@@ -16,7 +16,7 @@ export function StateCard({ label, sticker, children, className = '', ...props }
             {sticker}
             <div className="px-4 pb-5.5 @min-[36em]:px-8 @min-[36em]:pb-7">
                 {/* In the flow, so the words keep clear of it at every text size. */}
-                <div className="relative -mt-6 mb-3.5 -ml-1 @min-[36em]:mb-5 @min-[36em]:-ml-2">{label}</div>
+                <div data-state-label className="relative -mt-6 mb-3.5 -ml-1 @min-[36em]:mb-5 @min-[36em]:-ml-2">{label}</div>
                 {children}
             </div>
         </section>
@@ -29,6 +29,7 @@ export function CloudSticker() {
     return (
         <span
             aria-hidden="true"
+            data-cloud
             className="absolute top-5.5 right-4 hidden size-16.5 rotate-8 place-items-center rounded-full border-[2.5px] border-on-field bg-field-lemon text-on-field @min-[21em]:grid @min-[36em]:top-4.5 @min-[36em]:right-10 @min-[36em]:size-29.5 @min-[36em]:border-3"
         >
             <Icon name="cloud-off" className="size-8.5 @min-[36em]:size-12.5" />

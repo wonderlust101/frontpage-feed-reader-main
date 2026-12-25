@@ -4,31 +4,34 @@
 import { useState } from 'react';
 import { QuietBar, QuietBarButton } from '@/components/feedback/quiet-bar';
 
+export interface MissingLists { categories: boolean; feeds: boolean }
+
+export const lostWords = ({ categories, feeds }: MissingLists, joint: 'and' | 'or') => (categories && feeds ? `feeds ${joint} categories` : feeds ? 'feeds' : 'categories');
+
 interface SearchLoadErrorProps {
-    missing: { categories: boolean; feeds: boolean };
+    missing: MissingLists;
     // Settles once the answer is in, good or bad; a good one takes the bar away.
     onTryAgain: () => Promise<unknown>;
 }
 
 export function SearchLoadError({ missing, onTryAgain }: SearchLoadErrorProps) {
-    const [failed, setFailed] = useState<{ tries: number; at: string } | null>(null);
-    const lost = missing.categories && missing.feeds ? 'feeds and categories' : missing.feeds ? 'feeds' : 'categories';
+    const [failedTries, setFailedTries] = useState(0);
+    const lost = lostWords(missing, 'and');
     const found = missing.categories && missing.feeds ? 'pages' : missing.feeds ? 'categories and pages' : 'feeds and pages';
 
-    function tryAgain() {
-        const at = new Date().toLocaleTimeString(undefined, { timeStyle: 'short' });
-
-        return onTryAgain().finally(() => setFailed((before) => ({ tries: (before?.tries ?? 0) + 1, at })));
-    }
-
-    // Counted from the second, so each answer differs from the last and is read out.
-    const answer = failed && (failed.tries > 1 ? `Still a no-show after ${failed.tries} tries.` : `Still a no-show at ${failed.at}${failed.at.endsWith('.') ? '' : '.'}`);
+    const tryAgain = () => onTryAgain().finally(() => setFailedTries((tries) => tries + 1));
 
     return (
         <QuietBar
             tone="error"
             icon="search"
-            title={<span role="status">{answer ?? `Your ${lost} didn’t show up.`}</span>}
+            title={(
+                <span role="status">
+                    Your {lost} {failedTries > 0 && 'still '}didn’t show up.
+                    {/* Unseen, so each failure is news to a screen reader. */}
+                    {failedTries > 1 && <span className="sr-only"> Tried {failedTries} times.</span>}
+                </span>
+            )}
             action={<QuietBarButton label="Try Again" busyLabel="Trying…" onPress={tryAgain} />}
             className="mx-4 my-2"
         >

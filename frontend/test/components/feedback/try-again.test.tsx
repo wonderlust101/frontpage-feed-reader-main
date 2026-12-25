@@ -3,6 +3,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
 import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
+import { MIN_BUSY_MS } from '@/lib/min-busy';
 import { TryAgainButton, TryAgainNote } from '@/components/feedback/try-again';
 import { withDom } from '../../helpers/dom';
 
@@ -28,7 +29,10 @@ function Retry({ hasFailed = true }: { hasFailed?: boolean }) {
 
 async function failOnce() {
     fireEvent.click(screen.getByRole('button'));
-    await act(async () => settle());
+    await act(async () => {
+        settle();
+        await new Promise((resolve) => setTimeout(resolve, MIN_BUSY_MS + 20));
+    });
 }
 
 describe('trying again', () => {
@@ -45,7 +49,10 @@ describe('trying again', () => {
         expect(button.hasAttribute('disabled')).toBe(false);
 
         fireEvent.click(button);
-        await act(async () => settle());
+        await act(async () => {
+            settle();
+            await new Promise((resolve) => setTimeout(resolve, MIN_BUSY_MS + 20));
+        });
 
         expect(button.getAttribute('aria-busy')).toBeNull();
         expect(screen.getByRole('status').textContent).toMatch(/^Still a no-show\. We tried again at .+\.$/);
@@ -57,15 +64,21 @@ describe('trying again', () => {
 
         fireEvent.click(screen.getByRole('button'));
         expect(screen.getByRole('status').textContent).toBe('');
-        await act(async () => settle());
+        await act(async () => {
+            settle();
+            await new Promise((resolve) => setTimeout(resolve, MIN_BUSY_MS + 20));
+        });
 
         await failOnce();
         await failOnce();
-        expect(screen.getByRole('status').textContent).toMatch(/^Still a no-show\. We’ve tried again 3 times, last at .+\. Give it a few minutes\.$/);
+        expect(screen.getByRole('status').textContent).toBe('Still a no-show after 3 tries. Give it a few minutes.');
 
         fireEvent.click(screen.getByRole('button'));
-        expect(screen.getByRole('status').textContent).toContain('3 times');
-        await act(async () => settle());
+        expect(screen.getByRole('status').textContent).toContain('3 tries');
+        await act(async () => {
+            settle();
+            await new Promise((resolve) => setTimeout(resolve, MIN_BUSY_MS + 20));
+        });
     });
 
     test('starts over once the read has worked, so a later error isn’t blamed for old tries', async () => {

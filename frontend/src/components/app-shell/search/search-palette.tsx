@@ -12,14 +12,17 @@ import { NoResults } from './no-results';
 import { ResultList } from './result-list';
 import { buildResultGroups, type ResultOption, type SearchFn, type SearchSource, type ShellCommand } from './search-results';
 
+// `bar` goes over the results (SearchLoadError); `lost` is what is missing, in words: "feeds".
+export interface SearchNotice { bar: ReactNode; lost: string }
+
 interface SearchPaletteProps {
     commands?: ShellCommand[];
     views: ShellView[];
     categories: ShellCategory[];
     sources?: SearchSource[];
     search?: SearchFn;
-    // Over the results while there is a query: what couldn't be searched (SearchLoadError).
-    notice?: ReactNode;
+    // What of the reader's own couldn't be searched, while there is a query.
+    notice?: SearchNotice;
     currentCategoryHref: string | null;
     // Called with the page's href after a result's link is opened (the reader focuses its heading).
     onJump?: (href: string) => void;
@@ -190,7 +193,7 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
                         </button>
                     </div>
                     <div className="min-h-0 flex-1 overflow-y-auto py-2 md:min-h-80">
-                        {trimmedQuery && notice}
+                        {trimmedQuery && notice?.bar}
                         {options.length > 0 ? (
                             <ul id={listId} role="listbox" aria-label="Results">
                                 {groups.map((group) => (
@@ -210,7 +213,7 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
                                 query={trimmedQuery}
                                 scopeHref={scopeHref}
                                 canSearchArticles={Boolean(search)}
-                                isPartial={hasNotice}
+                                notSearched={notice?.lost}
                                 onSearchEverywhere={() => setScopeHref(null)}
                             />
                         )}

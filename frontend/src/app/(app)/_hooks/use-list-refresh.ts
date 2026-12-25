@@ -1,4 +1,4 @@
-// The article list on screen, and whether its last refresh failed while its old articles stay up. Read from the cache's
+// Whether the last refresh of the article list on screen failed while its old articles stay up. Read from the cache's
 // events: marking an article as read writes to the list, which would wipe the error from the query's own state.
 
 import type { ItemListResponse } from '@frontpage/shared';
@@ -35,7 +35,6 @@ export function useListRefresh(): ListRefresh {
     }), [cache]);
 
     return {
-        isListShown: shownHash !== null,
         failure: failed && failed.hash === shownHash ? failed : null,
         // Joined, not restarted: a shaky connection asks again at each reconnect, and a long list is many requests.
         refresh: () => client.refetchQueries({ queryKey: ITEMS_KEY, type: 'active' }, { cancelRefetch: false }),

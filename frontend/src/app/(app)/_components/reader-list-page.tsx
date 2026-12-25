@@ -69,10 +69,14 @@ export function ReaderListPage(props: ListPageProps) {
             box.focus();
     }, [retryShown, retrySettled]);
 
-    // The button goes with the card, so focus moves to the page's title.
-    function closeBackCard() {
+    // The card took the focus as Check Again went: it moves on to the page's title, without scrolling back up to it.
+    function backCardLeft() {
+        const box = boxRef.current;
+
         // Beside the card on this page, not in the pages Next keeps hidden.
-        boxRef.current?.parentElement?.querySelector<HTMLElement>('h1')?.focus();
+        if (box?.contains(document.activeElement))
+            box.parentElement?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+
         retry.dismiss();
     }
 
@@ -87,7 +91,7 @@ export function ReaderListPage(props: ListPageProps) {
                     lastBroken={lastBroken?.status}
                     retry={retry}
                     boxRef={boxRef}
-                    onClose={closeBackCard}
+                    onLeft={backCardLeft}
                     onUnsubscribe={() => sidebarStore.getState().actions.confirmUnsubscribe(subscription)}
                     onAddNewAddress={() =>
                         openAddFeed({

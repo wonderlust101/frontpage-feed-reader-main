@@ -163,10 +163,11 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
         setHelpOpen(false);
 
         const cancel = new AbortController();
-        const slowTimer = setTimeout(() => setStep((now) => (now.kind === 'form' && now.status === 'searching' ? { ...now, status: 'slow' } : now)), SLOW_MS);
+        const slowTimer = setTimeout(() => setStep((now) => (now.kind === 'form' && now.status === 'searching' ? { ...EMPTY_FORM, status: 'slow' } : now)), SLOW_MS);
 
         search.current = { cancel, slowTimer };
-        setStep({ ...EMPTY_FORM, status: 'searching' });
+        // The last refusal stays until this answer is in, or the site turns out slow.
+        setStep((now) => ({ ...EMPTY_FORM, ...(now.kind === 'form' && { note: now.note, refusal: now.refusal }), status: 'searching' }));
 
         let target = categoryId;
         let created: string | null = null;

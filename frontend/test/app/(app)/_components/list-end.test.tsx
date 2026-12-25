@@ -2,10 +2,11 @@
 // more coming into view asks for the next page, only while there is one to ask for.
 
 import { withDom } from '../../../helpers/dom';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { ListEnd } from '../../../../src/app/(app)/_components/list-end';
 import type { ListEndState } from '../../../../src/app/(app)/_lib/list-end-state';
+import { MIN_BUSY_MS } from '../../../../src/lib/min-busy';
 import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 import { FakeIntersectionObserver, intersect, resetIntersections } from '../../../helpers/intersection-observer';
 
@@ -19,7 +20,7 @@ afterEach(() => {
 });
 
 function end(state: ListEndState, { onBackToTop = () => {}, onAutoLoad = () => {} } = {}) {
-    return <ListEnd state={state} shown={30} total={214} onLoadMore={() => {}} onAutoLoad={onAutoLoad} onBackToTop={onBackToTop} />;
+    return <ListEnd state={state} shown={30} total={214} onLoadMore={async () => {}} onAutoLoad={onAutoLoad} onBackToTop={onBackToTop} />;
 }
 
 function renderEnd(state: ListEndState, onBackToTop = () => {}) {
@@ -43,6 +44,44 @@ describe('ListEnd', () => {
         expect(screen.getByRole('button', { name: 'Try Again' })).toBe(button);
         expect(screen.getByText('The Next Batch Didn’t Show Up')).toBeTruthy();
         expect(screen.getByText('Showing 30 of 214')).toBeTruthy();
+    });
+
+    test('a second failure says when; a page that comes in starts over', async () => {
+        const { rerender } = renderEnd({ kind: 'failed' });
+
+        expect(screen.queryByText(/Still a no-show/)).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+        rerender(end({ kind: 'loading' }));
+        // The failure stays put while it tries, so nothing flashes when it fails again.
+        expect(screen.getByRole('button', { name: 'Trying…' }).getAttribute('aria-busy')).toBe('true');
+        expect(screen.getByText('The Next Batch Didn’t Show Up')).toBeTruthy();
+        rerender(end({ kind: 'failed' }));
+        await act(() => new Promise((resolve) => setTimeout(resolve, MIN_BUSY_MS + 20)));
+        expect(screen.getByText(/^Showing 30 of 214 · Still a no-show at .+/)).toBeTruthy();
+
+        rerender(end({ kind: 'more', next: 30 }));
+        rerender(end({ kind: 'failed' }));
+        expect(screen.queryByText(/Still a no-show/)).toBeNull();
+    });
+
+    test('offline, the button stays in its place but does nothing, however it is asked', () => {
+        const onLoadMore = mock(async () => {});
+
+        Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+
+        try {
+            render(<ListEnd state={{ kind: 'more', next: 30 }} shown={30} total={214} onLoadMore={onLoadMore} onAutoLoad={onLoadMore} onBackToTop={() => {}} />);
+
+            const button = screen.getByRole('button', { name: 'Load 30 More' });
+
+            fireEvent.click(button);
+            expect(button.getAttribute('aria-disabled')).toBe('true');
+            expect(document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Showing 30 of 214 · Waiting for your connection');
+            expect(FakeIntersectionObserver.made).toHaveLength(0);
+            expect(onLoadMore).toHaveBeenCalledTimes(0);
+        } finally {
+            Reflect.deleteProperty(navigator, 'onLine');
+        }
     });
 
     test('the end says so, and Back to top goes back up', () => {

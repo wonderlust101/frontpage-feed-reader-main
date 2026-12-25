@@ -32,19 +32,20 @@ export function ListLoadError({ missing, failure, retry, onTryAgain }: ListLoadE
             ]
         : [];
     const loaded = parts.filter((part) => part.isLoaded).length;
-    const next = missing ? 'Your feeds and categories are safe.' : 'Try again and we’ll go find them.';
+    const hiccup = missing ? 'That’s a hiccup on our side. Your feeds and categories are safe.' : 'That’s a hiccup on our side. Try again and we’ll go find them.';
 
     return (
         <LoadErrorCard
             what={missing ? 'Frontpage' : 'Your Articles'}
             size={missing ? 'page' : 'card'}
             label={missing ? `${loaded} of ${parts.length} Loaded` : undefined}
-            line={failureMessage(failure, {}, `That’s a hiccup on our side. ${next}`)}
+            line={failureMessage(failure, {}, hiccup)}
+            isOffline={failure.offline}
             retry={retry}
             onTryAgain={onTryAgain}
             className="mt-11 sm:mr-2"
         >
-            {missing ? <FailedParts parts={parts} className="mt-5.5 -mb-3" /> : <FailedArticleRows className="mt-5.5 -mb-4" />}
+            {missing ? <FailedParts parts={parts} className="mt-5.5 -mb-3" /> : <FailedArticleRows isTrying={retry.isBusy} className="mt-5.5 -mb-4" />}
         </LoadErrorCard>
     );
 }

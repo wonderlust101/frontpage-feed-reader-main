@@ -4,12 +4,12 @@
 import { withDom } from '../../../helpers/dom';
 import type { Subscription } from '@frontpage/shared';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, mock, test } from 'bun:test';
+import { describe, expect, jest, mock, test } from 'bun:test';
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
-import { FeedProblemBox } from '../../../../src/app/(app)/_components/feed-problem-box';
+import { BACK_WORKING_MS, FeedProblemBox } from '../../../../src/app/(app)/_components/feed-problem-box';
 import type { RetryControl, RetryState } from '../../../../src/app/(app)/_hooks/use-retry-feed';
-import { feedStatus, retryWaitMessage } from '../../../../src/app/(app)/_lib/feed-status';
+import { feedStatus } from '../../../../src/app/(app)/_lib/feed-status';
 import { readerDayOptions } from '../../../../src/features/items/day-groups';
 import { found, subscription } from '../../../helpers/reader';
 
@@ -146,7 +146,7 @@ describe('FeedProblemBox', () => {
         expect(dates?.textContent).toMatch(/^Worked until /);
         expect(ghost?.getAttribute('aria-hidden')).toBe('true');
         expect(ghost?.classList.contains('invisible')).toBe(true);
-        expect(ghost?.textContent).toBe(retryWaitMessage('limit'));
+        expect(ghost?.textContent).toBe('Still a no-show. We’ve tried again 22 times, last at 12:00 a.m. Give it a few minutes.');
         expect(layers.at(-1)).toBe(line);
         expect(line.textContent).toBe('');
         expect(line.classList.contains('invisible')).toBe(false);
@@ -155,7 +155,7 @@ describe('FeedProblemBox', () => {
     });
 
     test('an answer hides the dates and shows in their place, still visible to be read', () => {
-        render(box(FAILING, control({ kind: 'still-failing', triedAt: '2026-12-04T13:13:00.000Z' })));
+        render(box(FAILING, control({ kind: 'still-failing', triedAt: '2026-12-04T13:13:00.000Z', tries: 1 })));
 
         const line = retryLine();
         const dates = found(line.parentElement?.firstElementChild ?? undefined);
@@ -166,13 +166,27 @@ describe('FeedProblemBox', () => {
     });
 
     test('the answer says a check still failed, or how long to wait', () => {
-        const { rerender } = render(box(FAILING, control({ kind: 'still-failing', triedAt: '2026-12-04T13:13:00.000Z' })));
+        const { rerender } = render(box(FAILING, control({ kind: 'still-failing', triedAt: '2026-12-04T13:13:00.000Z', tries: 1 })));
 
         expect(retryLine().textContent).toMatch(/^Still a no-show\. We tried again at /);
+
+        rerender(box(FAILING, control({ kind: 'still-failing', triedAt: '2026-12-04T13:13:00.000Z', tries: 2 })));
+
+        expect(retryLine().textContent).toMatch(/^Still a no-show\. We’ve tried again twice, last at .+ Give it a few minutes\.$/);
 
         rerender(box(FAILING, control({ kind: 'waiting', until: Date.now() + 60_000, reason: 'limit' })));
 
         expect(retryLine().textContent).toBe('Too many retries at once. Try again in a little while.');
+    });
+
+    test('the last answer stays while the next check runs: the dates never flash back', () => {
+        const { rerender } = render(box(FAILING, control({ kind: 'still-failing', triedAt: '2026-12-04T13:13:00.000Z', tries: 1 })));
+        const said = retryLine().textContent;
+
+        rerender(box(FAILING, control({ kind: 'retrying' })));
+
+        expect(retryLine().textContent).toBe(said);
+        expect(found(retryLine().parentElement?.firstElementChild ?? undefined).classList.contains('invisible')).toBe(true);
     });
 
     test('says what happened under its label, which is red only when the reader has to act, as is its Tried badge', () => {
@@ -225,13 +239,60 @@ describe('FeedProblemBox', () => {
         expect(screen.getByText('Never worked yet')).toBeTruthy();
     });
 
-    test('a recovered feed with no problem left says it is back, with only a way to close it', () => {
+    test('a recovered feed with no problem left says it is back, with no button to press', () => {
         render(<FeedProblemBox subscription={{ ...FAILING, health: 'active', lastError: null }} status={null} retry={control({ kind: 'recovered' })} />);
 
         expect(screen.getByRole('region', { name: 'This Feed Is Back' })).toBeTruthy();
         expect(screen.getByText('Back Working').className).toContain('bg-success-fill');
         expect(screen.getByText('Its newest articles are in the list below.')).toBeTruthy();
-        expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Close']);
+        expect(screen.queryAllByRole('button')).toHaveLength(0);
+    });
+
+    test('a feed that is back leaves by itself after 3 seconds, but not while it is pointed at', () => {
+        const onLeft = mock(() => {});
+
+        jest.useFakeTimers();
+
+        try {
+            render(<FeedProblemBox subscription={{ ...FAILING, health: 'active', lastError: null }} status={null} retry={control({ kind: 'recovered' })} onLeft={onLeft} />);
+
+            const card = screen.getByRole('region');
+
+            jest.advanceTimersByTime(BACK_WORKING_MS - 100);
+            fireEvent(card, new PointerEvent('pointerenter'));
+            jest.advanceTimersByTime(BACK_WORKING_MS * 2);
+            expect(onLeft).toHaveBeenCalledTimes(0);
+
+            fireEvent(card, new PointerEvent('pointerleave'));
+            jest.advanceTimersByTime(BACK_WORKING_MS - 100);
+            expect(onLeft).toHaveBeenCalledTimes(0);
+
+            // Pointed at once it is going: it still goes, once.
+            jest.advanceTimersByTime(150);
+            fireEvent(card, new PointerEvent('pointerenter'));
+            fireEvent(card, new PointerEvent('pointerleave'));
+            jest.advanceTimersByTime(BACK_WORKING_MS * 2);
+            expect(onLeft).toHaveBeenCalledTimes(1);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    test('a pointer already on the card, from pressing Check Again, neither holds it nor starts it over', () => {
+        const onLeft = mock(() => {});
+
+        jest.useFakeTimers();
+
+        try {
+            render(<FeedProblemBox subscription={{ ...FAILING, health: 'active', lastError: null }} status={null} retry={control({ kind: 'recovered' })} onLeft={onLeft} />);
+
+            jest.advanceTimersByTime(BACK_WORKING_MS - 100);
+            fireEvent(screen.getByRole('region'), new PointerEvent('pointerleave'));
+            jest.advanceTimersByTime(1000);
+            expect(onLeft).toHaveBeenCalledTimes(1);
+        } finally {
+            jest.useRealTimers();
+        }
     });
 
     // The card the reader saw stays as an unseen ghost that folds away, so the list below slides up rather than jumps.
@@ -272,7 +333,7 @@ describe('FeedProblemBox', () => {
         Object.assign(options, { locale, timeZone: 'UTC' });
 
         try {
-            render(box(FAILING, control({ kind: 'still-failing', triedAt: '2026-12-04T13:13:00.000Z' })));
+            render(box(FAILING, control({ kind: 'still-failing', triedAt: '2026-12-04T13:13:00.000Z', tries: 1 })));
 
             expect(retryLine().textContent).toBe(text);
         } finally {

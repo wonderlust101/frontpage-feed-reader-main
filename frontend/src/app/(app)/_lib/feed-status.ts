@@ -216,9 +216,21 @@ export function needsAttention(sub: Subscription): boolean {
     return sub.health === 'error' || sub.health === 'dead';
 }
 
-// The sidebar's category mark and the All Items line say it the same way.
-export function attentionLabel(count: number): string {
-    return count === 1 ? '1 feed needs attention' : `${count} feeds need attention`;
+// How many feeds are broken, and whether any needs the reader: red then, amber while they may all fix themselves.
+export interface FeedAttention { count: number; needsReader: boolean }
+
+export function attentionOf(subs: readonly Subscription[]): FeedAttention {
+    const broken = subs.filter(needsAttention);
+
+    return { count: broken.length, needsReader: broken.some((sub) => feedStatus(sub)?.tone === 'failed') };
+}
+
+// The sidebar's category mark, the All Items line and Settings say it the same way.
+export function attentionLabel({ count, needsReader }: FeedAttention): string {
+    if (needsReader)
+        return count === 1 ? '1 feed needs attention' : `${count} feeds need attention`;
+
+    return count === 1 ? '1 feed isn’t updating' : `${count} feeds aren’t updating`;
 }
 
 export type RetryWaitReason = 'limit' | 'busy';

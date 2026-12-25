@@ -1,7 +1,7 @@
-// StatusBar: offline, back online and a refresh that failed, on a list page: what each offers, how long a closed one stays
+// StatusBar: offline and back online on any page, and a list's refresh that failed: what each offers, how long a closed one stays
 // closed, and what a screen reader hears.
 
-import '../../../helpers/navigation';
+import { path } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import { onlineManager, QueryClient, QueryClientProvider, useInfiniteQuery } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -25,6 +25,7 @@ beforeEach(() => {
 
 afterEach(() => {
     jest.useRealTimers();
+    path.name = '/all';
     client.clear();
     Reflect.deleteProperty(navigator, 'onLine');
     // The query cache's own online flag is shared by every test file.
@@ -99,10 +100,14 @@ describe('StatusBar', () => {
         expect(screen.queryAllByRole('button', { name: 'Try Again' })).toHaveLength(0);
         expect(said()).toBe('You’re offline.');
 
+        const offlineBar = bar('You’re offline');
+
         jest.useFakeTimers();
         act(() => setOnline(true));
+        // The same bar, so it turns green in place.
+        expect(bar('Back online') === offlineBar).toBe(true);
 
-        expect(bar('Back online').textContent).toContain('Everything works again');
+        expect(bar('Back online').textContent).toContain('Picking up where you left off');
         expect(screen.queryAllByRole('button')).toHaveLength(0);
         expect(said()).toBe('Back online.');
 
@@ -144,12 +149,13 @@ describe('StatusBar', () => {
         await waitFor(() => expect(client.getQueryState(['items', 'all'])?.status).toBe('success'));
     });
 
-    test('with no article list on screen, offline shows and says nothing', async () => {
+    test('in Settings, with no article list on screen, offline says that changes won’t save', async () => {
+        path.name = '/settings/reading';
         await show(null);
         act(() => setOnline(false));
 
-        expect(hasBar()).toBe(false);
-        expect(said()).toBe('');
+        expect(bar('You’re offline').textContent).toContain('Changes won’t save until you’re back');
+        expect(said()).toBe('You’re offline.');
     });
 
     test('a refresh that fails shows the bar over the old articles, and a Try Again that works takes it away', async () => {

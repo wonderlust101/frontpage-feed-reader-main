@@ -32,7 +32,7 @@ afterEach(() => {
 const LISTS: FixtureLists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES };
 
 function failing(id: string) {
-    return { ...subscription(id, `f-${id}`, id, null), health: 'error' as const };
+    return { ...subscription(id, `f-${id}`, id, null), health: 'error' as const, lastError: { code: 'not_a_feed' as const, message: 'Not a feed', upstreamStatus: null, retryable: false } };
 }
 
 function sessionWith(lists: FixtureLists) {
@@ -108,6 +108,14 @@ describe('ManagerHeader', () => {
         expect(attention.classList.contains('text-error')).toBe(true);
         expect(attention.querySelector('svg') !== null).toBe(true);
         expect(statusLine()?.contains(attention)).toBe(true);
+    });
+
+    test('feeds that may all fix themselves are an amber line in other words', () => {
+        const passing = (id: string) => ({ ...failing(id), health: 'error' as const, lastError: { code: 'http_5xx' as const, message: 'Down', upstreamStatus: 503, retryable: true } });
+
+        render(<Page />, { wrapper: sessionWith({ ...LISTS, subscriptions: { subscriptions: [passing('a'), passing('b')] } }) });
+
+        expect(screen.getByRole('link', { name: '2 feeds aren’t updating' }).classList.contains('text-warning')).toBe(true);
     });
 
     test('one failing feed: "1 feed needs attention"', () => {

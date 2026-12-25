@@ -1,4 +1,4 @@
-// A message swiped away sideways by touch: it follows the finger, then leaves past SWIPE_AWAY_PX or slides back. Up and down
+// A message swiped away sideways by touch: it follows the finger, then leaves (far enough, or flicked) or slides back. Up and down
 // still scroll the page (`touch-action: pan-y` on .toast), and × does the same for everyone who can't swipe.
 
 import { useEffect, useRef, type PointerEvent } from 'react';
@@ -6,11 +6,16 @@ import { useEffect, useRef, type PointerEvent } from 'react';
 // Under this a touch is still a tap, so the buttons keep working.
 const SWIPE_START_PX = 10;
 const SWIPE_AWAY_PX = 72;
+// A quick flick goes sooner: this far, faster than this many px a ms.
+const FLICK_PX = 24;
+const FLICK_SPEED = 0.11;
+// It always leaves by a clear distance, however short the flick.
+const LEAVE_PX = 120;
 // As long as .toast fades.
 const LEAVE_MS = 150;
 
 export function useSwipeAway(onAway: () => void) {
-    const touch = useRef<{ x: number; by: number; isSwiping: boolean } | null>(null);
+    const touch = useRef<{ x: number; at: number; by: number; isSwiping: boolean } | null>(null);
     const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
 
     // Another message may take this one's place while it leaves; that one must stay.
@@ -18,7 +23,7 @@ export function useSwipeAway(onAway: () => void) {
 
     function onPointerDown(event: PointerEvent<HTMLElement>) {
         if (event.pointerType === 'touch' && event.isPrimary)
-            touch.current = { x: event.clientX, by: 0, isSwiping: false };
+            touch.current = { x: event.clientX, at: event.timeStamp, by: 0, isSwiping: false };
     }
 
     function onPointerMove(event: PointerEvent<HTMLElement>) {
@@ -55,8 +60,11 @@ export function useSwipeAway(onAway: () => void) {
         touch.current = null;
         delete toast.dataset.swiping;
 
-        if (event.type === 'pointerup' && Math.abs(current.by) >= SWIPE_AWAY_PX) {
-            toast.style.translate = `${current.by * 1.5}px 0`;
+        const distance = Math.abs(current.by);
+        const isFlick = distance >= FLICK_PX && distance / Math.max(1, event.timeStamp - current.at) > FLICK_SPEED;
+
+        if (event.type === 'pointerup' && (distance >= SWIPE_AWAY_PX || isFlick)) {
+            toast.style.translate = `${Math.sign(current.by) * Math.max(distance * 1.5, LEAVE_PX)}px 0`;
             toast.style.opacity = '0';
             leaving.current = setTimeout(onAway, LEAVE_MS);
         } else {

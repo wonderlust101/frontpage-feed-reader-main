@@ -16,7 +16,7 @@ import { RequestError, type RequestFailure } from '@/lib/api/browser';
 import { readerArticleHref, readerFeedHref, readerListHref } from '@/lib/routes';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { HICCUP, StatePage } from '@/components/feedback/state-page';
-import { TryAgainButton, TryAgainNote } from '@/components/feedback/try-again';
+import { STILL_FAILING, TryAgainButton, TryAgainNote } from '@/components/feedback/try-again';
 import { failureMessage } from '@/lib/failure-message';
 import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
 import { useCanonicalAddress } from '../_hooks/use-canonical-address';
@@ -172,9 +172,9 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }:
             };
 
             return (
-                <div className="flex flex-col">
+                <div data-load-error className="flex flex-col">
                     <ReaderBackRow scope={scope} shortId={shortId} />
-                    <StatePage tone="error" kind="article" line={failureMessage(failure, {}, HICCUP)} isFramed>
+                    <StatePage tone="error" kind="article" line={failureMessage(failure, {}, retry.state.failedTries > 1 ? STILL_FAILING : HICCUP)} isFramed>
                         <div className="flex flex-col items-start gap-3.5">
                             <TryAgainButton isBusy={retry.state.isBusy} onTryAgain={tryAgain} className="max-sm:w-full" />
                             <TryAgainNote state={retry.state} />

@@ -70,14 +70,21 @@ export function ManagerHeader({ headingRef, library, hasFailed = false, isEmpty 
                             which sit at the top; a phone, with the buttons on a line of their own, wraps it at large text
                             rather than pushing the page sideways. */}
                         <p data-counts-line className="mt-0.5 min-h-lh text-ui text-muted">
-                            {hasFailed && 'Couldn’t load'}
+                            {hasFailed && (
+                                <>
+                                    <span aria-hidden="true">
+                                        {subscriptions.state.status === 'error' ? '? feeds' : plural(summary.feeds, 'feed', 'feeds')} · {categories.state.status === 'error' ? '? categories' : plural(summary.categories, 'category', 'categories')}
+                                    </span>
+                                    <span className="sr-only">Couldn’t load</span>
+                                </>
+                            )}
                             {isReady && `${plural(summary.feeds, 'feed', 'feeds')} · ${plural(summary.categories, 'category', 'categories')}`}
                         </p>
-                        <p data-status-line hidden={isEmpty} className={`min-h-lh w-0 min-w-full text-ui sm:whitespace-nowrap ${summary.attention > 0 ? '' : 'text-muted'}`}>
+                        <p data-status-line hidden={isEmpty} className={`min-h-lh w-0 min-w-full text-ui sm:whitespace-nowrap ${summary.attention.count > 0 ? '' : 'text-muted'}`}>
                             {/* With no feeds, nothing is updating: the line stays, empty. */}
                             {isReady &&
                                 summary.feeds > 0 &&
-                                (summary.attention > 0 ? <AttentionLink count={summary.attention} /> : 'All feeds updating')}
+                                (summary.attention.count > 0 ? <AttentionLink attention={summary.attention} /> : 'All feeds updating')}
                         </p>
                     </div>
                 </div>

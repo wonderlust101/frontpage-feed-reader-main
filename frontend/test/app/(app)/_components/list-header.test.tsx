@@ -281,7 +281,7 @@ describe('ListHeader', () => {
 
         client.setQueryData(itemCountsQuery.queryKey, COUNTS);
 
-        const { container } = render(<ListRefreshContext value={{ isListShown: true, failure, refresh: async () => {} }}>{header(props)}</ListRefreshContext>);
+        const { container } = render(<ListRefreshContext value={{ failure, refresh: async () => {} }}>{header(props)}</ListRefreshContext>);
 
         await act(async () => {});
         expect(container.querySelector('header > div > p')?.textContent).toMatch(/^12 unread · From .*2:10/);

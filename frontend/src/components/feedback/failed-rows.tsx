@@ -1,8 +1,10 @@
-// Rows that failed, never rows still loading: pale red bars snapped along a jagged line, each in its own place. Pure
-// decoration; the words beside them say what happened.
+// Rows that failed, never rows still loading: pale red bars that snap along a jagged line as they show, and pull back
+// together while a Try Again runs. Pure decoration; the words beside them say what happened.
 
 import type { CSSProperties } from 'react';
 import { Icon, type IconName } from '@/components/ui/icon';
+import { tokenEasing } from '@/lib/token-easing';
+import { useArrival } from './hooks/use-arrival';
 
 // A jagged line down a bar, as [px across, % down]. Both sides of a break are cut along the same one, so they fit.
 type Crack = readonly (readonly [number, number])[];
@@ -44,12 +46,39 @@ const MENU_ROWS = [
     { pieces: pieceStyles(TWICE, 'menu'), width: '74%', opacity: 0.28 },
 ];
 
+// Each row a little after the one above it, the gaps shrinking.
+const ROW_DELAYS_MS = [0, 60, 100, 130];
+
+// The rows come in whole, then snap. `isCalm`: without the bounce, for the menu, where work goes on.
+function snap(rows: HTMLElement, isCalm: boolean) {
+    for (const piece of rows.querySelectorAll<HTMLElement>('.failed-piece')) {
+        const value = (name: string) => piece.style.getPropertyValue(name);
+        const row = Number(piece.closest<HTMLElement>('[data-row]')?.dataset.row);
+
+        piece.animate(
+            { rotate: ['0deg', value('--piece-tilt')], translate: [`${value('--piece-shut')} 0`, `0 ${value('--piece-drop')}`] },
+            { duration: isCalm ? 220 : 320, delay: 180 + (ROW_DELAYS_MS[row] ?? 0), easing: tokenEasing(isCalm ? 'out' : 'spring'), fill: 'backwards' },
+        );
+    }
+}
+
+const rowStyle = (index: number, opacity: number) => ({ opacity, '--row-delay': `${ROW_DELAYS_MS[index]}ms` }) as CSSProperties;
+
+interface FailedRowsProps<Count extends number> {
+    count?: Count;
+    // A Try Again is running: the pieces pull back together until its answer.
+    isTrying?: boolean;
+    className?: string;
+}
+
 // Where a list's articles would be.
-export function FailedArticleRows({ count = 3, className = '' }: { count?: 2 | 3; className?: string }) {
+export function FailedArticleRows({ count = 3, isTrying = false, className = '' }: FailedRowsProps<2 | 3>) {
+    const ref = useArrival<HTMLDivElement>((rows) => snap(rows, false));
+
     return (
-        <div aria-hidden="true" className={className}>
-            {ARTICLE_ROWS.slice(0, count).map(({ pieces, title, line, opacity }) => (
-                <div key={title} className="flex items-center gap-3.5 border-t-[1.5px] border-dashed border-muted py-4 @min-[36em]:gap-5" style={{ opacity }}>
+        <div ref={ref} aria-hidden="true" data-trying={isTrying || undefined} className={`failed-rows ${className}`}>
+            {ARTICLE_ROWS.slice(0, count).map(({ pieces, title, line, opacity }, index) => (
+                <div key={title} data-row={index} className="flex items-center gap-3.5 border-t-[1.5px] border-dashed border-muted py-4 @min-[36em]:gap-5" style={rowStyle(index, opacity)}>
                     <span className="grid size-9.5 flex-none place-items-center rounded-full border-2 border-dashed border-error text-error">
                         <Icon name="feed" className="size-4.75" />
                     </span>
@@ -64,11 +93,13 @@ export function FailedArticleRows({ count = 3, className = '' }: { count?: 2 | 3
 }
 
 // Where the menu's categories, or a category's feeds, would be.
-export function FailedMenuRows({ count = 4, className = '' }: { count?: 2 | 4; className?: string }) {
+export function FailedMenuRows({ count = 4, isTrying = false, className = '' }: FailedRowsProps<2 | 4>) {
+    const ref = useArrival<HTMLDivElement>((rows) => snap(rows, true));
+
     return (
-        <div aria-hidden="true" className={className}>
-            {MENU_ROWS.slice(0, count).map(({ pieces, width, opacity }) => (
-                <div key={width} className="flex h-9.5 items-center gap-3" style={{ opacity }}>
+        <div ref={ref} aria-hidden="true" data-calm data-trying={isTrying || undefined} className={`failed-rows ${className}`}>
+            {MENU_ROWS.slice(0, count).map(({ pieces, width, opacity }, index) => (
+                <div key={width} data-row={index} className="flex h-9.5 items-center gap-3" style={rowStyle(index, opacity)}>
                     <Icon name="error" className="size-4.25 text-error" />
                     <span className="max-w-47.5 flex-1">
                         <SnappedBar pieces={pieces} width={width} className="h-3.25" />
@@ -109,7 +140,7 @@ function SnappedBar({ pieces, width, className }: { pieces: CSSProperties[]; wid
     return (
         <span className={`flex ${className}`} style={{ width }}>
             {pieces.map((style, index) => (
-                <span key={index} className="failed-bar h-full" style={style} />
+                <span key={index} className="failed-bar failed-piece h-full" style={style} />
             ))}
         </span>
     );
@@ -128,10 +159,12 @@ function pieceStyles(pieces: Piece[], size: 'article' | 'menu'): CSSProperties[]
             flex: `${share} 0 0`,
             marginLeft: before ? -CRACK_PX : 0,
             borderRadius: `${before ? '0' : 'var(--radius-tag)'} ${crack ? '0 0' : 'var(--radius-tag) var(--radius-tag)'} ${before ? '0' : 'var(--radius-tag)'}`,
-            rotate: `${tilt}deg`,
-            translate: `0 ${drop}px`,
+            '--piece-tilt': `${tilt}deg`,
+            '--piece-drop': `${drop}px`,
+            // Where it closes the gap to the pieces before it.
+            '--piece-shut': `${-gap * index}px`,
             transformOrigin: tilt > 0 ? '0 0' : '100% 0',
             clipPath: `polygon(${[...end, ...start].join(', ')})`,
-        };
+        } as CSSProperties;
     });
 }

@@ -2,14 +2,17 @@
 // quieter way out. A check's answer takes the dates' place; one that works says the feed is back.
 
 import type { Subscription } from '@frontpage/shared';
-import { useId, type ReactNode, type Ref } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, type ReactNode, type Ref } from 'react';
+import { useArrival } from '@/components/feedback/hooks/use-arrival';
 import { StateCard } from '@/components/feedback/state-card';
 import { TiltedLabel } from '@/components/feedback/tilted-label';
 import { StillNoShow, TryAgainButton } from '@/components/feedback/try-again';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
 import { agoOf, formatDate, readerDayOptions } from '@/features/items/day-groups';
+import { useHeld } from '@/lib/hooks/use-held';
 import { useNow } from '@/lib/hooks/use-now';
+import { isMotionReduced } from '@/lib/preferences/reduced-motion';
+import { tokenEasing } from '@/lib/token-easing';
 import { isWebUrl } from '@/lib/web-url';
 import type { RetryControl } from '../_hooks/use-retry-feed';
 import { retryWaitMessage, type FeedStatus, type ProblemTone } from '../_lib/feed-status';
@@ -26,8 +29,8 @@ interface FeedProblemBoxProps {
     onUnsubscribe?: () => void;
     // Opens the add-feed dialog on the feed's site, wherever a new address may help.
     onAddNewAddress?: () => void;
-    // Closes the card once the feed is back.
-    onClose?: () => void;
+    // The feed is back and its card has shown for long enough: takes it away.
+    onLeft?: () => void;
 }
 
 const LINK = 'inline-flex min-h-11 items-center gap-1 font-semibold underline decoration-1 underline-offset-4 hover:decoration-2';
@@ -40,7 +43,11 @@ const LABEL_LOOKS = {
 
 const MAIN_BUTTON = 'w-full @min-[36em]:w-auto';
 
-export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef, onUnsubscribe, onAddNewAddress, onClose }: FeedProblemBoxProps) {
+// How long "This Feed Is Back" shows, and how long it takes to leave.
+export const BACK_WORKING_MS = 3_000;
+const LEAVE_MS = 300;
+
+export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef, onUnsubscribe, onAddNewAddress, onLeft }: FeedProblemBoxProps) {
     const headingId = useId();
     // A quiet feed works; one broken again after a check worked shows its problem again.
     const isBack = !status || status.kind === 'stale';
@@ -66,8 +73,8 @@ export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef
         <StateCard ref={boxRef} tabIndex={-1} aria-labelledby={headingId} label={label} className="mt-7 mb-4 scroll-mt-24">
             {isBack ? (
                 <div className="grid">
-                    <div className="col-start-1 row-start-1">
-                        <h2 id={headingId} className="pr-10 type-state-card">
+                    <LeavingNews onLeft={onLeft}>
+                        <h2 id={headingId} className="type-state-card">
                             This Feed Is Back
                         </h2>
                         <p className="mt-1.5 text-ink-2">Its newest articles are in the list below.</p>
@@ -75,29 +82,98 @@ export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef
                         <p className="mt-2">
                             <TimelineBadge tone="worked">Working now</TimelineBadge>
                         </p>
-                        <button
-                            type="button"
-                            aria-label="Close"
-                            onClick={onClose}
-                            className="absolute top-2 right-2 grid size-11 place-items-center rounded-control text-ink-2 transition-colors duration-150 hover:bg-ink/6 hover:text-ink"
-                        >
-                            <Icon name="close" />
-                        </button>
-                    </div>
-                    {/* The card shrinks to its words smoothly rather than with a jump. shortcut: browsers without interpolate-size jump. */}
-                    {problem && (
-                        <div
-                            inert
-                            className="invisible col-start-1 row-start-1 h-0 overflow-clip transition-[height] duration-300 ease-out [interpolate-size:allow-keywords] starting:h-auto motion-reduce:transition-none"
-                        >
-                            {problem}
-                        </div>
-                    )}
+                    </LeavingNews>
+                    {problem && <FoldAway>{problem}</FoldAway>}
                 </div>
             ) : (
                 problem
             )}
         </StateCard>
+    );
+}
+
+// Good news needs no button: the card leaves by itself, waiting while the reader points at it.
+function LeavingNews({ onLeft, children }: { onLeft?: () => void; children: ReactNode }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const left = useEffectEvent(() => onLeft?.());
+
+    useEffect(() => {
+        const card = ref.current?.closest('section');
+        let timer: ReturnType<typeof setTimeout>;
+        let isHeld = false;
+        let leaving: Animation[] = [];
+
+        if (!card)
+            return;
+
+        const wait = () => {
+            timer = setTimeout(() => {
+                // Once it goes it goes: held halfway, it would stay as an unseen gap.
+                card.removeEventListener('pointerenter', hold);
+                leaving = leave(card);
+                timer = setTimeout(left, isMotionReduced() ? 150 : LEAVE_MS);
+            }, BACK_WORKING_MS);
+        };
+        const hold = () => {
+            isHeld = true;
+            clearTimeout(timer);
+        };
+        // A pointer resting there since Check Again never held it, so its leaving starts nothing.
+        const release = () => {
+            if (isHeld)
+                wait();
+
+            isHeld = false;
+        };
+
+        wait();
+        card.addEventListener('pointerenter', hold);
+        card.addEventListener('pointerleave', release);
+
+        return () => {
+            clearTimeout(timer);
+            leaving.forEach((animation) => animation.cancel());
+            card.removeEventListener('pointerenter', hold);
+            card.removeEventListener('pointerleave', release);
+        };
+    }, []);
+
+    return <div ref={ref} className="col-start-1 row-start-1">{children}</div>;
+}
+
+// It fades, then its room closes, so the articles under it glide up rather than jump. Its margins end short of nothing by
+// its two edges and the page's gap, which go with it.
+function leave(card: HTMLElement): Animation[] {
+    const easing = tokenEasing('out');
+    const { marginTop, marginBottom } = getComputedStyle(card);
+    const gap = parseFloat(getComputedStyle(card.parentElement ?? card).rowGap) || 0;
+    const edges = card.offsetHeight - card.clientHeight;
+
+    if (isMotionReduced())
+        return [card.animate({ opacity: [1, 0] }, { duration: 150, easing, fill: 'forwards' })];
+
+    return [
+        card.animate({ opacity: [1, 0] }, { duration: 120, easing, fill: 'forwards' }),
+        card.animate(
+            { height: [`${card.offsetHeight}px`, `${edges}px`], marginTop: [marginTop, '0px'], marginBottom: [marginBottom, `${-gap - edges}px`] },
+            { duration: LEAVE_MS - 100, delay: 100, easing, fill: 'forwards' },
+        ),
+    ];
+}
+
+// The broken card's unseen copy, folding away under the new words, so the card shrinks to them rather than jumps.
+function FoldAway({ children }: { children: ReactNode }) {
+    const ref = useArrival<HTMLDivElement>((copy) => {
+        // To the new words' height: on its way to nothing it would pass that in a frame, a jump all the same.
+        const words = copy.previousElementSibling as HTMLElement;
+
+        copy.animate({ height: [`${copy.scrollHeight}px`, `${words.offsetHeight}px`] }, { duration: 200, easing: tokenEasing('out') });
+    });
+
+    return (
+        <div ref={ref} inert className="invisible col-start-1 row-start-1 h-0 overflow-clip">
+            {children}
+        </div>
     );
 }
 
@@ -111,11 +187,13 @@ function Problem({ subscription, status, retry, headingId, onUnsubscribe, onAddN
     const now = useNow();
     const { state } = retry;
     const isRetrying = state.kind === 'retrying';
+    // The last answer stays while the next check runs: the dates never flash back between two of them.
+    const answer = useHeld(state, isRetrying);
     // Against the clock as well as the hook's timer, so a wait that ended while the page was hidden is over when it shows.
     const waiting = state.kind === 'waiting' && now !== null && now.getTime() < state.until ? state : null;
     // Only once mounted: the server doesn't know the reader's clock.
-    const triedAt = state.kind === 'still-failing' && now ? formatDate(state.triedAt, 'clock', now, readerDayOptions()) : null;
-    const isAnswered = waiting !== null || triedAt !== null;
+    const failed = answer.kind === 'still-failing' && now ? { time: formatDate(answer.triedAt, 'clock', now, readerDayOptions()), tries: answer.tries } : null;
+    const isAnswered = waiting !== null || failed !== null;
     const website = isWebUrl(subscription.siteUrl) ? subscription.siteUrl : null;
     const checkAgain = () => void retry.retry();
 
@@ -128,19 +206,19 @@ function Problem({ subscription, status, retry, headingId, onUnsubscribe, onAddN
             <FeedTimeline state={status.tone} className="mt-4.5" />
             {/* One cell: the dates, a hidden copy of the longest answer that keeps the cell's height, and the live answer,
                 which takes the dates' place. The answer is never hidden, so each one is read. */}
-            <div className="mt-2 grid max-w-155">
-                <p className={`col-start-1 row-start-1 flex flex-wrap content-start justify-between gap-x-3 gap-y-1.5 ${isAnswered ? 'invisible' : ''}`}>
+            <div className="mt-2 grid">
+                <p className={`col-start-1 row-start-1 flex max-w-155 flex-wrap content-start justify-between gap-x-3 gap-y-1.5 ${isAnswered ? 'invisible' : ''}`}>
                     <TimelineBadge tone="worked">{subscription.lastSuccessAt ? `Worked until ${now ? lastWorked(subscription.lastSuccessAt, now) : ''}` : 'Never worked yet'}</TimelineBadge>{' '}
                     {subscription.lastFetchedAt && (
                         <TimelineBadge tone={status.tone}>Tried {now ? inSentence(agoOf(subscription.lastFetchedAt, now, readerDayOptions())) : ''}</TimelineBadge>
                     )}
                 </p>
-                <span aria-hidden="true" className="invisible col-start-1 row-start-1 font-semibold">
-                    {retryWaitMessage('limit')}
+                <span aria-hidden="true" className="invisible col-start-1 row-start-1 flex items-start gap-2">
+                    <StillNoShow time="12:00 a.m." tries={22} />
                 </span>
                 <p aria-live={headingId ? 'polite' : undefined} className="col-start-1 row-start-1 flex items-start gap-2 text-ink-2">
                     {waiting && <span className="font-semibold text-ink">{retryWaitMessage(waiting.reason)}</span>}
-                    {triedAt !== null && <StillNoShow time={triedAt} tries={1} />}
+                    {failed && <StillNoShow {...failed} />}
                 </p>
             </div>
             {/* The main one first: on top on phones, on the left when wide. */}

@@ -110,7 +110,7 @@ describe('shellRows: feed health', () => {
         const rows = (errors: Record<string, Subscription['lastError']>) =>
             shellRows(source({ feeds: withHealth(Object.fromEntries(Object.keys(errors).map((id) => [id, 'error' as const]))).map((feed) => ({ ...feed, lastError: errors[feed.id] ?? null })) }));
 
-        expect(rows(problem('s-css', 'http_5xx')).categories[1]?.health).toEqual({ state: 'passing', label: '1 feed needs attention' });
+        expect(rows(problem('s-css', 'http_5xx')).categories[1]?.health).toEqual({ state: 'passing', label: '1 feed isn’t updating' });
         expect(rows({ ...problem('s-css', 'http_5xx'), ...problem('s-ux', 'not_a_feed') }).categories[1]?.health).toEqual({ state: 'failing', label: '2 feeds need attention' });
     });
 
@@ -125,8 +125,8 @@ describe('shellRows: feed health', () => {
         const pinEntries = [{ type: 'category' as const, id: 'design', pinPosition: 0 }, { type: 'feed' as const, id: 's-misc', pinPosition: 1 }];
         const rows = shellRows(source({ feeds: withHealth({ 's-ux': 'error', 's-misc': 'error' }), pinEntries }));
 
-        expect(rows.categories[0]).toMatchObject({ href: readerCategoryHref(UNCATEGORIZED), health: { state: 'unreachable', label: '1 feed needs attention' } });
-        expect(rows.pinned[0]?.health).toEqual({ state: 'unreachable', label: '1 feed needs attention' });
+        expect(rows.categories[0]).toMatchObject({ href: readerCategoryHref(UNCATEGORIZED), health: { state: 'unreachable', label: '1 feed isn’t updating' } });
+        expect(rows.pinned[0]?.health).toEqual({ state: 'unreachable', label: '1 feed isn’t updating' });
         expect(rows.pinned[1]?.health).toEqual({ state: 'unreachable', label: 'Can’t reach' });
     });
 

@@ -86,7 +86,7 @@ describe('SectionTiles', () => {
     });
 
     test('Subscriptions says how many feeds need attention', () => {
-        const broken = { ...subscription('s-x', 'f-x', 'Broken', null), health: 'error' as const };
+        const broken = { ...subscription('s-x', 'f-x', 'Broken', null), health: 'error' as const, lastError: { code: 'not_a_feed' as const, message: 'Not a feed', upstreamStatus: null, retryable: false } };
 
         renderTiles(SECTIONS.slice(0, 1), { ...LISTS, subscriptions: { subscriptions: [...SUBSCRIPTION_LIST.subscriptions, broken] } });
 

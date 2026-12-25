@@ -9,6 +9,8 @@ import { useEffect, type ReactNode } from 'react';
 import { buttonClassName } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { isTypingTarget } from '@/lib/typing-target';
+import { tokenEasing } from '@/lib/token-easing';
+import { useArrival } from './hooks/use-arrival';
 import { useSwipeAway } from './hooks/use-swipe-away';
 import { MESSAGE_WINDOW_MS } from './toast-queue';
 
@@ -49,6 +51,11 @@ const GLYPHS: Partial<Record<IconName, string>> = {
 export function Toast({ tone, lead, name, children, icon = 'undo', disc, onUndo, onRetry, action, onDismiss, windowMs = MESSAGE_WINDOW_MS }: ToastProps) {
     const isError = tone === 'error';
     const swipe = useSwipeAway(onDismiss);
+    // An error's sticker knocks once as the message lands.
+    const ref = useArrival<HTMLDivElement>((message) => {
+        if (isError)
+            message.querySelector('[data-disc]')?.animate({ rotate: ['-10deg', '-24deg', '-10deg'], offset: [0, 0.35, 1] }, { duration: 280, delay: 180, easing: tokenEasing('out') });
+    });
 
     useEffect(() => {
         if (!onUndo)
@@ -67,14 +74,16 @@ export function Toast({ tone, lead, name, children, icon = 'undo', disc, onUndo,
     }, [onUndo]);
 
     return (
-        <div {...swipe} className="toast @container relative w-full max-w-160 rounded-control border-2 border-control-edge bg-workspace text-ui text-ink shadow-slab">
-            {/* The buttons move under the words when those would be left too narrow (the largest text, the smallest phones). */}
+        <div ref={ref} {...swipe} className="toast @container relative w-full max-w-160 rounded-control border-2 border-control-edge bg-workspace text-ui text-ink shadow-slab">
+            {/* The buttons move under the words when those would be left too narrow (the largest text, the smallest phones), and on any phone
+                for an error with a reason. */}
             <div
                 className="flex flex-wrap items-center justify-end gap-x-2.25 gap-y-2 pt-2.5 pr-2 pb-3.25 pl-3 @min-[28em]:gap-x-3.5 @min-[28em]:pr-3.5 @min-[28em]:pl-4"
             >
                 {/* Lemon in both themes, or the toast's own field; red with the error mark when it failed. */}
                 <span
                     aria-hidden="true"
+                    data-disc
                     className={`grid size-7.5 flex-none -rotate-10 place-items-center rounded-full border-[2.5px] border-on-field @min-[28em]:size-8.5 ${isError ? 'bg-destructive text-on-ink' : 'bg-field-lemon text-on-field'}`}
                     style={disc ? { backgroundColor: disc } : undefined}
                 >
@@ -83,7 +92,7 @@ export function Toast({ tone, lead, name, children, icon = 'undo', disc, onUndo,
                 {/* In the phone drawer, where it shares the height with the list, it shows four lines at most (the live region
                     still reads it all), so a focused row can come up clear of it. */}
                 {/* The unseen full stops keep the lines apart for screen readers; `relative` keeps a cut name's own inside the cut. */}
-                <p className="min-w-[min(7rem,100%)] flex-1 basis-0 text-message-line text-ink-2 [overflow-wrap:anywhere] [dialog_&]:line-clamp-4">
+                <p className={`min-w-[min(7rem,100%)] flex-1 ${isError && children ? 'basis-[70%] @min-[28em]:basis-0' : 'basis-0'} text-message-line text-ink-2 [overflow-wrap:anywhere] [dialog_&]:line-clamp-4`}>
                     <b className="block text-balance text-ink type-message">
                         {lead}
                         <span className="sr-only">. </span>

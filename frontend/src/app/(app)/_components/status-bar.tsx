@@ -1,12 +1,15 @@
-// The bar over the foot of a list page. Offline waits for the connection and recovers by itself, then says it is back for a
-// moment; a refresh that failed is the reader's to retry. × hides either until that problem is over.
+// The bar over the foot of the page. Offline (on every page) waits for the connection and recovers by itself, then says it is back for a
+// moment; a list's refresh that failed is the reader's to retry. × hides either until that problem is over.
 
 import { useQueryClient } from '@tanstack/react-query';
+import { usePathname } from 'next/navigation';
 import { use, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { PageBar } from '@/components/feedback/page-bar';
 import { useOnline } from '@/lib/hooks/use-online';
+import { busyAtLeast } from '@/lib/min-busy';
 import { ITEM_COUNTS_KEY } from '@/lib/query/keys';
+import { SETTINGS_HOME } from '@/lib/routes';
 import { focusHeadingIfLost, focusPageHeading } from '../_lib/focus-page-heading';
 import { ListRefreshContext } from '../_lib/list-refresh';
 import { LocalTime } from './local-time';
@@ -19,13 +22,22 @@ export const SAME_OUTAGE_MS = 30_000;
 export function StatusBar() {
     const client = useQueryClient();
     const online = useOnline();
-    const { isListShown, failure, refresh } = use(ListRefreshContext);
+    const pathname = usePathname();
+    const { failure, refresh } = use(ListRefreshContext);
     const { announce } = useFeedbackActions();
     const [isOfflineClosed, setIsOfflineClosed] = useState(false);
     const [isJustBack, setIsJustBack] = useState(false);
     const [closedFailure, setClosedFailure] = useState<number | null>(null);
     const [isRetrying, setIsRetrying] = useState(false);
     const lastBackAt = useRef<number | null>(null);
+
+    const [wasOnline, setWasOnline] = useState(online);
+
+    // As the connection changes, not in the events below: the bar turns green in place, never gone for a moment between.
+    if (online !== wasOnline) {
+        setWasOnline(online);
+        setIsJustBack(online && !isOfflineClosed);
+    }
 
     // What never loaded is read again, the counts, and a list whose refresh failed; a read already under way is joined.
     function recover() {
@@ -46,25 +58,21 @@ export function StatusBar() {
     const onOffline = useEffectEvent(() => {
         const isSameOutage = lastBackAt.current !== null && Date.now() - lastBackAt.current < SAME_OUTAGE_MS;
 
-        setIsJustBack(false);
-
         if (isSameOutage && isOfflineClosed)
             return;
 
         setIsOfflineClosed(false);
 
-        if (isListShown)
-            announce('You’re offline.');
+        announce('You’re offline.');
     });
 
     const onOnline = useEffectEvent(() => {
         lastBackAt.current = Date.now();
         recover();
 
-        if (!isListShown || isOfflineClosed)
+        if (isOfflineClosed)
             return;
 
-        setIsJustBack(true);
         announce('Back online.');
     });
 
@@ -100,9 +108,8 @@ export function StatusBar() {
     // Once it works the bar goes, and its button with it: focus goes to the page's title rather than nowhere.
     async function retry() {
         setIsRetrying(true);
-        await refresh();
+        await busyAtLeast(refresh().then(focusHeadingIfLost));
         setIsRetrying(false);
-        focusHeadingIfLost();
     }
 
     function close(hide: () => void) {
@@ -110,18 +117,19 @@ export function StatusBar() {
         hide();
     }
 
-    if (!isListShown)
-        return null;
-
     if (!online)
         return !isOfflineClosed && (
             <PageBar icon="offline" title="You’re offline" onClose={() => close(() => setIsOfflineClosed(true))}>
-                You can read what’s already loaded
+                {pathname.startsWith(SETTINGS_HOME) ? 'Changes won’t save until you’re back' : 'You can read what’s already loaded'}
             </PageBar>
         );
 
     if (isJustBack)
-        return <PageBar tone="success" icon="online" title="Back online">Everything works again</PageBar>;
+        return (
+            <PageBar tone="success" icon="online" title="Back online" leavesAfterMs={BACK_ONLINE_MS}>
+                Picking up where you left off
+            </PageBar>
+        );
 
     return failure && failure.id !== closedFailure && (
         <PageBar icon="refresh" title="Couldn’t refresh" retry={{ isBusy: isRetrying, onRetry: () => void retry() }} onClose={() => close(() => setClosedFailure(failure.id))}>

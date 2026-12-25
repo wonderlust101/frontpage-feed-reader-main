@@ -169,11 +169,26 @@ describe('useRetryFeed', () => {
         renderBox();
         await pressRetry();
 
-        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT });
+        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT, tries: 1 });
         expect(cached('s1').lastFetchedAt).toBe(TRIED_AT);
         expect(saidCount()).toBe(0);
         expect(statusLine()).toMatch(/^Still a no-show\. We tried again at \S.*\.$/);
         expect(retryButton().disabled).toBe(false);
+    });
+
+    test('failed checks in a row are counted, and one that works starts the count over', async () => {
+        const failing = { body: { subscription: { ...FAILING, lastFetchedAt: TRIED_AT } } };
+        const working = { body: { subscription: { ...FAILING, health: 'active', lastError: null } } };
+
+        api.answer('POST', RETRY_PATH, failing, failing, working, failing);
+        renderBox();
+        await pressRetry();
+        await pressRetry();
+        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT, tries: 2 });
+
+        await pressRetry();
+        await pressRetry();
+        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT, tries: 1 });
     });
 
     test('status 0 online reloads the subscriptions and shows still-failing from them', async () => {
@@ -183,7 +198,7 @@ describe('useRetryFeed', () => {
         await pressRetry();
 
         expect(api.requests.map(({ method, path }) => `${method} ${path}`)).toEqual([`POST ${RETRY_PATH}`, 'GET /api/subscriptions']);
-        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT });
+        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT, tries: 1 });
         expect(saidCount()).toBe(0);
     });
 
@@ -203,7 +218,7 @@ describe('useRetryFeed', () => {
             await pressed;
         });
 
-        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT });
+        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT, tries: 1 });
     });
 
     test('a second retry while one is in flight sends nothing', async () => {
@@ -221,7 +236,7 @@ describe('useRetryFeed', () => {
             await pressed;
         });
 
-        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT });
+        expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT, tries: 1 });
     });
 
     test('status 0 online, with the reload failing too, shows the failure toast', async () => {

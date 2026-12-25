@@ -59,6 +59,9 @@ describe('lists that didn’t load', () => {
         open('', { categories: null, subscriptions: null, preferences: PREFERENCES });
 
         await screen.findByRole('heading', { name: 'Your Feeds and Categories Didn’t Show Up' });
+        // Not an empty library: its ways to add something stay.
+        expect(screen.getByRole('button', { name: 'Add Feed' }).closest('[hidden]')).toBeNull();
+        expect(screen.getByRole('button', { name: 'New Category' }).closest('[hidden]')).toBeNull();
         expect(screen.getAllByRole('listitem').map((part) => part.textContent)).toEqual(['Feeds Didn’t Load', 'Categories Didn’t Load']);
         expect(screen.getByRole('link', { name: 'Feeds' })).toBeTruthy();
         expect(screen.queryByText(/Nothing to Manage/)).toBeNull();

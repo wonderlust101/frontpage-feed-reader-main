@@ -3,7 +3,8 @@
 // Lists that didn't load, in the sidebar and the search. When the articles are gone too, the page's own card has the words
 // and the one Try Again, so the sidebar only shows what is missing.
 
-import { SearchLoadError } from '@/components/app-shell/search/search-load-error';
+import { lostWords, SearchLoadError } from '@/components/app-shell/search/search-load-error';
+import type { SearchNotice } from '@/components/app-shell/search/search-palette';
 import { FailedMenuRows } from '@/components/feedback/failed-rows';
 import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
 import { MenuLoadError } from '@/components/feedback/menu-load-error';
@@ -31,7 +32,7 @@ export function CategoriesLoadError({ library }: { library: ReaderLibrary }) {
             retry={retry.state}
             onTryAgain={() => retry.run(() => reload(library, { categories: true, feeds: areFeedsMissing }).finally(focusHeadingIfLost))}
         >
-            <FailedMenuRows className="mt-3.5" />
+            <FailedMenuRows isTrying={retry.state.isBusy} className="mt-3.5" />
         </MenuLoadError>
     );
 }
@@ -43,10 +44,13 @@ export function FeedsLoadError({ library }: { library: ReaderLibrary }) {
 }
 
 // What of the reader's own the search couldn't look through; nothing when it has it all.
-export function NotSearched({ library }: { library: ReaderLibrary }) {
+export function notSearched(library: ReaderLibrary): SearchNotice | undefined {
     const missing = { categories: library.categories.state.status === 'error', feeds: library.subscriptions.state.status === 'error' };
 
-    return <SearchLoadError missing={missing} onTryAgain={() => reload(library, missing)} />;
+    if (!missing.categories && !missing.feeds)
+        return undefined;
+
+    return { lost: lostWords(missing, 'or'), bar: <SearchLoadError missing={missing} onTryAgain={() => reload(library, missing)} /> };
 }
 
 function reload(library: ReaderLibrary, missing: { categories: boolean; feeds: boolean }): Promise<unknown> {

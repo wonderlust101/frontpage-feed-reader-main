@@ -4,6 +4,7 @@
 import { withDom } from '../../../helpers/dom';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, mock, test } from 'bun:test';
+import { MIN_BUSY_MS } from '../../../../src/lib/min-busy';
 import { SearchLoadError } from '../../../../src/components/app-shell/search/search-load-error';
 
 withDom();
@@ -20,16 +21,17 @@ describe('SearchLoadError', () => {
         expect(screen.getByText((_text, element) => element?.tagName === 'P' && element.textContent === `${lost} ${found}`)).toBeTruthy();
     });
 
-    test('a failed try says when, the next how many', async () => {
+    test('a failed try still says what is missing, and each one is news to a screen reader', async () => {
         const onTryAgain = mock(() => Promise.resolve());
 
         render(<SearchLoadError missing={{ categories: false, feeds: true }} onTryAgain={onTryAgain} />);
 
         await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try Again' })));
-        expect(screen.getByRole('status').textContent).toMatch(/^Still a no-show at .+\.$/);
+        expect(screen.getByRole('status').textContent).toBe('Your feeds still didn’t show up.');
+        await act(() => new Promise((resolve) => setTimeout(resolve, MIN_BUSY_MS + 20)));
 
         await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try Again' })));
-        expect(screen.getByRole('status').textContent).toBe('Still a no-show after 2 tries.');
+        expect(screen.getByRole('status').textContent).toBe('Your feeds still didn’t show up. Tried 2 times.');
         expect(onTryAgain).toHaveBeenCalledTimes(2);
     });
 });

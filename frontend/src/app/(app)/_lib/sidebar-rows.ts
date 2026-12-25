@@ -186,7 +186,7 @@ export function sidebarLookups(categories: ReaderCategory[], feeds: Subscription
 
 // A category's mark: the worst of its broken feeds (dead over failing), and how many there are.
 function categoryHealth(broken: BrokenFeeds | undefined): ShellCategory['health'] {
-    return broken && { state: broken.state, label: attentionLabel(broken.count) };
+    return broken && { state: broken.state, label: attentionLabel({ count: broken.count, needsReader: broken.state === 'failing' || broken.state === 'dead' }) };
 }
 
 // A category's one mark is its worst feed's: red as soon as one needs the reader.

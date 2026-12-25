@@ -178,8 +178,8 @@ export const AUTH_PANELS = {
         ],
     }),
     pageError: panel({
-        headline: 'Back in\na Moment.',
-        line: 'This page is running late.',
+        headline: 'The Door\nWon’t Open.',
+        line: 'Give it another try.',
         guestLink: false,
         wide: [
             GONE,

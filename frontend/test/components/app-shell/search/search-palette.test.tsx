@@ -194,8 +194,8 @@ describe('SearchPalette', () => {
         expect(dialog().open).toBe(true);
     });
 
-    test('what couldn’t be searched shows over the results once there is a query, and nothing found says "else"', () => {
-        render(<SearchPalette views={VIEWS} categories={CATEGORIES} currentCategoryHref={null} notice={<p>Your Feeds Didn’t Show Up</p>} />);
+    test('what couldn’t be searched shows over the results once there is a query, and nothing found says it may be in there', () => {
+        render(<SearchPalette views={VIEWS} categories={CATEGORIES} currentCategoryHref={null} notice={{ lost: 'feeds', bar: <p>Your Feeds Didn’t Show Up</p> }} />);
         openWithShortcut();
 
         expect(screen.queryByText('Your Feeds Didn’t Show Up')).toBeNull();
@@ -205,11 +205,11 @@ describe('SearchPalette', () => {
         expect(resultTitles()).toEqual(['Design']);
 
         fireEvent.change(input(), { target: { value: 'zzz' } });
-        expect(screen.getByRole('status').textContent).toBe('Nothing Else Matches “zzz”');
+        expect(screen.getByRole('status').textContent).toBe('Nothing Matches “zzz” So FarIt could be one of your feeds, which didn’t load.');
     });
 
     test('once the rest loads, focus goes from its Try Again back to the field', () => {
-        const palette = (notice: ReactNode) => <SearchPalette views={VIEWS} categories={CATEGORIES} currentCategoryHref={null} notice={notice} />;
+        const palette = (notice: ReactNode) => <SearchPalette views={VIEWS} categories={CATEGORIES} currentCategoryHref={null} notice={notice ? { lost: 'feeds', bar: notice } : undefined} />;
         const { rerender } = render(palette(<button type="button">Try Again</button>));
 
         openWithShortcut();

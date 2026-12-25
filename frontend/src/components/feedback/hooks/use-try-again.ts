@@ -2,6 +2,7 @@
 // the component that stays while the read runs, so the count survives the error being drawn again.
 
 import { useState } from 'react';
+import { busyAtLeast } from '@/lib/min-busy';
 
 export interface TryAgainState {
     isBusy: boolean;
@@ -23,7 +24,7 @@ export function useTryAgain(hasFailed: boolean) {
         const startedAt = new Date();
 
         setState((now) => ({ ...now, isBusy: true }));
-        void read().finally(() => setState(({ failedTries }) => ({ isBusy: false, failedTries: failedTries + 1, lastTriedAt: startedAt })));
+        void busyAtLeast(read()).finally(() => setState(({ failedTries }) => ({ isBusy: false, failedTries: failedTries + 1, lastTriedAt: startedAt })));
     };
 
     return { state, run };

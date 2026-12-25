@@ -11,11 +11,12 @@ import { authRequest } from '../auth-request';
 
 export function SignOutButton() {
     const [signingOut, setSigningOut] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    // `tries`: a new alert for each failure, so the same words twice running are read again.
+    const [problem, setProblem] = useState<{ message: string; tries: number } | null>(null);
 
     async function signOut() {
+        // The last failure stays until this try's answer is in.
         setSigningOut(true);
-        setError(null);
 
         // Loaded on the press: the auth client and its checks (Better Auth, zod) stay out of every reader page's bundle.
         const [{ authClient }, { authErrorMessage }] = await Promise.all([import('../auth-client'), import('../auth-errors')]);
@@ -23,7 +24,7 @@ export function SignOutButton() {
 
         if (failure) {
             setSigningOut(false);
-            setError(authErrorMessage(failure));
+            setProblem((last) => ({ message: authErrorMessage(failure), tries: (last?.tries ?? 0) + 1 }));
 
             return;
         }
@@ -37,10 +38,10 @@ export function SignOutButton() {
                 <Icon name={signingOut ? 'loading' : 'sign-out'} className={signingOut ? 'motion-safe:animate-spin' : ''} />
                 {signingOut ? 'Signing Out…' : 'Sign Out'}
             </Button>
-            {error && (
-                <p role="alert" className="flex items-start gap-1.5 text-meta font-semibold text-error">
+            {problem && (
+                <p key={problem.tries} role="alert" className="flex items-start gap-1.5 text-meta font-semibold text-error">
                     <Icon name="error" size="inline" className="mt-0.5" />
-                    {error}
+                    {problem.message}
                 </p>
             )}
         </div>

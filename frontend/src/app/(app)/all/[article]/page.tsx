@@ -4,6 +4,7 @@
 import type { Metadata } from 'next';
 import { prefetch } from 'next/cache';
 import { Suspense } from 'react';
+import { stateTitle } from '@/components/feedback/state-page';
 import { readVisitor } from '@/features/auth/read-visitor';
 import { readGuestItem } from '@/features/guest/guest-server';
 import { readItem } from '@/features/items/items-server';
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // A failed read leaves the page itself to show the error.
     const response = await ((await readVisitor()) === 'guest' ? readGuestItem(ALL_ITEMS, article) : readItem('all', null, article)).catch(() => null);
 
-    return { title: response?.item.shortId === article ? response.item.title : 'Article Not Found' };
+    return { title: response?.item.shortId === article ? response.item.title : stateTitle('missing', 'article') };
 }
 
 export default function AllItemsArticlePage({ params }: Props) {

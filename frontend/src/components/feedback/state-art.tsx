@@ -3,6 +3,7 @@
 
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '@/components/ui/icon';
+import { StickerArrival } from './sticker-arrival';
 
 export type ArtKind = 'article' | 'category' | 'feed' | 'page';
 export type ArtTone = 'error' | 'missing';
@@ -19,25 +20,34 @@ const STICKER = 'absolute grid place-items-center border-[2.5px] border-[light-d
 export function StateArt({ kind, tone, isPeeking = false }: { kind: ArtKind; tone: ArtTone; isPeeking?: boolean }) {
     const isError = tone === 'error';
 
-    return (
-        <div aria-hidden="true" className={`relative ${isError ? 'text-error [--art-bar:20%]' : 'text-muted [--art-bar:11%]'}`}>
+    const picture = (
+        <>
             <div className={`rotate-2 rounded-stage bg-workspace p-5.5 ${DASHED}`}>{OUTLINES[kind]}</div>
             <span
+                data-sticker="cloud"
                 className={`${STICKER} size-21 rotate-8 rounded-full border-3 bg-field-lemon text-on-field @min-[48em]:-top-18 @min-[48em]:-right-10 @min-[48em]:left-auto @min-[48em]:size-31 ${isPeeking ? '-top-8.5 left-21.5' : '-top-11.5 -right-4'}`}
             >
                 <Icon name={isError ? 'cloud-off' : 'search'} className="size-[46%]!" />
             </span>
             <span
+                data-sticker="plug"
                 className={`${STICKER} size-14.5 -rotate-9 rounded-[20%] @min-[48em]:-bottom-10 @min-[48em]:-left-7.5 @min-[48em]:size-20 ${isError ? 'bg-destructive text-on-ink' : 'bg-on-ink text-on-field'} ${isPeeking ? '-bottom-5.5 -left-5.5' : '-bottom-7.5 -left-2'}`}
             >
                 <Icon name={isError ? 'unplugged' : SUBJECT[kind]} className="size-[46%]!" />
             </span>
             <span
+                data-sticker="refresh"
                 className={`${STICKER} size-12 rotate-10 rounded-full bg-on-ink @min-[48em]:right-11.5 @min-[48em]:-bottom-8.5 @min-[48em]:left-auto @min-[48em]:size-15.5 ${isError ? 'text-destructive' : 'text-on-field'} ${isPeeking ? '-bottom-5 left-23' : 'right-8.5 -bottom-6.5'}`}
             >
                 <Icon name={isError ? 'refresh' : 'broken-link'} className="size-[46%]!" />
             </span>
-        </div>
+        </>
+    );
+
+    return isError ? (
+        <StickerArrival className="relative text-error [--art-bar:20%]">{picture}</StickerArrival>
+    ) : (
+        <div aria-hidden="true" className="relative text-muted [--art-bar:11%]">{picture}</div>
     );
 }
 

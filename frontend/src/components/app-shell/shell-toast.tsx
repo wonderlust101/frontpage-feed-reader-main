@@ -124,7 +124,8 @@ export function ShellToast({ toast, announcement, bar }: { toast: ShellToastElem
             {drawer
                 ? createPortal(<div ref={holder} className="pointer-events-none absolute inset-x-3 bottom-24 z-10 flex flex-col">{regions}</div>, drawer)
                 : <div ref={holder} className="absolute inset-x-4 bottom-0 flex flex-col [.toast-anchor:has([data-page-bar])>&]:bottom-[calc(100%+1rem)]">{regions}</div>}
-            <div className="pointer-events-auto">{bar}</div>
+            {/* Clipped, so a bar slides up from the foot (or a phone's selection bar) without lengthening the page. */}
+            <div className="pointer-events-auto overflow-clip">{bar}</div>
         </div>
     );
 }

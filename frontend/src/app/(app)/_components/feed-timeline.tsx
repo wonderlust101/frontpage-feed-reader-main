@@ -2,6 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
+import { useArrival } from '@/components/feedback/hooks/use-arrival';
+import { tokenEasing } from '@/lib/token-easing';
 import type { ProblemTone } from '../_lib/feed-status';
 
 const END = 'size-4 flex-none rounded-full bg-success forced-colors:bg-[CanvasText]';
@@ -23,12 +25,24 @@ const DISCS = {
     back: { icon: 'mark-read', look: 'border-on-field bg-field-lemon text-on-field' },
 } as const;
 
+// The feed is back: the line's last stretch runs on to its end, and the end dot shows as it gets there.
+function reachTheEnd(line: HTMLElement) {
+    const easing = tokenEasing('out');
+
+    line.querySelector('[data-since]')?.animate({ scale: ['0 1', '1 1'] }, { duration: 400, easing });
+    line.querySelector('[data-end]')?.animate({ opacity: [0, 1] }, { duration: 150, delay: 300, easing, fill: 'backwards' });
+}
+
 // `back`: green all the way.
 export function FeedTimeline({ state, className = '' }: { state: ProblemTone | 'back'; className?: string }) {
     const since = { unreachable: 'border-dashed border-warning', passing: 'border-dashed border-warning', failed: 'border-dashed border-error', back: 'border-success' }[state];
+    const ref = useArrival<HTMLDivElement>((line) => {
+        if (state === 'back')
+            reachTheEnd(line);
+    });
 
     return (
-        <div aria-hidden="true" className={`flex max-w-155 items-center ${className}`}>
+        <div ref={ref} aria-hidden="true" className={`flex max-w-155 items-center ${className}`}>
             <span className={END} />
             <span className="flex-[1.3] border-t-3 border-success" />
             {state === 'failed' ? (
@@ -38,8 +52,8 @@ export function FeedTimeline({ state, className = '' }: { state: ProblemTone | '
                     <Icon name={DISCS[state].icon} className="size-[55%]" />
                 </span>
             )}
-            <span className={`flex-1 border-t-3 ${since}`} />
-            <span className={state === 'back' ? END : `size-4 flex-none rounded-full border-[2.5px] ${since}`} />
+            <span data-since className={`flex-1 origin-left border-t-3 ${since}`} />
+            <span data-end className={state === 'back' ? END : `size-4 flex-none rounded-full border-[2.5px] ${since}`} />
         </div>
     );
 }

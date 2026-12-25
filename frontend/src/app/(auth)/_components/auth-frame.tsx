@@ -17,23 +17,26 @@ interface AuthFrameProps {
     heading: ReactNode;
     // None on the error page, whose way on is beside Try Again.
     aside?: SwitchLinkTarget;
+    // Whether its stickers press on as it shows: not on an error page a failed Try Again drew afresh.
+    arrives?: boolean;
     children: ReactNode;
 }
 
 // `heading` and `panelText` may be <Suspense> wrappers, for a page that picks them from the URL.
-export function AuthFrame({ panel, panelText, heading, aside, children }: AuthFrameProps) {
+export function AuthFrame({ panel, panelText, heading, aside, arrives = true, children }: AuthFrameProps) {
     return (
         <AuthStepProvider>
             <div className="flex flex-1">
                 <SkipLink href="#form" className="focus:top-4 focus:left-4">
                     Skip to Form
                 </SkipLink>
-                <div className="grid w-full lg:min-h-dvh lg:grid-cols-[1.15fr_1fr] xl:grid-cols-2">
+                {/* The error page's strip keeps to its own height; the other pages' bands share the room left over. */}
+                <div className={`grid w-full lg:min-h-dvh lg:grid-cols-[1.15fr_1fr] xl:grid-cols-2 ${aside ? '' : 'max-lg:grid-rows-[auto_1fr]'}`}>
                     <header
                         className="sticker-field on-field relative flex flex-col overflow-hidden text-on-field lg:order-2 lg:m-4 lg:ml-0 lg:rounded-stage"
                         style={{ background: BRAND_FIELD.color }}
                     >
-                        <Stickers stickers={panel.stickers} className={aside && 'stickers-arrive'} />
+                        <Stickers stickers={panel.stickers} className={arrives ? 'stickers-arrive' : ''} />
                         <div className="relative flex flex-1 flex-col px-gutter pt-5 pb-8 lg:p-14">
                             <Link href="/" className="w-fit rounded-toggle lg:hidden">
                                 <Logo size="md" variant="ink" />

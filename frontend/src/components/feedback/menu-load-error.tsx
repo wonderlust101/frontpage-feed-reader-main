@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import type { TryAgainState } from './hooks/use-try-again';
 import { TiltedLabel } from './tilted-label';
-import { TryAgainButton, TryAgainNote } from './try-again';
+import { ShortTryAgainNote, TryAgainButton } from './try-again';
 
 interface MenuLoadErrorProps {
     what: 'Your Categories' | 'Your Feeds';
@@ -24,7 +24,7 @@ export function MenuLoadError({ what, retry, onTryAgain, children }: MenuLoadErr
             </p>
             <div className="mt-3 flex flex-col items-start gap-3">
                 <TryAgainButton isBusy={retry.isBusy} onTryAgain={onTryAgain} />
-                <TryAgainNote state={retry} />
+                <ShortTryAgainNote state={retry} />
             </div>
             {children}
         </div>

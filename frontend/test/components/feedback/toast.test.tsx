@@ -71,7 +71,7 @@ describe('Toast', () => {
     });
 
     test.each<[string, number, string, 'pointerUp' | 'pointerCancel']>([
-        ['a short drag slides back', 40, 'touch', 'pointerUp'],
+        ['a nudge slides back', 20, 'touch', 'pointerUp'],
         ['a tap does not move it', 4, 'touch', 'pointerUp'],
         ['a drag the browser takes over (scrolling) slides back', 120, 'touch', 'pointerCancel'],
         ['a mouse drag does nothing, so its words can be selected', 120, 'mouse', 'pointerUp'],
@@ -83,6 +83,32 @@ describe('Toast', () => {
         expect(swipe(by, pointerType, end).toast.style.translate).toBe('');
         await new Promise((resolve) => setTimeout(resolve, 200));
         expect(onDismiss).not.toHaveBeenCalled();
+    });
+
+    test('a quick flick closes it, however short; the same drag done slowly slides back', async () => {
+        const onDismiss = mock(() => {});
+
+        render(<Toast tone="done" lead="Deleted" onDismiss={onDismiss} />);
+
+        const toast = document.querySelector<HTMLElement>('.toast')!;
+        const at = (type: string, clientX: number, timeStamp: number) => {
+            const event = new PointerEvent(type, { bubbles: true, clientX, pointerId: 1, pointerType: 'touch', isPrimary: true });
+
+            Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+            fireEvent(toast, event);
+        };
+        const drag = (tookMs: number) => {
+            at('pointerdown', 0, 1000);
+            at('pointermove', 40, 1000 + tookMs);
+            at('pointerup', 40, 1000 + tookMs);
+        };
+
+        drag(800);
+        expect(toast.style.translate).toBe('');
+
+        drag(80);
+        expect(toast.style.translate).toBe('120px 0');
+        await waitFor(() => expect(onDismiss).toHaveBeenCalledTimes(1));
     });
 
     test('one replaced while it leaves does not close the next', async () => {
