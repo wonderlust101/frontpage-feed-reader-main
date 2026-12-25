@@ -67,7 +67,7 @@ export function Toast({ tone, lead, name, children, icon = 'undo', disc, onUndo,
     }, [onUndo]);
 
     return (
-        <div {...swipe} className="toast @container relative w-full max-w-135 rounded-control border-2 border-control-edge bg-workspace text-ui text-ink shadow-slab">
+        <div {...swipe} className="toast @container relative w-full max-w-160 rounded-control border-2 border-control-edge bg-workspace text-ui text-ink shadow-slab">
             {/* The buttons move under the words when those would be left too narrow (the largest text, the smallest phones). */}
             <div
                 className="flex flex-wrap items-center justify-end gap-x-2.25 gap-y-2 pt-2.5 pr-2 pb-3.25 pl-3 @min-[28em]:gap-x-3.5 @min-[28em]:pr-3.5 @min-[28em]:pl-4"
