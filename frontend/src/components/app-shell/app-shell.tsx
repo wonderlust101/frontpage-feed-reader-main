@@ -21,6 +21,8 @@ interface AppShellProps {
     // Pinned categories and feeds, above the categories in the sidebar and the drawer (see CategoryList).
     pinned?: ShellCategory[];
     sources?: SearchSource[];
+    // Over the search's results: what couldn't be searched (a list that didn't load).
+    searchNotice?: ReactNode;
     account: ReactNode;
     headerEnd: ReactNode;
     // Beside the sidebar's toggle, on its first row (the reader's Add feed).
@@ -50,6 +52,7 @@ export function ShellFrame({
     categories = [],
     pinned = [],
     sources,
+    searchNotice,
     account,
     headerEnd,
     sidebarAction,
@@ -72,6 +75,7 @@ export function ShellFrame({
             </SkipLink>
             <ShellHeader
                 sources={sources}
+                searchNotice={searchNotice}
                 places={places}
                 commands={commands}
                 onJump={onJump}

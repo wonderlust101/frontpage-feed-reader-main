@@ -291,14 +291,27 @@ describe('AddFeedDialog', () => {
         expect(screen.queryByText(/^Look for an RSS or Atom icon/)).toBeNull();
     });
 
-    test('only "no feed" offers the help', async () => {
+    test('a refused address: "What Works?" opens what to try instead', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 400, body: { error: { code: 'blocked_url', message: '', retryable: false } } });
+        open(null);
+
+        await addFeed('http://192.168.1.20/news');
+
+        const toggle = button('What Works?');
+
+        expect(screen.getByText(/We can’t open this address\./)).toBeTruthy();
+        await act(async () => fireEvent.click(toggle));
+        expect(document.getElementById(toggle.getAttribute('aria-controls') ?? '')?.textContent).toMatch(/^Try a site anyone can visit, like example\.com\./);
+    });
+
+    test('a problem with nothing to look up offers no help', async () => {
         api.answer('POST', '/api/subscriptions', { status: 502, body: { error: { code: 'timeout', message: '', retryable: true } } });
         open(null);
 
         await addFeed('example.com');
 
         expect(screen.getByText(/took too long/)).toBeTruthy();
-        expect(screen.queryByRole('button', { name: 'How to Find One?' })).toBeNull();
+        expect(screen.queryByRole('button', { name: /How to Find One|What Works/ })).toBeNull();
     });
 
     test('Enter in the address: a refusal is read out, since focus never left the field', async () => {

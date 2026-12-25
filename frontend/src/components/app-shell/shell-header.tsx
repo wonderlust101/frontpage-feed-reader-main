@@ -13,6 +13,8 @@ import { useShell } from './shell-context';
 
 interface ShellHeaderProps {
     sources?: SearchSource[];
+    // Over the search's results: what couldn't be searched.
+    searchNotice?: ReactNode;
     places?: ShellView[];
     commands?: ShellCommand[];
     drawer: ReactNode;
@@ -21,7 +23,7 @@ interface ShellHeaderProps {
     onJump?: (href: string) => void;
 }
 
-export function ShellHeader({ sources, places = [], commands, drawer, end, search, onJump }: ShellHeaderProps) {
+export function ShellHeader({ sources, searchNotice, places = [], commands, drawer, end, search, onJump }: ShellHeaderProps) {
     const { homeHref, sections, previews, categories, place } = useShell();
     const currentCategoryHref = place.category !== homeHref ? place.category : null;
     const hasSectionTabs = showsSectionTabs(sections);
@@ -90,6 +92,7 @@ export function ShellHeader({ sources, places = [], commands, drawer, end, searc
                     views={[...goToSections, ...places, ...previews]}
                     categories={categories}
                     sources={sources}
+                    notice={searchNotice}
                     search={search}
                     onJump={onJump}
                     currentCategoryHref={currentCategoryHref}

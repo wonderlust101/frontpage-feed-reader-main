@@ -33,7 +33,7 @@ import { ReaderProviders } from './reader-providers';
 import { ReaderSession, type ReaderLists } from './reader-session';
 import { SHELL_SECTIONS } from './shell-fallback';
 import { ShellFeedback } from './shell-feedback';
-import { CategoriesLoadError, FeedsLoadError } from './shell-load-errors';
+import { CategoriesLoadError, FeedsLoadError, FeedsNotSearched } from './shell-load-errors';
 import { SidebarDialogs } from './sidebar-dialogs';
 import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_lib/arrange-tip';
 import { focusPageHeading } from '../_lib/focus-page-heading';
@@ -333,6 +333,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                             rail={isSettings ? settingsRail : undefined}
                             places={SETTINGS_PLACES}
                             sources={feedSearchSources(feeds, state.categories)}
+                            searchNotice={library.subscriptions.state.status === 'error' && <FeedsNotSearched library={library} />}
                             commands={commands}
                             onJump={(href) => focusPageHeading({ href })}
                             feedback={<ShellFeedback />}

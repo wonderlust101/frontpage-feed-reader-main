@@ -1,8 +1,9 @@
 'use client';
 
-// The sidebar's side of lists that didn't load. When the articles are gone too, the page's own card has the words and the
-// one Try Again, so the sidebar only shows what is missing.
+// Lists that didn't load, in the sidebar and the search. When the articles are gone too, the page's own card has the words
+// and the one Try Again, so the sidebar only shows what is missing.
 
+import { SearchLoadError } from '@/components/app-shell/search/search-load-error';
 import { FailedMenuRows } from '@/components/feedback/failed-rows';
 import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
 import { MenuLoadError } from '@/components/feedback/menu-load-error';
@@ -38,4 +39,11 @@ export function FeedsLoadError({ library }: { library: ReaderLibrary }) {
     const retry = useTryAgain(true);
 
     return <MenuLoadError what="Your Feeds" retry={retry.state} onTryAgain={() => retry.run(() => library.subscriptions.reload())} />;
+}
+
+// Only the feeds: a category that didn't load is missed in the sidebar, and its feeds with it.
+export function FeedsNotSearched({ library }: { library: ReaderLibrary }) {
+    const retry = useTryAgain(true);
+
+    return <SearchLoadError retry={retry.state} onTryAgain={() => retry.run(() => library.subscriptions.reload())} />;
 }

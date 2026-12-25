@@ -25,7 +25,8 @@ const FEED_LIKE_PATH = /(?:\/(?:feed|rss|atom)\/?|\.(?:xml|rss|atom))(?:[?#].*)?
 const MESSAGES: Partial<Record<string, string>> = {
     invalid_url: 'That doesn’t look like a web address.',
     network: 'Can’t reach that site. Check the address.',
-    blocked_url: 'That address can’t be followed.',
+    // The dialog follows it with "What works?".
+    blocked_url: 'We can’t open this address.',
     subscription_limit_reached: `You follow ${MAX_SUBSCRIPTIONS.toLocaleString('en')} feeds, the most there’s room for.`,
     category_not_found: 'That category was deleted. Pick another.',
 };

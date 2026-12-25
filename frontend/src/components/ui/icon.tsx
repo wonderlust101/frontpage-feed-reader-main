@@ -80,7 +80,6 @@ import {
     Rows3,
     Rss,
     Search,
-    SearchX,
     Shuffle,
     Settings,
     Settings2,
@@ -249,7 +248,6 @@ export const ICONS = {
 
     'empty-inbox': Inbox,
     'folder-plus': FolderPlus,
-    'no-results': SearchX,
     'caught-up': Coffee,
 
     // The landing page's sample categories.

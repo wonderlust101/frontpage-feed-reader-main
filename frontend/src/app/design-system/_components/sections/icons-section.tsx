@@ -144,7 +144,6 @@ const ICON_GROUPS: IconGroup[] = [
         items: [
             ['empty-inbox', 'No feeds yet'],
             ['folder-plus', 'No categories yet'],
-            ['no-results', 'No search results'],
             ['caught-up', 'All caught up'],
         ],
     },

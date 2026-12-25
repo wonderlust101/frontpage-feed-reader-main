@@ -1,7 +1,8 @@
-// "How to find one?" at the end of the no-feed error, and the help it opens under the address: the one place the form
-// grows on its own errors, and only when asked.
+// "How to find one?" at the end of the no-feed error, "What works?" at the end of a refused address, and the help each opens
+// under the address: the one place the form grows on its own errors, and only when asked.
 
 interface FeedHelpToggleProps {
+    label: string;
     isOpen: boolean;
     onToggle: () => void;
     // The help's id.
@@ -9,7 +10,7 @@ interface FeedHelpToggleProps {
 }
 
 // Underlined in the error's own colour, with a hit area 24px or more tall that doesn't change the line.
-export function FeedHelpToggle({ isOpen, onToggle, controls }: FeedHelpToggleProps) {
+export function FeedHelpToggle({ label, isOpen, onToggle, controls }: FeedHelpToggleProps) {
     return (
         <button
             type="button"
@@ -18,7 +19,7 @@ export function FeedHelpToggle({ isOpen, onToggle, controls }: FeedHelpTogglePro
             onClick={onToggle}
             className="relative rounded-sm underline decoration-1 underline-offset-2 after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:decoration-2"
         >
-            How to Find One?
+            {label}
         </button>
     );
 }
@@ -42,6 +43,14 @@ export function FeedHelp({ id, site }: { id: string; site: string | null }) {
                     </a>
                 </>
             )}
+        </p>
+    );
+}
+
+export function AddressHelp({ id }: { id: string }) {
+    return (
+        <p id={id} className="mt-2 text-meta text-pretty text-ink-2">
+            Try a site anyone can visit, like <strong className="font-semibold text-ink">example.com</strong>. Addresses that only work on your home or office network won’t open.
         </p>
     );
 }

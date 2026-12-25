@@ -55,7 +55,8 @@ export function AddFeedForm(props: AddFeedFormProps) {
     const isSearching = status !== 'idle';
     const primary = isSearching ? 'searching' : onOpenFeed ? 'open' : 'add';
     const hint = (
-        <span className="block min-h-[2lh]">
+        // A phone's room is short: open help takes the lines kept for the note.
+        <span className={`block min-h-[2lh] ${help ? 'max-sm:hidden' : ''}`}>
             {note?.tone === 'info' ? (
                 <span className="flex items-start gap-1.5 font-semibold text-ink">
                     <Icon name="info" size="inline" className="mt-0.5" />
@@ -82,7 +83,7 @@ export function AddFeedForm(props: AddFeedFormProps) {
     }
 
     return (
-        <form noValidate onSubmit={submit} className="flex flex-col">
+        <form noValidate onSubmit={submit} className="@container flex flex-col">
             <h2 id={titleId} className="type-headline">
                 Add a Feed
             </h2>
@@ -90,7 +91,7 @@ export function AddFeedForm(props: AddFeedFormProps) {
                 ref={addressRef}
                 id={`${titleId}-address`}
                 label="Site or feed address"
-                className="mt-6"
+                className="mt-6 max-sm:mt-3"
                 type="url"
                 inputMode="url"
                 // On a short phone the keyboard covers Add feed: its own key says Go and submits.
@@ -121,7 +122,7 @@ export function AddFeedForm(props: AddFeedFormProps) {
             <Select
                 id={`${titleId}-category`}
                 label="Category"
-                className="mt-5"
+                className="mt-5 max-sm:mt-3"
                 value={(lockedCategoryId !== undefined ? lockedCategoryId : categoryId) ?? NO_CATEGORY}
                 onChange={(event) => onCategoryChange(event.target.value === NO_CATEGORY ? null : event.target.value)}
                 // A feed already followed stays where it is filed: Open feed doesn't move it.
@@ -135,9 +136,10 @@ export function AddFeedForm(props: AddFeedFormProps) {
                 <option value={NEW_CATEGORY}>New category…</option>
             </Select>
             {categoryId === NEW_CATEGORY && newCategory}
-            {/* The main button first, as Tab reaches it: on top on phones (full width), on the right beside Cancel wider. */}
-            <div className={`mt-auto pt-8 ${ACTION_ROW}`}>
-                <Button type="submit" aria-busy={isSearching || undefined} className={ACTION_BUTTON}>
+            {/* The main button first, as Tab reaches it, on the right of Cancel. On a phone it takes the room and the row stays in
+                sight; with no room for both (large text) it is on top, each full width, and they scroll with the form. */}
+            <div className={`mt-auto pt-8 ${ACTION_ROW} max-sm:@min-[19em]:sticky max-sm:bottom-0 max-sm:mt-3.5 max-sm:flex max-sm:flex-row-reverse max-sm:flex-wrap max-sm:gap-2.5 max-sm:bg-ground max-sm:pt-2.5 max-sm:pb-[min(1rem,4vw)]`}>
+                <Button type="submit" aria-busy={isSearching || undefined} className={`${ACTION_BUTTON} max-sm:flex-[999_1_12rem]`}>
                     <span className="grid">
                         <StackedLabel isShown={primary === 'add'}>
                             <Icon name="add-feed" />
@@ -153,7 +155,7 @@ export function AddFeedForm(props: AddFeedFormProps) {
                         </StackedLabel>
                     </span>
                 </Button>
-                <Button variant="secondary" className={ACTION_BUTTON} onClick={isSearching ? onStop : onCancel}>
+                <Button variant="secondary" className={`${ACTION_BUTTON} max-sm:flex-auto`} onClick={isSearching ? onStop : onCancel}>
                     <span className="grid">
                         <StackedLabel isShown={!isSearching}>Cancel</StackedLabel>
                         <StackedLabel isShown={isSearching}>Stop</StackedLabel>

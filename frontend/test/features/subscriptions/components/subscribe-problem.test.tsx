@@ -23,8 +23,9 @@ const FAILURES: RequestFailure[] = [
 
 describe('problemSentence', () => {
     test.each(FAILURES.map((failure) => [failure.code ?? `status ${failure.status}${failure.offline ? ', offline' : ''}`, failure] as const))('%s fits two lines at 320px', (_, failure) => {
-        // The no-feed error ends in its help link.
-        const sentence = `${problemSentence(failure, HOST).replace(HOST, CUT_HOST)}${failure.code === 'not_a_feed' ? ' How to find one?' : ''}`;
+        // The no-feed error and a refused address end in their help's toggle.
+        const toggle = failure.code === 'not_a_feed' ? ' How to Find One?' : failure.code === 'blocked_url' ? ' What Works?' : '';
+        const sentence = `${problemSentence(failure, HOST).replace(HOST, CUT_HOST)}${toggle}`;
 
         expect(sentence.length).toBeLessThanOrEqual(BUDGET);
     });

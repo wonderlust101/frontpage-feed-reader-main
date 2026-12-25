@@ -10,7 +10,7 @@ import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { NO_FIELD, type FieldId } from '@/features/categories/fields';
 import { leastUsedField, UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { AddFeedForm, NEW_CATEGORY, type AddFeedNote, type AddFeedStatus } from '@/features/subscriptions/components/add-feed-form';
-import { FeedHelp, FeedHelpToggle } from '@/features/subscriptions/components/feed-help';
+import { AddressHelp, FeedHelp, FeedHelpToggle } from '@/features/subscriptions/components/feed-help';
 import { AlreadyFollowed, alreadyFollowedSentence, hostOf, problemSentence, SubscribeProblem } from '@/features/subscriptions/components/subscribe-problem';
 import { subscriptionErrorMessage } from '@/features/subscriptions/subscription-errors';
 import type { RequestFailure } from '@/lib/api/browser';
@@ -95,8 +95,8 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
     const replaceBox = replaces && isReplaceTicked !== null ? { title: replaces.title, isTicked: isReplaceTicked, onTickedChange: setReplaceTicked } : null;
     const followed = step.kind === 'form' ? step.followed : null;
     const refusal = step.kind === 'form' ? step.refusal : null;
-    const offersHelp = refusal?.failure.code === 'not_a_feed';
     const helpId = `${titleId}-help`;
+    const help = refusal && refusalHelp(refusal, helpId);
     const refusalNote: AddFeedNote | null = refusal && {
         tone: 'error',
         content: (
@@ -105,7 +105,7 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
                 <SubscribeProblem
                     failure={refusal.failure}
                     address={refusal.address}
-                    help={offersHelp && <FeedHelpToggle isOpen={isHelpOpen} onToggle={() => setHelpOpen((isOpen) => !isOpen)} controls={helpId} />}
+                    help={help && <FeedHelpToggle label={help.label} isOpen={isHelpOpen} onToggle={() => setHelpOpen((isOpen) => !isOpen)} controls={helpId} />}
                 />
             </span>
         ),
@@ -360,7 +360,7 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
             }}
             // Side padding and margin stop growing with the text on a narrow screen (large text at 320px), so the form keeps
             // its width; at the usual sizes they are the same as 1.5rem and 2rem.
-            className="pop-dialog mx-auto mt-[max(3rem,12vh)] mb-auto max-h-[calc(100dvh-max(3rem,12vh)-1rem)] w-[min(32rem,calc(100vw-min(2rem,10vw)))] rounded-stage border-[1.5px] border-ink bg-ground px-[min(1.5rem,7.5vw)] py-6 text-ink shadow-slab backdrop:bg-on-field/45 md:p-8"
+            className="pop-dialog mx-auto mt-[max(3rem,12vh)] mb-auto max-h-[calc(100dvh-max(3rem,12vh)-1rem)] w-[min(32rem,calc(100vw-min(2rem,10vw)))] rounded-stage border-[1.5px] border-ink bg-ground px-[min(1.5rem,7.5vw)] py-6 text-ink shadow-slab backdrop:bg-on-field/45 max-sm:mt-[min(3rem,3dvh)] max-sm:max-h-[calc(100dvh-0.5rem-min(3rem,3dvh))] max-sm:w-[calc(100vw-1rem)] max-sm:max-w-none max-sm:px-[min(1rem,4vw)] max-sm:py-[min(1rem,4vw)] max-sm:has-[form]:pb-0 md:p-8"
         >
             {/* Keyed by the screen, so useScreenMotion can slide the new one in over the old one leaving. */}
             <div key={step.kind} data-screen>
@@ -388,7 +388,7 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
                         }
                         status={step.status}
                         note={refusalNote ?? step.note}
-                        help={offersHelp && isHelpOpen && <FeedHelp id={helpId} site={hostOf(refusal.address)} />}
+                        help={isHelpOpen && help?.content}
                         replaces={replaceBox}
                         onOpenFeed={followed ? () => openFeed(followed) : null}
                         onSubmit={() => void add()}
@@ -415,10 +415,18 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
             {isMoreBelow && step.kind === 'form' && (
                 // The bottom padding's strip (sticky insets count from inside the padding), a rule along its top: the fields scroll
                 // under it. Its negative margin keeps the scroll length the same with it or without.
-                <div aria-hidden="true" className="pointer-events-none sticky -bottom-6 z-10 -mx-[min(1.5rem,7.5vw)] -mb-6 h-6 border-t border-edge bg-ground md:-bottom-8 md:-mx-8 md:-mb-8 md:h-8" />
+                <div aria-hidden="true" className="pointer-events-none max-sm:hidden sticky -bottom-6 z-10 -mx-[min(1.5rem,7.5vw)] -mb-6 h-6 border-t border-edge bg-ground md:-bottom-8 md:-mx-8 md:-mb-8 md:h-8" />
             )}
         </dialog>
     );
+}
+
+// What a refusal's toggle says and opens, for the two a reader can do something about.
+function refusalHelp({ failure, address }: Refusal, id: string) {
+    if (failure.code === 'not_a_feed')
+        return { label: 'How to Find One?', content: <FeedHelp id={id} site={hostOf(address)} /> };
+
+    return failure.code === 'blocked_url' ? { label: 'What Works?', content: <AddressHelp id={id} /> } : null;
 }
 
 // The category a list page is about: a category's page, or a feed's page (its category); null elsewhere (an article
