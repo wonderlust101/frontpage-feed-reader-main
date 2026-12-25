@@ -179,13 +179,11 @@ describe('FeedProblemBox', () => {
         const { unmount } = render(box(FAILING));
 
         expect(screen.getByText('Didn’t Load').className).toContain('bg-field-lemon');
-        expect(screen.getByText('Is Having Problems').className).toContain('bg-field-lemon');
         expect(screen.getByText(/tripped over its own feed/)).toBeTruthy();
         unmount();
 
         render(box(ADDRESS));
         expect(screen.getByText('Address Broken').className).toContain('bg-destructive');
-        expect(screen.getByRole('heading').querySelector('span')).toBeNull();
     });
 
     test('Check Again calls the control, and while it runs reads "Checking…" and is busy', () => {
@@ -227,7 +225,7 @@ describe('FeedProblemBox', () => {
         render(<FeedProblemBox subscription={{ ...FAILING, health: 'active', lastError: null }} status={null} retry={control({ kind: 'recovered' })} />);
 
         expect(screen.getByRole('region', { name: 'This Feed Is Back' })).toBeTruthy();
-        expect(screen.getByText('Back Working')).toBeTruthy();
+        expect(screen.getByText('Back Working').className).toContain('bg-success-fill');
         expect(screen.getByText('Its newest articles are in the list below.')).toBeTruthy();
         expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Close']);
     });

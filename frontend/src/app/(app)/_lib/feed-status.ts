@@ -10,11 +10,11 @@ export interface FeedStatus {
     pill: string;
     // The card's tilted label. "Can't Reach" only where the site never answered.
     label: string;
-    // The card's words. The headline says what happened and never names the feed; `highlight` is its end, marked in lemon,
-    // on a problem that may pass by itself. '' for stale (no card).
+    // The card's words: the headline says what happened and never names the feed. '' for stale (no card).
     headline: string;
-    highlight?: string;
     line: string;
+    // The problem may pass by itself: a warning, not something the reader has to fix.
+    isPassing: boolean;
     // One plain sentence on the cause, for places with no room for the card (Settings' rows and menu).
     what: string;
     // The card's one main button, and which of the two actions it offers at all.
@@ -26,8 +26,8 @@ export interface FeedStatus {
 interface Copy {
     label?: string;
     headline: string;
-    highlight?: string;
     line: string;
+    isPassing?: boolean;
     what: string;
 }
 
@@ -36,20 +36,20 @@ const COPY = {
     timeout: {
         label: 'Can’t Reach',
         headline: 'This Site Isn’t Answering',
-        highlight: 'Isn’t Answering',
+        isPassing: true,
         line: 'It may be down for a bit. We’ll keep knocking.',
         what: 'The site took too long to send us its feed.',
     },
     network: {
         label: 'Can’t Reach',
         headline: 'This Site Isn’t Answering',
-        highlight: 'Isn’t Answering',
+        isPassing: true,
         line: 'It may be down for a bit. We’ll keep knocking.',
         what: "We couldn't reach the site at all.",
     },
     http_5xx: {
         headline: 'This Site Is Having Problems',
-        highlight: 'Is Having Problems',
+        isPassing: true,
         line: 'It tripped over its own feed. These usually get fixed soon, and we’ll keep checking.',
         what: "The site has a problem, so it couldn't send its feed.",
     },
@@ -60,7 +60,7 @@ const COPY = {
     },
     parse_error: {
         headline: 'We Can’t Read This Feed',
-        highlight: 'Can’t Read This Feed',
+        isPassing: true,
         line: 'The site sent it scrambled. We’ll keep checking for one that makes sense.',
         what: "The site sent its feed in a broken form, so we couldn't read it.",
     },
@@ -92,7 +92,7 @@ const PRIVATE = {
 } satisfies Copy;
 const SLOW_DOWN = {
     headline: 'We Checked This Site Too Often',
-    highlight: 'Too Often',
+    isPassing: true,
     line: 'It asked us to slow down, so we’re giving it some space. We’ll check again soon.',
     what: 'The site asked us to check its feed less often for now.',
 } satisfies Copy;
@@ -135,6 +135,7 @@ export function feedStatus(sub: Subscription): FeedStatus | null {
             label: 'Quiet Lately',
             headline: '',
             line: '',
+            isPassing: false,
             what: "The feed works; the site just hasn't posted anything new for a while. We'll keep checking.",
             primary: 'add-new-address',
             offersRetry: false,
@@ -153,6 +154,7 @@ export function feedStatus(sub: Subscription): FeedStatus | null {
             pill: 'Stopped working',
             label: 'Stopped Working',
             ...STOPPED,
+            isPassing: false,
             what: `We have tried to get this feed for more than a week. ${copy.what}`,
             primary: 'add-new-address',
             offersRetry: isRetryable,
@@ -160,7 +162,7 @@ export function feedStatus(sub: Subscription): FeedStatus | null {
         };
 
     const isAddress = error !== null && isAddressProblem(error);
-    const isPassing = copy.highlight !== undefined;
+    const { isPassing = false } = copy;
     // A problem that passes by itself is worth another check, even one the server calls permanent (a site it can't find).
     const offersRetry = isPassing || isRetryable;
 
@@ -169,6 +171,7 @@ export function feedStatus(sub: Subscription): FeedStatus | null {
         pill: isAddress ? 'Address broken' : "Can't reach",
         label: isAddress ? 'Address Broken' : 'Didn’t Load',
         ...copy,
+        isPassing,
         primary: offersRetry ? 'retry' : 'add-new-address',
         offersRetry,
         offersNewAddress: !isPassing || !isRetryable,

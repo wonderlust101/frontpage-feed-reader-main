@@ -3,7 +3,6 @@
 
 import type { Subscription } from '@frontpage/shared';
 import { useId, type ReactNode, type Ref } from 'react';
-import { Highlight } from '@/components/feedback/highlight';
 import { StateCard } from '@/components/feedback/state-card';
 import { TiltedLabel } from '@/components/feedback/tilted-label';
 import { StillNoShow, TryAgainButton } from '@/components/feedback/try-again';
@@ -53,9 +52,9 @@ export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef
     );
     // Lemon while the problem may pass by itself, red once the reader has to act.
     const label = isBack ? (
-        <TiltedLabel tone="paper" icon="healthy">Back Working</TiltedLabel>
+        <TiltedLabel tone="success" icon="healthy">Back Working</TiltedLabel>
     ) : (
-        <TiltedLabel tone={status.highlight ? 'warning' : 'error'} icon={status.highlight ? 'cloud-off' : 'error'}>{status.label}</TiltedLabel>
+        <TiltedLabel tone={status.isPassing ? 'warning' : 'error'} icon={status.isPassing ? 'cloud-off' : 'error'}>{status.label}</TiltedLabel>
     );
 
     return (
@@ -64,7 +63,7 @@ export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef
                 <div className="grid">
                     <div className="col-start-1 row-start-1">
                         <h2 id={headingId} className="pr-10 type-state-card">
-                            This Feed <Highlight>Is Back</Highlight>
+                            This Feed Is Back
                         </h2>
                         <p className="mt-1.5 text-ink-2">Its newest articles are in the list below.</p>
                         <FeedTimeline state="back" className="mt-4.5" />
@@ -106,7 +105,7 @@ interface ProblemProps extends Pick<FeedProblemBoxProps, 'subscription' | 'retry
 function Problem({ subscription, status, retry, headingId, onUnsubscribe, onAddNewAddress }: ProblemProps) {
     const now = useNow();
     const { state } = retry;
-    const isPassing = status.highlight !== undefined;
+    const { isPassing } = status;
     const isRetrying = state.kind === 'retrying';
     // Against the clock as well as the hook's timer, so a wait that ended while the page was hidden is over when it shows.
     const waiting = state.kind === 'waiting' && now !== null && now.getTime() < state.until ? state : null;
@@ -119,7 +118,7 @@ function Problem({ subscription, status, retry, headingId, onUnsubscribe, onAddN
     return (
         <>
             <h2 id={headingId} className="type-state-card text-balance wrap-anywhere">
-                {headlineOf(status)}
+                {status.headline}
             </h2>
             <p className="mt-1.5 max-w-[34em] text-ink-2">{status.line}</p>
             <FeedTimeline state={isPassing ? 'passing' : 'failed'} className="mt-4.5" />
@@ -173,19 +172,6 @@ function QuietButton({ isOff = false, onClick, children }: { isOff?: boolean; on
         <button type="button" aria-disabled={isOff || undefined} onClick={isOff ? undefined : onClick} className={LINK}>
             {children}
         </button>
-    );
-}
-
-// The headline with its last words marked.
-function headlineOf({ headline, highlight }: FeedStatus): ReactNode {
-    if (!highlight)
-        return headline;
-
-    return (
-        <>
-            {headline.slice(0, -highlight.length)}
-            <Highlight>{highlight}</Highlight>
-        </>
     );
 }
 

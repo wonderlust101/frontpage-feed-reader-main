@@ -5,24 +5,24 @@ import { describe, expect, test } from 'bun:test';
 import { feedStatus, healthLine, needsAttention, retryWaitMessage } from '../../../../src/app/(app)/_lib/feed-status';
 import { subscription } from '../../../helpers/reader';
 
-type Row = [string, FeedErrorCode, number | null, boolean, 'failing' | 'address', string, string | undefined, RegExp];
+type Row = [string, FeedErrorCode, number | null, boolean, 'failing' | 'address', string, boolean, RegExp];
 
-// `highlight` marks a problem that may pass by itself.
+// The boolean after the headline: whether the problem may pass by itself.
 const ROWS: Row[] = [
-    ['timeout', 'timeout', null, true, 'failing', 'This Site Isn’t Answering', 'Isn’t Answering', /keep knocking/],
-    ['network', 'network', null, true, 'failing', 'This Site Isn’t Answering', 'Isn’t Answering', /keep knocking/],
-    ['http_5xx', 'http_5xx', 503, true, 'failing', 'This Site Is Having Problems', 'Is Having Problems', /tripped over its own feed/],
-    ['404', 'http_4xx', 404, false, 'address', 'This Feed Needs a New Address', undefined, /won’t fix itself/],
-    ['410', 'http_4xx', 410, false, 'address', 'This Feed Needs a New Address', undefined, /won’t fix itself/],
-    ['401', 'http_4xx', 401, false, 'failing', 'This Feed Is Private Now', undefined, /don’t have a key/],
-    ['403', 'http_4xx', 403, false, 'failing', 'This Feed Is Private Now', undefined, /don’t have a key/],
-    ['429', 'http_4xx', 429, true, 'failing', 'We Checked This Site Too Often', 'Too Often', /asked us to slow down/],
-    ['other 4xx', 'http_4xx', 400, false, 'failing', 'This Site Won’t Share This Feed', undefined, /asked nicely/],
-    ['not_a_feed', 'not_a_feed', null, false, 'address', 'This Feed Needs a New Address', undefined, /won’t fix itself/],
-    ['parse_error', 'parse_error', null, true, 'failing', 'We Can’t Read This Feed', 'Can’t Read This Feed', /scrambled/],
-    ['too_large', 'too_large', null, false, 'failing', 'This Feed Is Too Big to Load', undefined, /smaller one/],
-    ['blocked_url', 'blocked_url', null, false, 'failing', 'We Can’t Open This Address', undefined, /keep your account safe/],
-    ['invalid_url', 'invalid_url', null, false, 'address', 'This Address Doesn’t Work', undefined, /typo/],
+    ['timeout', 'timeout', null, true, 'failing', 'This Site Isn’t Answering', true, /keep knocking/],
+    ['network', 'network', null, true, 'failing', 'This Site Isn’t Answering', true, /keep knocking/],
+    ['http_5xx', 'http_5xx', 503, true, 'failing', 'This Site Is Having Problems', true, /tripped over its own feed/],
+    ['404', 'http_4xx', 404, false, 'address', 'This Feed Needs a New Address', false, /won’t fix itself/],
+    ['410', 'http_4xx', 410, false, 'address', 'This Feed Needs a New Address', false, /won’t fix itself/],
+    ['401', 'http_4xx', 401, false, 'failing', 'This Feed Is Private Now', false, /don’t have a key/],
+    ['403', 'http_4xx', 403, false, 'failing', 'This Feed Is Private Now', false, /don’t have a key/],
+    ['429', 'http_4xx', 429, true, 'failing', 'We Checked This Site Too Often', true, /asked us to slow down/],
+    ['other 4xx', 'http_4xx', 400, false, 'failing', 'This Site Won’t Share This Feed', false, /asked nicely/],
+    ['not_a_feed', 'not_a_feed', null, false, 'address', 'This Feed Needs a New Address', false, /won’t fix itself/],
+    ['parse_error', 'parse_error', null, true, 'failing', 'We Can’t Read This Feed', true, /scrambled/],
+    ['too_large', 'too_large', null, false, 'failing', 'This Feed Is Too Big to Load', false, /smaller one/],
+    ['blocked_url', 'blocked_url', null, false, 'failing', 'We Can’t Open This Address', false, /keep your account safe/],
+    ['invalid_url', 'invalid_url', null, false, 'address', 'This Address Doesn’t Work', false, /typo/],
 ];
 
 function feed(health: Subscription['health'], error: { code: FeedErrorCode; status: number | null; retryable: boolean } | null) {
@@ -41,7 +41,7 @@ describe('feedStatus', () => {
     });
 
     for (const row of ROWS) {
-        const [label, code, , retryable, kind, headline, highlight, line] = row;
+        const [label, code, , retryable, kind, headline, isPassing, line] = row;
 
         test(`${label}: its own headline and line, and the button that can help`, () => {
             const status = feedStatus(feed('error', error(row)));
@@ -56,9 +56,7 @@ describe('feedStatus', () => {
             });
             expect(status?.label).toBe(kind === 'address' ? 'Address Broken' : ['timeout', 'network'].includes(code) ? 'Can’t Reach' : 'Didn’t Load');
             expect(status?.line).toMatch(line);
-            expect(status?.highlight).toBe(highlight);
-            // The card cuts the headline there to mark it.
-            expect(headline.endsWith(highlight ?? '')).toBe(true);
+            expect(status?.isPassing).toBe(isPassing);
         });
 
         test(`dead after ${label}: looks for a new address, and keeps the cause`, () => {
@@ -74,7 +72,7 @@ describe('feedStatus', () => {
                 offersRetry: retryable,
                 offersNewAddress: true,
             });
-            expect(status?.highlight).toBeUndefined();
+            expect(status?.isPassing).toBe(false);
         });
     }
 
@@ -108,6 +106,7 @@ describe('feedStatus', () => {
             headline: '',
             what: "The feed works; the site just hasn't posted anything new for a while. We'll keep checking.",
             line: '',
+            isPassing: false,
             primary: 'add-new-address',
             offersRetry: false,
             offersNewAddress: false,
