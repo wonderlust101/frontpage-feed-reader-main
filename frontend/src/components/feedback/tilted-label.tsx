@@ -1,10 +1,10 @@
-// The tilted word on a state: red when something failed, lemon for a warning, amber words with no fill for a small one we
-// handle ourselves, green once it works again. It sits half over its card's edge, or on a line of its own without a card.
+// The tilted word on a state: red when something failed, amber words with no fill for a warning, green once it works again.
+// It sits half over its card's edge, or on a line of its own without a card.
 
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '@/components/ui/icon';
 
-type LabelTone = 'error' | 'warning' | 'quiet' | 'success';
+type LabelTone = 'error' | 'warning' | 'success';
 
 type LabelSize = 'regular' | 'small';
 
@@ -19,8 +19,7 @@ interface TiltedLabelProps {
 // Red's and green's edge and slab turn brighter in dark mode, where the fill alone would sink into the page.
 const TONES: Record<LabelTone, string> = {
     error: 'border-error bg-destructive text-on-ink shadow-[3px_3px_0_light-dark(var(--color-on-field),var(--color-error))]',
-    warning: 'border-on-field bg-field-lemon text-on-field shadow-[3px_3px_0_var(--color-slab)]',
-    quiet: 'border-control-edge bg-workspace text-warning shadow-[3px_3px_0_var(--color-slab)]',
+    warning: 'border-control-edge bg-workspace text-warning shadow-[3px_3px_0_var(--color-slab)]',
     success: 'border-success bg-success-fill text-on-ink shadow-[3px_3px_0_light-dark(var(--color-on-field),var(--color-success))]',
 };
 

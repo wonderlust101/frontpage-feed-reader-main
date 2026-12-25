@@ -34,7 +34,7 @@ const LINK = 'inline-flex min-h-11 items-center gap-1 font-semibold underline de
 
 const LABEL_LOOKS = {
     unreachable: { tone: 'warning', icon: 'cloud-off' },
-    passing: { tone: 'quiet', icon: 'refresh' },
+    passing: { tone: 'warning', icon: 'refresh' },
     failed: { tone: 'error', icon: 'error' },
 } as const satisfies Record<ProblemTone, object>;
 

@@ -5,8 +5,8 @@ import type { FeedErrorCode, Subscription } from '@frontpage/shared';
 
 export type FeedStatusKind = 'failing' | 'address' | 'dead' | 'stale';
 
-// How the card looks: lemon when the site never answered, amber words when we only have to try again later, red when the
-// reader has to act.
+// How the card looks: amber when the problem may pass by itself (its own words and icon when the site never answered), red
+// when the reader has to act.
 export type ProblemTone = 'unreachable' | 'passing' | 'failed';
 
 export interface FeedStatus {

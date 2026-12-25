@@ -175,17 +175,19 @@ describe('FeedProblemBox', () => {
         expect(retryLine().textContent).toBe('Too many retries at once. Try again in a little while.');
     });
 
-    test('says what happened under its label, which is amber words, lemon when the site never answered, or red when the reader has to act', () => {
+    test('says what happened under its label, which is red only when the reader has to act, as is its Tried badge', () => {
         const { rerender } = render(box(FAILING));
 
         expect(screen.getByText('Trying Again Soon').className).toContain('bg-workspace text-warning');
         expect(screen.getByText(/tripped over its own feed/)).toBeTruthy();
 
         rerender(box({ ...FAILING, lastError: { code: 'timeout', message: 'Timed out', upstreamStatus: null, retryable: true } }));
-        expect(screen.getByText('Can’t Reach').className).toContain('bg-field-lemon');
+        expect(screen.getByText('Can’t Reach').className).toContain('bg-workspace text-warning');
+        expect(screen.getByText(/^Tried/).className).toContain('text-warning');
 
         rerender(box(ADDRESS));
         expect(screen.getByText('Address Broken').className).toContain('bg-destructive');
+        expect(screen.getByText(/^Tried/).className).toContain('text-error');
     });
 
     test('Check Again calls the control, and while it runs reads "Checking…" and is busy', () => {

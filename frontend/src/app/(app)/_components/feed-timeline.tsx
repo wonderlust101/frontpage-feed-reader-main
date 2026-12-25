@@ -6,24 +6,26 @@ import type { ProblemTone } from '../_lib/feed-status';
 
 const END = 'size-4 flex-none rounded-full bg-success forced-colors:bg-[CanvasText]';
 
+const AMBER_BADGE = 'border-2 border-warning text-warning';
+
 const BADGES = {
     worked: { icon: 'mark-read', look: 'border-2 border-success text-success' },
-    unreachable: { icon: 'cloud-off', look: 'border-2 border-ink text-ink' },
-    passing: { icon: 'refresh', look: 'border-2 border-ink text-ink' },
+    unreachable: { icon: 'cloud-off', look: AMBER_BADGE },
+    passing: { icon: 'refresh', look: AMBER_BADGE },
     failed: { icon: 'error', look: 'border-[1.5px] border-muted text-ink [&>svg]:text-error' },
 } as const;
 
-const LEMON = 'border-on-field bg-field-lemon text-on-field';
+const AMBER_DISC = 'border-control-edge bg-workspace text-warning';
 
 const DISCS = {
-    unreachable: { icon: 'cloud-off', look: LEMON },
-    passing: { icon: 'refresh', look: 'border-control-edge bg-workspace text-warning' },
-    back: { icon: 'mark-read', look: LEMON },
+    unreachable: { icon: 'cloud-off', look: AMBER_DISC },
+    passing: { icon: 'refresh', look: AMBER_DISC },
+    back: { icon: 'mark-read', look: 'border-on-field bg-field-lemon text-on-field' },
 } as const;
 
 // `back`: green all the way.
 export function FeedTimeline({ state, className = '' }: { state: ProblemTone | 'back'; className?: string }) {
-    const since = { unreachable: 'border-dashed border-muted', passing: 'border-dashed border-muted', failed: 'border-dashed border-error', back: 'border-success' }[state];
+    const since = { unreachable: 'border-dashed border-warning', passing: 'border-dashed border-warning', failed: 'border-dashed border-error', back: 'border-success' }[state];
 
     return (
         <div aria-hidden="true" className={`flex max-w-155 items-center ${className}`}>
