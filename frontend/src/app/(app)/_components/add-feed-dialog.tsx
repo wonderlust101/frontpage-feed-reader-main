@@ -3,12 +3,10 @@
 // The add-feed dialog: the form, then the new feed's card. Pinned from the top, so the title never moves: what changes
 // height (the card, a new category's fields) moves only its bottom, and past the screen's bottom it scrolls inside.
 
-import { MAX_CATEGORY_NAME_LENGTH, type SubscriptionDetail } from '@frontpage/shared';
+import type { SubscriptionDetail } from '@frontpage/shared';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
-import { TextField } from '@/components/ui/text-field';
-import { FieldPicker } from '@/features/categories/components/field-picker';
 import { NO_FIELD, type FieldId } from '@/features/categories/fields';
 import { leastUsedField, UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { AddFeedForm, NEW_CATEGORY, type AddFeedNote, type AddFeedStatus } from '@/features/subscriptions/components/add-feed-form';
@@ -24,6 +22,7 @@ import { articleFromPath, scopeFromPath } from '../_lib/page-scope';
 import type { FeedReplace } from '../_lib/replace-feed';
 import type { AddFeedOptions } from './add-feed';
 import { AddedFeedCard } from './added-feed';
+import { NewCategoryFields } from './new-category-fields';
 
 // A feed added while the dialog was open: the sidebar opens its category and marks its row once the dialog closes.
 export interface AddedFeed { feedId: string; categoryId: string | null }
@@ -337,29 +336,6 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
         feedback.announce(`Removed ${subscription.title}.`);
     }
 
-    const newCategory = (
-        <div className="mt-5 flex flex-col gap-5">
-            <TextField
-                ref={nameRef}
-                id={`${titleId}-new-category`}
-                label="Category name"
-                autoComplete="off"
-                maxLength={MAX_CATEGORY_NAME_LENGTH}
-                value={newName}
-                onChange={(event) => changeName(event.target.value)}
-                readOnly={isSearching}
-                error={step.kind === 'form' ? (step.nameProblem ?? undefined) : undefined}
-            />
-            <div className="flex flex-col gap-2">
-                {/* Seen only: the swatches' fieldset names itself for a screen reader. */}
-                <p aria-hidden="true" className="text-ui font-semibold">
-                    Color
-                </p>
-                <FieldPicker saves="on-change" layout="wrap" name={`${titleId}-color`} legend={newName.trim() || 'the new category'} value={newField} onChange={setPickedField} disabled={isSearching} />
-            </div>
-        </div>
-    );
-
     return (
         <dialog
             ref={dialogRef}
@@ -398,7 +374,18 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
                         lockedCategoryId={followed?.categoryId}
                         destinations={destinations}
                         onCategoryChange={changeCategory}
-                        newCategory={newCategory}
+                        newCategory={
+                            <NewCategoryFields
+                                id={titleId}
+                                nameRef={nameRef}
+                                name={newName}
+                                onNameChange={changeName}
+                                problem={step.nameProblem}
+                                field={newField}
+                                onFieldChange={setPickedField}
+                                isLocked={isSearching}
+                            />
+                        }
                         status={step.status}
                         note={refusalNote ?? step.note}
                         help={offersHelp && isHelpOpen && <FeedHelp id={helpId} site={hostOf(refusal.address)} />}

@@ -5,13 +5,12 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { FeedTile } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
 import { useIsApplePlatform } from '@/lib/hooks/use-is-apple-platform';
 import type { ShellCategory, ShellView } from '../nav-entries';
-import { FieldDot } from '../nav-row';
-import { MarkedText } from './marked-text';
-import { buildResultGroups, type ResultGroup, type ResultOption, type SearchFn, type SearchSource, type ShellCommand } from './search-results';
+import { NoResults } from './no-results';
+import { ResultList } from './result-list';
+import { buildResultGroups, type ResultOption, type SearchFn, type SearchSource, type ShellCommand } from './search-results';
 
 interface SearchPaletteProps {
     commands?: ShellCommand[];
@@ -36,26 +35,6 @@ interface ScopeSelectProps {
     scopeHref: string | null;
     onChange: (scopeHref: string | null) => void;
 }
-
-interface ResultListProps {
-    group: ResultGroup;
-    listId: string;
-    query: string;
-    activeIndex: number;
-    onOpen: (option: ResultOption) => void;
-    onActivate: (index: number) => void;
-}
-
-interface NoResultsProps {
-    query: string;
-    scopeHref: string | null;
-    canSearchArticles: boolean;
-    onSearchEverywhere: () => void;
-}
-
-// Focus stays in the field, so the highlighted result draws the two-tone ring inside its edge, as the reader's bars do.
-const ACTIVE_RESULT =
-    'bg-ground-2 outline-2 -outline-offset-[5px] outline-(--color-focus) shadow-[inset_0_0_0_5px_var(--color-focus-halo)] forced-colors:-outline-offset-2 forced-colors:outline-[Highlight]';
 
 export function SearchPalette({ commands = [], views, categories, sources = [], search, currentCategoryHref, onJump }: SearchPaletteProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
@@ -279,104 +258,6 @@ function ScopeSelect({ id, isShown, categories, scopeHref, onChange }: ScopeSele
 
 function Keycap({ className = '', children }: { className?: string; children: string }) {
     return <kbd className={`rounded-tag border border-edge px-1.5 font-sans font-semibold text-ink-2 ${className}`}>{children}</kbd>;
-}
-
-// The group's aria-label names it for screen readers; the visible label is for sighted readers.
-function ResultList({ group, listId, query, activeIndex, onOpen, onActivate }: ResultListProps) {
-    return (
-        <li role="presentation">
-            <p aria-hidden="true" className="px-4 pt-2 pb-1 text-meta font-semibold text-muted">
-                {group.label}
-            </p>
-            <ul role="group" aria-label={group.label}>
-                {group.options.map((option) => (
-                    <li
-                        key={`${group.label}-${'href' in option ? option.href : 'action'}-${option.title}`}
-                        id={`${listId}-${option.index}`}
-                        role="option"
-                        aria-selected={option.index === activeIndex}
-                        onClick={() => onOpen(option)}
-                        onMouseMove={() => onActivate(option.index)}
-                        className={`flex cursor-pointer items-center gap-3 px-4 py-2.5 ${option.index === activeIndex ? ACTIVE_RESULT : ''}`}
-                    >
-                        <ResultLead lead={option.lead} />
-                        <span className="min-w-0 flex-1">
-                            <span title={option.title} className="block truncate text-ui font-medium">
-                                <MarkedText text={option.title} query={query} />
-                            </span>
-                            {option.detail && <span className="block truncate text-meta text-muted">{option.detail}</span>}
-                        </span>
-                        {option.aside && <span className="flex-none text-meta text-muted">{option.aside}</span>}
-                        {option.locked && <Icon name="locked" size="inline" className="flex-none text-ink-2" />}
-                    </li>
-                ))}
-            </ul>
-        </li>
-    );
-}
-
-function ResultLead({ lead }: { lead: ResultOption['lead'] }) {
-    const boxClasses = 'grid size-7 flex-none place-items-center rounded-tag';
-
-    if ('icon' in lead) {
-        return (
-            <span aria-hidden="true" className={`${boxClasses} text-ink-2`}>
-                <Icon name={lead.icon} />
-            </span>
-        );
-    }
-
-    // A feed: the tile its sidebar row leads with.
-    if ('tile' in lead) {
-        return (
-            <span aria-hidden="true" className={boxClasses}>
-                <FeedTile initial={lead.tile} color={lead.color} iconUrl={lead.iconUrl} size="md" />
-            </span>
-        );
-    }
-
-    if ('color' in lead) {
-        return (
-            <span aria-hidden="true" className={boxClasses}>
-                <FieldDot color={lead.color} />
-            </span>
-        );
-    }
-
-    return (
-        <span aria-hidden="true" className={`${boxClasses} bg-panel text-meta font-bold text-ink-2`}>
-            {lead.initial}
-        </span>
-    );
-}
-
-// Says what to type before a query, or why nothing matched, with a way to widen a scoped search.
-function NoResults({ query, scopeHref, canSearchArticles, onSearchEverywhere }: NoResultsProps) {
-    let title: string;
-    let hint: string;
-
-    if (!query) {
-        title = 'Jump Anywhere';
-        hint = canSearchArticles
-            ? 'Type a view, a category, an article or a feed.'
-            : 'Type a view, a category or a feed.';
-    } else {
-        title = `Nothing matches “${query}”`;
-        hint = scopeHref ? 'Try every category, or fewer letters.' : 'Try fewer letters, or another word.';
-    }
-
-    return (
-        <div role="status" className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-            <Icon name={query ? 'no-results' : 'search'} size="nav" className="text-ink-2" />
-            <p className="type-title">{title}</p>
-            <p className="max-w-80 text-ui text-ink-2">{hint}</p>
-            {query && scopeHref && (
-                <button type="button" onClick={onSearchEverywhere} className="tool-button mt-2">
-                    Search Every Category
-                </button>
-            )}
-        </div>
-    );
 }
 
 function PaletteFooter() {
