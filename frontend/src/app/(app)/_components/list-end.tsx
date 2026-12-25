@@ -1,7 +1,9 @@
-// The foot of an article list: Load more between two hairlines, with what's shown under it; or, at the end, a
+// The foot of an article list: that there's more, with the button for it and the rows to come; or, at the end, a
 // "That's everything" sticker and Back to top.
 
 import { useEffect, useEffectEvent, useRef } from 'react';
+import { FailedArticleRows } from '@/components/feedback/failed-rows';
+import { TiltedLabel } from '@/components/feedback/tilted-label';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import type { ListEndState } from '../_lib/list-end-state';
@@ -70,22 +72,52 @@ export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToT
     }
 
     const isLoading = state.kind === 'loading';
+    const isFailed = state.kind === 'failed';
 
     // One button through Load more, Loading and Try again: focus stays on it, and it's never disabled (that drops focus).
     return (
-        <div className="mt-10 flex flex-col items-center gap-3">
-            <div className="flex w-full items-center gap-4">
-                {HAIRLINE}
-                <Button ref={buttonRef} data-load-more variant="secondary" aria-busy={isLoading || undefined} className="w-full max-w-60 justify-center" onClick={isLoading ? undefined : onLoadMore}>
-                    {isLoading && <Icon name="loading" className="motion-safe:animate-spin" />}
+        <div className="@container mt-10">
+            <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-4 @min-[19em]:grid-cols-[minmax(0,1fr)_auto] @min-[40em]:grid-cols-[auto_minmax(0,1fr)_auto]">
+                <div className="-ml-1 @min-[40em]:self-end">{LABELS[state.kind]}</div>
+                <p className="type-state-row mt-2 text-balance @min-[19em]:col-span-2 @min-[40em]:col-span-1 @min-[40em]:mt-0 @min-[40em]:self-end">
+                    {isFailed ? 'The Next Batch Didn’t Show Up' : isLoading ? 'Getting More Articles' : 'There’s More to Read'}
+                </p>
+                <p className="mt-0.5 text-meta text-ink-2 @min-[19em]:col-span-2 @min-[40em]:mt-3">
+                    {total === null ? `Showing ${shown.toLocaleString()}` : `Showing ${shown.toLocaleString()} of ${total.toLocaleString()}`}
+                </p>
+                <Button
+                    ref={buttonRef}
+                    data-load-more
+                    variant={isLoading ? 'secondary' : 'primary'}
+                    size="grow"
+                    aria-busy={isLoading || undefined}
+                    className={`min-w-35.5 justify-center @max-[19em]:mt-4 @min-[19em]:col-start-2 @min-[19em]:row-start-1 @min-[40em]:col-start-3 @min-[40em]:row-end-3 ${isLoading ? 'border-2! border-edge!' : ''}`}
+                    onClick={isLoading ? undefined : onLoadMore}
+                >
                     {state.kind === 'more' ? `Load ${state.next} More` : isLoading ? 'Loading…' : 'Try Again'}
                 </Button>
-                {HAIRLINE}
             </div>
-            <p className="text-meta text-muted">
-                {state.kind === 'failed' && <strong className="font-semibold text-error">Couldn&apos;t load more. </strong>}
-                {total === null ? `Showing ${shown.toLocaleString()}` : `Showing ${shown.toLocaleString()} of ${total.toLocaleString()}`}
-            </p>
+            {isFailed ? <FailedArticleRows count={2} className="mt-9.5" /> : NEXT_ROWS}
         </div>
     );
 }
+
+const LABELS = {
+    more: <TiltedLabel tone="paper" size="small" icon="article">Keep Reading</TiltedLabel>,
+    loading: <TiltedLabel tone="paper" size="small" icon="refresh">One Moment</TiltedLabel>,
+    failed: <TiltedLabel size="small">Didn’t Load</TiltedLabel>,
+};
+
+// The rows to come, fading out.
+const NEXT_ROWS = (
+    <div aria-hidden="true" className="mt-4 h-19 overflow-hidden mask-[linear-gradient(#000_25%,transparent)]">
+        {['76%', '58%'].map((width) => (
+            <div key={width} className="flex gap-3.5 border-t-[1.5px] border-edge py-4 @min-[36em]:gap-6">
+                <span className="ghost-bar h-3.5 w-11.5 flex-none rounded-tag bg-skeleton @min-[36em]:w-29" />
+                <span className="flex-1">
+                    <span className="ghost-bar block h-4 rounded-tag bg-skeleton" style={{ width }} />
+                </span>
+            </div>
+        ))}
+    </div>
+);

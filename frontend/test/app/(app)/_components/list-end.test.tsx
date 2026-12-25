@@ -41,7 +41,8 @@ describe('ListEnd', () => {
         rerender(end({ kind: 'failed' }));
 
         expect(screen.getByRole('button', { name: 'Try Again' })).toBe(button);
-        expect(screen.getByText("Couldn't load more.").closest('p')?.textContent).toContain('Showing 30 of 214');
+        expect(screen.getByText('The Next Batch Didn’t Show Up')).toBeTruthy();
+        expect(screen.getByText('Showing 30 of 214')).toBeTruthy();
     });
 
     test('the end says so, and Back to top goes back up', () => {

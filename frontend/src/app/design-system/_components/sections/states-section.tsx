@@ -1,9 +1,10 @@
+import { EmptyPage } from '@/components/feedback/empty-page';
 import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
 import { Notice } from '@/components/ui/notice';
 import { StatusPill } from '@/components/ui/status-pill';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
+import { ListAllRead } from '@/features/items/components/list-all-read';
 import { DocSection, Specimen } from './doc-section';
 import { ConfirmDemo, ErrorToastDemo, ToastDemo } from '../demos/feedback-demo';
 import { QuietFeedDemo, SignedOutToastDemo } from '../demos/guest-states-demo';
@@ -23,13 +24,11 @@ export function StatesSection() {
                     stage="frame"
                     description="Caught up is a good outcome, so it reads like one. No results says what was searched and how to widen it."
                 >
-                    <EmptyState icon="caught-up" title="You're All Caught Up" action={<Button variant="quiet">Show Read Items</Button>}>
-                        Nothing new since 09:42. Frontpage checks your feeds every 30 minutes.
-                    </EmptyState>
-                    <div className="border-t border-rule-soft">
-                        <EmptyState icon="no-results" title="No items match “kubernetes”" action={<Button variant="quiet">Search All Categories</Button>}>
-                            You searched Design and Frontend only.
-                        </EmptyState>
+                    <ListAllRead name="Design" />
+                    <div className="mt-6 border-t border-rule-soft">
+                        <EmptyPage title="Nothing Matches “kubernetes”" line="Check the spelling, or clear the search to see all your feeds." icon="search" color="sky" squareColor="lilac">
+                            <Button variant="secondary">Clear Search</Button>
+                        </EmptyPage>
                     </div>
                 </Specimen>
 

@@ -725,7 +725,7 @@ describe('ArticleList', () => {
         const { unmount } = render(list({ kind: 'feed', id: 'f-css', slug: 'f-css' }, settled(page([])), 'CSS-Tricks'), { wrapper: Session });
 
         expect(screen.getByRole('heading', { level: 2, name: 'No Articles Yet' })).toBeTruthy();
-        expect(screen.getByText(/No articles from CSS-Tricks yet/)).toBeTruthy();
+        expect(screen.getByText(/New feeds can take a few minutes/)).toBeTruthy();
         expect(screen.queryByRole('button', { name: /Back to Top/ })).toBeNull();
         unmount();
 
@@ -746,22 +746,15 @@ describe('ArticleList', () => {
         client.setQueryData(subscriptionsQuery.queryKey, { subscriptions: SUBSCRIPTION_LIST.subscriptions.filter((entry) => entry.categoryId !== null) });
         render(filtered({ kind: 'category', id: UNCATEGORIZED, slug: UNCATEGORIZED }, 'Uncategorized'), { wrapper: Session });
 
-        expect(screen.getByRole('heading', { level: 2, name: "Everything's Filed" })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 2, name: 'Everything’s Filed' })).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Show Read Articles' })).toBeNull();
     });
 
     test('with the Unread filter on, a page with feeds and nothing unread is caught up', () => {
         render(<ArticleList layout="list" scope={{ kind: 'category', id: 'design', slug: 'design' }} unreadOnly name="Design" color={LEMON} firstPage={settled(page([]))} titleRef={{ current: null }} onShowAll={() => {}} />, { wrapper: Session });
 
-        expect(screen.getByRole('heading', { level: 2, name: "You're All Caught Up" })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 2, name: 'Design Is All Read' })).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Show Read Articles' })).toBeTruthy();
-    });
-
-    test('All Items waiting for posts speaks of "your feeds", not the list\'s name', () => {
-        renderList(ALL, settled(page([])));
-
-        expect(screen.getByRole('heading', { level: 2, name: 'No Articles Yet' })).toBeTruthy();
-        expect(screen.getByText('No articles from your feeds yet. New feeds can take a few minutes; we check about every 15 minutes.')).toBeTruthy();
     });
 
     test("an empty feed links to the feed's own website", () => {
@@ -770,7 +763,7 @@ describe('ArticleList', () => {
         });
         render(list({ kind: 'feed', id: 'f-css', slug: 'f-css' }, settled(page([])), 'CSS-Tricks'), { wrapper: Session });
 
-        expect(screen.getByRole('link', { name: 'Open Website (opens in new tab)' }).getAttribute('href')).toBe('https://css-tricks.com');
+        expect(screen.getByRole('link', { name: 'Open css-tricks.com (opens in new tab)' }).getAttribute('href')).toBe('https://css-tricks.com');
     });
 
     test('an empty broken feed says it will fill once fixed, with no timing promise or site link', () => {

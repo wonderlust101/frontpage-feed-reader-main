@@ -218,16 +218,15 @@ describe('GuestListPage', () => {
         expect(field).toStartWith('var(--category-world-news');
     });
 
-    test('a feed with nothing in 30 days is quiet: the pill, why, and its site', async () => {
+    test('a feed with nothing in 30 days is quiet: why, and its site', async () => {
         api.answer('GET', '/api/guest/items/counts', {
             body: { total: { items: 0, unread: 0 }, categories: [{ categoryId: 'world-news', items: 0, unread: 0 }], feeds: [{ feedId: FEED_A.id, items: 0, unread: 0 }] },
         });
         await show(guestPage({ scope: { kind: 'feed', id: FEED_A.id, slug: FEED_A.id }, title: 'BBC News', firstPage: settled({ ...PAGE, items: [] }) }));
 
         await waitFor(() => expect(screen.queryByText('No articles in the last 30 days') !== null).toBeTrue());
-        expect(screen.getByText('Quiet lately')).toBeTruthy();
         expect(screen.getByRole('heading', { level: 2, name: 'Nothing in the Last 30 Days' })).toBeTruthy();
-        expect(screen.getByText('BBC News hasn\'t posted in the last 30 days, which is as far back as guest pages go. Its next article will show up here.')).toBeTruthy();
+        expect(screen.getByText('BBC News has gone quiet. When it posts again, you’ll see it here.')).toBeTruthy();
 
         const site = screen.getByRole('link', { name: 'Open bbc.co.uk (opens in new tab)' });
 
@@ -243,8 +242,8 @@ describe('GuestListPage', () => {
         api.answer('GET', '/api/guest/items', { body: { ...PAGE, items: [] } });
         await show(guestPage({ scope: { kind: 'feed', id: FEED_A.id, slug: FEED_A.id }, title: 'BBC News', firstPage: settled(null), unreadOnly: true }));
 
-        await waitFor(() => expect(screen.queryByRole('heading', { name: 'You\'re All Caught Up' }) !== null).toBeTrue());
-        expect(screen.queryByText('Quiet lately')).toBeNull();
+        await waitFor(() => expect(screen.queryByRole('heading', { name: 'You’ve Read Everything' }) !== null).toBeTrue());
+        expect(screen.queryByText(/has gone quiet/)).toBeNull();
     });
 
     // The filter is a per-device cookie a guest may not know is on: a feed with no articles is quiet whatever it says.
@@ -256,8 +255,8 @@ describe('GuestListPage', () => {
         api.answer('GET', '/api/guest/items', { body: { ...PAGE, items: [] } });
         await show(guestPage({ scope: { kind: 'feed', id: FEED_A.id, slug: FEED_A.id }, title: 'BBC News', firstPage: settled(null), unreadOnly: true }));
 
-        await waitFor(() => expect(screen.queryByText('Quiet lately') !== null).toBeTrue());
-        expect(screen.queryByRole('heading', { name: 'You\'re All Caught Up' })).toBeNull();
+        await waitFor(() => expect(screen.queryByText(/has gone quiet/) !== null).toBeTrue());
+        expect(screen.queryByRole('heading', { name: 'You’ve Read Everything' })).toBeNull();
     });
 
     // As a reader's No color: the ink pattern, never a grey filled tile.

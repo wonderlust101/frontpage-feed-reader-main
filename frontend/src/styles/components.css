@@ -147,21 +147,6 @@
         transition-duration: 150ms !important;
     }
 
-    /* Play moments: a calm list's status pill stamps on with a small overshoot (400ms). Reduced motion: it fades. */
-    .stamp-pill {
-        animation: stamp-on 400ms var(--ease-spring) backwards;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .stamp-pill {
-            animation: fade-in 150ms var(--ease-out) backwards !important;
-        }
-    }
-
-    :where(:root[data-motion='reduce']) .stamp-pill {
-        animation: fade-in 150ms var(--ease-out) backwards !important;
-    }
-
     /* The added-feed card's lines come in after its sticker presses on, 30ms apart (--line: 0, 1, 2). */
     .added-line {
         animation: line-in 200ms var(--ease-out) calc(120ms + var(--line, 0) * 30ms) backwards;
@@ -1891,14 +1876,6 @@
     from {
         opacity: 0;
         translate: 0 4px;
-    }
-}
-
-@keyframes stamp-on {
-    from {
-        opacity: 0;
-        scale: 0.8;
-        rotate: -8deg;
     }
 }
 

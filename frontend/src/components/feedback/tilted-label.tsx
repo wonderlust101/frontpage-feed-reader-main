@@ -1,10 +1,10 @@
 // The tilted word on a state: red when something failed, amber words with no fill for a warning or
-// something missing, green once it works again. It sits half over its card's edge, or on a line of its own without a card.
+// something missing, green once it works again, paper when all is well. It sits half over its card's edge, or on a line of its own without a card.
 
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '@/components/ui/icon';
 
-type LabelTone = 'error' | 'warning' | 'success';
+type LabelTone = 'error' | 'warning' | 'success' | 'paper';
 
 type LabelSize = 'regular' | 'small';
 
@@ -20,6 +20,7 @@ interface TiltedLabelProps {
 const TONES: Record<LabelTone, string> = {
     error: 'border-error bg-destructive text-on-ink shadow-[3px_3px_0_light-dark(var(--color-on-field),var(--color-error))]',
     warning: 'border-control-edge bg-workspace text-warning shadow-[3px_3px_0_var(--color-slab)]',
+    paper: 'border-on-field bg-on-ink text-on-field shadow-[3px_3px_0_var(--color-slab)]',
     success: 'border-success bg-success-fill text-on-ink shadow-[3px_3px_0_light-dark(var(--color-on-field),var(--color-success))]',
 };
 

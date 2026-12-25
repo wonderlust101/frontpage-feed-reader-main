@@ -22,6 +22,7 @@ import { emptyKind, guestEmptyKind } from '../_lib/empty-kind';
 import { needsAttention } from '../_lib/feed-status';
 import type { ItemViewProps } from '../_lib/item-view';
 import { listEndState } from '../_lib/list-end-state';
+import { nextUnread } from '../_lib/next-unread';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { AddFeedButton } from './add-feed';
 import { ArticleListRow } from './article-list-row';
@@ -65,8 +66,8 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     const { data: counts } = useQuery(source.counts);
     // The sidebar's unread count for this list: what a filtered list holds and still has to read.
     const { isLost } = use(UnreadCountContext);
-    const { data: knownUnread } = useQuery({ ...source.categories, select: (list) => unreadFor(scope, list) });
-    const unreadNow = isLost ? undefined : knownUnread;
+    const { data: categories } = useQuery(source.categories);
+    const unreadNow = isLost || !categories ? undefined : unreadFor(scope, categories);
     const { data: subscriptions } = useQuery(source.subscriptions);
     const now = useNow();
     const { announce } = useFeedbackActions();
@@ -237,18 +238,19 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
         const total = counts ? totalFor(scope, counts) : null;
         const kind = source.isGuest ? guestEmptyKind(scope, unreadOnly, total) : emptyKind(scope, subscriptions?.subscriptions ?? null, unreadOnly);
 
-        // "Nothing new from All Items" reads wrong: All Items is every feed the reader follows.
         return (
             <ListEmpty
-                addFeed={<AddFeedButton />}
+                addFeed={<AddFeedButton className="justify-center max-sm:w-full" />}
                 kind={kind}
                 isGuest={source.isGuest}
-                name={scope.kind === 'all' ? 'your feeds' : name}
+                name={name}
                 pageColor={color}
                 siteUrl={feed?.siteUrl}
                 isBroken={!!feed && needsAttention(feed)}
                 categoryId={scope.kind === 'category' && scope.id !== UNCATEGORIZED ? scope.id : undefined}
                 hasUncategorized={!!subscriptions?.subscriptions.some((entry) => entry.categoryId === null)}
+                isEverythingRead={scope.kind === 'all' || (!isLost && categories?.unreadTotal === 0)}
+                nextUp={isLost || !categories ? undefined : nextUnread(scope, categories)}
                 onShowAll={onShowAll}
             />
         );

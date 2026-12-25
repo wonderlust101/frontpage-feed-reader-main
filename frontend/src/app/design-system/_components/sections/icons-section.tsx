@@ -109,6 +109,10 @@ const ICON_GROUPS: IconGroup[] = [
             ['unplugged', 'Unplugged'],
             ['broken-link', 'Broken link'],
             ['article', 'Article'],
+            ['calendar', 'Calendar'],
+            ['visit', 'Visit site'],
+            ['subscriptions', 'Subscriptions'],
+            ['favorites', 'Favorites'],
             ['cloud-off', "Couldn't load"],
             ['loading', 'Loading'],
             ['notification', 'New items'],
@@ -139,7 +143,6 @@ const ICON_GROUPS: IconGroup[] = [
         description: 'Shown large, above a sentence that says what happened and what to do next.',
         items: [
             ['empty-inbox', 'No feeds yet'],
-            ['empty-folder', 'Empty category'],
             ['folder-plus', 'No categories yet'],
             ['no-results', 'No search results'],
             ['caught-up', 'All caught up'],

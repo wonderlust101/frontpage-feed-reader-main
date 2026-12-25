@@ -12,9 +12,6 @@ import { useShallow } from 'zustand/react/shallow';
 import { needsAttention } from '@/app/(app)/_lib/feed-status';
 import { focusWhenShown } from '@/app/(app)/_lib/focus-when-shown';
 import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
-import { RunOffEmpty } from '@/components/feedback/run-off';
-import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
-import { NewCategoryButton } from '@/features/categories/components/new-category';
 import { fieldOrNone } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { unreadByFeed } from '@/features/categories/unread-by-feed';
@@ -51,7 +48,7 @@ import { FeedsList } from './feeds-list';
 import type { RowKit } from './row-kit';
 import { ManagerDialogs } from './manager-dialogs';
 import { ManagerHeader } from './manager-header';
-import { EmptyFeeds, LoadFailed, NoResults, type FailedList } from './manager-notices';
+import { EmptyCategories, EmptyFeeds, EmptyLibrary, LoadFailed, NoResults, type FailedList } from './manager-notices';
 import { ManagerSkeleton } from './manager-skeleton';
 import { ManagerTabs } from './manager-tabs';
 import { MoveNote } from './move-note';
@@ -169,6 +166,7 @@ function Manager() {
         <NoResults
             search={deferredSearch}
             filters={narrowedBy}
+            rows={query.view === 'categories' ? 'categories' : 'feeds'}
             onClear={() => {
                 actions.setSearch('');
 
@@ -182,20 +180,18 @@ function Manager() {
         retry.run(() => Promise.all([failedLists.includes('categories') && categories.reload(), failedLists.includes('feeds') && subscriptions.reload()]));
     }
 
+    // The header's form opens.
+    function openCreate() {
+        actions.setCreating(true);
+    }
+
     function body() {
         // One list alone tells half-truths ("0 feeds" on a category whose feeds didn't load, and in its delete dialog).
         if (hasFailed)
             return null;
 
-        if (isEmptyLibrary) {
-            return (
-                // Where you act, so the run-off; Add feed and New category are the header's, just above.
-                <RunOffEmpty>
-                    <h2 className="type-headline text-balance">Nothing to Manage Yet</h2>
-                    <p className="text-ui text-ink-2">The feeds you follow and the categories you make line up here. Add a feed to start.</p>
-                </RunOffEmpty>
-            );
-        }
+        if (isEmptyLibrary)
+            return <EmptyLibrary isCreating={isCreating} onCreate={openCreate} />;
 
         switch (query.view) {
             case 'all':
@@ -205,9 +201,8 @@ function Manager() {
                     <AllItemsView groups={groups} kit={kit} uncategorizedUnread={categories.state.uncategorized?.unread ?? 0} />
                 );
             case 'categories':
-                // The sidebar's own empty state, with its New category: the header's form opens.
                 if (allCategories.length === 0)
-                    return <CategoriesEmpty action={<NewCategoryButton variant="labelled" expanded={isCreating} onClick={() => actions.setCreating(true)} />} />;
+                    return <EmptyCategories isCreating={isCreating} onCreate={openCreate} />;
 
                 return categoryList.length === 0 ? (
                     noResults
@@ -216,7 +211,7 @@ function Manager() {
                 );
             case 'feeds':
                 if (feedList.length === 0)
-                    return isSearching ? noResults : <EmptyFeeds query={query} hasFeeds={feeds.length > 0} onShowAll={() => changeQuery({ ...query, category: null, status: 'all' })} />;
+                    return isSearching ? noResults : <EmptyFeeds query={query} category={query.category ? categoryNames.get(query.category) : undefined} hasFeeds={feeds.length > 0} onShowAll={() => changeQuery({ ...query, category: null, status: 'all' })} />;
 
                 return (
                     <FeedsList rows={feedList} kit={kit} colorOf={(categoryId) => allCategories.find((entry) => entry.id === categoryId)?.color ?? null} />
@@ -293,7 +288,7 @@ function Manager() {
 
     return (
         <div data-selecting={isSelecting} data-picking={summary.kind !== 'none'} className="group/manager flex flex-col gap-6 max-md:pb-24">
-            <ManagerHeader headingRef={headingRef} library={library} hasFailed={hasFailed} />
+            <ManagerHeader headingRef={headingRef} library={library} hasFailed={hasFailed} isEmpty={isEmptyLibrary} />
             <div ref={tableRef} className="flex flex-col gap-4">
                 {hasFailed ? (
                     <>
@@ -329,7 +324,7 @@ function Manager() {
                         }}
                     />
                 )}
-                {!isEmptyLibrary && !hasFailed && !(query.view === 'categories' && allCategories.length === 0) && (
+                {!isEmptyLibrary && !hasFailed && !(query.view === 'categories' && allCategories.length === 0) && !(query.view === 'feeds' && feeds.length === 0) && (
                     <ListHead
                         count={listCount}
                         isNarrowed={isNarrowed}

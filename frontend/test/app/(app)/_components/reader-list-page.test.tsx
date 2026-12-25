@@ -157,7 +157,7 @@ describe('ReaderListPage', () => {
 
         expect(capsule.getAttribute('aria-pressed')).toBe('true');
         expect(document.cookie).toContain('frontpage-unread-only=1');
-        await waitFor(() => expect(screen.getByRole('heading', { name: "You're All Caught Up" }).textContent).toBe("You're All Caught Up"));
+        await waitFor(() => expect(screen.getByRole('heading', { name: 'You’ve Read Everything' }).textContent).toBe('You’ve Read Everything'));
 
         fireEvent.click(screen.getByRole('button', { name: 'Show Read Articles' }));
 
