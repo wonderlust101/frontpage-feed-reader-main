@@ -47,13 +47,15 @@ describe('feedStatus', () => {
 
             expect(status).toMatchObject({
                 kind,
-                pill: kind === 'address' ? 'Address broken' : 'Can’t reach',
+                mark: { unreachable: 'unreachable', passing: 'passing', failed: 'failing' }[tone],
                 headline,
                 primary: retryable ? 'retry' : 'add-new-address',
                 offersRetry: retryable,
                 offersNewAddress: !retryable,
             });
             expect(status?.label).toBe(kind === 'address' ? 'Address Broken' : { unreachable: 'Can’t Reach', passing: 'Trying Again Soon', failed: 'Didn’t Load' }[tone]);
+            // The same words inside a line.
+            expect(status?.pill.toLowerCase()).toBe(status?.label.toLowerCase());
             expect(status?.line).toMatch(line);
             expect(status?.tone).toBe(tone);
         });
@@ -100,8 +102,9 @@ describe('feedStatus', () => {
     test('a stale feed has a pill and copy but no headline', () => {
         expect(feedStatus(feed('stale', null))).toEqual({
             kind: 'stale',
-            pill: 'Quiet lately',
             label: 'Quiet Lately',
+            pill: 'Quiet lately',
+            mark: 'stale',
             headline: '',
             what: 'The feed works; the site just hasn’t posted anything new for a while. We’ll keep checking.',
             line: '',
@@ -141,7 +144,7 @@ describe('healthLine', () => {
     });
 
     test('a failing feed gives its pill and when it last worked', () => {
-        expect(healthLine(feedWith('error', { code: 'http_5xx', status: 500, retryable: true }, at))).toEqual({ kind: 'problem', mark: 'failing', pill: 'Can’t reach', lastWorkedAt: '2026-12-12T10:00:00.000Z' });
+        expect(healthLine(feedWith('error', { code: 'http_5xx', status: 500, retryable: true }, at))).toEqual({ kind: 'problem', mark: 'passing', pill: 'Trying again soon', lastWorkedAt: '2026-12-12T10:00:00.000Z' });
     });
 
     test('a broken address says so', () => {

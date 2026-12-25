@@ -13,7 +13,7 @@ import type { ItemScope } from '@/features/items/items-query';
 import { readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { useItemFeed } from '../_hooks/use-item-feed';
 
-// A working feed has no mark.
+// The article's own copy knows only this much, not why. A working feed has no mark.
 const HEALTH_MARKS: Record<FeedHealth, HealthMarkState | null> = { active: null, stale: 'stale', error: 'failing', dead: 'dead' };
 
 // Both links are "● Name", underlined (no arrow: the underline says link); names wrap in full beside their dot. The pseudo-element
@@ -27,9 +27,10 @@ export const FEED_NAME = `${NAME} max-w-[28ch] truncate pb-[0.2em]`;
 
 // A feed in trouble says so (none for a working one): from the reader's live list, else the article's copy.
 export function FeedHealthMark({ item, feed }: { item: ItemSummary; feed: Subscription | undefined }) {
-    const health = HEALTH_MARKS[feed?.health ?? item.feed.health];
+    const status = feed && feedStatus(feed);
+    const health = feed ? status?.mark : HEALTH_MARKS[item.feed.health];
 
-    return health && <HealthMark health={health} label={feed && feedStatus(feed)?.pill} />;
+    return health && <HealthMark health={health} label={status?.pill} />;
 }
 
 export function ArticleByline({ item, scope }: { item: ItemSummary; scope: ItemScope }) {

@@ -1619,6 +1619,8 @@
         .lib-row .lib-health > [data-health] {
             grid-column: 2;
             grid-row: 3;
+            /* "Trying again soon" may reach under the unread count: only the short layout word is at that line's end. */
+            white-space: nowrap;
         }
 
         .lib-row .lib-since {
@@ -1765,6 +1767,10 @@
         .lib-row .lib-health > [data-health],
         .lib-row .lib-since {
             grid-column: 2 / 5;
+        }
+
+        .lib-row .lib-health > [data-health] {
+            white-space: normal;
         }
 
         .lib-row > .lib-unread {

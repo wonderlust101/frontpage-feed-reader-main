@@ -2,6 +2,7 @@
 // The upstream status number only picks a copy row; it never reaches the screen.
 
 import type { FeedErrorCode, Subscription } from '@frontpage/shared';
+import type { HealthMarkState } from '@/components/ui/health-mark';
 
 export type FeedStatusKind = 'failing' | 'address' | 'dead' | 'stale';
 
@@ -11,9 +12,11 @@ export type ProblemTone = 'unreachable' | 'passing' | 'failed';
 
 export interface FeedStatus {
     kind: FeedStatusKind;
-    pill: string;
-    // The card's tilted label.
+    // The card's tilted label, and the same words inside a line (Settings' rows, the sidebar, an article's byline).
     label: string;
+    pill: string;
+    // Their mark, in the card's colour.
+    mark: HealthMarkState;
     // The card's words: the headline says what happened and never names the feed. '' for stale (no card).
     headline: string;
     line: string;
@@ -107,11 +110,12 @@ const STOPPED = {
     line: 'We’ve knocked for more than a week. It may have a new address, so let’s look for it.',
 };
 
-const LABELS: Record<ProblemTone, string> = {
-    unreachable: 'Can’t Reach',
-    passing: 'Trying Again Soon',
-    failed: 'Didn’t Load',
+const LOOKS: Record<ProblemTone, Pick<FeedStatus, 'label' | 'pill' | 'mark'>> = {
+    unreachable: { label: 'Can’t Reach', pill: 'Can’t reach', mark: 'unreachable' },
+    passing: { label: 'Trying Again Soon', pill: 'Trying again soon', mark: 'passing' },
+    failed: { label: 'Didn’t Load', pill: 'Didn’t load', mark: 'failing' },
 };
+const ADDRESS = { label: 'Address Broken', pill: 'Address broken', mark: 'failing' } as const;
 
 function http4xxCopy(status: number | null): Copy {
     if (status === 404 || status === 410)
@@ -138,8 +142,9 @@ export function feedStatus(sub: Subscription): FeedStatus | null {
     if (sub.health === 'stale') {
         return {
             kind: 'stale',
-            pill: 'Quiet lately',
             label: 'Quiet Lately',
+            pill: 'Quiet lately',
+            mark: 'stale',
             headline: '',
             line: '',
             tone: 'passing',
@@ -158,8 +163,9 @@ export function feedStatus(sub: Subscription): FeedStatus | null {
     if (sub.health === 'dead')
         return {
             kind: 'dead',
-            pill: 'Stopped working',
             label: 'Stopped Working',
+            pill: 'Stopped working',
+            mark: 'dead',
             ...STOPPED,
             tone: 'failed',
             what: `We have tried to get this feed for more than a week. ${copy.what}`,
@@ -176,8 +182,7 @@ export function feedStatus(sub: Subscription): FeedStatus | null {
 
     return {
         kind: isAddress ? 'address' : 'failing',
-        pill: isAddress ? 'Address broken' : 'Can’t reach',
-        label: isAddress ? 'Address Broken' : LABELS[tone],
+        ...(isAddress ? ADDRESS : LOOKS[tone]),
         ...copy,
         tone,
         primary: offersRetry ? 'retry' : 'add-new-address',
@@ -187,12 +192,12 @@ export function feedStatus(sub: Subscription): FeedStatus | null {
 }
 
 // A Settings row's quiet line: when the feed was last checked; a quiet feed (it works) says so before that; a broken one
-// says its problem in the pill's words and when it last worked, with HealthMark's mark (`dead` for Stopped working). The
+// says its problem in the pill's words and when it last worked, with the status's mark. The
 // API has no last-new-item time, so a row never says "Updated".
 export type HealthLine =
     | { kind: 'checked'; checkedAt: string | null }
     | { kind: 'quiet'; pill: string; checkedAt: string | null }
-    | { kind: 'problem'; mark: 'failing' | 'dead'; pill: string; lastWorkedAt: string | null };
+    | { kind: 'problem'; mark: HealthMarkState; pill: string; lastWorkedAt: string | null };
 
 export function healthLine(sub: Subscription): HealthLine {
     const status = feedStatus(sub);
@@ -203,7 +208,7 @@ export function healthLine(sub: Subscription): HealthLine {
     if (status.kind === 'stale')
         return { kind: 'quiet', pill: status.pill, checkedAt: sub.lastFetchedAt };
 
-    return { kind: 'problem', mark: status.kind === 'dead' ? 'dead' : 'failing', pill: status.pill, lastWorkedAt: sub.lastSuccessAt };
+    return { kind: 'problem', mark: status.mark, pill: status.pill, lastWorkedAt: sub.lastSuccessAt };
 }
 
 // The sidebar, the All Items line and Settings all use this one meaning of "broken".

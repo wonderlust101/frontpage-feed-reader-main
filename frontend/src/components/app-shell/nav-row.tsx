@@ -5,6 +5,7 @@ import type { Route } from 'next';
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import Link from 'next/link';
 import type { KeyboardEvent, ReactNode } from 'react';
+import { HEALTH_LOOKS } from '@/components/ui/health-mark';
 import { Icon } from '@/components/ui/icon';
 import { formatCount, type ShellCategory } from './nav-entries';
 
@@ -136,8 +137,8 @@ export function NavRow(props: NavRowProps) {
                     <span className={LABEL_CLASSES}>{label}</span>
                     {health && (
                         <>
-                            <span data-health={health.state} className="flex h-[max(1.5rem,1.35em)] flex-none items-center text-error">
-                                <Icon name="error" size="inline" />
+                            <span data-health={health.state} className={`flex h-[max(1.5rem,1.35em)] flex-none items-center ${HEALTH_LOOKS[health.state].tone}`}>
+                                <Icon name={HEALTH_LOOKS[health.state].icon} size="inline" />
                             </span>
                             <span className="sr-only">, {health.label}</span>
                         </>

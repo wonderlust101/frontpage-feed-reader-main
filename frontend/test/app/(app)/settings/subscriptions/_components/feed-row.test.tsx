@@ -86,7 +86,7 @@ describe('FeedRow', () => {
     test('a failing feed: its problem in the pill\'s words, and when it last worked', () => {
         inList(<FeedRow feed={FAILING} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} search="" kit={KIT} />);
 
-        expect(quietLine()).toContain('Can’t reach');
+        expect(quietLine()).toContain('Trying again soon');
         expect(quietLine()).toContain('last worked 3 days ago');
     });
 

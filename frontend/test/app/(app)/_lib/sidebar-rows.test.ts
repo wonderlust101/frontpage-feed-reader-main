@@ -98,11 +98,20 @@ describe('shellRows: feed health', () => {
         expect(rows.categories[2]?.health).toBeUndefined();
     });
 
-    test('a category with a failing and a dead feed is marked dead, and counts both', () => {
+    test('a category wears the mark of its worst feed and counts them all: one that needs the reader outweighs one that may pass', () => {
         const rows = shellRows(source({ feeds: withHealth({ 's-css': 'error', 's-ux': 'dead' }) }));
 
-        expect(rows.categories[1]?.feeds?.[0]?.health).toEqual({ state: 'failing', label: 'Can’t reach' });
+        expect(rows.categories[1]?.feeds?.[0]?.health).toEqual({ state: 'unreachable', label: 'Can’t reach' });
         expect(rows.categories[1]?.health).toEqual({ state: 'dead', label: '2 feeds need attention' });
+    });
+
+    test('a category whose broken feeds may all come back by themselves wears an amber mark, one that needs a new address a red one', () => {
+        const problem = (id: string, code: 'http_5xx' | 'not_a_feed') => ({ [id]: { code, message: '', upstreamStatus: null, retryable: code === 'http_5xx' } });
+        const rows = (errors: Record<string, Subscription['lastError']>) =>
+            shellRows(source({ feeds: withHealth(Object.fromEntries(Object.keys(errors).map((id) => [id, 'error' as const]))).map((feed) => ({ ...feed, lastError: errors[feed.id] ?? null })) }));
+
+        expect(rows(problem('s-css', 'http_5xx')).categories[1]?.health).toEqual({ state: 'passing', label: '1 feed needs attention' });
+        expect(rows({ ...problem('s-css', 'http_5xx'), ...problem('s-ux', 'not_a_feed') }).categories[1]?.health).toEqual({ state: 'failing', label: '2 feeds need attention' });
     });
 
     test('a quiet feed is not broken: no mark on it or its category', () => {
@@ -116,9 +125,9 @@ describe('shellRows: feed health', () => {
         const pinEntries = [{ type: 'category' as const, id: 'design', pinPosition: 0 }, { type: 'feed' as const, id: 's-misc', pinPosition: 1 }];
         const rows = shellRows(source({ feeds: withHealth({ 's-ux': 'error', 's-misc': 'error' }), pinEntries }));
 
-        expect(rows.categories[0]).toMatchObject({ href: readerCategoryHref(UNCATEGORIZED), health: { state: 'failing', label: '1 feed needs attention' } });
-        expect(rows.pinned[0]?.health).toEqual({ state: 'failing', label: '1 feed needs attention' });
-        expect(rows.pinned[1]?.health).toEqual({ state: 'failing', label: 'Can’t reach' });
+        expect(rows.categories[0]).toMatchObject({ href: readerCategoryHref(UNCATEGORIZED), health: { state: 'unreachable', label: '1 feed needs attention' } });
+        expect(rows.pinned[0]?.health).toEqual({ state: 'unreachable', label: '1 feed needs attention' });
+        expect(rows.pinned[1]?.health).toEqual({ state: 'unreachable', label: 'Can’t reach' });
     });
 
     test("a saved flash keeps a row's mark", () => {
