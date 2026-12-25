@@ -7,8 +7,15 @@ import { useEffect, useState, type RefObject } from 'react';
 
 export interface BrokenImages { hasBroken: boolean; retry: () => Promise<void> }
 
-export function useHideBrokenImages(ref: RefObject<HTMLElement | null>): BrokenImages {
+export function useHideBrokenImages(ref: RefObject<HTMLElement | null>, html: string): BrokenImages {
     const [hasBroken, setHasBroken] = useState(false);
+    const [checkedHtml, setCheckedHtml] = useState(html);
+
+    // New HTML brings new pictures.
+    if (checkedHtml !== html) {
+        setCheckedHtml(html);
+        setHasBroken(false);
+    }
 
     useEffect(() => {
         const box = ref.current;
@@ -35,7 +42,7 @@ export function useHideBrokenImages(ref: RefObject<HTMLElement | null>): BrokenI
         box.addEventListener('error', onError, true);
 
         return () => box.removeEventListener('error', onError, true);
-    }, [ref]);
+    }, [ref, html]);
 
     // Each is loaded off the page and takes its place only once it is here, so a second failure shows nothing broken.
     async function retry() {

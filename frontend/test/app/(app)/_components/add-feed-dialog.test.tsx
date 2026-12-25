@@ -289,6 +289,8 @@ describe('AddFeedDialog', () => {
         fireEvent.change(address(), { target: { value: 'example.com/blog' } });
 
         expect(screen.queryByText(/^Look for an RSS or Atom icon/)).toBeNull();
+        expect(screen.queryByText(/has no feed/)).toBeNull();
+        expect(address().getAttribute('aria-invalid')).toBeNull();
     });
 
     test('a refused address: "What Works?" opens what to try instead', async () => {

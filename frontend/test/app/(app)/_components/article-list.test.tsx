@@ -735,6 +735,9 @@ describe('ArticleList', () => {
     });
 
     test('with the Unread filter on, a page with no feeds still says why, never "caught up"', () => {
+        // The counts here say otherwise, so it asks again.
+        api.answer('GET', '/api/items', { body: page([]) }, { body: page([]) });
+
         const filtered = (scope: ItemScope, name: string) => (
             <ArticleList layout="list" scope={scope} unreadOnly name={name} color={LEMON} firstPage={settled(page([]))} titleRef={{ current: null }} onShowAll={() => {}} />
         );
@@ -750,7 +753,64 @@ describe('ArticleList', () => {
         expect(screen.queryByRole('button', { name: 'Show Read Articles' })).toBeNull();
     });
 
+    test("a Try Again that works hands its focus to the page's title", async () => {
+        window.history.replaceState(null, '', '/all');
+        api.answer('GET', '/api/items', { status: 500, body: { error: { code: 'internal', message: '', retryable: false } } }, { body: page([item(1)]) });
+        render(<main><h1 tabIndex={-1}>All Items</h1>{list(ALL, settled(null))}</main>, { wrapper: Session });
+
+        const button = await screen.findByRole('button', { name: 'Try Again' });
+
+        button.focus();
+        await act(async () => fireEvent.click(button));
+
+        await waitFor(() => expect(document.activeElement === screen.getByRole('heading', { level: 1 })).toBe(true));
+        expect(screen.getAllByRole('article')).toHaveLength(1);
+    });
+
+    describe('an Unread list with nothing on its first page', () => {
+        const unreadOnly = (first: ItemListResponse) => (
+            <main>
+                <ArticleList layout="list" scope={ALL} unreadOnly name="All Items" color={LEMON} firstPage={settled(first)} titleRef={{ current: null }} onShowAll={() => {}} />
+            </main>
+        );
+        const reads = () => api.requests.filter((request) => request.path === '/api/items').length;
+
+        test('looks on the later pages before it says everything is read', async () => {
+            api.answer('GET', '/api/items', { body: page([], 'c2') }, { body: page([item(61)]) });
+            render(unreadOnly(page([], 'c1')), { wrapper: Session });
+
+            expect(screen.queryByText('You’ve Read Everything')).toBeNull();
+            await waitFor(() => expect(screen.queryAllByRole('article')).toHaveLength(1));
+            expect(reads()).toBe(2);
+        });
+
+        test('after a few empty pages it offers Load More rather than read on for good', async () => {
+            api.answer('GET', '/api/items', ...Array.from({ length: 9 }, (_, index) => ({ body: page([], `c${index + 2}`) })));
+            render(unreadOnly(page([], 'c1')), { wrapper: Session });
+
+            await waitFor(() => expect(screen.queryByRole('button', { name: /^Load / }) !== null).toBe(true));
+            await settle();
+            expect(reads()).toBe(4);
+            expect(screen.queryByText('You’ve Read Everything')).toBeNull();
+        });
+
+        test('articles counted since it was read are asked for, once', async () => {
+            api.answer('GET', '/api/items', { body: page([]) }, { body: page([item(1)]) });
+            render(unreadOnly(page([])), { wrapper: Session });
+
+            await waitFor(() => expect(reads()).toBe(1));
+            await settle();
+            expect(reads()).toBe(1);
+
+            act(() => client.setQueryData(['categories'], { ...CATEGORY_LIST, unreadTotal: CATEGORY_LIST.unreadTotal + 1 }));
+            await waitFor(() => expect(screen.queryAllByRole('article')).toHaveLength(1));
+        });
+    });
+
     test('with the Unread filter on, a page with feeds and nothing unread is caught up', () => {
+        // The counts here say otherwise, so it asks again.
+        api.answer('GET', '/api/items', { body: page([]) }, { body: page([]) });
+
         render(<ArticleList layout="list" scope={{ kind: 'category', id: 'design', slug: 'design' }} unreadOnly name="Design" color={LEMON} firstPage={settled(page([]))} titleRef={{ current: null }} onShowAll={() => {}} />, { wrapper: Session });
 
         expect(screen.getByRole('heading', { level: 2, name: 'Design Is All Read' })).toBeTruthy();

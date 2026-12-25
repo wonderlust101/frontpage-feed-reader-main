@@ -1,23 +1,35 @@
-// SearchLoadError: what didn't load and what still works, with Try Again; a failed try says when, and what works stays.
+// SearchLoadError: what didn't load and what can still be searched, with Try Again; each failed try is a new answer, so it is
+// read out.
 
 import { withDom } from '../../../helpers/dom';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { expect, mock, test } from 'bun:test';
+import { describe, expect, mock, test } from 'bun:test';
 import { SearchLoadError } from '../../../../src/components/app-shell/search/search-load-error';
 
 withDom();
 
-test('a try that still finds no feeds says when, and keeps what works', async () => {
-    const onTryAgain = mock(() => Promise.resolve());
+describe('SearchLoadError', () => {
+    test.each([
+        ['feeds', { categories: false, feeds: true }, 'Your feeds didn’t show up.', 'You can still search categories and pages.'],
+        ['categories', { categories: true, feeds: false }, 'Your categories didn’t show up.', 'You can still search feeds and pages.'],
+        ['both', { categories: true, feeds: true }, 'Your feeds and categories didn’t show up.', 'You can still search pages.'],
+    ] as const)('without the %s, says what is missing and what still works', (_, missing, lost, found) => {
+        render(<SearchLoadError missing={missing} onTryAgain={() => Promise.resolve()} />);
 
-    render(<SearchLoadError onTryAgain={onTryAgain} />);
+        expect(screen.getByRole('status').textContent).toBe(lost);
+        expect(screen.getByText((_text, element) => element?.tagName === 'P' && element.textContent === `${lost} ${found}`)).toBeTruthy();
+    });
 
-    expect(screen.getByRole('status').textContent).toBe('Your feeds didn’t show up.');
-    expect(screen.getByText(/You can still search categories and pages\./)).toBeTruthy();
+    test('a failed try says when, the next how many', async () => {
+        const onTryAgain = mock(() => Promise.resolve());
 
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try Again' })));
+        render(<SearchLoadError missing={{ categories: false, feeds: true }} onTryAgain={onTryAgain} />);
 
-    expect(onTryAgain).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('status').textContent).toMatch(/^Still a no-show at .+\.$/);
-    expect(screen.getByText(/You can still search categories and pages\./)).toBeTruthy();
+        await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try Again' })));
+        expect(screen.getByRole('status').textContent).toMatch(/^Still a no-show at .+\.$/);
+
+        await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try Again' })));
+        expect(screen.getByRole('status').textContent).toBe('Still a no-show after 2 tries.');
+        expect(onTryAgain).toHaveBeenCalledTimes(2);
+    });
 });

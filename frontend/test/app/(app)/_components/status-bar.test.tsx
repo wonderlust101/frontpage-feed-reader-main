@@ -6,7 +6,7 @@ import { withDom } from '../../../helpers/dom';
 import { onlineManager, QueryClient, QueryClientProvider, useInfiniteQuery } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { BACK_ONLINE_MS, SAME_OUTAGE_MS, StatusBar } from '../../../../src/app/(app)/_components/status-bar';
 import { useListRefresh } from '../../../../src/app/(app)/_hooks/use-list-refresh';
 import { ListRefreshContext } from '../../../../src/app/(app)/_lib/list-refresh';
@@ -36,13 +36,19 @@ function setOnline(isOnline: boolean) {
     window.dispatchEvent(new Event(isOnline ? 'online' : 'offline'));
 }
 
+let loadMore: () => Promise<unknown>;
+
 function List() {
-    useInfiniteQuery({
+    const query = useInfiniteQuery({
         queryKey: ['items', 'all'],
         queryFn: () => (fails ? Promise.reject(new Error('down')) : Promise.resolve({ items: [], asOf: new Date().toISOString() })),
         initialPageParam: null,
         getNextPageParam: () => 'next',
         networkMode: 'always',
+    });
+
+    useEffect(() => {
+        loadMore = () => query.fetchNextPage();
     });
 
     return null;
@@ -161,6 +167,19 @@ describe('StatusBar', () => {
         fails = false;
         await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Try Again' })));
         await waitFor(() => expect(hasBar()).toBe(false));
+    });
+
+    test('Load more working leaves the bar: the first page is still the old one', async () => {
+        await show();
+        fails = true;
+        await refetch();
+        await screen.findByText('Couldn’t refresh');
+
+        fails = false;
+        await act(async () => void (await loadMore()));
+
+        expect(client.getQueryData<{ pages: unknown[] }>(['items', 'all'])?.pages).toHaveLength(2);
+        expect(screen.queryByText('Couldn’t refresh') !== null).toBe(true);
     });
 
     test('Close hides it while it keeps failing, until a refresh works, and moves focus to the title', async () => {

@@ -7,7 +7,7 @@ import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { PageBar } from '@/components/feedback/page-bar';
 import { useOnline } from '@/lib/hooks/use-online';
 import { ITEM_COUNTS_KEY } from '@/lib/query/keys';
-import { focusPageHeading } from '../_lib/focus-page-heading';
+import { focusHeadingIfLost, focusPageHeading } from '../_lib/focus-page-heading';
 import { ListRefreshContext } from '../_lib/list-refresh';
 import { LocalTime } from './local-time';
 
@@ -102,7 +102,7 @@ export function StatusBar() {
         setIsRetrying(true);
         await refresh();
         setIsRetrying(false);
-        requestAnimationFrame(() => focusPageHeading({ href: window.location.pathname, onlyIfLost: true }));
+        focusHeadingIfLost();
     }
 
     function close(hide: () => void) {

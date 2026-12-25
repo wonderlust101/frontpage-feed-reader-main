@@ -26,6 +26,7 @@ import { useCategory, useReaderList } from '../_hooks/use-reader-list';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { useReadActions } from '../_lib/shared-library';
 import { ArticleBody } from './article-body';
+import { focusHeadingIfLost } from '../_lib/focus-page-heading';
 import { readFailure } from './list-load-error';
 import { NeighbourWindow } from './neighbour-window';
 import { ReaderBackLink, ReaderBackRow } from './reader-back-row';
@@ -164,7 +165,10 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }:
             const failure = query.isPending && retrying ? retrying : readFailure(query.error);
             const tryAgain = () => {
                 setRetrying(failure);
-                retry.run(() => query.refetch().finally(() => setRetrying(null)));
+                retry.run(() => query.refetch().finally(() => {
+                    setRetrying(null);
+                    focusHeadingIfLost();
+                }));
             };
 
             return (

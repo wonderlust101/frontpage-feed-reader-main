@@ -31,6 +31,8 @@ describe('EmptyFeeds', () => {
     test.each([
         ['attention', null, 'Every Feed Is Working'],
         ['pinned', null, 'No Pinned Feeds Yet'],
+        ['attention', 'news', 'Every Feed in News Is Working'],
+        ['pinned', 'news', 'No Pinned Feeds in News Yet'],
         ['all', 'news', 'No Feeds in News Yet'],
     ] as const)('filtered to %s, %s: says so and leads back to every feed', (status, category, title) => {
         const onShowAll = mock(() => {});

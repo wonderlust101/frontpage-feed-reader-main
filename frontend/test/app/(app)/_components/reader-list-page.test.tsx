@@ -144,6 +144,7 @@ describe('ReaderListPage', () => {
 
     test('the Unread capsule filters the list, remembers it in a cookie, and an empty result is caught up', async () => {
         api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
+        api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
 
         renderPage({ kind: 'all' }, 'All Items');
 

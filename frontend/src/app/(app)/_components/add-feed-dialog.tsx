@@ -260,7 +260,7 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
         setAddress(next);
         setHelpOpen(false);
 
-        if (step.kind === 'form' && (step.note || step.followed))
+        if (step.kind === 'form' && (step.note || step.refusal || step.followed))
             setStep(EMPTY_FORM);
     }
 

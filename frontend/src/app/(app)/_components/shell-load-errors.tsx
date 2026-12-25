@@ -8,6 +8,7 @@ import { FailedMenuRows } from '@/components/feedback/failed-rows';
 import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
 import { MenuLoadError } from '@/components/feedback/menu-load-error';
 import { useArticlesFailed } from '../_hooks/use-articles-failed';
+import { focusHeadingIfLost } from '../_lib/focus-page-heading';
 import type { ReaderLibrary } from '../_hooks/use-reader-library';
 
 export function CategoriesLoadError({ library }: { library: ReaderLibrary }) {
@@ -28,7 +29,7 @@ export function CategoriesLoadError({ library }: { library: ReaderLibrary }) {
         <MenuLoadError
             what="Your Categories"
             retry={retry.state}
-            onTryAgain={() => retry.run(() => Promise.all([library.categories.reload(), areFeedsMissing && library.subscriptions.reload()]))}
+            onTryAgain={() => retry.run(() => reload(library, { categories: true, feeds: areFeedsMissing }).finally(focusHeadingIfLost))}
         >
             <FailedMenuRows className="mt-3.5" />
         </MenuLoadError>
@@ -38,10 +39,16 @@ export function CategoriesLoadError({ library }: { library: ReaderLibrary }) {
 export function FeedsLoadError({ library }: { library: ReaderLibrary }) {
     const retry = useTryAgain(true);
 
-    return <MenuLoadError what="Your Feeds" retry={retry.state} onTryAgain={() => retry.run(() => library.subscriptions.reload())} />;
+    return <MenuLoadError what="Your Feeds" retry={retry.state} onTryAgain={() => retry.run(() => library.subscriptions.reload().finally(focusHeadingIfLost))} />;
 }
 
-// Only the feeds: a category that didn't load is missed in the sidebar, and its feeds with it.
-export function FeedsNotSearched({ library }: { library: ReaderLibrary }) {
-    return <SearchLoadError onTryAgain={() => library.subscriptions.reload()} />;
+// What of the reader's own the search couldn't look through; nothing when it has it all.
+export function NotSearched({ library }: { library: ReaderLibrary }) {
+    const missing = { categories: library.categories.state.status === 'error', feeds: library.subscriptions.state.status === 'error' };
+
+    return <SearchLoadError missing={missing} onTryAgain={() => reload(library, missing)} />;
+}
+
+function reload(library: ReaderLibrary, missing: { categories: boolean; feeds: boolean }): Promise<unknown> {
+    return Promise.all([missing.categories && library.categories.reload(), missing.feeds && library.subscriptions.reload()]);
 }

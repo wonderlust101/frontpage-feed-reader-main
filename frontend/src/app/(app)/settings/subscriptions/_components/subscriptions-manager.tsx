@@ -10,6 +10,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useDeferredValue, useEffect, useEffectEvent, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { needsAttention } from '@/app/(app)/_lib/feed-status';
+import { focusHeadingIfLost } from '@/app/(app)/_lib/focus-page-heading';
 import { focusWhenShown } from '@/app/(app)/_lib/focus-when-shown';
 import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
 import { fieldOrNone } from '@/features/categories/fields';
@@ -177,7 +178,7 @@ function Manager() {
     );
 
     function tryAgain() {
-        retry.run(() => Promise.all([failedLists.includes('categories') && categories.reload(), failedLists.includes('feeds') && subscriptions.reload()]));
+        retry.run(() => Promise.all([failedLists.includes('categories') && categories.reload(), failedLists.includes('feeds') && subscriptions.reload()]).finally(focusHeadingIfLost));
     }
 
     // The header's form opens.

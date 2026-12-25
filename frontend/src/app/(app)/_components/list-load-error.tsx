@@ -14,42 +14,37 @@ export function readFailure(error: Error | null): RequestFailure {
 }
 
 interface ListLoadErrorProps {
+    // Set when the sidebar's two lists are gone too, so nothing loaded at all: the one card speaks for the three. A list that
+    // comes in while Try Again waits for the rest says so.
+    missing?: { categories: boolean; feeds: boolean };
     failure: RequestFailure;
     retry: TryAgainState;
     onTryAgain: () => void;
 }
 
-export function ListLoadError({ failure, retry, onTryAgain }: ListLoadErrorProps) {
-    const line = failureMessage(failure, {}, 'That’s a hiccup on our side. Try again and we’ll go find them.');
-
-    return (
-        <LoadErrorCard what="Your Articles" line={line} retry={retry} onTryAgain={onTryAgain} className="mt-11 sm:mr-2">
-            <FailedArticleRows className="mt-5.5 -mb-4" />
-        </LoadErrorCard>
-    );
-}
-
-interface EverythingLoadErrorProps {
-    // The lists still missing: one that comes in while Try Again waits for the rest says so.
-    missing: { categories: boolean; feeds: boolean };
-    failure: RequestFailure;
-    retry: TryAgainState;
-    onTryAgain: () => void;
-}
-
-// Nothing loaded at all: one card for the articles and the sidebar's two lists, and the page's one Try Again.
-export function EverythingLoadError({ missing, failure, retry, onTryAgain }: EverythingLoadErrorProps) {
-    const parts: Part[] = [
-        { name: 'Articles', icon: 'feed' },
-        { name: 'Categories', icon: 'categories', isLoaded: !missing.categories },
-        { name: 'Feeds', icon: 'website', isLoaded: !missing.feeds },
-    ];
+// One card for both, so its Try Again keeps the focus when some of it comes in.
+export function ListLoadError({ missing, failure, retry, onTryAgain }: ListLoadErrorProps) {
+    const parts: Part[] = missing
+        ? [
+                { name: 'Articles', icon: 'feed' },
+                { name: 'Categories', icon: 'categories', isLoaded: !missing.categories },
+                { name: 'Feeds', icon: 'website', isLoaded: !missing.feeds },
+            ]
+        : [];
     const loaded = parts.filter((part) => part.isLoaded).length;
-    const line = failureMessage(failure, {}, 'That’s a hiccup on our side. Your feeds and categories are safe.');
+    const next = missing ? 'Your feeds and categories are safe.' : 'Try again and we’ll go find them.';
 
     return (
-        <LoadErrorCard what="Frontpage" size="page" label={`${loaded} of ${parts.length} Loaded`} line={line} retry={retry} onTryAgain={onTryAgain} className="mt-11 sm:mr-2">
-            <FailedParts parts={parts} className="mt-5.5 -mb-3" />
+        <LoadErrorCard
+            what={missing ? 'Frontpage' : 'Your Articles'}
+            size={missing ? 'page' : 'card'}
+            label={missing ? `${loaded} of ${parts.length} Loaded` : undefined}
+            line={failureMessage(failure, {}, `That’s a hiccup on our side. ${next}`)}
+            retry={retry}
+            onTryAgain={onTryAgain}
+            className="mt-11 sm:mr-2"
+        >
+            {missing ? <FailedParts parts={parts} className="mt-5.5 -mb-3" /> : <FailedArticleRows className="mt-5.5 -mb-4" />}
         </LoadErrorCard>
     );
 }

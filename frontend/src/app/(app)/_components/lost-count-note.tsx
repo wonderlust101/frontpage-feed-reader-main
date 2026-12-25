@@ -3,7 +3,7 @@
 
 import { use } from 'react';
 import { QuietBar, QuietBarButton } from '@/components/feedback/quiet-bar';
-import { focusPageHeading } from '../_lib/focus-page-heading';
+import { focusHeadingIfLost } from '../_lib/focus-page-heading';
 import { UnreadCountContext } from '../_lib/unread-count';
 
 export function LostCountNote({ className = '' }: { className?: string }) {
@@ -12,7 +12,7 @@ export function LostCountNote({ className = '' }: { className?: string }) {
     // Once counted the note goes, and its button with it: focus goes to the page's title rather than nowhere.
     async function count() {
         await countAgain();
-        requestAnimationFrame(() => focusPageHeading({ href: window.location.pathname, onlyIfLost: true }));
+        focusHeadingIfLost();
     }
 
     return (

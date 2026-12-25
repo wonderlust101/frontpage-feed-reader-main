@@ -73,11 +73,14 @@ export function EmptyFeeds({ query, category, hasFeeds, onShowAll }: { query: Ma
         </Button>
     );
 
+    // Both filters count: a feed elsewhere may be broken, or pinned.
+    const inCategory = query.category ? `in ${category ?? 'This Category'} ` : '';
+
     if (query.status === 'attention')
-        return <EmptyPage title="Every Feed Is Working" line="Nothing needs fixing. Enjoy it." icon="mark-read" color="leaf">{showEvery}</EmptyPage>;
+        return <EmptyPage title={`Every Feed ${inCategory}Is Working`} line="Nothing needs fixing. Enjoy it." icon="mark-read" color="leaf">{showEvery}</EmptyPage>;
 
     if (query.status === 'pinned')
-        return <EmptyPage title="No Pinned Feeds Yet" line="Pin your favorites from the ⋯ menu to keep them at the top of the sidebar." icon="favorites" color="tangerine">{showEvery}</EmptyPage>;
+        return <EmptyPage title={`No Pinned Feeds ${inCategory}Yet`} line="Pin your favorites from the ⋯ menu to keep them at the top of the sidebar." icon="favorites" color="tangerine">{showEvery}</EmptyPage>;
 
     return <EmptyPage title={`No Feeds in ${category ?? 'This Category'} Yet`} line="Add a feed, or move a few over from another category." icon="categories" color="lilac">{showEvery}</EmptyPage>;
 }

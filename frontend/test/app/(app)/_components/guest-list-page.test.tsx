@@ -246,6 +246,22 @@ describe('GuestListPage', () => {
         expect(screen.queryByText(/has gone quiet/)).toBeNull();
     });
 
+    test('with Unread only, nothing says everything is read before the counts are in', async () => {
+        document.cookie = unreadOnlyCookie(true);
+        api.answer('GET', '/api/guest/items/counts', {
+            held: true,
+            body: { total: { items: 9, unread: 7 }, categories: [{ categoryId: 'world-news', items: 2, unread: 0 }, { categoryId: 'technology', items: 7, unread: 7 }], feeds: [{ feedId: FEED_A.id, categoryId: 'world-news', items: 2, unread: 0 }, { feedId: FEED_B.id, categoryId: 'technology', items: 7, unread: 7 }] },
+        });
+        api.answer('GET', '/api/guest/items', { body: { ...PAGE, items: [] } });
+        await show(guestPage({ scope: WORLD_NEWS, firstPage: settled(null), unreadOnly: true }));
+
+        await waitFor(() => expect(screen.queryByRole('heading', { name: 'World News Is All Read' }) !== null).toBeTrue());
+        expect(screen.queryByRole('heading', { name: 'You’ve Read Everything' })).toBeNull();
+
+        await act(async () => api.release());
+        await waitFor(() => expect(screen.queryByRole('link', { name: 'Read Technology' }) !== null).toBeTrue());
+    });
+
     // The filter is a per-device cookie a guest may not know is on: a feed with no articles is quiet whatever it says.
     test('with Unread only, a feed with nothing in 30 days is still quiet', async () => {
         document.cookie = unreadOnlyCookie(true);

@@ -15,7 +15,7 @@ export function ArticleBody({ html }: { html: string }) {
     // Each iframe taken out while hidden, behind the comment that holds its place.
     const parkedFrames = useRef(new Map<Comment, HTMLIFrameElement>());
 
-    const pictures = useHideBrokenImages(ref);
+    const pictures = useHideBrokenImages(ref, html);
 
     // Once they are all here the note goes, and its button with it: focus goes to the title rather than nowhere.
     async function loadPictures() {

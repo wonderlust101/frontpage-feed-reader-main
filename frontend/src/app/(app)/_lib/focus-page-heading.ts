@@ -4,6 +4,11 @@
 // How long to keep looking: a slow phone (or a busy CI runner) can take well over a second to render the new page.
 const HEADING_WAIT_MS = 5_000;
 
+// After something the reader pressed has gone (a Try Again that worked): the title, unless focus is somewhere already.
+export function focusHeadingIfLost() {
+    requestAnimationFrame(() => focusPageHeading({ href: window.location.pathname, onlyIfLost: true }));
+}
+
 export function focusPageHeading(page: { href: string; title?: string; onlyIfLost?: boolean }, until = performance.now() + HEADING_WAIT_MS) {
     if (page.onlyIfLost && document.activeElement !== null && document.activeElement !== document.body)
         return;

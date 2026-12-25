@@ -278,4 +278,14 @@ describe('ArticleBody', () => {
             quiet.mockRestore();
         }
     });
+
+    test('an article read again starts over: the note goes with the pictures it was about', () => {
+        const { rerender } = render(<ArticleBody html='<img src="https://img.test/gone.png" alt="Gone">' />);
+
+        fireEvent.error(screen.getByAltText('Gone'));
+        expect(screen.getByText('Some pictures didn’t load.')).toBeTruthy();
+
+        rerender(<ArticleBody html="<p>Words alone.</p>" />);
+        expect(screen.queryByText('Some pictures didn’t load.')).toBeNull();
+    });
 });
