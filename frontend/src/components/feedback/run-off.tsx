@@ -1,5 +1,5 @@
 // The run-off pile: about eight die-cut decals running off an area's edges, three on a narrow one. Shared by the empty
-// states where you act and the error pages; pure markup, so a page that is itself an error can carry it.
+// states where you act.
 
 import type { ReactNode } from 'react';
 import { Stickers, type Sticker } from '@/components/brand/stickers';
@@ -35,24 +35,12 @@ export const MINI_RUN_OFF: Sticker[] = [
 
 // The run-off with a message of its own, for an empty state where you act outside the article lists (Settings with no
 // feeds or categories), whose action is already on its page.
-interface RunOffEmptyProps {
-    children: ReactNode;
-    // The area's padding and height, for a page that needs its own (an error page keeps Try again above a phone's fold).
-    room?: string;
-    // The decals, for a page whose message needs them placed apart (an error page's taller copy).
-    pile?: { wide: Sticker[]; mini: Sticker[] };
-    // false: the decals are simply there, for a page drawn again in place (an error page after a failed retry).
-    arrive?: boolean;
-}
-
-export function RunOffEmpty({ children, room = RUN_OFF_ROOM, pile = { wide: RUN_OFF, mini: MINI_RUN_OFF }, arrive = true }: RunOffEmptyProps) {
-    const arrival = arrive ? 'stickers-arrive' : '';
-
+export function RunOffEmpty({ children }: { children: ReactNode }) {
     return (
         <div className="@container/empty">
-            <div className={`${FIELD} ${room}`}>
-                <Stickers stickers={pile.wide} className={`${arrival} @max-[47.5rem]/empty:hidden`} />
-                <Stickers stickers={pile.mini} className={`${arrival} @min-[47.5rem]/empty:hidden`} />
+            <div className={`${FIELD} ${RUN_OFF_ROOM}`}>
+                <Stickers stickers={RUN_OFF} className="stickers-arrive @max-[47.5rem]/empty:hidden" />
+                <Stickers stickers={MINI_RUN_OFF} className="stickers-arrive @min-[47.5rem]/empty:hidden" />
                 <div className={MESSAGE}>{children}</div>
             </div>
         </div>

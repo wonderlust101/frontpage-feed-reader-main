@@ -40,14 +40,15 @@ interface SlotProps {
 
 // The window's date heading, shared with the not-found page's "Newest in" list; not sticky, it sits beside the article.
 // Its rule is ink here (the not-found page's list); the window draws it in the list's colour, as a list's date heading does.
-export const WINDOW_HEADING = 'flex items-center gap-2.5 border-b-[3px] border-ink px-4 pb-2 font-display text-ui font-bold';
+const WINDOW_HEADING = 'flex items-center gap-2.5 border-b-[3px] border-ink px-4 pb-2 font-display text-ui font-bold';
 // Shared with the not-found page's "Newest in" rows, so the same thing looks the same in the reader. Its one column
 // may shrink below a long word, so a title wraps inside the panel at large text rather than running out of it.
-export const WINDOW_ROW = 'relative grid-cols-[minmax(0,1fr)] border-b border-rule-soft last:border-b-0';
-export const WINDOW_ROW_PADDING = 'px-4 pt-2.5 pb-3';
+const WINDOW_ROW = 'relative grid-cols-[minmax(0,1fr)] border-b border-rule-soft last:border-b-0';
+const WINDOW_ROW_PADDING = 'px-4 pt-2.5 pb-3';
+
 // Proportional figures: relative times never line up in a column, and tabular ones split "10h" into "1 0h".
 export const WINDOW_TIME_LINE = 'flex min-h-[1lh] items-center gap-1 text-meta text-muted';
-export const WINDOW_ROW_TITLE = 'font-display text-ui leading-[1.3] wrap-break-word';
+const WINDOW_ROW_TITLE = 'font-display text-ui leading-[1.3] wrap-break-word';
 // Meta grey is 3.9:1 on the current row's tint; ink-2 holds contrast there.
 const CURRENT_TIME_LINE = WINDOW_TIME_LINE.replace('text-muted', 'text-ink-2');
 // While the end window shows, the margin's neighbours step back by tone, never by weight (weight says read or unread) or

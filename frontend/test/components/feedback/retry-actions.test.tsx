@@ -52,13 +52,12 @@ describe('RetryActions', () => {
         view.rerender(<RetryActions error={error} retry={() => {}} />);
 
         expect(button.getAttribute('aria-busy')).toBe('true');
-        expect(button.getAttribute('aria-disabled')).toBe('true');
         // Still focusable (a disabled button would drop the focus), and a second click doesn't retry again.
         expect(button.hasAttribute('disabled')).toBe(false);
         expect(screen.getByRole('status').textContent).toBe('');
     });
 
-    test('a retry that fails at once still shows Trying again for a moment', () => {
+    test('a retry that fails at once still shows Trying… for a moment', () => {
         const { view, button } = setUp();
 
         fireEvent.click(button);
@@ -128,7 +127,7 @@ describe('RetryActions', () => {
 
         expect(screen.getByRole('status').textContent).toBe('');
         // The unseen sample keeps the line's room, so the sentence's arrival moves nothing.
-        expect(view.container.querySelector('[aria-hidden="true"].invisible')?.textContent?.startsWith('Still a no-show.')).toBe(true);
+        expect(view.container.querySelector('p[aria-hidden="true"]')?.textContent?.startsWith('Still a no-show.')).toBe(true);
     });
 
     test('never shows the error message, digest or stack', async () => {

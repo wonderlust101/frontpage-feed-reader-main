@@ -1,37 +1,56 @@
 'use client';
 
-// A list page whose link leads nowhere: the Missing state with why (in a guest's words for a guest, who can't delete or
-// unsubscribe), the way on (home unless the page names one), and All Items' newest unless the page brings its own.
+// A link inside the app that leads nowhere: what isn't here and why, the way to its list, the search, and something to read
+// instead. It never names what was asked for: that would tell anyone guessing an address what is behind it.
 
-import type { Route } from 'next';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
+import type { ArtKind } from '@/components/feedback/state-art';
+import { StatePage } from '@/components/feedback/state-page';
+import { buttonClassName } from '@/components/ui/button';
 import type { ItemScope } from '@/features/items/items-query';
-import { READER_HOME } from '@/lib/routes';
-import { useLibrarySource } from '../_lib/library-source';
-import { MissingStage, NewestIn } from './missing-stage';
-
-// A guest's catalogue is fixed, so a list that isn't in it is an old link or a typo, as the root not-found says.
-const GUEST_BODY = 'The link may be old, or the address has a typo.';
+import { readerListHref } from '@/lib/routes';
+import { useReaderList } from '../_hooks/use-reader-list';
+import { NewestIn } from './newest-in';
 
 const ALL_ITEMS: ItemScope = { kind: 'all' };
 
+const WHY: Record<ArtKind, string> = {
+    article: 'It may be older than 30 days, or its feed let it go.',
+    category: 'The link may be old, or a typo snuck in.',
+    feed: 'The link may be old, or a typo snuck in.',
+    page: 'The link may be old, or a typo snuck in.',
+};
+
 interface MissingPageProps {
-    title: string;
-    body: string;
-    link?: { href: Route; label: string };
-    ghost?: ReactNode;
+    kind: ArtKind;
+    // The list the way on leads to.
+    scope?: ItemScope;
+    // What to read instead of that list's newest articles.
     children?: ReactNode;
+    isFramed?: boolean;
 }
 
-export function MissingPage({ title, body, link = { href: READER_HOME, label: 'Go to All Items' }, ghost, children }: MissingPageProps) {
-    const { isGuest } = useLibrarySource();
+export function MissingPage({ kind, scope = ALL_ITEMS, children, isFramed }: MissingPageProps) {
+    const list = useReaderList(scope);
 
-    // The list page's frame, so the stage sits where the list would.
     return (
-        <div className="mx-auto flex w-full max-w-page flex-col px-gutter py-12">
-            <MissingStage title={title} why={isGuest ? GUEST_BODY : body} link={link} ghost={ghost}>
-                {children ?? <NewestIn scope={ALL_ITEMS} />}
-            </MissingStage>
-        </div>
+        <StatePage tone="missing" kind={kind} line={WHY[kind]} more={children ?? <NewestIn scope={scope} />} isFramed={isFramed}>
+            <div className="flex flex-wrap items-center gap-x-5.5 gap-y-2">
+                <Link href={readerListHref(scope)} className={buttonClassName('primary', 'justify-center max-sm:w-full', 'grow')}>
+                    Go to {list.name}
+                </Link>
+                {/* shortcut: presses the header's own search button, which every page with a shell has; share its opener if a
+                    page without one needs this. */}
+                <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={() => document.getElementById('shell-search')?.click()}
+                    className="inline-flex min-h-11 items-center font-semibold underline decoration-1 underline-offset-4 hover:decoration-2"
+                >
+                    Search Instead
+                </button>
+            </div>
+        </StatePage>
     );
 }

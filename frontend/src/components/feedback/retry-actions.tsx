@@ -1,12 +1,10 @@
 'use client';
 
 // An error page's Try again and its way on. It logs each error once and never shows any of it; a failed retry says so in
-// a line kept from the start, and the busy label shares the button's cell, so nothing on the page moves.
+// a line kept from the start, so nothing on the page moves.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
-import { StillNoShow } from './try-again';
+import { StillNoShow, TryAgainButton } from './try-again';
 
 interface RetryActionsProps {
     error: unknown;
@@ -17,9 +15,8 @@ interface RetryActionsProps {
 
 type RetryStatus = 'idle' | 'retrying' | 'failed';
 
-// Each pair of alternatives shares one grid cell, so its box is always the size of the larger: the button's two labels,
-// and the status line's empty and failed states (an unseen sample keeps the room the sentence will need, wrapped).
-const LABEL = 'col-start-1 row-start-1 inline-flex items-center gap-2';
+// The status line's empty and failed states share one grid cell, so it is always the size of the larger (an unseen sample
+// keeps the room the sentence will need, wrapped).
 const LINE = 'col-start-1 row-start-1 flex items-start gap-2';
 // A fixed string, not a formatted time: the server's locale may differ from the browser's, and the sample must match.
 // The sample is the longest the line gets (a repeat failure), so its arrival never moves anything.
@@ -46,11 +43,6 @@ function recentRetry(): Retry | null {
     const recent = lastRetry && lastRetry.path === window.location.pathname && Date.now() - lastRetry.at.getTime() < RETRY_WINDOW_MS;
 
     return recent ? lastRetry : null;
-}
-
-// Whether this page was drawn because a retry failed: the page then skips its arrival, which would replay on each try.
-export function mountedAfterRetry(): boolean {
-    return typeof window !== 'undefined' && recentRetry() !== null;
 }
 
 export function RetryActions({ error, retry, children }: RetryActionsProps) {
@@ -89,9 +81,6 @@ export function RetryActions({ error, retry, children }: RetryActionsProps) {
     }, [holding, attempt]);
 
     function retryNow() {
-        if (retrying)
-            return;
-
         const next = { at: new Date(), tries: (attempt?.tries ?? 0) + 1 };
 
         lastRetry = { ...next, path: window.location.pathname };
@@ -101,22 +90,12 @@ export function RetryActions({ error, retry, children }: RetryActionsProps) {
     }
 
     return (
-        <div className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                {/* aria-disabled, not disabled: a disabled button drops the keyboard focus to the page's top. */}
-                <Button ref={button} onClick={retryNow} aria-disabled={retrying || undefined} aria-busy={retrying || undefined}>
-                    <span className="grid justify-items-center">
-                        <span className={`${LABEL} ${retrying ? 'invisible' : ''}`}>Try Again</span>
-                        <span className={`${LABEL} ${retrying ? '' : 'invisible'}`}>
-                            {/* Spins only while shown: a hidden animation still runs. */}
-                            <Icon name="loading" className={retrying ? 'motion-safe:animate-spin' : undefined} />
-                            Trying Again…
-                        </span>
-                    </span>
-                </Button>
+        <div className="flex flex-col gap-3.5">
+            <div className="flex flex-wrap items-center gap-x-5.5 gap-y-2">
+                <TryAgainButton ref={button} isBusy={retrying} onTryAgain={retryNow} className="max-sm:w-full" />
                 {children}
             </div>
-            <div className="grid text-ui text-ink-2">
+            <div className="grid max-w-[26rem] text-ui text-ink-2">
                 <p aria-hidden="true" className={`${LINE} invisible`}>
                     <StillNoShow time={SAMPLE.time} tries={SAMPLE.tries} />
                 </p>

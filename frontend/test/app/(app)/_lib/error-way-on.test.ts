@@ -1,7 +1,7 @@
-// A reader page's error points one level up: every reader path, and the ones that aren't a page we know.
+// A reader page's error points one level up and names what failed: every reader path, and the ones we don't know.
 
 import { describe, expect, test } from 'bun:test';
-import { errorWayOn, type ErrorWayOn } from '../../../../src/app/(app)/_lib/error-way-on';
+import { errorKind, errorWayOn, type ErrorWayOn } from '../../../../src/app/(app)/_lib/error-way-on';
 
 const ALL_ITEMS = { kind: 'page', href: '/all', label: 'Go to All Items' } satisfies ErrorWayOn;
 
@@ -39,4 +39,16 @@ describe('errorWayOn', () => {
         expect(errorWayOn('/x/y/z')).toEqual(ALL_ITEMS);
         expect(errorWayOn('/x/y/a/1')).toEqual(ALL_ITEMS);
     });
+});
+
+test.each([
+    ['/all/x7Kp2mQa', 'article'],
+    ['/category/tech-news/x7Kp2mQa', 'article'],
+    ['/category/tech-news', 'category'],
+    ['/feed/the-verge/', 'feed'],
+    ['/all', 'page'],
+    ['/settings/reading', 'page'],
+    ['/x/y/z', 'page'],
+])('%s that fails is told as the %s', (path, kind) => {
+    expect<string>(errorKind(path)).toBe(kind);
 });

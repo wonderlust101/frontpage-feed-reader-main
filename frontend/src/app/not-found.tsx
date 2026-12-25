@@ -1,43 +1,40 @@
 // Unknown addresses. The way on is All Items for a reader with a session cookie (only its presence is checked, as the
 // proxy does), the home page otherwise; the cookie is read under Suspense, so the rest of the page is static.
 
-import type { Metadata } from 'next';
+import type { Metadata, Route } from 'next';
 import { headers } from 'next/headers';
+import Link from 'next/link';
 import { Suspense } from 'react';
-import { Logo } from '@/components/brand/logo';
-import { PageNotice } from '@/components/feedback/page-notice';
-import { TextLink } from '@/components/ui/text-link';
+import { LonePage } from '@/components/feedback/error-page';
+import { StatePage } from '@/components/feedback/state-page';
+import { buttonClassName } from '@/components/ui/button';
 import { READER_HOME } from '@/lib/routes';
 import { hasSessionCookie } from '@/lib/session-cookie';
 
-export const metadata: Metadata = { title: "This page isn't here" };
+export const metadata: Metadata = { title: 'This Page Isn’t Here' };
 
-const HOME_LINK = (
-    <TextLink href="/" standalone className="self-start text-ui">
-        Back to the Home Page
-    </TextLink>
-);
+const HOME_LINK = <WayOnLink href="/" label="Back to the Home Page" />;
 
 export default function NotFound() {
     return (
-        <main id="main" className="flex flex-1 flex-col">
-            <PageNotice title="This page isn't here" description="The link may be old, or the address has a typo." logo={<Logo size="md" />}>
+        <LonePage>
+            <StatePage tone="missing" kind="page" line="The link may be old, or a typo snuck in." isAlone>
                 <Suspense fallback={HOME_LINK}>
                     <WayOn />
                 </Suspense>
-            </PageNotice>
-        </main>
+            </StatePage>
+        </LonePage>
     );
 }
 
 async function WayOn() {
-    const signedIn = hasSessionCookie(await headers());
+    return hasSessionCookie(await headers()) ? <WayOnLink href={READER_HOME} label="Go to All Items" /> : HOME_LINK;
+}
 
-    return signedIn ? (
-        <TextLink href={READER_HOME} standalone className="self-start text-ui">
-            Go to All Items
-        </TextLink>
-    ) : (
-        HOME_LINK
+function WayOnLink({ href, label }: { href: Route; label: string }) {
+    return (
+        <Link href={href} className={buttonClassName('primary', 'justify-center max-sm:w-full', 'grow')}>
+            {label}
+        </Link>
     );
 }

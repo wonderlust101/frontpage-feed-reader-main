@@ -147,23 +147,18 @@
         transition-duration: 150ms !important;
     }
 
-    /* Play moments: a status pill stamps on with a small overshoot (400ms; the gone page's Missing, a calm list's pill), and
-       a gone article's dashed ghost row peels in just after it (300ms, 80ms later). Reduced motion: both fade. */
+    /* Play moments: a calm list's status pill stamps on with a small overshoot (400ms). Reduced motion: it fades. */
     .stamp-pill {
         animation: stamp-on 400ms var(--ease-spring) backwards;
     }
 
-    .gone-row {
-        animation: ghost-peel 300ms var(--ease-out) 80ms backwards;
-    }
-
     @media (prefers-reduced-motion: reduce) {
-        :is(.stamp-pill, .gone-row) {
+        .stamp-pill {
             animation: fade-in 150ms var(--ease-out) backwards !important;
         }
     }
 
-    :where(:root[data-motion='reduce']) :is(.stamp-pill, .gone-row) {
+    :where(:root[data-motion='reduce']) .stamp-pill {
         animation: fade-in 150ms var(--ease-out) backwards !important;
     }
 
@@ -516,6 +511,28 @@
     .sticker-disc > svg {
         width: 58%;
         height: auto;
+    }
+
+    /* A sticker that isn't there: its dashed outline on the brand field, its words kept for its size. */
+    .sticker[data-look='outline'] {
+        border: 2px dashed color-mix(in srgb, var(--color-on-field) 45%, transparent);
+        background: none;
+        color: transparent;
+    }
+
+    .sticker[data-look='outline'] > .sticker-disc {
+        visibility: hidden;
+    }
+
+    /* The stamp has its own edge and paper, a little larger than its circle. */
+    .sticker[data-look='stamp'] {
+        border-color: transparent;
+        background: none;
+    }
+
+    .sticker[data-look='stamp'] > svg {
+        width: 108%;
+        max-width: none;
     }
 
     /* Below lg a field is a short band: wide-only stickers drop out, and narrow-only ones (the band's bottom-edge */
@@ -1893,14 +1910,6 @@
         opacity: 0;
         scale: 0.8;
         rotate: -8deg;
-    }
-}
-
-@keyframes ghost-peel {
-    from {
-        opacity: 0;
-        translate: 0 6px;
-        rotate: -1.5deg;
     }
 }
 

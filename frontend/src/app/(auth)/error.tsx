@@ -1,27 +1,30 @@
 'use client';
 
-// Any auth page that fails, in the auth frame: the error pages' copy on the left, the Lemon panel's calm line on the right.
+// Any auth page that fails, in the auth frame: what happened on the left, the Lemon panel's calm line on the right.
 
-import { useState } from 'react';
-import { ERROR_PAGE_HEADING } from '@/components/feedback/error-page';
-import { mountedAfterRetry, RetryActions } from '@/components/feedback/retry-actions';
+import { RetryActions } from '@/components/feedback/retry-actions';
+import { HICCUP, StateHeading, stateTitle } from '@/components/feedback/state-page';
+import { TiltedLabel } from '@/components/feedback/tilted-label';
 import { DocumentTitle } from '@/components/ui/document-title';
-import { AuthHeading } from '@/features/auth/components/auth-step-frame';
+import { TextLink } from '@/components/ui/text-link';
 import { AuthFrame } from './_components/auth-frame';
 import { AUTH_PANELS } from './_data/panels';
 
-export default function AuthError({ error, retry }: { error: unknown; retry: () => void }) {
-    const [retried] = useState(mountedAfterRetry);
+const HEADING = (
+    <div className="@container">
+        <div className="mb-4.5 -ml-1.5"><TiltedLabel>Didn’t Load</TiltedLabel></div>
+        <StateHeading tone="error" kind="page" />
+        <p className="mt-2.5 text-ui text-balance text-ink-2">{HICCUP}</p>
+    </div>
+);
 
+export default function AuthError({ error, retry }: { error: unknown; retry: () => void }) {
     return (
-        <AuthFrame
-            panel={AUTH_PANELS.pageError}
-            heading={<AuthHeading {...ERROR_PAGE_HEADING} />}
-            aside={{ label: 'Back to the Home Page', href: '/' }}
-            arrive={!retried}
-        >
-            <DocumentTitle title={ERROR_PAGE_HEADING.title} />
-            <RetryActions error={error} retry={retry} />
+        <AuthFrame panel={AUTH_PANELS.pageError} heading={HEADING}>
+            <DocumentTitle title={stateTitle('error', 'page')} />
+            <RetryActions error={error} retry={retry}>
+                <TextLink href="/" standalone className="text-ui">Back to the Home Page</TextLink>
+            </RetryActions>
         </AuthFrame>
     );
 }

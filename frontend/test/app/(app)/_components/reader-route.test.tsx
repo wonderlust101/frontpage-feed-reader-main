@@ -156,7 +156,7 @@ describe('GuestReaderRoute', () => {
             );
         });
 
-        expect(screen.getByRole('heading', { level: 1, name: 'This article isn’t here' })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 1, name: 'This Article Isn’t Here' })).toBeTruthy();
         expect(screen.getByText(/30 days/)).toBeTruthy();
         expect(screen.queryByText(/unsubscribed/)).toBeNull();
     });

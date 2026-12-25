@@ -12,9 +12,10 @@ export interface AuthPanel {
     stickers: Sticker[];
 }
 
-type Slot = Omit<Sticker, 'field' | 'icon' | 'label'>;
+type Slot = Omit<Sticker, 'field' | 'icon' | 'label' | 'look'>;
 
-type Decal = Pick<Sticker, 'field' | 'icon' | 'label'>;
+// A decal may leave its slot's place and tilt for its own.
+type Decal = Pick<Sticker, 'field' | 'icon' | 'label' | 'look'> & Partial<Pick<Sticker, 'x' | 'y' | 'tilt'>>;
 
 type WideDecals = readonly [Decal | null, Decal | null, Decal | null, Decal | null, Decal | null, Decal | null, Decal | null, Decal | null, Decal | null];
 
@@ -29,6 +30,10 @@ interface PanelInput {
 }
 
 const PAPER = 'var(--color-on-ink)';
+
+// The error panel's stickers that didn't come, and its stamp.
+const GONE = { field: 'transparent', look: 'outline' } satisfies Decal;
+const STAMP = { field: 'transparent', look: 'stamp', tilt: 7 } satisfies Decal;
 
 const SLOTS: readonly Slot[] = [
     { shape: 'circle', size: '16cqi', x: '78cqi', y: '-5cqi', tilt: 12, drift: ['-3cqi', '4cqi'] },
@@ -174,23 +179,24 @@ export const AUTH_PANELS = {
     }),
     pageError: panel({
         headline: 'Back in\na Moment.',
-        line: 'This page just needs another go.',
+        line: 'This page is running late.',
         guestLink: false,
         wide: [
-            null,
-            null,
-            null,
-            { field: field('sky'), icon: 'refresh' },
-            null,
-            { field: field('leaf'), icon: 'healthy' },
-            null,
-            null,
-            { field: PAPER, label: 'Hang on' },
+            GONE,
+            { ...GONE, icon: 'newsletter', label: 'Newsletters' },
+            { field: PAPER, icon: 'unplugged' },
+            GONE,
+            { ...GONE, icon: 'saved-item', label: 'Saved for later' },
+            // Moved in from its slot, so the stamp is never cut off.
+            { ...STAMP, x: 'calc(72cqi - 1.5rem)', y: 'calc(100% - 24cqi - 2.8rem)' },
+            { ...GONE, icon: 'website', label: 'Any website' },
+            { field: PAPER, icon: 'refresh' },
+            GONE,
         ],
         band: [
-            { field: field('sky'), icon: 'refresh' },
-            { field: field('leaf'), icon: 'healthy' },
-            { field: field('tangerine'), icon: 'account' },
+            { field: PAPER, icon: 'refresh', x: '58cqi' },
+            { field: PAPER, icon: 'unplugged', x: '70cqi' },
+            { ...STAMP, x: '81cqi', y: 'calc(100% - 10cqi - 1.9rem)' },
         ],
     }),
 } satisfies Record<string, AuthPanel>;

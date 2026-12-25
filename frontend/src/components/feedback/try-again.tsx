@@ -1,5 +1,6 @@
 // The one yellow button on a state, with what came of it: "Still a no-show." once a try has failed too.
 
+import type { Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import type { TryAgainState } from './hooks/use-try-again';
@@ -12,12 +13,14 @@ interface TryAgainButtonProps {
     isWaiting?: boolean;
     onTryAgain: () => void;
     className?: string;
+    ref?: Ref<HTMLButtonElement>;
 }
 
 // Busy or waiting but never `disabled`, so focus stays on it. Both words share one cell, so its width never changes.
-export function TryAgainButton({ label = 'Try Again', busyLabel = 'Trying…', isBusy, isWaiting = false, onTryAgain, className = '' }: TryAgainButtonProps) {
+export function TryAgainButton({ label = 'Try Again', busyLabel = 'Trying…', isBusy, isWaiting = false, onTryAgain, className = '', ref }: TryAgainButtonProps) {
     return (
         <Button
+            ref={ref}
             size="grow"
             aria-busy={isBusy || undefined}
             aria-disabled={isWaiting || undefined}
