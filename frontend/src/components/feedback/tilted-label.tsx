@@ -6,7 +6,7 @@ import { Icon, type IconName } from '@/components/ui/icon';
 
 type LabelTone = 'error' | 'warning' | 'success' | 'paper';
 
-type LabelSize = 'regular' | 'small' | 'flat';
+type LabelSize = 'regular' | 'small';
 
 interface TiltedLabelProps {
     tone?: LabelTone;
@@ -24,11 +24,9 @@ const TONES: Record<LabelTone, string> = {
     success: 'border-success bg-success-fill text-on-ink shadow-[3px_3px_0_light-dark(var(--color-on-field),var(--color-success))]',
 };
 
-// `flat`: smaller, with no edge or slab, for a quiet row (the search's).
 const SIZES: Record<LabelSize, string> = {
     regular: 'gap-[0.45em] px-[0.9em] py-[0.35em] type-label',
     small: 'gap-[0.4em] px-[0.8em] py-[0.28em] font-display text-label-small leading-tight font-bold',
-    flat: 'gap-[0.4em] border-0! px-[0.75em] py-[0.25em] font-display text-meta leading-tight font-bold shadow-none!',
 };
 
 export function TiltedLabel({ tone = 'error', size = 'regular', icon = 'error', children, className = '' }: TiltedLabelProps) {

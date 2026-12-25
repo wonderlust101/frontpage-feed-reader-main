@@ -1,4 +1,4 @@
-// The quiet warnings' four little pictures, in the same colours in both themes: paper and ink with one amber part.
+// The quiet bars' little pictures, in the same colours in both themes: paper and ink with one amber part, red for a failure.
 
 import type { ReactNode } from 'react';
 
@@ -37,6 +37,18 @@ const PICTURES = {
             <rect x="5" y="5" width="26" height="26" rx="6" className={PAPER} {...LINE} />
             <path d="M5 13V11a6 6 0 0 1 6-6h14a6 6 0 0 1 6 6v2z" className={AMBER} {...LINE} />
             <text x="18" y="27" textAnchor="middle" fontSize="13" className={LETTERS}>30</text>
+        </>
+    ),
+    // A feed's tile and a magnifying glass that found nothing; the handle's light edge keeps it seen on a dark page.
+    search: (
+        <>
+            <rect x="3.5" y="3.5" width="24" height="24" rx="6" className={PAPER} {...LINE} />
+            <path d="M9.5 14.2a7.6 7.6 0 0 1 7.6 7.6M9.5 9a12.8 12.8 0 0 1 12.8 12.8" className="fill-none stroke-on-field" {...LINE} />
+            <circle cx="10.4" cy="20.9" r="1.9" className="fill-on-field" />
+            <path d="M30.2 30.2l4 4" className="stroke-on-ink" {...LINE} strokeWidth="7.6" />
+            <path d="M30.2 30.2l4 4" className="stroke-on-field" {...LINE} strokeWidth="4.2" />
+            <circle cx="25" cy="25" r="7.6" className="fill-destructive stroke-on-field" {...LINE} />
+            <path d="M22.4 22.4l5.2 5.2M27.6 22.4l-5.2 5.2" className="stroke-on-ink" {...LINE} />
         </>
     ),
 } satisfies Record<string, ReactNode>;

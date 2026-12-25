@@ -1,27 +1,23 @@
-// SearchLoadError: what couldn't be searched, and Try Again; a failed try says so in the sentence's place.
+// SearchLoadError: what didn't load and what still works, with Try Again; a failed try says when, and what works stays.
 
 import { withDom } from '../../../helpers/dom';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, mock, test } from 'bun:test';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { expect, mock, test } from 'bun:test';
 import { SearchLoadError } from '../../../../src/components/app-shell/search/search-load-error';
 
 withDom();
 
-describe('SearchLoadError', () => {
-    test('says the feeds weren’t searched, and tries again', () => {
-        const onTryAgain = mock(() => {});
+test('a try that still finds no feeds says when, and keeps what works', async () => {
+    const onTryAgain = mock(() => Promise.resolve());
 
-        render(<SearchLoadError retry={{ isBusy: false, failedTries: 0, lastTriedAt: null }} onTryAgain={onTryAgain} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    render(<SearchLoadError onTryAgain={onTryAgain} />);
 
-        expect(screen.getByText('Your Feeds Didn’t Show Up')).toBeTruthy();
-        expect(screen.getByRole('status').textContent).toBe('So we couldn’t search them.');
-        expect(onTryAgain).toHaveBeenCalledTimes(1);
-    });
+    expect(screen.getByRole('status').textContent).toBe('Your feeds didn’t show up.');
+    expect(screen.getByText(/You can still search categories and pages\./)).toBeTruthy();
 
-    test('a failed try takes the sentence’s place', () => {
-        render(<SearchLoadError retry={{ isBusy: false, failedTries: 3, lastTriedAt: new Date() }} onTryAgain={() => {}} />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try Again' })));
 
-        expect(screen.getByRole('status').textContent).toMatch(/^Still a no-show\. We tried again at /);
-    });
+    expect(onTryAgain).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status').textContent).toMatch(/^Still a no-show at .+\.$/);
+    expect(screen.getByText(/You can still search categories and pages\./)).toBeTruthy();
 });

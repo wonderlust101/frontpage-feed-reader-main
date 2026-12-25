@@ -43,7 +43,5 @@ export function FeedsLoadError({ library }: { library: ReaderLibrary }) {
 
 // Only the feeds: a category that didn't load is missed in the sidebar, and its feeds with it.
 export function FeedsNotSearched({ library }: { library: ReaderLibrary }) {
-    const retry = useTryAgain(true);
-
-    return <SearchLoadError retry={retry.state} onTryAgain={() => retry.run(() => library.subscriptions.reload())} />;
+    return <SearchLoadError onTryAgain={() => library.subscriptions.reload()} />;
 }

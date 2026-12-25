@@ -1,23 +1,27 @@
-// The search's quiet row when the feeds didn't load, over what it did find: without it, "Nothing matches" would be untrue.
+// The search's quiet bar when the feeds didn't load, over what it did find: without it, "Nothing matches" would be untrue.
 
-import type { TryAgainState } from '@/components/feedback/hooks/use-try-again';
-import { TiltedLabel } from '@/components/feedback/tilted-label';
-import { StillNoShow, TryAgainButton } from '@/components/feedback/try-again';
+import { useState } from 'react';
+import { QuietBar, QuietBarButton } from '@/components/feedback/quiet-bar';
 
-export function SearchLoadError({ retry, onTryAgain }: { retry: TryAgainState; onTryAgain: () => void }) {
+// `onTryAgain` settles once the answer is in, good or bad; a good one takes the bar away.
+export function SearchLoadError({ onTryAgain }: { onTryAgain: () => Promise<unknown> }) {
+    const [lastTriedAt, setLastTriedAt] = useState<string | null>(null);
+
+    function tryAgain() {
+        const time = new Date().toLocaleTimeString(undefined, { timeStyle: 'short' });
+
+        return onTryAgain().finally(() => setLastTriedAt(time));
+    }
+
     return (
-        <div className="mb-1 flex flex-wrap items-center gap-x-4 border-b-[1.5px] border-dashed border-edge px-4 pt-1 pb-2 max-sm:justify-between">
-            <div>
-                <TiltedLabel size="flat">Didn’t Load</TiltedLabel>
-            </div>
-            <div className="min-w-0 max-sm:order-last max-sm:basis-full sm:flex-1">
-                <p className="type-title leading-snug font-bold">Your Feeds Didn’t Show Up</p>
-                {/* The answer to a failed try takes the sentence's place, so the results under it don't move. */}
-                <p role="status" className="flex items-start gap-1.5 text-meta text-ink-2 [&>svg]:size-4">
-                    {retry.lastTriedAt ? <StillNoShow time={retry.lastTriedAt.toLocaleTimeString(undefined, { timeStyle: 'short' })} tries={1} /> : 'So we couldn’t search them.'}
-                </p>
-            </div>
-            <TryAgainButton variant="quiet" isBusy={retry.isBusy} onTryAgain={onTryAgain} />
-        </div>
+        <QuietBar
+            tone="error"
+            icon="search"
+            title={<span role="status">{lastTriedAt ? `Still a no-show at ${lastTriedAt}${lastTriedAt.endsWith('.') ? '' : '.'}` : 'Your feeds didn’t show up.'}</span>}
+            action={<QuietBarButton label="Try Again" busyLabel="Trying…" onPress={tryAgain} />}
+            className="mx-4 my-2"
+        >
+            You can still search categories and pages.
+        </QuietBar>
     );
 }

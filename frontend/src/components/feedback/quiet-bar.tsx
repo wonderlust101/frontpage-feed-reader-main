@@ -1,10 +1,11 @@
-// A quiet warning: something small is missing and everything else works. What is missing in amber, what still works, and
-// one thing to do, which drops under the words when they need the room (it goes by its own width: it sits in the sidebar too).
+// A quiet bar: something small is missing and the rest works. What is missing (amber; red for a failure the app shows in red
+// elsewhere), what still works, and one thing to do, under the words when short of room (its own width: the sidebar has it too).
 
 import { useState, type ReactNode } from 'react';
 import { QuietIcon, type QuietIconName } from './quiet-icons';
 
 interface QuietBarProps {
+    tone?: 'warning' | 'error';
     icon: QuietIconName;
     title: ReactNode;
     // What still works.
@@ -16,14 +17,14 @@ interface QuietBarProps {
 // The one action's look, 44px to press without making the bar taller.
 export const QUIET_ACTION = '-my-2.5 inline-flex min-h-11 items-center font-semibold whitespace-nowrap underline decoration-1 underline-offset-4 hover:decoration-2';
 
-export function QuietBar({ icon, title, children, action, className = '' }: QuietBarProps) {
+export function QuietBar({ tone = 'warning', icon, title, children, action, className = '' }: QuietBarProps) {
     return (
         <div className={`@container font-sans text-quiet ${className}`}>
             <div className="flex items-start gap-2.25 rounded-control border-[1.5px] border-quiet-edge bg-workspace px-3 py-2.25 text-ink">
                 <QuietIcon name={icon} />
                 <div className="flex min-h-8.5 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2.25 gap-y-1.5">
                     <p className="min-w-0 flex-[1_1_11em] text-ink-2">
-                        <b className="block font-semibold text-warning @min-[26em]:inline">{title}</b> {children}
+                        <b className={`block font-semibold ${tone === 'error' ? 'text-error' : 'text-warning'} @min-[26em]:inline`}>{title}</b> {children}
                     </p>
                     {action}
                 </div>
