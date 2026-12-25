@@ -12,9 +12,10 @@ import { NO_FIELD } from '@/features/categories/fields';
 import { totalFor } from '@/features/items/item-counts';
 import { useIsHydrated } from '@/lib/hooks/use-is-hydrated';
 import type { ItemScope } from '@/features/items/items-query';
-import { RequestError } from '@/lib/api/browser';
+import { RequestError, type RequestFailure } from '@/lib/api/browser';
 import { readerArticleHref, readerFeedHref, readerListHref } from '@/lib/routes';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
 import { useCanonicalAddress } from '../_hooks/use-canonical-address';
 import { useMovedNotice } from '../_hooks/use-moved-notice';
 import { useReaderBars } from '../_hooks/use-reader-bars';
@@ -22,12 +23,12 @@ import { useCategory, useReaderList } from '../_hooks/use-reader-list';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { useReadActions } from '../_lib/shared-library';
 import { ArticleBody } from './article-body';
-import { ListLoadError, shownFailure, type ShownFailure } from './list-load-error';
+import { ListLoadError, readFailure } from './list-load-error';
 import { NeighbourWindow } from './neighbour-window';
 import { ReaderBackLink, ReaderBackRow } from './reader-back-row';
 import { ReaderBars } from './reader-bars';
 import { ReaderGone } from './reader-gone';
-import { cachedNeighbour, ReaderLoading } from './reader-loading';
+import { ReaderLoading } from './reader-loading';
 import { ReaderControlsPlaceholder, ReaderTextControls } from './reader-text-controls';
 import { useLibrarySource } from '../_lib/library-source';
 
@@ -56,7 +57,8 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }:
     const goneOnServer = !cached && first === null;
     const query = useQuery({ ...source.item(scope, shortId, first ?? null), enabled: !goneOnServer });
     // As on the list: a re-read puts the query back to pending, so the failure stays on screen (busy) until it ends.
-    const [retrying, setRetrying] = useState<ShownFailure | null>(null);
+    const [retrying, setRetrying] = useState<RequestFailure | null>(null);
+    const retry = useTryAgain(!query.data && query.isError);
     const { data: cachedCounts } = useQuery(source.counts);
     // Counts a guest's shell worked out may land before this page hydrates; its first paint stays the server's.
     const counts = useIsHydrated() ? cachedCounts : undefined;
@@ -156,25 +158,16 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }:
     if (!query.data) {
         // Not the account's fault (that page is the shell's): this article didn't load, with Back and Try again.
         if (query.isError || retrying) {
-            const failed = query.isPending && retrying ? retrying : shownFailure(query.error, query.errorUpdatedAt);
-            // Named when a cached article lists it as a neighbour, as the loading screen does.
-            const failedTitle = cachedNeighbour(client, shortId)?.title;
+            const failure = query.isPending && retrying ? retrying : readFailure(query.error);
             const tryAgain = () => {
-                setRetrying(failed);
-                void query.refetch().finally(() => setRetrying(null));
+                setRetrying(failure);
+                retry.run(() => query.refetch().finally(() => setRetrying(null)));
             };
 
             return (
                 <div className="flex flex-col">
                     <ReaderBackRow scope={scope} shortId={shortId} />
-                    <ListLoadError
-                        heading={failedTitle ? <>Couldn&apos;t load “{failedTitle}”.</> : "Couldn't load this article."}
-                        headingAs="h1"
-                        failure={failed.failure}
-                        failedAt={failed.failedAt}
-                        busy={query.isFetching}
-                        onTryAgain={tryAgain}
-                    />
+                    <ListLoadError what="This Article" failure={failure} retry={retry.state} onTryAgain={tryAgain} />
                 </div>
             );
         }

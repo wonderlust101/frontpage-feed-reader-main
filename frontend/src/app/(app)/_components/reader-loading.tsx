@@ -24,7 +24,7 @@ const BODY_LINES = ['w-full', 'w-11/12', 'w-full', 'w-3/5'];
 const ALL_ITEMS = { kind: 'all' } as const;
 
 // The article as a cached article lists it among its neighbours, when one does: its title and feed before its own read.
-export function cachedNeighbour(client: QueryClient, shortId: string) {
+function cachedNeighbour(client: QueryClient, shortId: string) {
     return client
         .getQueriesData<ItemResponse>({ queryKey: ITEM_KEY })
         .flatMap(([, data]) => (data ? [data.newer, data.older] : []))

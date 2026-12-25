@@ -74,7 +74,7 @@ describe('RetryActions', () => {
         fireEvent.click(button);
         view.rerender(<RetryActions error={new Error('second')} retry={() => {}} />);
 
-        expect(await failedLine()).toMatch(/^Still not working\. We tried again at .+\.$/);
+        expect(await failedLine()).toMatch(/^Still a no-show\. We tried again at .+\.$/);
         expect(button.getAttribute('aria-busy')).toBeNull();
     });
 
@@ -88,7 +88,7 @@ describe('RetryActions', () => {
         view.rerender(<RetryActions error={new Error('third')} retry={() => {}} />);
 
         await waitFor(() => expect((screen.getByRole('status').textContent ?? '').includes('2 times')).toBe(true), { timeout: 2000 });
-        expect(screen.getByRole('status').textContent).toMatch(/^Still not working\. We’ve tried again 2 times, last at .+\. Give it a few minutes\.$/);
+        expect(screen.getByRole('status').textContent).toMatch(/^Still a no-show\. We’ve tried again 2 times, last at .+\. Give it a few minutes\.$/);
     });
 
     test('a fresh error page drawn after a failed retry says it is still not working, with the focus on Try again', async () => {
@@ -99,7 +99,7 @@ describe('RetryActions', () => {
         // Next's boundary throws the old page away and draws a new one in the same commit; a new key does the same.
         view.rerender(<RetryActions key="fresh" error={new Error('second')} retry={() => {}} />);
 
-        expect((await failedLine()).startsWith('Still not working.')).toBe(true);
+        expect((await failedLine()).startsWith('Still a no-show.')).toBe(true);
         expect(document.activeElement === screen.getByRole('button')).toBe(true);
     });
 
@@ -128,7 +128,7 @@ describe('RetryActions', () => {
 
         expect(screen.getByRole('status').textContent).toBe('');
         // The unseen sample keeps the line's room, so the sentence's arrival moves nothing.
-        expect(view.container.querySelector('[aria-hidden="true"].invisible')?.textContent?.startsWith('Still not working.')).toBe(true);
+        expect(view.container.querySelector('[aria-hidden="true"].invisible')?.textContent?.startsWith('Still a no-show.')).toBe(true);
     });
 
     test('never shows the error message, digest or stack', async () => {

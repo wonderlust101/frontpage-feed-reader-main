@@ -7,12 +7,14 @@ import { UNCATEGORIZED, type ItemListResponse, type PageLayout } from '@frontpag
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
 import { ListEmpty } from '@/features/items/components/list-empty';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { DateHeading, dayStripe } from '@/features/items/components/date-heading';
 import { groupByDay, readerDayOptions, rowTime } from '@/features/items/day-groups';
 import { totalFor, unreadFor } from '@/features/items/item-counts';
 import type { ItemScope } from '@/features/items/items-query';
+import type { RequestFailure } from '@/lib/api/browser';
 import { useNow } from '@/lib/hooks/use-now';
 import { useFreshOnReturn } from '../_hooks/use-fresh-on-return';
 import { emptyKind, guestEmptyKind } from '../_lib/empty-kind';
@@ -24,7 +26,7 @@ import { AddFeedButton } from './add-feed';
 import { ArticleListRow } from './article-list-row';
 import { CardListItem } from './card-list-item';
 import { ListEnd } from './list-end';
-import { ListLoadError, shownFailure, type ShownFailure } from './list-load-error';
+import { ListLoadError, readFailure } from './list-load-error';
 import { MediaListRow } from './media-list-row';
 import { useLibrarySource } from '../_lib/library-source';
 
@@ -66,7 +68,9 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     const { announce } = useFeedbackActions();
     const readerNav = useReaderNavStore();
     const listRef = useRef<HTMLDivElement>(null);
-    const [retrying, setRetrying] = useState<ShownFailure | null>(null);
+    // The failure on screen while Try Again reads the list again.
+    const [retrying, setRetrying] = useState<RequestFailure | null>(null);
+    const retry = useTryAgain(!query.data && query.isError);
     // Where the page being loaded starts, what had focus when it was asked for and whether to move it (never for an
     // auto-load), until its rows are on screen. Hiding or leaving the list drops it, so focus never moves on return.
     const loading = useRef<{ from: number; focus: Element | null; moveFocus: boolean } | null>(null);
@@ -178,15 +182,15 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
 
     // A re-read of a failed first page puts the query back to pending, which would swap the error for the skeleton and
     // drop focus; the failure is kept here until the re-read ends, so Try again stays on screen, busy.
-    function tryAgain(failed: ShownFailure) {
-        setRetrying(failed);
-        void query.refetch().finally(() => setRetrying(null));
+    function tryAgain(failure: RequestFailure) {
+        setRetrying(failure);
+        retry.run(() => query.refetch().finally(() => setRetrying(null)));
     }
 
     // Only a first page that never loaded: loaded rows stay still (A2), and a click already reading it again wins.
     const readAgainOnline = useEffectEvent(() => {
         if (!query.data && query.isError && !retrying)
-            tryAgain(shownFailure(query.error, query.errorUpdatedAt));
+            tryAgain(readFailure(query.error));
     });
 
     useEffect(() => {
@@ -204,9 +208,9 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
         return <ArticleListSkeleton scope={scope.kind} layout={layout} variant={variant} stripe={dayStripe(scope, color)} />;
 
     if (!query.data) {
-        const failed = query.isPending && retrying ? retrying : shownFailure(query.error, query.errorUpdatedAt);
+        const failure = query.isPending && retrying ? retrying : readFailure(query.error);
 
-        return <ListLoadError failure={failed.failure} failedAt={failed.failedAt} busy={query.isFetching} onTryAgain={() => tryAgain(failed)} />;
+        return <ListLoadError failure={failure} retry={retry.state} onTryAgain={() => tryAgain(failure)} />;
     }
 
     const items = query.data;

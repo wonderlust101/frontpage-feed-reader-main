@@ -27,6 +27,8 @@ interface ManagerToolbarProps {
     children: ReactNode;
 }
 
+type ViewSortButtonProps = Pick<ManagerToolbarProps, 'query' | 'categoryNames' | 'viewHref' | 'onQuery' | 'filters'> & { className?: string };
+
 interface SelectButtonProps {
     isSelecting: boolean;
     onSelecting: (isSelecting: boolean) => void;
@@ -55,13 +57,6 @@ const STATUSES: { status: StatusFilter; label: string }[] = [
 export function ManagerToolbar(props: ManagerToolbarProps) {
     const { query, categoryNames, search, onSearch, viewHref, onQuery, isSelecting, onSelecting, filters, children } = props;
     const searchId = useId();
-    // The sheet is closed, so View and sort says what filters the list (only Feeds has filters, so its name goes): the
-    // one filter on, or how many.
-    const filtersOn = filterNames(query, '', categoryNames);
-    const shown = (filtersOn.length > 1 ? `${filtersOn.length} filters` : filtersOn[0]) ?? VIEW_NAMES[query.view];
-    // Its name starts with what it shows (WCAG 2.5.3), then the view and filters the count stands for.
-    const name = [shown, ...[VIEW_NAMES[query.view], ...filtersOn].filter((part) => part !== shown)].join(', ');
-    const [isSheetOpen, setSheetOpen] = useState(false);
     const isPhone = useMediaQuery('(width < 40rem)', false);
     // Under 360px the view's name and Select leave no room for a word: the magnifier alone says what the field is.
     const isNarrow = useMediaQuery('(width < 22.5rem)', false);
@@ -81,18 +76,35 @@ export function ManagerToolbar(props: ManagerToolbarProps) {
                 className={`min-w-0 flex-1 max-sm:min-w-[5.5rem] ${query.view === 'feeds' ? 'sm:max-w-72 sm:min-w-40' : 'sm:w-[calc(20rem*var(--text-scale))] sm:max-w-full sm:flex-none'}`}
             />
             <div className="contents max-sm:hidden">{children}</div>
+            <ViewSortButton query={query} categoryNames={categoryNames} viewHref={viewHref} onQuery={onQuery} filters={filters} />
+            <SelectButton isSelecting={isSelecting} onSelecting={onSelecting} className="flex-none max-sm:px-3 sm:hidden" />
+        </div>
+    );
+}
+
+// A phone's way to the views, sorts and filters: it names what is shown and opens their sheet.
+export function ViewSortButton({ query, categoryNames, viewHref, onQuery, filters, className = '' }: ViewSortButtonProps) {
+    // The sheet is closed, so View and sort says what filters the list (only Feeds has filters, so its name goes): the
+    // one filter on, or how many.
+    const filtersOn = filterNames(query, '', categoryNames);
+    const shown = (filtersOn.length > 1 ? `${filtersOn.length} filters` : filtersOn[0]) ?? VIEW_NAMES[query.view];
+    // Its name starts with what it shows (WCAG 2.5.3), then the view and filters the count stands for.
+    const name = [shown, ...[VIEW_NAMES[query.view], ...filtersOn].filter((part) => part !== shown)].join(', ');
+    const [isSheetOpen, setSheetOpen] = useState(false);
+
+    return (
+        <>
             <button
                 type="button"
                 aria-label={`${name}: change the view and sort`}
                 aria-haspopup="dialog"
                 aria-expanded={isSheetOpen}
                 onClick={() => setSheetOpen(true)}
-                className="flex h-11 min-w-0 shrink items-center gap-1 rounded-control border-[1.5px] border-control-edge px-2.5 text-ui font-semibold hover:border-ink sm:hidden"
+                className={`flex h-11 min-w-0 shrink items-center gap-1 rounded-control border-[1.5px] border-control-edge px-2.5 text-ui font-semibold hover:border-ink sm:hidden ${className}`}
             >
                 <span className="truncate">{shown}</span>
                 <Icon name="expand" size="inline" className="flex-none" />
             </button>
-            <SelectButton isSelecting={isSelecting} onSelecting={onSelecting} className="flex-none max-sm:px-3 sm:hidden" />
             <ViewSortSheet
                 open={isSheetOpen}
                 onClose={() => setSheetOpen(false)}
@@ -101,7 +113,7 @@ export function ManagerToolbar(props: ManagerToolbarProps) {
                 onQuery={onQuery}
                 filters={filters}
             />
-        </div>
+        </>
     );
 }
 

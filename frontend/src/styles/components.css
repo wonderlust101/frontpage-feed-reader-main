@@ -416,6 +416,17 @@
         transition: color var(--duration-field) var(--ease-out);
     }
 
+    /* A bar of a row that failed (failed-rows.tsx); forced colours drop the fill, so it takes one of theirs. */
+    .failed-bar {
+        display: block;
+        background: color-mix(in srgb, var(--color-error) 22%, var(--color-workspace));
+
+        @media (forced-colors: active) {
+            background: GrayText;
+            forced-color-adjust: none;
+        }
+    }
+
     /* Stickers: die-cut decals on a brand field. Sizes and drift are in container units of the field (`cqi`), so a */
     /* layout keeps its proportions at any width. Ink and paper are fixed, like print: on-field ink edge and text, and */
     /* the pill's on-ink paper, in both themes. The 3px sticker edge is twice a control's, and every sticker is tilted. */

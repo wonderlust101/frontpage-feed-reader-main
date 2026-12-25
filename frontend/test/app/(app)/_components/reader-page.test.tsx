@@ -551,21 +551,13 @@ describe('ReaderPage', () => {
         await show(reader('a', settled(undefined)));
 
         // The page's one heading, so a screen reader can land on it.
-        expect((await screen.findByRole('heading', { level: 1, name: "Couldn't load this article." })).textContent).toBeTruthy();
+        expect((await screen.findByRole('heading', { level: 1, name: 'This Article Didn’t Show Up' })).textContent).toBeTruthy();
         expect(screen.getByRole('link', { name: /Back/ })).toBeTruthy();
 
         api.answer('GET', '/api/items/a', { body: A });
         await act(async () => screen.getByRole('button', { name: 'Try Again' }).click());
 
         expect((await screen.findByRole('heading', { level: 1, name: 'Article A' })).textContent).toBeTruthy();
-    });
-
-    test('a failed article that a cached article lists as a neighbour is named in the error', async () => {
-        client.setQueryData(itemQuery(DESIGN, 'a').queryKey, A);
-        api.answer('GET', '/api/items/b', { status: 403, body: { error: 'forbidden' } });
-        await show(reader('b', settled(undefined)));
-
-        expect((await screen.findByRole('heading', { level: 1, name: "Couldn't load “Article B”." })).textContent).toBeTruthy();
     });
 
     test('Back calls router.back when opened from this list, else links to the list', async () => {

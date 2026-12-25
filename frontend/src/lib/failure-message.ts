@@ -13,10 +13,10 @@ interface Failure {
 }
 
 // A request with no answer only blames the connection when the browser says it is offline; `messages` is the
-// feature's own line for each code it knows.
-export function failureMessage(failure: Failure, messages: Partial<Record<string, string>>): string {
+// feature's own line for each code it knows, `fallback` its line for the rest.
+export function failureMessage(failure: Failure, messages: Partial<Record<string, string>>, fallback = FALLBACK_MESSAGE): string {
     if (failure.status === 0)
         return failure.offline ? OFFLINE_MESSAGE : UNREACHABLE_MESSAGE;
 
-    return (failure.code && messages[failure.code]) || FALLBACK_MESSAGE;
+    return (failure.code && messages[failure.code]) || fallback;
 }

@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { StillNoShow } from './try-again';
 
 interface RetryActionsProps {
     error: unknown;
@@ -19,7 +20,7 @@ type RetryStatus = 'idle' | 'retrying' | 'failed';
 // Each pair of alternatives shares one grid cell, so its box is always the size of the larger: the button's two labels,
 // and the status line's empty and failed states (an unseen sample keeps the room the sentence will need, wrapped).
 const LABEL = 'col-start-1 row-start-1 inline-flex items-center gap-2';
-const LINE = 'col-start-1 row-start-1 flex items-start gap-1.5';
+const LINE = 'col-start-1 row-start-1 flex items-start gap-2';
 // A fixed string, not a formatted time: the server's locale may differ from the browser's, and the sample must match.
 // The sample is the longest the line gets (a repeat failure), so its arrival never moves anything.
 const SAMPLE = { time: '12:00 a.m.', tries: 22 };
@@ -117,27 +118,14 @@ export function RetryActions({ error, retry, children }: RetryActionsProps) {
             </div>
             <div className="grid text-ui text-ink-2">
                 <p aria-hidden="true" className={`${LINE} invisible`}>
-                    <StillNotWorking time={SAMPLE.time} tries={SAMPLE.tries} />
+                    <StillNoShow time={SAMPLE.time} tries={SAMPLE.tries} />
                 </p>
                 <p role="status" className={LINE}>
                     {status === 'failed' && attempt && announcing && (
-                        <StillNotWorking time={attempt.at.toLocaleTimeString(undefined, { timeStyle: 'short' })} tries={attempt.tries} />
+                        <StillNoShow time={attempt.at.toLocaleTimeString(undefined, { timeStyle: 'short' })} tries={attempt.tries} />
                     )}
                 </p>
             </div>
         </div>
-    );
-}
-
-// The first failure gives the time; a repeat counts the tries and says what to do next.
-function StillNotWorking({ time, tries }: { time: string; tries: number }) {
-    return (
-        <>
-            <Icon name="error" size="inline" className="mt-[0.2lh] flex-none text-error" />
-            <span>
-                <span className="font-semibold text-ink">Still not working.</span>{' '}
-                {tries > 1 ? `We’ve tried again ${tries} times, last at ${time}. Give it a few minutes.` : `We tried again at ${time}.`}
-            </span>
-        </>
     );
 }

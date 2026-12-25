@@ -50,6 +50,37 @@ function open(feed: string, lists: Lists, extra: Record<string, string> = {}) {
     return { ...render(tree()), tree };
 }
 
+describe('lists that didn’t load', () => {
+    const FAILED = { status: 403, body: { error: 'forbidden' } };
+
+    test('both failed: one card names them, the counts go, and Try Again keeps it there until they are back', async () => {
+        api.answer('GET', '/api/categories', FAILED, { held: true, body: CATEGORY_LIST });
+        api.answer('GET', '/api/subscriptions', FAILED, { body: SUBSCRIPTION_LIST });
+        open('', { categories: null, subscriptions: null, preferences: PREFERENCES });
+
+        await screen.findByRole('heading', { name: 'Your Feeds and Categories Didn’t Show Up' });
+        expect(screen.getAllByRole('listitem').map((part) => part.textContent)).toEqual(['Feeds Didn’t Load', 'Categories Didn’t Load']);
+        expect(screen.getByRole('link', { name: 'Feeds' })).toBeTruthy();
+        expect(screen.queryByText(/Nothing to Manage/)).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+        expect((await screen.findByRole('button', { name: 'Trying…' })).getAttribute('aria-busy')).toBe('true');
+
+        api.release();
+        await screen.findByRole('checkbox', { name: 'Select CSS-Tricks' });
+        expect(screen.queryByRole('heading', { name: /Didn’t Show Up/ })).toBeNull();
+    });
+
+    test('only the feeds failed: they are named, and no category claims to hold none', async () => {
+        api.answer('GET', '/api/subscriptions', FAILED);
+        open('', { categories: CATEGORY_LIST, subscriptions: null, preferences: PREFERENCES }, { view: 'categories' });
+
+        await screen.findByRole('heading', { name: 'Your Feeds Didn’t Show Up' });
+        expect(screen.queryByText(/0 feeds/)).toBeNull();
+        expect(screen.queryByRole('checkbox')).toBeNull();
+    });
+});
+
 describe('?feed=', () => {
     test('highlights and focuses that feed, without selecting it, then drops feed from the URL', async () => {
         const scroll = spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});

@@ -74,6 +74,7 @@
     --text-title: var(--text-title);
     --text-headline: var(--text-headline);
     --text-display: var(--text-display);
+    --text-label-small: var(--text-label-small);
     --text-specimen: var(--text-specimen);
 
     --radius-tag: var(--radius-tag);
@@ -131,6 +132,39 @@
     font-size: var(--text-headline);
     line-height: var(--leading-headline);
     font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+/* A state's tilted label: never wider than a small phone's card at the largest text. */
+@utility type-label {
+    font-family: var(--font-display);
+    font-size: min(var(--text-label), 8cqi);
+    line-height: 1.25;
+    font-weight: 700;
+}
+
+/* The states' headlines: bolder and tighter than a page's own, so the state leads. */
+@utility type-state-page {
+    font-family: var(--font-display);
+    font-size: var(--text-state-page);
+    line-height: 1.24;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+@utility type-state-card {
+    font-family: var(--font-display);
+    font-size: var(--text-state-card);
+    line-height: 1.24;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+@utility type-state-row {
+    font-family: var(--font-display);
+    font-size: var(--text-state-row);
+    line-height: 1.35;
+    font-weight: 700;
     letter-spacing: -0.02em;
 }
 

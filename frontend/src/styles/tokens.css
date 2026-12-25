@@ -76,6 +76,12 @@
     --text-body: calc(clamp(1rem, 0.9304rem + 0.2857vw, 1.1875rem) * var(--text-scale));
     --text-title: calc(clamp(1.125rem, 1.0321rem + 0.381vw, 1.375rem) * var(--text-scale));
     --text-headline: calc(clamp(1.5rem, 1.3143rem + 0.7619vw, 2rem) * var(--text-scale));
+    /* The error, warning and empty states' headlines (a whole page, a card, a small row) and their tilted label. */
+    --text-state-page: calc(clamp(1.75rem, 1.4761rem + 1.1236vw, 2.375rem) * var(--text-scale));
+    --text-state-card: calc(clamp(1.4375rem, 1.2732rem + 0.6742vw, 1.8125rem) * var(--text-scale));
+    --text-state-row: calc(clamp(1.25rem, 1.1952rem + 0.2247vw, 1.375rem) * var(--text-scale));
+    --text-label: calc(1.25rem * var(--text-scale));
+    --text-label-small: calc(1rem * var(--text-scale));
     --text-display: calc(clamp(2.75rem, 1.6rem + 4vw, 4.5rem) * var(--text-scale));
     /* The shell header's room at the top (ShellHeader measures it: more when large text wraps it, 0 once it stops sticking): */
     /* the sticky date headings sit under it, and focus scrolled into view clears it. */

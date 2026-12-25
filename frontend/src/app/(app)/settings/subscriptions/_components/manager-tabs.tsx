@@ -13,23 +13,27 @@ export const CURRENT_TAB = `${TAB} -mb-[1.5px] border-ink bg-workspace pt-2.5 pb
 
 export const OTHER_TAB = `${TAB} border-control-edge bg-ground-2 py-2 text-ink-2`;
 
+const LOOSE_TAB = 'min-h-9.5 rounded-control border-[1.5px] border-control-edge px-3.5 text-ui font-semibold';
+const LOOSE_CURRENT = 'bg-workspace shadow-[inset_0_4px_0_var(--color-field-lemon)]';
+const LOOSE_OTHER = 'bg-ground-2 text-ink-2';
+
 interface ManagerTabsProps {
     view: ManagerView;
     viewHref: (view: ManagerView) => Route;
-    categories: number;
-    feeds: number;
+    // None while the lists couldn't load: the tabs then stand apart, with no list for them to divide.
+    counts?: { categories: number; feeds: number };
 }
 
-export function ManagerTabs({ view, viewHref, categories, feeds }: ManagerTabsProps) {
+export function ManagerTabs({ view, viewHref, counts }: ManagerTabsProps) {
     const tabs: { view: ManagerView; label: string; count?: number }[] = [
         { view: 'all', label: 'All' },
-        { view: 'categories', label: 'Categories', count: categories },
-        { view: 'feeds', label: 'Feeds', count: feeds },
+        { view: 'categories', label: 'Categories', count: counts?.categories },
+        { view: 'feeds', label: 'Feeds', count: counts?.feeds },
     ];
 
     return (
         // Wraps rather than running past its line at the largest text sizes.
-        <nav aria-label="Views" className="flex flex-wrap items-end gap-1.5 border-b-[1.5px] border-ink max-sm:hidden">
+        <nav aria-label="Views" className={`flex flex-wrap max-sm:hidden ${counts ? 'items-end gap-1.5 border-b-[1.5px] border-ink' : 'gap-2'}`}>
             {tabs.map((tab) => {
                 const isCurrent = tab.view === view;
 
@@ -39,7 +43,7 @@ export function ManagerTabs({ view, viewHref, categories, feeds }: ManagerTabsPr
                         href={viewHref(tab.view)}
                         aria-current={isCurrent ? 'page' : undefined}
                         scroll={false}
-                        className={`flex items-center gap-2 ${isCurrent ? `${CURRENT_TAB} text-ink forced-colors:border-[Highlight]` : `${OTHER_TAB} hover:text-ink`}`}
+                        className={`flex items-center gap-2 ${counts ? '' : LOOSE_TAB} ${isCurrent ? `${counts ? CURRENT_TAB : LOOSE_CURRENT} text-ink forced-colors:border-[Highlight]` : `${counts ? OTHER_TAB : LOOSE_OTHER} hover:text-ink`}`}
                     >
                         {tab.label}
                         {tab.count !== undefined && (

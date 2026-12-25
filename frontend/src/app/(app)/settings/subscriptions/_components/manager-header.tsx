@@ -16,8 +16,15 @@ import { plural } from '../../_lib/plural';
 import { AttentionLink } from '../../_components/attention-link';
 import { useSettings, useSettingsStore } from '../_lib/settings-store';
 
-// `headingRef`: the page's heading, where focus goes once the rows it was on are gone.
-export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<HTMLHeadingElement | null>; library: ReaderLibrary }) {
+interface ManagerHeaderProps {
+    // The page's heading, where focus goes once the rows it was on are gone.
+    headingRef: RefObject<HTMLHeadingElement | null>;
+    library: ReaderLibrary;
+    // A list didn't load: the line says so, and Try Again below is the page's one primary.
+    hasFailed?: boolean;
+}
+
+export function ManagerHeader({ headingRef, library, hasFailed = false }: ManagerHeaderProps) {
     const { categories, subscriptions } = library;
     const settings = useSettingsStore();
     const { actions } = settings.getState();
@@ -61,6 +68,7 @@ export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<H
                             which sit at the top; a phone, with the buttons on a line of their own, wraps it at large text
                             rather than pushing the page sideways. */}
                         <p data-counts-line className="mt-0.5 min-h-lh text-ui text-muted">
+                            {hasFailed && 'Couldn’t load'}
                             {isReady && `${plural(summary.feeds, 'feed', 'feeds')} · ${plural(summary.categories, 'category', 'categories')}`}
                         </p>
                         <p data-status-line className={`min-h-lh w-0 min-w-full text-ui sm:whitespace-nowrap ${summary.attention > 0 ? '' : 'text-muted'}`}>
@@ -86,7 +94,7 @@ export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<H
                         <Icon name="folder-plus" className="sm:hidden" />
                         <span className="max-sm:sr-only">New Category</span>
                     </Button>
-                    <AddFeedButton className="max-sm:grow max-sm:justify-center max-sm:whitespace-nowrap" />
+                    <AddFeedButton variant={hasFailed ? 'secondary' : 'primary'} className="max-sm:grow max-sm:justify-center max-sm:whitespace-nowrap" />
                 </div>
             </header>
             {isCreating && (

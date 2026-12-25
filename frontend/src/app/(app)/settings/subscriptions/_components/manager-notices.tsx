@@ -1,9 +1,11 @@
 // What the page says instead of rows: a search with no match, a Feeds view its filters leave empty, and lists that
 // didn't load.
 
+import { FailedParts, type Part } from '@/components/feedback/failed-rows';
+import type { TryAgainState } from '@/components/feedback/hooks/use-try-again';
+import { LoadErrorCard } from '@/components/feedback/load-error-card';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Icon } from '@/components/ui/icon';
 import type { ManagerQuery } from '../_lib/manager-view';
 
 // `filters`: the Feeds filters also narrowing the list ("Needs attention"), which may be what hides the feed.
@@ -25,16 +27,27 @@ export function NoResults({ search, filters, onClear }: { search: string; filter
     );
 }
 
-export function LoadFailed({ onRetry }: { onRetry: () => void }) {
+export type FailedList = 'feeds' | 'categories';
+
+const PARTS = {
+    feeds: { name: 'Feeds', icon: 'feed' },
+    categories: { name: 'Categories', icon: 'categories' },
+} satisfies Record<FailedList, Part>;
+
+// Which of the two lists didn't load. With both gone they are named under the words, as nothing else on the page is.
+export function LoadFailed({ lists, retry, onTryAgain }: { lists: FailedList[]; retry: TryAgainState; onTryAgain: () => void }) {
+    const only = lists.length === 1 ? lists[0] : undefined;
+
     return (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-control border-[1.5px] border-error px-4 py-3">
-            <Icon name="error" className="text-error" />
-            <p className="min-w-0 flex-1 font-semibold">Some of your feeds and categories didn&rsquo;t load.</p>
-            <Button variant="secondary" onClick={onRetry}>
-                <Icon name="refresh" size="inline" />
-                Try Again
-            </Button>
-        </div>
+        <LoadErrorCard
+            what={only ? `Your ${PARTS[only].name}` : 'Your Feeds and Categories'}
+            line="That’s a hiccup on our side. Nothing’s lost, so try again and we’ll go find them."
+            retry={retry}
+            onTryAgain={onTryAgain}
+            className="mt-11 sm:mt-15"
+        >
+            {!only && <FailedParts parts={lists.map((list) => PARTS[list])} className="mt-5 -mb-3.5" />}
+        </LoadErrorCard>
     );
 }
 

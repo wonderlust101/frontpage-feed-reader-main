@@ -783,17 +783,16 @@ describe('ArticleList', () => {
         expect(screen.queryByRole('link', { name: /Open Website/ })).toBeNull();
     });
 
-    test('a failed first page shows "Couldn\'t load your articles." and Try again reads it again, busy meanwhile', async () => {
+    test('a failed first page says your articles didn’t show up, and Try Again reads it again, busy meanwhile', async () => {
         api.answer('GET', '/api/items', { status: 500, body: { error: { code: 'internal', message: 'Boom', retryable: false } } }, { held: true, body: page(articles(1, 3)) });
         renderList(ALL, settled(null));
 
-        await screen.findByText("Couldn't load your articles.");
-        expect(screen.getByText("That's a hiccup on our side. Try again in a moment.")).toBeTruthy();
-        expect(screen.getByText('Tried').textContent).toMatch(/^Tried \d{1,2}:\d{2}/);
+        await screen.findByRole('heading', { name: 'Your Articles Didn’t Show Up' });
+        expect(screen.getByText('That’s a hiccup on our side. Try again and we’ll go find them.')).toBeTruthy();
 
         fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
 
-        const busy = await screen.findByRole('button', { name: 'Trying Again…' });
+        const busy = await screen.findByRole('button', { name: 'Trying…' });
 
         expect(busy.getAttribute('aria-busy')).toBe('true');
         expect(busy.hasAttribute('disabled')).toBe(false);
@@ -807,7 +806,7 @@ describe('ArticleList', () => {
         api.answer('GET', '/api/items', { status: 500, body: { error: { code: 'internal', message: 'Boom', retryable: false } } }, { body: page(articles(1, 3)) });
         renderList(ALL, settled(null));
 
-        await screen.findByText("Couldn't load your articles.");
+        await screen.findByRole('heading', { name: 'Your Articles Didn’t Show Up' });
 
         act(() => void window.dispatchEvent(new Event('online')));
 

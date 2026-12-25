@@ -429,7 +429,7 @@ describe('ReaderListPage', () => {
         api.answer('GET', '/api/items/counts', { body: COUNTS });
         renderPage({ kind: 'all' }, 'All Items', Object.assign(Promise.resolve(null), { status: 'fulfilled', value: null }));
 
-        await screen.findByText("Couldn't load your articles.");
+        await screen.findByRole('heading', { name: 'Your Articles Didn’t Show Up' });
         act(goOffline);
         fireEvent.click(within(offlineStrip()).getByRole('button', { name: 'Try Again' }));
 
