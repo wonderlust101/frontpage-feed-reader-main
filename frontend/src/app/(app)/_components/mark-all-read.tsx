@@ -11,6 +11,7 @@ import { Icon } from '@/components/ui/icon';
 import { unreadFor } from '@/features/items/item-counts';
 import type { ItemScope } from '@/features/items/items-query';
 import { useIsHydrated } from '@/lib/hooks/use-is-hydrated';
+import { useArticlesFailed } from '../_hooks/use-articles-failed';
 import { focusPageHeading } from '../_lib/focus-page-heading';
 import { useReadActions } from '../_lib/shared-library';
 import { useLibrarySource } from '../_lib/library-source';
@@ -54,12 +55,14 @@ export function MarkAllRead({ scope, name }: MarkAllReadProps) {
     }
 
     const { isLost } = use(UnreadCountContext);
-    const isIdle = unread === 0 && !isLost;
+    // Not for articles that never came: the reader would clear what they haven't seen.
+    const haveArticlesFailed = useArticlesFailed();
+    const isIdle = haveArticlesFailed || (unread === 0 && !isLost);
     const count = isLost ? 'All' : Math.max(unread, 1).toLocaleString();
 
     return (
         <>
-            {/* At 0 it keeps its place, invisible (and out of the Tab order), so nothing beside it moves. */}
+            {/* Idle, it keeps its place, invisible (and out of the Tab order), so nothing beside it moves. */}
             <button
                 type="button"
                 data-mark-all-read

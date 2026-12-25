@@ -84,7 +84,7 @@ export function ManagerHeader({ headingRef, library, hasFailed = false, isEmpty 
                 {/* Settings' sidebar has no Add feed, so the page's one primary is here, after New category as in a dialog's
                     button row. On phones New category is its icon (a folder, so it isn't Add feed's plus) and Add feed takes
                     the rest of one row, so the list starts higher. */}
-                <div hidden={isEmpty} className="flex gap-3 self-start max-sm:w-full">
+                <div hidden={isEmpty} className="flex flex-wrap gap-3 self-start max-sm:w-full">
                     <Button
                         variant="secondary"
                         aria-expanded={isCreating}

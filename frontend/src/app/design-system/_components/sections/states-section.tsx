@@ -1,12 +1,11 @@
 import { EmptyPage } from '@/components/feedback/empty-page';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
-import { Notice } from '@/components/ui/notice';
 import { StatusPill } from '@/components/ui/status-pill';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { ListAllRead } from '@/features/items/components/list-all-read';
 import { DocSection, Specimen } from './doc-section';
 import { ConfirmDemo, ErrorToastDemo, ToastDemo } from '../demos/feedback-demo';
+import { LoadErrorDemo, QuietBarsDemo, StateArtDemo, StateLabelsDemo } from '../demos/failure-states-demo';
 import { QuietFeedDemo, SignedOutToastDemo } from '../demos/guest-states-demo';
 import { OrganisedPanelDemo } from '../demos/organised-panel-demo';
 import { PanelStatesDemo } from '../demos/panel-states-demo';
@@ -57,28 +56,35 @@ export function StatesSection() {
                 </Specimen>
 
                 <Specimen
-                    title="Notices"
+                    title="Labels"
                     stage="frame"
-                    description="Inline, at the top of what they are about. Status color marks the icon and lead only; the sentence stays in ink."
+                    description="The word on a state, tilted 4°. Red when something failed, amber words with no fill when it may pass or isn’t there, green once it works again, paper when all is well."
                 >
-                    <div className="flex flex-col gap-6">
-                        <Notice icon="offline" lead="You’re offline.">
-                            Showing items saved on this device. New items arrive when you reconnect.
-                        </Notice>
-                        <Notice
-                            tone="error"
-                            icon="failing"
-                            lead="Netlify Blog hasn’t loaded since Monday."
-                            action={
-                                <Button variant="secondary">
-                                    <Icon name="refresh" size="action" />
-                                    Try Again
-                                </Button>
-                            }
-                        >
-                            The address returns an error.
-                        </Notice>
-                    </div>
+                    <StateLabelsDemo />
+                </Specimen>
+
+                <Specimen
+                    title="Quiet Bars"
+                    stage="frame"
+                    description="Something small is missing and the rest works, so the bar says both, with one thing to do. Amber, or red where the same problem is red elsewhere."
+                >
+                    <QuietBarsDemo />
+                </Specimen>
+
+                <Specimen
+                    title="A List That Failed"
+                    stage="frame"
+                    description="What didn’t show up, that it’s on us, and Try Again. The rows are broken, never grey: grey bars mean loading, hollow ones mean not here yet."
+                >
+                    <LoadErrorDemo />
+                </Specimen>
+
+                <Specimen
+                    title="What Isn’t There"
+                    stage="frame"
+                    description="The drawing beside a full page: an article, a category, a feed or a web page. Red when it failed to load, grey when it’s missing."
+                >
+                    <StateArtDemo />
                 </Specimen>
 
                 <Specimen

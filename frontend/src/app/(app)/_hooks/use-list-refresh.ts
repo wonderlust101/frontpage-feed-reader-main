@@ -36,6 +36,7 @@ export function useListRefresh(): ListRefresh {
     return {
         isListShown: shownHash !== null,
         failure: failed && failed.hash === shownHash ? failed : null,
-        refresh: () => client.refetchQueries({ queryKey: ITEMS_KEY, type: 'active' }),
+        // Joined, not restarted: a shaky connection asks again at each reconnect, and a long list is many requests.
+        refresh: () => client.refetchQueries({ queryKey: ITEMS_KEY, type: 'active' }, { cancelRefetch: false }),
     };
 }
