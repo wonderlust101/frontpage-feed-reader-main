@@ -48,7 +48,7 @@ export function StatePage({ tone, kind, line, children, more, isFramed = false, 
             <div className={`grid content-start overflow-clip @min-[48em]:grid-cols-[minmax(0,1fr)_auto] @min-[48em]:content-center @min-[48em]:gap-x-12 ${columns} ${height} ${sides}`}>
                 <div className="@min-[48em]:self-end">
                     <div className="mb-4 @min-[48em]:mb-4.5 @min-[48em]:-ml-1.5">
-                        {tone === 'error' ? <TiltedLabel>Didn’t Load</TiltedLabel> : <TiltedLabel tone="paper" icon="search">Missing</TiltedLabel>}
+                        {tone === 'error' ? <TiltedLabel>Didn’t Load</TiltedLabel> : <TiltedLabel tone="warning" icon="search">Missing</TiltedLabel>}
                     </div>
                     <StateHeading tone={tone} kind={kind} />
                 </div>

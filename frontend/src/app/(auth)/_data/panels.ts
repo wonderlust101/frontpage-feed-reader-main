@@ -31,9 +31,9 @@ interface PanelInput {
 
 const PAPER = 'var(--color-on-ink)';
 
-// The error panel's stickers that didn't come, and its stamp.
+// The error panel's stickers that didn't come, and its one big sticker.
 const GONE = { field: 'transparent', look: 'outline' } satisfies Decal;
-const STAMP = { field: 'transparent', look: 'stamp', tilt: 7 } satisfies Decal;
+const NO_CLOUD = { field: PAPER, icon: 'cloud-off', tilt: 8 } satisfies Decal;
 
 const SLOTS: readonly Slot[] = [
     { shape: 'circle', size: '16cqi', x: '78cqi', y: '-5cqi', tilt: 12, drift: ['-3cqi', '4cqi'] },
@@ -187,8 +187,8 @@ export const AUTH_PANELS = {
             { field: PAPER, icon: 'unplugged' },
             GONE,
             { ...GONE, icon: 'saved-item', label: 'Saved for later' },
-            // Moved in from its slot, so the stamp is never cut off.
-            { ...STAMP, x: 'calc(72cqi - 1.5rem)', y: 'calc(100% - 24cqi - 2.8rem)' },
+            // Moved in from its slot, so it is never cut off.
+            { ...NO_CLOUD, x: 'calc(72cqi - 1.5rem)', y: 'calc(100% - 24cqi - 2.8rem)' },
             { ...GONE, icon: 'website', label: 'Any website' },
             { field: PAPER, icon: 'refresh' },
             GONE,
@@ -196,7 +196,7 @@ export const AUTH_PANELS = {
         band: [
             { field: PAPER, icon: 'refresh', x: '58cqi' },
             { field: PAPER, icon: 'unplugged', x: '70cqi' },
-            { ...STAMP, x: '81cqi', y: 'calc(100% - 10cqi - 1.9rem)' },
+            { ...NO_CLOUD, x: '81cqi', y: 'calc(100% - 10cqi - 1.9rem)' },
         ],
     }),
 } satisfies Record<string, AuthPanel>;

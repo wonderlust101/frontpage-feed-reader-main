@@ -524,17 +524,6 @@
         visibility: hidden;
     }
 
-    /* The stamp has its own edge and paper, a little larger than its circle. */
-    .sticker[data-look='stamp'] {
-        border-color: transparent;
-        background: none;
-    }
-
-    .sticker[data-look='stamp'] > svg {
-        width: 108%;
-        max-width: none;
-    }
-
     /* Below lg a field is a short band: wide-only stickers drop out, and narrow-only ones (the band's bottom-edge */
     /* cluster) appear; from lg up it is the other way round. */
     @media (width < 64rem) {
