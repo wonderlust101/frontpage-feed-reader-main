@@ -8,6 +8,7 @@ import { StateCard } from '@/components/feedback/state-card';
 import { TiltedLabel } from '@/components/feedback/tilted-label';
 import { StillNoShow, TryAgainButton } from '@/components/feedback/try-again';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { agoOf, formatDate, readerDayOptions } from '@/features/items/day-groups';
 import { useNow } from '@/lib/hooks/use-now';
 import { isWebUrl } from '@/lib/web-url';
@@ -26,13 +27,15 @@ interface FeedProblemBoxProps {
     onUnsubscribe?: () => void;
     // Opens the add-feed dialog on the feed's site, wherever a new address may help.
     onAddNewAddress?: () => void;
+    // Closes the card once the feed is back.
+    onClose?: () => void;
 }
 
 const LINK = 'inline-flex min-h-11 items-center gap-1 font-semibold underline decoration-1 underline-offset-4 hover:decoration-2';
 
 const MAIN_BUTTON = 'w-full @min-[36em]:w-auto';
 
-export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef, onUnsubscribe, onAddNewAddress }: FeedProblemBoxProps) {
+export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef, onUnsubscribe, onAddNewAddress, onClose }: FeedProblemBoxProps) {
     const headingId = useId();
     // A quiet feed works; one broken again after a check worked shows its problem again.
     const isBack = !status || status.kind === 'stale';
@@ -60,7 +63,7 @@ export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef
             {isBack ? (
                 <div className="grid">
                     <div className="col-start-1 row-start-1">
-                        <h2 id={headingId} className="type-state-card">
+                        <h2 id={headingId} className="pr-10 type-state-card">
                             This Feed <Highlight>Is Back</Highlight>
                         </h2>
                         <p className="mt-1.5 text-ink-2">Its newest articles are in the list below.</p>
@@ -68,6 +71,14 @@ export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef
                         <p className="mt-2">
                             <TimelineBadge tone="worked">Working now</TimelineBadge>
                         </p>
+                        <button
+                            type="button"
+                            aria-label="Close"
+                            onClick={onClose}
+                            className="absolute top-2 right-2 grid size-11 place-items-center rounded-control text-ink-2 transition-colors duration-150 hover:bg-ink/6 hover:text-ink"
+                        >
+                            <Icon name="close" />
+                        </button>
                     </div>
                     {problem && (
                         <div inert className="invisible col-start-1 row-start-1">

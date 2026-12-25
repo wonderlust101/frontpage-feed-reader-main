@@ -323,6 +323,18 @@ describe('ReaderListPage', () => {
         expect(box.querySelector('[inert]')?.textContent).toContain('This Site Isn’t Answering');
     });
 
+    test('Close takes "This Feed Is Back" away and moves focus to the page title', async () => {
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
+        answerRetryWorks();
+        renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
+        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Check Again' })));
+        await screen.findByRole('region', { name: 'This Feed Is Back' });
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+        expect(screen.queryByRole('region')).toBeNull();
+        expect(document.activeElement === screen.getByRole('heading', { level: 1, name: 'CSS-Tricks' })).toBe(true);
+    });
+
     // The broken status is a new object on every render; the snapshot keys on the subscription, so it settles.
     test('a broken feed renders again and again without looping', () => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });

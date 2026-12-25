@@ -72,6 +72,13 @@ export function ReaderListPage(props: ListPageProps) {
             box.focus();
     }, [retryShown, retrySettled]);
 
+    // The button goes with the card, so focus moves to the page's title.
+    function closeBackCard() {
+        // Beside the card on this page, not in the pages Next keeps hidden.
+        boxRef.current?.parentElement?.querySelector<HTMLElement>('h1')?.focus();
+        retry.dismiss();
+    }
+
     const notices = (
         <>
             {problemBoxShown && (
@@ -83,6 +90,7 @@ export function ReaderListPage(props: ListPageProps) {
                     lastBroken={lastBroken?.status}
                     retry={retry}
                     boxRef={boxRef}
+                    onClose={closeBackCard}
                     onUnsubscribe={() => sidebarStore.getState().actions.confirmUnsubscribe(subscription)}
                     onAddNewAddress={() =>
                         openAddFeed({

@@ -26,6 +26,8 @@ export type RetryState =
 export interface RetryControl {
     state: RetryState;
     retry: () => Promise<void>;
+    // Closes "This Feed Is Back".
+    dismiss: () => void;
 }
 
 // How a retry ended, for a caller with no problem box to show it (Settings' rows).
@@ -147,5 +149,5 @@ export function useRetryFeed(subscriptionId: string, report?: (outcome: RetryOut
         }
     };
 
-    return { state, retry };
+    return { state, retry, dismiss: () => setState(IDLE) };
 }

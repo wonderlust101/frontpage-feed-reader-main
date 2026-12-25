@@ -27,7 +27,7 @@ const ADDRESS: Subscription = { ...FAILING, lastError: { code: 'not_a_feed', mes
 const SITE = 'https://www.theverge.com';
 
 function control(state: RetryState = { kind: 'idle' }, retry = async () => {}): RetryControl {
-    return { state, retry };
+    return { state, retry, dismiss: () => {} };
 }
 
 function box(sub: Subscription, retry: RetryControl = control(), onUnsubscribe?: () => void, onAddNewAddress?: () => void) {
@@ -223,13 +223,13 @@ describe('FeedProblemBox', () => {
         expect(screen.getByText('Never worked yet')).toBeTruthy();
     });
 
-    test('a recovered feed with no problem left says it is back, with no actions', () => {
+    test('a recovered feed with no problem left says it is back, with only a way to close it', () => {
         render(<FeedProblemBox subscription={{ ...FAILING, health: 'active', lastError: null }} status={null} retry={control({ kind: 'recovered' })} />);
 
         expect(screen.getByRole('region', { name: 'This Feed Is Back' })).toBeTruthy();
         expect(screen.getByText('Back Working')).toBeTruthy();
         expect(screen.getByText('Its newest articles are in the list below.')).toBeTruthy();
-        expect(screen.queryByRole('button')).toBeNull();
+        expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Close']);
     });
 
     // The box the reader saw stays as an unseen ghost behind "This feed is back.", so the list below never moves up.
