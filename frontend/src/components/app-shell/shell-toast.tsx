@@ -119,11 +119,11 @@ export function ShellToast({ toast, announcement, bar }: { toast: ShellToastElem
     return (
         // Clipped sideways, so a message swiped to the right never widens the page.
         // With a bar it sticks to the foot, the bar in the flow so the page's end is never under it.
-        <div className="toast-anchor pointer-events-none sticky bottom-6 z-30 flex-none overflow-x-clip has-[[data-yellow-bar]]:bottom-0">
+        <div className="toast-anchor pointer-events-none sticky bottom-6 z-30 flex-none overflow-x-clip has-[[data-page-bar]]:bottom-0">
             {/* bottom-24 clears the drawer's account row. */}
             {drawer
                 ? createPortal(<div ref={holder} className="pointer-events-none absolute inset-x-3 bottom-24 z-10 flex flex-col">{regions}</div>, drawer)
-                : <div ref={holder} className="absolute inset-x-4 bottom-0 flex flex-col [.toast-anchor:has([data-yellow-bar])>&]:bottom-[calc(100%+1rem)]">{regions}</div>}
+                : <div ref={holder} className="absolute inset-x-4 bottom-0 flex flex-col [.toast-anchor:has([data-page-bar])>&]:bottom-[calc(100%+1rem)]">{regions}</div>}
             <div className="pointer-events-auto">{bar}</div>
         </div>
     );

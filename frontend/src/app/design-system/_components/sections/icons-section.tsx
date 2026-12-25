@@ -105,6 +105,7 @@ const ICON_GROUPS: IconGroup[] = [
             ['dismiss', 'Dismiss'],
             ['info', 'Info'],
             ['offline', 'Offline'],
+            ['online', 'Online'],
             ['cloud-off', "Couldn't load"],
             ['loading', 'Loading'],
             ['notification', 'New items'],

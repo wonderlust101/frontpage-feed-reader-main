@@ -1953,8 +1953,8 @@
         padding-bottom: 8.5rem;
     }
 
-    /* Focus scrolled into view stops above the yellow bar. */
-    html:has([data-yellow-bar]) {
+    /* Focus scrolled into view stops above the page bar. */
+    html:has([data-page-bar]) {
         scroll-padding-bottom: 5rem;
     }
 

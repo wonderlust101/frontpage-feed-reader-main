@@ -182,7 +182,7 @@
     letter-spacing: -0.02em;
 }
 
-/* The yellow status bar's headline. */
+/* The page bar's headline. */
 @utility type-status {
     font-family: var(--font-display);
     font-size: var(--text-status);

@@ -24,11 +24,13 @@ export function useListRefresh(): ListRefresh {
         const { action, query } = event;
         const from = (query.state.data as InfiniteData<ItemListResponse> | undefined)?.pages[0]?.asOf;
 
+        const newId = Date.now();
+
         // Load more failing says so at the list's end, and a first page that never came has its own card.
         if (action.type === 'error' && from && !query.state.fetchMeta?.fetchMore)
-            setFailed((before) => ({ hash: query.queryHash, id: (before?.id ?? 0) + 1, from }));
+            setFailed((before) => ({ hash: query.queryHash, id: before?.id ?? newId, from }));
         else if (action.type === 'success' && !action.manual)
-            setFailed((before) => (before?.hash === query.queryHash ? null : before));
+            setFailed(null);
     }), [cache]);
 
     return {

@@ -1,13 +1,13 @@
-// StatusBar: the yellow bar on a list page while offline or after a refresh that failed; offline first, × until the next
-// time, and what a screen reader hears.
+// StatusBar: offline, back online and a refresh that failed, on a list page: what each offers, how long a closed one stays
+// closed, and what a screen reader hears.
 
 import '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import { onlineManager, QueryClient, QueryClientProvider, useInfiniteQuery } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test';
 import type { ReactNode } from 'react';
-import { StatusBar } from '../../../../src/app/(app)/_components/status-bar';
+import { BACK_ONLINE_MS, SAME_OUTAGE_MS, StatusBar } from '../../../../src/app/(app)/_components/status-bar';
 import { useListRefresh } from '../../../../src/app/(app)/_hooks/use-list-refresh';
 import { ListRefreshContext } from '../../../../src/app/(app)/_lib/list-refresh';
 import { FeedbackProvider, useFeedback } from '../../../../src/components/feedback/feedback-store';
@@ -24,6 +24,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    jest.useRealTimers();
     client.clear();
     Reflect.deleteProperty(navigator, 'onLine');
     // The query cache's own online flag is shared by every test file.
@@ -74,6 +75,7 @@ async function show(children: ReactNode = <List />) {
 const refetch = () => act(() => client.refetchQueries({ queryKey: ['items', 'all'] }));
 // A boolean: printing a DOM element on failure is slow.
 const hasBar = () => screen.queryByRole('region') !== null;
+const bar = (name: string) => screen.getByRole('region', { name });
 const said = () => screen.getByTestId('said').textContent;
 
 describe('StatusBar', () => {
@@ -83,16 +85,57 @@ describe('StatusBar', () => {
         expect(hasBar()).toBe(false);
     });
 
-    test('going offline shows the bar and says so; coming back takes it away', async () => {
+    test('going offline says so and offers no button; coming back confirms it, then leaves', async () => {
         await show();
         act(() => setOnline(false));
 
-        expect(screen.getByRole('region', { name: 'You’re offline' }).textContent).toContain('You can read what’s already loaded');
+        expect(bar('You’re offline').textContent).toContain('You can read what’s already loaded');
+        expect(screen.queryAllByRole('button', { name: 'Retry' })).toHaveLength(0);
         expect(said()).toBe("You're offline.");
 
+        jest.useFakeTimers();
         act(() => setOnline(true));
 
+        expect(bar('Back online').textContent).toContain('Everything works again');
+        expect(screen.queryAllByRole('button')).toHaveLength(0);
+        expect(said()).toBe('Back online.');
+
+        act(() => void jest.advanceTimersByTime(BACK_ONLINE_MS));
         expect(hasBar()).toBe(false);
+    });
+
+    test('closed, it stays closed when the same connection drops again soon, and says nothing on the way back', async () => {
+        await show();
+        act(() => setOnline(false));
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+        act(() => setOnline(true));
+        expect(hasBar()).toBe(false);
+
+        act(() => setOnline(false));
+        expect(hasBar()).toBe(false);
+
+        // Long enough after, it is another outage.
+        act(() => setOnline(true));
+
+        const now = Date.now();
+        const clock = spyOn(Date, 'now').mockImplementation(() => now + SAME_OUTAGE_MS + 1);
+
+        act(() => setOnline(false));
+        clock.mockRestore();
+        expect(hasBar()).toBe(true);
+    });
+
+    test('coming back reads a list again whose refresh failed', async () => {
+        await show();
+        fails = true;
+        await refetch();
+        await screen.findByRole('region', { name: 'Couldn’t refresh' });
+        act(() => setOnline(false));
+        expect(hasBar()).toBe(true);
+
+        fails = false;
+        await act(async () => setOnline(true));
+        await waitFor(() => expect(client.getQueryState(['items', 'all'])?.status).toBe('success'));
     });
 
     test('with no article list on screen, offline shows and says nothing', async () => {
@@ -103,18 +146,7 @@ describe('StatusBar', () => {
         expect(said()).toBe('');
     });
 
-    test('Try Again while still offline says so', async () => {
-        await show();
-        act(() => setOnline(false));
-        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
-
-        expect(screen.getByRole('button', { name: 'Trying…' }).getAttribute('aria-busy')).toBe('true');
-
-        await screen.findByRole('region', { name: 'Still offline' }, { timeout: 2_000 });
-        expect(said()).toBe('Still offline. Reconnect, then try again.');
-    });
-
-    test('a refresh that fails shows the bar over the old articles, and Try Again that works takes it away', async () => {
+    test('a refresh that fails shows the bar over the old articles, and a Retry that works takes it away', async () => {
         await show();
         fails = true;
         await refetch();
@@ -127,11 +159,11 @@ describe('StatusBar', () => {
         expect(screen.getByRole('region', { name: 'Couldn’t refresh' })).toBeTruthy();
 
         fails = false;
-        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Try Again' })));
+        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Retry' })));
         await waitFor(() => expect(hasBar()).toBe(false));
     });
 
-    test('Close hides it until it happens again, and moves focus to the title', async () => {
+    test('Close hides it while it keeps failing, until a refresh works, and moves focus to the title', async () => {
         await show();
         fails = true;
         await refetch();
@@ -147,6 +179,12 @@ describe('StatusBar', () => {
         expect(hasBar()).toBe(false);
         expect(document.activeElement?.textContent).toBe('All Items');
 
+        await refetch();
+        expect(hasBar()).toBe(false);
+
+        fails = false;
+        await refetch();
+        fails = true;
         await refetch();
         await screen.findByRole('region', { name: 'Couldn’t refresh' });
     });
