@@ -30,25 +30,26 @@ const TWICE: Piece[] = [
 ];
 const NEAR_THE_END: Piece[] = [{ share: 68, tilt: 0, drop: 0, crack: CRACKS.fine }, { share: 32, tilt: 3.5, drop: 1 }];
 
+// Both fade down the list, as an empty page's rows do.
 const ARTICLE_ROWS = [
-    { pieces: pieceStyles(TWO_THIRDS, 'article'), title: '78%', line: '46%' },
-    { pieces: pieceStyles(ONE_THIRD, 'article'), title: '62%', line: '34%' },
-    { pieces: pieceStyles(TWICE, 'article'), title: '70%', line: '40%' },
+    { pieces: pieceStyles(TWO_THIRDS, 'article'), title: '78%', line: '46%', opacity: 1 },
+    { pieces: pieceStyles(ONE_THIRD, 'article'), title: '62%', line: '34%', opacity: 0.6 },
+    { pieces: pieceStyles(TWICE, 'article'), title: '70%', line: '40%', opacity: 0.28 },
 ];
 
 const MENU_ROWS = [
-    { pieces: pieceStyles(ONE_THIRD, 'menu'), width: '62%' },
-    { pieces: pieceStyles(TWO_THIRDS, 'menu'), width: '84%' },
-    { pieces: pieceStyles(NEAR_THE_END, 'menu'), width: '54%' },
-    { pieces: pieceStyles(TWICE, 'menu'), width: '74%' },
+    { pieces: pieceStyles(ONE_THIRD, 'menu'), width: '62%', opacity: 1 },
+    { pieces: pieceStyles(TWO_THIRDS, 'menu'), width: '84%', opacity: 0.75 },
+    { pieces: pieceStyles(NEAR_THE_END, 'menu'), width: '54%', opacity: 0.5 },
+    { pieces: pieceStyles(TWICE, 'menu'), width: '74%', opacity: 0.28 },
 ];
 
 // Where a list's articles would be.
 export function FailedArticleRows({ count = 3, className = '' }: { count?: 2 | 3; className?: string }) {
     return (
         <div aria-hidden="true" className={className}>
-            {ARTICLE_ROWS.slice(0, count).map(({ pieces, title, line }) => (
-                <div key={title} className="flex items-center gap-3.5 border-t-[1.5px] border-dashed border-muted py-4 @min-[36em]:gap-5">
+            {ARTICLE_ROWS.slice(0, count).map(({ pieces, title, line, opacity }) => (
+                <div key={title} className="flex items-center gap-3.5 border-t-[1.5px] border-dashed border-muted py-4 @min-[36em]:gap-5" style={{ opacity }}>
                     <span className="grid size-9.5 flex-none place-items-center rounded-full border-2 border-dashed border-error text-error">
                         <Icon name="feed" className="size-4.75" />
                     </span>
@@ -66,8 +67,8 @@ export function FailedArticleRows({ count = 3, className = '' }: { count?: 2 | 3
 export function FailedMenuRows({ count = 4, className = '' }: { count?: 2 | 4; className?: string }) {
     return (
         <div aria-hidden="true" className={className}>
-            {MENU_ROWS.slice(0, count).map(({ pieces, width }) => (
-                <div key={width} className="flex h-9.5 items-center gap-3">
+            {MENU_ROWS.slice(0, count).map(({ pieces, width, opacity }) => (
+                <div key={width} className="flex h-9.5 items-center gap-3" style={{ opacity }}>
                     <Icon name="error" className="size-4.25 text-error" />
                     <span className="max-w-47.5 flex-1">
                         <SnappedBar pieces={pieces} width={width} className="h-3.25" />
