@@ -312,7 +312,7 @@ describe('ReaderListPage', () => {
         expect(document.activeElement).toBe(box);
     });
 
-    test("after a check works, the box keeps the broken feed's height for the visit, as an unseen ghost", async () => {
+    test('after a check works, the broken card is still there for the new one to shrink from, as an unseen ghost', async () => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
         answerRetryWorks();
         renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');

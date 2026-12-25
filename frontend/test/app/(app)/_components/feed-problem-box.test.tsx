@@ -232,8 +232,8 @@ describe('FeedProblemBox', () => {
         expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Close']);
     });
 
-    // The box the reader saw stays as an unseen ghost behind "This feed is back.", so the list below never moves up.
-    test('a recovered feed keeps the broken box as an inert, invisible ghost in the same cell, with no ids or live region', () => {
+    // The card the reader saw stays as an unseen ghost that folds away, so the list below slides up rather than jumps.
+    test('a recovered feed folds the broken card away as an inert, invisible ghost in the same cell, with no ids or live region', () => {
         const { container } = render(back());
         const ghost = found(container.querySelector<HTMLElement>('[inert]') ?? undefined);
         const cell = found(ghost.parentElement ?? undefined);
@@ -241,6 +241,7 @@ describe('FeedProblemBox', () => {
         const label = found(document.getElementById(region.getAttribute('aria-labelledby') ?? '') ?? undefined);
 
         expect(ghost.classList.contains('invisible')).toBe(true);
+        expect(ghost.classList.contains('h-0')).toBe(true);
         expect(ghost.textContent).toContain('This Site Is Having Problems');
         expect(ghost.querySelectorAll('[id], [aria-live]')).toHaveLength(0);
         expect(cell.classList.contains('grid')).toBe(true);

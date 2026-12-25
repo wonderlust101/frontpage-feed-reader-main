@@ -1,5 +1,5 @@
 // A broken feed's card above its articles: what happened, when it last worked and was last tried, the one thing to do and a
-// quieter way out. A check's answer takes the dates' place; one that works says the feed is back, at the card's height.
+// quieter way out. A check's answer takes the dates' place; one that works says the feed is back.
 
 import type { Subscription } from '@frontpage/shared';
 import { useId, type ReactNode, type Ref } from 'react';
@@ -20,7 +20,7 @@ interface FeedProblemBoxProps {
     subscription: Subscription;
     // Null (or stale) once the feed works again; the card then shows only while the retry state is `recovered`.
     status: FeedStatus | null;
-    // The broken status the reader last saw: once back, an unseen copy of that card keeps its height for the visit.
+    // The broken status the reader last saw: once back, an unseen copy of that card starts at its height, then folds away.
     lastBroken?: FeedStatus;
     retry: RetryControl;
     boxRef?: Ref<HTMLElement>;
@@ -80,8 +80,12 @@ export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef
                             <Icon name="close" />
                         </button>
                     </div>
+                    {/* The card shrinks to its words smoothly rather than with a jump. shortcut: browsers without interpolate-size jump. */}
                     {problem && (
-                        <div inert className="invisible col-start-1 row-start-1">
+                        <div
+                            inert
+                            className="invisible col-start-1 row-start-1 h-0 overflow-clip transition-[height] duration-300 ease-out [interpolate-size:allow-keywords] starting:h-auto motion-reduce:transition-none"
+                        >
                             {problem}
                         </div>
                     )}
