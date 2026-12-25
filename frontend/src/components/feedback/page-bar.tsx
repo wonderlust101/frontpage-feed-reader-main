@@ -1,5 +1,5 @@
 // A bar across the workspace's foot, for news about the whole page: a warning that may pass by itself (Lemon) or that it has
-// (green). The words, then Retry and × together at the end. Its colours are the same in both themes.
+// (green). The words, then Try Again and × together at the end. Its colours are the same in both themes.
 
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '@/components/ui/icon';
@@ -28,14 +28,13 @@ export function PageBar({ tone = 'warning', icon, title, children, retry, onClos
         <section data-page-bar aria-label={title} className={`@container border-t-2 border-on-field pb-[env(safe-area-inset-bottom)] text-ui ${TONES[tone]}`}>
             <div className="flex min-h-15.5 items-center gap-2.5 py-2 pr-2 pl-4 @min-[40em]:gap-3.5 @min-[40em]:pr-7 @min-[40em]:pl-10">
                 <Icon name={icon} className="hidden size-5.75! @min-[20em]:block" />
-                {/* Retry drops under the words when they need the room; × stays at the end. */}
+                {/* Try Again drops under the words when they need the room; × stays at the end. */}
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1.5">
                     <p className="min-w-0 flex-[1_1_9.5em] @min-[40em]:flex @min-[40em]:items-baseline @min-[40em]:gap-3.5">
                         <b className="block whitespace-nowrap type-status">{title}</b> <span className="text-quiet">{children}</span>
                     </p>
                     {retry && (
                         <TryAgainButton
-                            label="Retry"
                             isBusy={retry.isBusy}
                             onTryAgain={retry.onRetry}
                             className="border-on-field! bg-on-field! px-3.5! py-2! text-on-ink! @min-[40em]:px-5!"

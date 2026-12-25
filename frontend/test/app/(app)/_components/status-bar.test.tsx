@@ -90,7 +90,7 @@ describe('StatusBar', () => {
         act(() => setOnline(false));
 
         expect(bar('You’re offline').textContent).toContain('You can read what’s already loaded');
-        expect(screen.queryAllByRole('button', { name: 'Retry' })).toHaveLength(0);
+        expect(screen.queryAllByRole('button', { name: 'Try Again' })).toHaveLength(0);
         expect(said()).toBe("You're offline.");
 
         jest.useFakeTimers();
@@ -146,7 +146,7 @@ describe('StatusBar', () => {
         expect(said()).toBe('');
     });
 
-    test('a refresh that fails shows the bar over the old articles, and a Retry that works takes it away', async () => {
+    test('a refresh that fails shows the bar over the old articles, and a Try Again that works takes it away', async () => {
         await show();
         fails = true;
         await refetch();
@@ -159,7 +159,7 @@ describe('StatusBar', () => {
         expect(screen.getByRole('region', { name: 'Couldn’t refresh' })).toBeTruthy();
 
         fails = false;
-        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Retry' })));
+        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Try Again' })));
         await waitFor(() => expect(hasBar()).toBe(false));
     });
 
