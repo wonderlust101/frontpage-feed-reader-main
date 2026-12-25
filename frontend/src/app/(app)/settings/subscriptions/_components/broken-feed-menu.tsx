@@ -1,6 +1,6 @@
 'use client';
 
-// A broken feed's ⋯ in Settings leads with its problem box's fixes (Retry, Add new address…), the first saying why it broke
+// A broken feed's ⋯ in Settings leads with its problem box's fixes (Check Again, Find New Address…), the first saying why it broke
 // (touch and keys get no tooltip), then the box itself (See what's wrong). Retry answers in a toast: the row has no box.
 
 import type { Subscription } from '@frontpage/shared';
@@ -36,7 +36,7 @@ export function BrokenFeedMenu({ subscription, status, ...menu }: BrokenFeedMenu
         kind: 'item',
         key: 'new-address',
         icon: 'website',
-        label: 'Add New Address…',
+        label: 'Find New Address…',
         opensDialog: true,
         onSelect: () =>
             openAddFeed({
@@ -46,8 +46,8 @@ export function BrokenFeedMenu({ subscription, status, ...menu }: BrokenFeedMenu
             }),
     };
     const isBusy = state.kind === 'retrying' || state.kind === 'waiting';
-    const retryItem: RowAction = { kind: 'item', key: 'retry', icon: 'refresh', label: state.kind === 'retrying' ? 'Retrying…' : 'Retry', disabled: isBusy, onSelect: () => void retry() };
-    const [first, ...rest] = [...(status.primary === 'retry' ? [retryItem] : []), ...(status.primary === 'add-new-address' || status.offersNewAddress ? [addNewAddress] : [])];
+    const retryItem: RowAction = { kind: 'item', key: 'retry', icon: 'refresh', label: state.kind === 'retrying' ? 'Checking…' : 'Check Again', disabled: isBusy, onSelect: () => void retry() };
+    const [first, ...rest] = [...(status.offersRetry ? [retryItem] : []), ...(status.offersNewAddress ? [addNewAddress] : [])];
     const fixes: RowAction[] = [
         ...(first?.kind === 'item' ? [{ ...first, hint: status.what }, ...rest] : []),
         { kind: 'link', key: 'problem', icon: 'info', label: "See What's Wrong", href: readerFeedHref(subscription.slug) },

@@ -114,7 +114,7 @@ describe("a broken feed's ⋯", () => {
 
         const [first] = screen.getAllByRole('menuitem');
 
-        expect(first?.textContent).toContain('Retry');
+        expect(first?.textContent).toContain('Check Again');
         act(() => first?.click());
         await waitFor(() => expect(api.requests.some((request) => request.method === 'POST' && request.path === '/api/subscriptions/s-css/retry')).toBe(true));
     });
@@ -126,7 +126,7 @@ describe("a broken feed's ⋯", () => {
 
         const [first] = screen.getAllByRole('menuitem');
 
-        expect(first?.getAttribute('aria-label')).toBe('Retry');
+        expect(first?.getAttribute('aria-label')).toBe('Check Again');
         expect(first?.textContent).toContain("The site has a problem, so it couldn't send its feed.");
     });
 

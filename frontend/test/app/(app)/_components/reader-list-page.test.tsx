@@ -231,7 +231,7 @@ describe('ReaderListPage', () => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
 
         const { container } = renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
-        const region = screen.getByRole('region', { name: "Couldn't reach this feed." });
+        const region = screen.getByRole('region', { name: 'This Site Isn’t Answering' });
 
         expect(region.compareDocumentPosition(screen.getByRole('article')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(container.querySelector('header > div > p')?.textContent ?? '').not.toContain("Can't reach");
@@ -240,7 +240,7 @@ describe('ReaderListPage', () => {
     test('a working feed has no problem box and no quiet note', () => {
         renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
 
-        expect(screen.queryByText('What happened')).toBeNull();
+        expect(screen.queryByRole('region')).toBeNull();
         expect(screen.queryByText('Nothing is broken.')).toBeNull();
     });
 
@@ -252,7 +252,7 @@ describe('ReaderListPage', () => {
         const note = screen.getByText('Nothing is broken.');
 
         expect(note.compareDocumentPosition(screen.getByRole('article')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(screen.queryByText('What happened')).toBeNull();
+        expect(screen.queryByRole('region')).toBeNull();
 
         act(goOffline);
 
@@ -266,9 +266,9 @@ describe('ReaderListPage', () => {
         api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
         api.answer('GET', '/api/items/counts', { body: COUNTS });
         renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
-        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Retry' })));
+        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Check Again' })));
 
-        await screen.findByRole('region', { name: 'This feed is back.' });
+        await screen.findByRole('region', { name: 'This Feed Is Back' });
         expect(screen.queryByText('Nothing is broken.')).toBeNull();
     });
 
@@ -278,7 +278,7 @@ describe('ReaderListPage', () => {
 
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions, preferences: PREFERENCES });
         renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
-        fireEvent.click(screen.getByRole('button', { name: 'Unsubscribe…' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Unsubscribe' }));
 
         expect(sidebar?.getState().unsubscribing).toEqual(found(subscriptions.subscriptions.find((entry) => entry.feedId === 'f-css')));
     });
@@ -290,7 +290,7 @@ describe('ReaderListPage', () => {
     ])("a dead feed's Add new address… opens the add-feed dialog on its category, with its site %p filled in, offering to replace it", (siteUrl, address) => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed('dead', siteUrl), preferences: PREFERENCES });
         renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
-        fireEvent.click(screen.getByRole('button', { name: 'Add New Address…' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Find New Address' }));
 
         expect(addFeedOpened).toEqual([{ categoryId: 'design', address, replaces: { subscriptionId: 's-css', title: 'CSS-Tricks' } }]);
     });
@@ -300,31 +300,27 @@ describe('ReaderListPage', () => {
         answerRetryWorks();
         renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
 
-        const retry = screen.getByRole('button', { name: 'Retry' });
+        const retry = screen.getByRole('button', { name: 'Check Again' });
 
         retry.focus();
         await act(async () => void fireEvent.click(retry));
 
-        const box = await screen.findByRole('region', { name: 'This feed is back.' });
+        const box = await screen.findByRole('region', { name: 'This Feed Is Back' });
 
         // The only Retry left is the unseen ghost's, which nothing can reach.
-        expect(screen.getByRole('button', { name: 'Retry' }).closest('[inert]')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Check Again' }).closest('[inert]')).toBeTruthy();
         expect(document.activeElement).toBe(box);
     });
 
-    // The rule under the header keeps its pill's line too, unseen, so nothing below it moves up.
-    test("after Retry works, the box and the page rule keep the broken feed's height for the visit, as unseen ghosts", async () => {
+    test("after a check works, the box keeps the broken feed's height for the visit, as an unseen ghost", async () => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
         answerRetryWorks();
+        renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
+        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Check Again' })));
 
-        const { container } = renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
+        const box = await screen.findByRole('region', { name: 'This Feed Is Back' });
 
-        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Retry' })));
-
-        const box = await screen.findByRole('region', { name: 'This feed is back.' });
-
-        expect(box.querySelector('[inert]')?.textContent).toContain("Couldn't reach this feed.");
-        expect(container.querySelector('header .invisible')?.textContent).toBe("Can't reach");
+        expect(box.querySelector('[inert]')?.textContent).toContain('This Site Isn’t Answering');
     });
 
     // The broken status is a new object on every render; the snapshot keys on the subscription, so it settles.
@@ -338,25 +334,25 @@ describe('ReaderListPage', () => {
             for (let i = 0; i < 5; i++)
                 rerender(page({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks', first));
         }).not.toThrow();
-        expect(screen.getByRole('region', { name: "Couldn't reach this feed." }).querySelector('[inert]')).toBeNull();
+        expect(screen.getByRole('region', { name: 'This Site Isn’t Answering' }).querySelector('[inert]')).toBeNull();
     });
 
     test('when a retry finds a problem Retry can\'t fix, focus moves from Retry to the box, so it is not lost with the button', async () => {
         const subscriptions = brokenFeed();
-        const stopped = { ...subscriptions.subscriptions[0], lastError: { code: 'network', message: 'Could not resolve host', upstreamStatus: null, retryable: false } };
+        const stopped = { ...subscriptions.subscriptions[0], lastError: { code: 'too_large', message: 'Too large', upstreamStatus: null, retryable: false } };
 
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions, preferences: PREFERENCES });
         api.answer('POST', '/api/subscriptions/s-css/retry', { body: { subscription: stopped } });
         renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
 
-        const retry = screen.getByRole('button', { name: 'Retry' });
+        const retry = screen.getByRole('button', { name: 'Check Again' });
 
         retry.focus();
         await act(async () => void fireEvent.click(retry));
 
-        await screen.findByRole('link', { name: 'Manage in Settings' });
-        expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
-        expect(document.activeElement).toBe(screen.getByRole('region', { name: "Couldn't reach this feed." }));
+        await screen.findByRole('button', { name: 'Find New Address' });
+        expect(screen.queryByRole('button', { name: 'Check Again' })).toBeNull();
+        expect(document.activeElement).toBe(screen.getByRole('region', { name: 'This Feed Is Too Big to Load' }));
     });
 
     test('when Retry works after the reader moved on, focus stays where they put it', async () => {
@@ -364,7 +360,7 @@ describe('ReaderListPage', () => {
         answerRetryWorks(true);
         renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
 
-        const retry = screen.getByRole('button', { name: 'Retry' });
+        const retry = screen.getByRole('button', { name: 'Check Again' });
         const title = screen.getByRole('heading', { level: 1, name: 'CSS-Tricks' });
 
         retry.focus();
@@ -372,7 +368,7 @@ describe('ReaderListPage', () => {
         title.focus();
         await act(async () => api.release());
 
-        await screen.findByRole('region', { name: 'This feed is back.' });
+        await screen.findByRole('region', { name: 'This Feed Is Back' });
         expect(document.activeElement).toBe(title);
     });
 
@@ -383,8 +379,8 @@ describe('ReaderListPage', () => {
         const first = firstPage();
         const { rerender } = render(page({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks', first));
 
-        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Retry' })));
-        await screen.findByRole('region', { name: 'This feed is back.' });
+        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Check Again' })));
+        await screen.findByRole('region', { name: 'This Feed Is Back' });
         rerender(page({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks', first, false));
         (document.activeElement as HTMLElement | null)?.blur();
         rerender(page({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks', first, true));
@@ -400,7 +396,7 @@ describe('ReaderListPage', () => {
         act(goOffline);
 
         expect(offlineStrip().textContent).toContain("You're offline.");
-        expect(screen.queryByText('What happened')).toBeNull();
+        expect(screen.queryByRole('region')).toBeNull();
         expect(screen.queryByRole('link', { name: /Can't reach/ })).toBeNull();
         expect(screen.getAllByText(/Can't reach/).length).toBeGreaterThan(0);
         expect(container.textContent).not.toContain('see below');

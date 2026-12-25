@@ -5,30 +5,24 @@ import { describe, expect, test } from 'bun:test';
 import { feedStatus, healthLine, needsAttention, retryWaitMessage } from '../../../../src/app/(app)/_lib/feed-status';
 import { subscription } from '../../../helpers/reader';
 
-const RETRY = "We'll keep checking the feed for you, or you can try now.";
-const FIX_SOON = "The site needs to fix this, and it's usually fixed soon.";
-const NO_RETRY = "We'll keep checking. If it doesn't come back, use Add new address to find the feed again.";
-const NEW_ADDRESS = "Use Add new address and give us the site's address. We'll look for its feed. Then unsubscribe from this one.";
-const DEAD_RETRY = 'This may not fix itself. Try once more, or use Add new address to find the feed again. Then unsubscribe from this one.';
-const DEAD_NO_RETRY = 'This may not fix itself. Use Add new address to find the feed again. Then unsubscribe from this one.';
+type Row = [string, FeedErrorCode, number | null, boolean, 'failing' | 'address', string, string | undefined, RegExp];
 
-type Row = [string, FeedErrorCode, number | null, boolean, 'failing' | 'address', string, string, string];
-
+// `highlight` marks a problem that may pass by itself.
 const ROWS: Row[] = [
-    ['timeout', 'timeout', null, true, 'failing', 'Can\'t reach', 'The site took too long to send us its feed.', `The site may be slow right now. ${RETRY}`],
-    ['network', 'network', null, true, 'failing', 'Can\'t reach', "We couldn't reach the site at all.", `The site may be offline for a short time. ${RETRY}`],
-    ['http_5xx', 'http_5xx', 503, true, 'failing', 'Can\'t reach', "The site has a problem, so it couldn't send its feed.", `${FIX_SOON} ${RETRY}`],
-    ['404', 'http_4xx', 404, false, 'address', 'Address broken', "The site moved or removed this feed, so the feed's address doesn't work anymore.", `This won't fix itself. ${NEW_ADDRESS}`],
-    ['410', 'http_4xx', 410, false, 'address', 'Address broken', "The site moved or removed this feed, so the feed's address doesn't work anymore.", `This won't fix itself. ${NEW_ADDRESS}`],
-    ['401', 'http_4xx', 401, false, 'failing', 'Can\'t reach', "The site made this feed private, so it won't send it to us.", "We can't sign in to the site for you. If the site has a public feed, add it as a new feed, then unsubscribe from this one."],
-    ['403', 'http_4xx', 403, false, 'failing', 'Can\'t reach', "The site made this feed private, so it won't send it to us.", "We can't sign in to the site for you. If the site has a public feed, add it as a new feed, then unsubscribe from this one."],
-    ['429', 'http_4xx', 429, true, 'failing', 'Can\'t reach', 'The site asked us to check its feed less often for now.', "You don't need to do anything. We'll give the site a short rest, then check the feed again."],
-    ['other 4xx', 'http_4xx', 400, false, 'failing', 'Can\'t reach', 'The site said no when we asked for its feed.', "The feed's address may be wrong. If the site lists another feed, add it as a new feed, then unsubscribe from this one."],
-    ['not_a_feed', 'not_a_feed', null, false, 'address', 'Address broken', "The feed's address now opens a normal web page on the site, not a feed.", `The site may have moved its feed. ${NEW_ADDRESS}`],
-    ['parse_error', 'parse_error', null, true, 'failing', 'Can\'t reach', "The site sent its feed in a broken form, so we couldn't read it.", `${FIX_SOON} ${RETRY}`],
-    ['too_large', 'too_large', null, false, 'failing', 'Can\'t reach', 'This feed is too big for us to read.', 'Look on the site for a smaller feed, like one for a single topic. Add that one as a new feed, then unsubscribe from this one.'],
-    ['blocked_url', 'blocked_url', null, false, 'failing', 'Can\'t reach', "The feed's address points to a place we don't read from, to keep your account safe.", "Use the site's public feed instead: add it as a new feed, then unsubscribe from this one."],
-    ['invalid_url', 'invalid_url', null, false, 'address', 'Address broken', "The feed's address isn't a correct web address.", 'The address may have a typing mistake. Add the right address as a new feed, then unsubscribe from this one.'],
+    ['timeout', 'timeout', null, true, 'failing', 'This Site Isn’t Answering', 'Isn’t Answering', /keep knocking/],
+    ['network', 'network', null, true, 'failing', 'This Site Isn’t Answering', 'Isn’t Answering', /keep knocking/],
+    ['http_5xx', 'http_5xx', 503, true, 'failing', 'This Site Is Having Problems', 'Is Having Problems', /tripped over its own feed/],
+    ['404', 'http_4xx', 404, false, 'address', 'This Feed Needs a New Address', undefined, /won’t fix itself/],
+    ['410', 'http_4xx', 410, false, 'address', 'This Feed Needs a New Address', undefined, /won’t fix itself/],
+    ['401', 'http_4xx', 401, false, 'failing', 'This Feed Is Private Now', undefined, /don’t have a key/],
+    ['403', 'http_4xx', 403, false, 'failing', 'This Feed Is Private Now', undefined, /don’t have a key/],
+    ['429', 'http_4xx', 429, true, 'failing', 'We Checked This Site Too Often', 'Too Often', /asked us to slow down/],
+    ['other 4xx', 'http_4xx', 400, false, 'failing', 'This Site Won’t Share This Feed', undefined, /asked nicely/],
+    ['not_a_feed', 'not_a_feed', null, false, 'address', 'This Feed Needs a New Address', undefined, /won’t fix itself/],
+    ['parse_error', 'parse_error', null, true, 'failing', 'We Can’t Read This Feed', 'Can’t Read This Feed', /scrambled/],
+    ['too_large', 'too_large', null, false, 'failing', 'This Feed Is Too Big to Load', undefined, /smaller one/],
+    ['blocked_url', 'blocked_url', null, false, 'failing', 'We Can’t Open This Address', undefined, /keep your account safe/],
+    ['invalid_url', 'invalid_url', null, false, 'address', 'This Address Doesn’t Work', undefined, /typo/],
 ];
 
 function feed(health: Subscription['health'], error: { code: FeedErrorCode; status: number | null; retryable: boolean } | null) {
@@ -47,79 +41,56 @@ describe('feedStatus', () => {
     });
 
     for (const row of ROWS) {
-        const [label, , , retryable, kind, pill, what, can] = row;
+        const [label, code, , retryable, kind, headline, highlight, line] = row;
 
-        test(label, () => {
+        test(`${label}: its own headline and line, and the button that can help`, () => {
             const status = feedStatus(feed('error', error(row)));
 
             expect(status).toMatchObject({
                 kind,
-                pill,
-                what,
-                can,
-                action: retryable ? 'retry' : 'settings',
+                pill: kind === 'address' ? 'Address broken' : "Can't reach",
+                headline,
                 primary: retryable ? 'retry' : 'add-new-address',
+                offersRetry: retryable,
                 offersNewAddress: !retryable,
             });
+            expect(status?.label).toBe(kind === 'address' ? 'Address Broken' : ['timeout', 'network'].includes(code) ? 'Can’t Reach' : 'Didn’t Load');
+            expect(status?.line).toMatch(line);
+            expect(status?.highlight).toBe(highlight);
+            // The card cuts the headline there to mark it.
+            expect(headline.endsWith(highlight ?? '')).toBe(true);
         });
-    }
 
-    test('a failing feed says "this feed" in its headline', () => {
-        expect(feedStatus(feed('error', { code: 'timeout', status: null, retryable: true }))?.headline).toBe("Couldn't reach this feed.");
-        expect(feedStatus(feed('error', { code: 'http_4xx', status: 404, retryable: false }))?.headline).toBe("This feed's address stopped working.");
-    });
+        test(`dead after ${label}: looks for a new address, and keeps the cause`, () => {
+            const cause = feedStatus(feed('error', error(row)))?.what;
+            const status = feedStatus(feed('dead', error(row)));
 
-    for (const row of ROWS) {
-        const [label, , , retryable, , , what] = row;
-
-        test(`dead after ${label} keeps what happened, with its own "what you can do"`, () => {
-            expect(feedStatus(feed('dead', error(row)))).toMatchObject({
+            expect(status).toMatchObject({
                 kind: 'dead',
                 pill: 'Stopped working',
-                headline: 'This feed has stopped working.',
-                what: `We have tried to get this feed for more than a week. ${what}`,
-                can: retryable ? DEAD_RETRY : DEAD_NO_RETRY,
-                action: retryable ? 'retry' : 'settings',
-                primary: retryable ? 'retry' : 'add-new-address',
+                headline: 'This Feed Stopped Working',
+                what: `We have tried to get this feed for more than a week. ${cause}`,
+                primary: 'add-new-address',
+                offersRetry: retryable,
                 offersNewAddress: true,
             });
+            expect(status?.highlight).toBeUndefined();
         });
     }
 
-    test('a dead feed whose last error is a retryable 503 still offers Retry', () => {
-        const status = feedStatus(feed('dead', { code: 'http_5xx', status: 503, retryable: true }));
-
-        expect(status?.action).toBe('retry');
-        expect(status?.what.startsWith('We have tried to get this feed for more than a week.')).toBe(true);
+    // A site that can't be found at all: it may still come back, and it may have moved.
+    test('a passing problem the server calls permanent still offers a check, with a new address beside it', () => {
+        expect(feedStatus(feed('error', { code: 'network', status: null, retryable: false }))).toMatchObject({ primary: 'retry', offersRetry: true, offersNewAddress: true });
     });
 
-    // The box then leads with Manage in Settings, so the copy can't promise "try now"; a new address is offered beside it.
-    for (const row of ROWS.filter(([, code, status]) => ['timeout', 'network', 'http_5xx', 'parse_error'].includes(code) || status === 429)) {
-        const [label, , , , , , what] = row;
-
-        test(`${label} that can't be retried points to Settings and keeps what happened`, () => {
-            const stopped = { ...error(row), retryable: false };
-
-            expect(feedStatus(feed('error', stopped))).toMatchObject({ what, can: NO_RETRY, action: 'settings', primary: 'settings', offersNewAddress: true });
-            expect(feedStatus(feed('dead', stopped))).toMatchObject({ can: DEAD_NO_RETRY, action: 'settings', primary: 'add-new-address', offersNewAddress: true });
-        });
-    }
-
-    test('an error feed with no last error offers Settings, so its copy points there too', () => {
-        expect(feedStatus(feed('error', null))).toMatchObject({ can: NO_RETRY, action: 'settings', primary: 'settings', offersNewAddress: true });
+    // A problem only a new address fixes, which the server still lets the reader check again.
+    test('a retryable private feed leads with a check, with a new address beside it', () => {
+        expect(feedStatus(feed('error', { code: 'http_4xx', status: 403, retryable: true }))).toMatchObject({ primary: 'retry', offersNewAddress: true });
     });
 
-    // A problem only a new address fixes, which the server still lets the reader retry: Retry leads, the new address follows.
-    test('a retryable private feed offers Retry first and a new address too', () => {
-        expect(feedStatus(feed('error', { code: 'http_4xx', status: 403, retryable: true }))).toMatchObject({ action: 'retry', primary: 'retry', offersNewAddress: true });
-    });
-
-    test('a dead feed with no last error falls back to Settings', () => {
-        expect(feedStatus(feed('dead', null))).toMatchObject({ kind: 'dead', action: 'settings' });
-    });
-
-    test('an error feed with no last error gets the generic failing copy', () => {
-        expect(feedStatus(feed('error', null))).toMatchObject({ kind: 'failing', what: "We couldn't reach the site at all." });
+    test('an error feed with no last error reads as a site that isn’t answering', () => {
+        expect(feedStatus(feed('error', null))).toMatchObject({ kind: 'failing', headline: 'This Site Isn’t Answering' });
+        expect(feedStatus(feed('dead', null))).toMatchObject({ kind: 'dead', offersRetry: false });
     });
 
     test('needsAttention is true for error and dead, false for stale and active', () => {
@@ -133,29 +104,28 @@ describe('feedStatus', () => {
         expect(feedStatus(feed('stale', null))).toEqual({
             kind: 'stale',
             pill: 'Quiet lately',
+            label: 'Quiet Lately',
             headline: '',
             what: "The feed works; the site just hasn't posted anything new for a while. We'll keep checking.",
-            can: 'Nothing is broken. Keep the feed for when the site posts again, or remove it in Settings.',
-            action: 'settings',
-            primary: 'settings',
+            line: '',
+            primary: 'add-new-address',
+            offersRetry: false,
             offersNewAddress: false,
         });
     });
 
-    test('the copy has no title, backend words, idioms or vague "address"', () => {
+    test('the copy has no title, or backend words', () => {
         const all = [
             ...ROWS.flatMap((row) => [feedStatus(feed('error', error(row))), feedStatus(feed('dead', error(row)))]),
             ...ROWS.map((row) => feedStatus(feed('error', { ...error(row), retryable: false }))),
             feedStatus(feed('stale', null)),
         ];
 
-        const texts = [...all.flatMap((status) => [status?.headline, status?.what, status?.can]), retryWaitMessage('limit'), retryWaitMessage('busy')];
+        const texts = [...all.flatMap((status) => [status?.headline, status?.line, status?.what]), retryWaitMessage('limit'), retryWaitMessage('busy')];
 
         for (const text of texts) {
             expect(text).not.toContain('Secret Title');
             expect(text).not.toMatch(/\d{3}|server|http|request|url|error code/i);
-            expect(text).not.toMatch(/garbled|sorted|on its end|turned away|\bdown\b/i);
-            expect(text).not.toMatch(/\b(this|its|an?) address\b/i);
         }
     });
 });

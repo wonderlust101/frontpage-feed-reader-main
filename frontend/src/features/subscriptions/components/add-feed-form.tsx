@@ -34,7 +34,7 @@ interface AddFeedFormProps {
     newCategory: ReactNode;
     // Help opened from the address's note, drawn under the field.
     help?: ReactNode;
-    // A broken feed the new one can replace (its Add new address…): a box under the address, ticked to start.
+    // A broken feed the new one can replace (its Find New Address…): a box under the address, ticked to start.
     replaces?: { title: string; isTicked: boolean; onTickedChange: (isTicked: boolean) => void } | null;
     status: AddFeedStatus;
     note: AddFeedNote | null;

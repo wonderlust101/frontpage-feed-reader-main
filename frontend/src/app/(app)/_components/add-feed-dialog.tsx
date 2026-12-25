@@ -31,7 +31,7 @@ interface AddFeedDialogProps {
     library: ReaderLibrary;
     // The category to start on; undefined: the page's own (a category's or a feed's page), else Uncategorized.
     categoryId: string | null | undefined;
-    // A broken feed's site, for its Add new address…; never sent until the reader asks.
+    // A broken feed's site, for its Find New Address…; never sent until the reader asks.
     startAddress?: string;
     // That broken feed, which the first feed added replaces, if the reader leaves its box ticked.
     replaces?: AddFeedOptions['replaces'];

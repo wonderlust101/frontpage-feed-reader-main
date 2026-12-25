@@ -15,7 +15,7 @@ interface FeedRowMenuProps {
     // "sidebar": the row is the tab stop and Shift+F10 opens "⋯"; "table": "⋯" is a tab stop of its own.
     place?: 'sidebar' | 'table';
     reorder?: RowMoves;
-    // A broken feed's own fixes (Retry, Add new address…), first in the menu.
+    // A broken feed's own fixes (Check Again, Find New Address…), first in the menu.
     fixes?: RowAction[];
     onTogglePin: () => void;
     onRename?: () => void;

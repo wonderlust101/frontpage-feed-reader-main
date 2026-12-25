@@ -1,22 +1,20 @@
 // The framed card a state is told in: its tilted label over the top edge, its sticker in the corner, then the words, the
 // one button and what they are about. Its rooms change with its own width and text size, not the screen's.
 
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 
-interface StateCardProps {
+// `className`: the gap above the card, whose label rises 1.5rem over its edge.
+interface StateCardProps extends Omit<ComponentProps<'section'>, 'label'> {
     label: ReactNode;
     sticker?: ReactNode;
-    children: ReactNode;
-    // The gap above the card, whose label rises 1.5rem over its edge.
-    className?: string;
 }
 
-export function StateCard({ label, sticker, children, className = '' }: StateCardProps) {
+export function StateCard({ label, sticker, children, className = '', ...props }: StateCardProps) {
     return (
-        <section className={`@container relative mr-1 rounded-stage border-2 border-control-edge bg-workspace text-ui shadow-lifted ${className}`}>
+        <section {...props} className={`@container relative mr-1 rounded-stage border-2 border-control-edge bg-workspace text-ui shadow-lifted ${className}`}>
             {sticker}
-            <div className="px-5 pb-5.5 @min-[36em]:px-8 @min-[36em]:pb-7">
+            <div className="px-4 pb-5.5 @min-[36em]:px-8 @min-[36em]:pb-7">
                 {/* In the flow, so the words keep clear of it at every text size. */}
                 <div className="relative -mt-6 mb-3.5 -ml-1 @min-[36em]:mb-5 @min-[36em]:-ml-2">{label}</div>
                 {children}

@@ -91,13 +91,13 @@ function saidCount() {
 }
 
 function retryButton() {
-    return screen.getByRole('button', { name: 'Retry' }) as HTMLButtonElement;
+    return screen.getByRole('button', { name: 'Check Again' }) as HTMLButtonElement;
 }
 
 // The box's Retry line in the dates' place: a polite live region, so the hook doesn't announce it as well. The hidden
 // copy of the longest answer, which only keeps the line's height, is skipped.
 function statusLine() {
-    const line = within(screen.getByRole('region')).getByText(/Still can't reach it|Try again in/, { ignore: '[aria-hidden="true"]' });
+    const line = within(screen.getByRole('region')).getByText(/We tried again at|Try again in/, { ignore: '[aria-hidden="true"]' });
 
     expect(line.closest('[aria-live="polite"]')).toBeTruthy();
 
@@ -152,7 +152,7 @@ describe('useRetryFeed', () => {
         expect(client?.getQueryState(itemsKey({ kind: 'feed', id: 'f1' }))?.isInvalidated).toBe(true);
         expect(client?.getQueryState(ITEM_COUNTS_KEY)?.isInvalidated).toBe(true);
         expect(said()).toBe('This feed is back.');
-        expect(screen.getByRole('region', { name: 'This feed is back.' })).toBeTruthy();
+        expect(screen.getByRole('region', { name: 'This Feed Is Back' })).toBeTruthy();
     });
 
     test('an answer that is working but stale is still recovered', async () => {
@@ -161,10 +161,10 @@ describe('useRetryFeed', () => {
         await pressRetry();
 
         expect(control?.state).toEqual({ kind: 'recovered' });
-        expect(screen.getByText('Back working')).toBeTruthy();
+        expect(screen.getByText('Back Working')).toBeTruthy();
     });
 
-    test('a still-failing answer says "Still can\'t reach it." in the box\'s Retry line only', async () => {
+    test('a still-failing answer says it is still a no-show in the box\'s Retry line only', async () => {
         api.answer('POST', RETRY_PATH, { body: { subscription: { ...FAILING, lastFetchedAt: TRIED_AT } } });
         renderBox();
         await pressRetry();
@@ -172,8 +172,7 @@ describe('useRetryFeed', () => {
         expect(control?.state).toEqual({ kind: 'still-failing', triedAt: TRIED_AT });
         expect(cached('s1').lastFetchedAt).toBe(TRIED_AT);
         expect(saidCount()).toBe(0);
-        expect(statusLine()).toMatch(/^Still can't reach it\. Tried \S.*\.$/);
-        expect(within(screen.getByRole('region')).getByText(/Still can't reach it/).querySelector(`time[datetime="${TRIED_AT}"]`)).toBeTruthy();
+        expect(statusLine()).toMatch(/^Still a no-show\. We tried again at \S.*\.$/);
         expect(retryButton().disabled).toBe(false);
     });
 
@@ -197,7 +196,7 @@ describe('useRetryFeed', () => {
 
         await waitFor(() => expect(api.requests).toHaveLength(2));
         expect(control?.state).toEqual({ kind: 'retrying' });
-        expect(screen.getByRole('button', { name: 'Retrying…' }).getAttribute('aria-busy')).toBe('true');
+        expect(screen.getByRole('button', { name: 'Checking…' }).getAttribute('aria-busy')).toBe('true');
 
         await act(async () => {
             api.release();

@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 
 // `categoryId`: the category to start on; left out, the page's own. `address`: the field's text to start with.
-// `replaces`: a broken feed (its Add new address…), which the feed added can replace.
+// `replaces`: a broken feed (its Find New Address…), which the feed added can replace.
 export interface AddFeedOptions {
     categoryId?: string | null;
     address?: string;

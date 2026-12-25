@@ -1,22 +1,32 @@
-// The one yellow button on an error, with what came of it: "Still a no-show." once a try has failed too.
+// The one yellow button on a state, with what came of it: "Still a no-show." once a try has failed too.
 
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import type { TryAgainState } from './hooks/use-try-again';
 
 interface TryAgainButtonProps {
+    label?: string;
+    busyLabel?: string;
     isBusy: boolean;
+    // Off for a while (the server asked for a wait).
+    isWaiting?: boolean;
     onTryAgain: () => void;
     className?: string;
 }
 
-// Busy but never disabled, so focus stays on it. Both words share one cell, so its width never changes.
-export function TryAgainButton({ isBusy, onTryAgain, className = '' }: TryAgainButtonProps) {
+// Busy or waiting but never `disabled`, so focus stays on it. Both words share one cell, so its width never changes.
+export function TryAgainButton({ label = 'Try Again', busyLabel = 'Trying…', isBusy, isWaiting = false, onTryAgain, className = '' }: TryAgainButtonProps) {
     return (
-        <Button size="grow" aria-busy={isBusy || undefined} className={`justify-center ${className}`} onClick={isBusy ? undefined : onTryAgain}>
+        <Button
+            size="grow"
+            aria-busy={isBusy || undefined}
+            aria-disabled={isWaiting || undefined}
+            className={`justify-center aria-disabled:cursor-not-allowed aria-disabled:opacity-40 ${className}`}
+            onClick={isBusy || isWaiting ? undefined : onTryAgain}
+        >
             <span className="grid justify-items-center">
-                <span aria-hidden={isBusy || undefined} className={`[grid-area:1/1] ${isBusy ? 'invisible' : ''}`}>Try Again</span>
-                <span aria-hidden={!isBusy || undefined} className={`[grid-area:1/1] ${isBusy ? '' : 'invisible'}`}>Trying…</span>
+                <span aria-hidden={isBusy || undefined} className={`[grid-area:1/1] ${isBusy ? 'invisible' : ''}`}>{label}</span>
+                <span aria-hidden={!isBusy || undefined} className={`[grid-area:1/1] ${isBusy ? '' : 'invisible'}`}>{busyLabel}</span>
             </span>
         </Button>
     );
@@ -33,14 +43,15 @@ export function TryAgainNote({ state, className = '' }: { state: TryAgainState; 
     );
 }
 
-// The first failure gives the time; a repeat counts the tries and says what to do next.
+// The first failure gives the time; a repeat counts the tries and says what to do next. A time like en-CA's "1:13 p.m."
+// already ends the sentence.
 export function StillNoShow({ time, tries }: { time: string; tries: number }) {
     return (
         <>
             <Icon name="error" className="mt-[0.1lh] text-error" />
             <span>
                 <span className="font-semibold text-ink">Still a no-show.</span>{' '}
-                {tries > 1 ? `We’ve tried again ${tries} times, last at ${time}. Give it a few minutes.` : `We tried again at ${time}.`}
+                {tries > 1 ? `We’ve tried again ${tries} times, last at ${time}${time.endsWith('.') ? '' : '.'} Give it a few minutes.` : `We tried again at ${time}${time.endsWith('.') ? '' : '.'}`}
             </span>
         </>
     );

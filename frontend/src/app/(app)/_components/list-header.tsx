@@ -73,8 +73,6 @@ interface ListHeaderProps {
     // The feed's health (null: healthy or not a feed page), and whether its problem box is on the page to say it instead.
     status?: FeedStatus | null;
     problemBoxShown?: boolean;
-    // The broken status a retry fixed this visit: the rule keeps its pill's line, unseen, as the box keeps its height.
-    lastBroken?: FeedStatus;
     // The list's "Unread" filter, at the toolbar's start; `filtered` while it is on.
     filter?: ReactNode;
     filtered?: boolean;
@@ -82,7 +80,7 @@ interface ListHeaderProps {
 
 export function ListHeader(props: ListHeaderProps) {
     const { scope, title: initialTitle, color: initialColor, menu, RenameField, titleRef, filter, filtered = false } = props;
-    const { status = null, problemBoxShown = false, lastBroken } = props;
+    const { status = null, problemBoxShown = false } = props;
     const source = useLibrarySource();
     const { title, color } = useListTitle(scope, { title: initialTitle, color: initialColor });
     const { data: categories, isPending: categoriesPending } = useQuery(source.categories);
@@ -130,8 +128,7 @@ export function ListHeader(props: ListHeaderProps) {
     // Only while the box is away (offline, the strip takes its place): the box says it all, with its ways out.
     const chip = isBroken && !problemBoxShown && status.pill;
     const staleEnding = status?.kind === 'stale' && newestSortAt !== undefined && now !== null;
-    const heldPill = problemBoxShown && !status ? lastBroken?.pill : undefined;
-    const rule = <PageRule color={RULE_INK} status={status ? { tone: status.kind === 'stale' ? 'quiet' : 'broken', pill: status.pill } : undefined} />;
+    const rule = <PageRule color={RULE_INK} status={status && !problemBoxShown ? { tone: status.kind === 'stale' ? 'quiet' : 'broken', pill: status.pill } : undefined} />;
     // All Items names the broken feeds: one leads to its page, several to Settings' list of them.
     const brokenFeeds = scope.kind === 'all' ? (subscriptions?.subscriptions.filter(needsAttention) ?? []) : [];
     const onlyBroken = brokenFeeds.length === 1 ? brokenFeeds[0] : undefined;
@@ -284,16 +281,7 @@ export function ListHeader(props: ListHeaderProps) {
                     </TextLink>
                 </p>
             )}
-            {heldPill ? (
-                <div className="grid items-center">
-                    <div className="col-start-1 row-start-1">{rule}</div>
-                    <div className="invisible col-start-1 row-start-1">
-                        <PageRule color={RULE_INK} status={{ tone: 'broken', pill: heldPill }} />
-                    </div>
-                </div>
-            ) : (
-                rule
-            )}
+            {rule}
         </header>
     );
 }

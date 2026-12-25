@@ -39,7 +39,6 @@ interface ListFrameProps extends ListPageProps {
     // A feed's health for the header (see ListHeader), from a page that tracks it.
     status?: FeedStatus | null;
     problemBoxShown?: boolean;
-    lastBroken?: FeedStatus;
     // Between the header and the articles: the page's own boxes and notes.
     notices?: ReactNode;
     // After the list's end.
@@ -56,7 +55,7 @@ const FILTER_NOTE = 'Shows only unread articles. Remembered on this device.';
 const NO_FIRST_PAGE: Promise<null> = Object.assign(Promise.resolve(null), { status: 'fulfilled', value: null });
 
 export function ListFrame(props: ListFrameProps) {
-    const { scope, title, color, firstPage, unreadOnly: serverUnreadOnly, menu, RenameField, status, problemBoxShown, lastBroken, notices, end } = props;
+    const { scope, title, color, firstPage, unreadOnly: serverUnreadOnly, menu, RenameField, status, problemBoxShown, notices, end } = props;
     const client = useQueryClient();
     const online = useOnline();
     const { announce } = useFeedbackActions();
@@ -103,7 +102,6 @@ export function ListFrame(props: ListFrameProps) {
                 titleRef={titleRef}
                 status={status}
                 problemBoxShown={problemBoxShown}
-                lastBroken={lastBroken}
                 filtered={unreadOnly}
                 filter={
                     // Named apart from the rows' titles, which a screen reader hears as "Unread, <title>"; the note says what it remembers.

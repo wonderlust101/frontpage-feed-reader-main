@@ -138,7 +138,7 @@
 /* A state's tilted label: never wider than a small phone's card at the largest text. */
 @utility type-label {
     font-family: var(--font-display);
-    font-size: min(var(--text-label), 8cqi);
+    font-size: min(var(--text-label), 7.2cqi);
     line-height: 1.25;
     font-weight: 700;
 }

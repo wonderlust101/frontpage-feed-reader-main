@@ -47,7 +47,7 @@ export function ReaderListPage(props: ListPageProps) {
     const problemBoxShown = online && subscription !== undefined && ((status !== null && status.kind !== 'stale') || retry.state.kind === 'recovered');
     // A quiet feed works: its note says so, never beside the box, whose "This feed is back." already does.
     const quietShown = online && subscription !== undefined && status?.kind === 'stale' && !problemBoxShown;
-    const retryShown = problemBoxShown && status?.action === 'retry';
+    const retryShown = problemBoxShown && status?.offersRetry;
     const retrySettled = retry.state.kind !== 'idle' && retry.state.kind !== 'retrying';
     const hadRetry = useRef(retryShown);
 
@@ -103,7 +103,6 @@ export function ReaderListPage(props: ListPageProps) {
             RenameField={PageRename}
             status={status}
             problemBoxShown={problemBoxShown}
-            lastBroken={lastBroken?.status}
             notices={notices}
         />
     );
