@@ -13,11 +13,9 @@ export interface ToastMessage {
     id: number;
     tone: 'done' | 'error';
     icon?: IconName;
-    // An error's tilted label, when "Didn't Save" isn't what happened.
-    label?: string;
     // What happened, as the headline: "Deleted" or "Couldn't move".
     lead: string;
-    // What it happened to. It takes one line where room is short, cut by CSS alone: hover shows it whole, and it is read whole.
+    // What it happened to. It takes one line, or two on a phone, cut by CSS alone: hover shows it whole, and it is read whole.
     name?: string;
     // Anything more to say, in full.
     message?: string;

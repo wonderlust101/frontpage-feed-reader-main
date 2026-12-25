@@ -106,8 +106,7 @@ export function ShellToast({ toast, announcement }: { toast: ShellToastElement |
             <div role="status" className="flex justify-center *:pointer-events-auto">
                 {isError ? null : toast}
             </div>
-            {/* Room for the label over the toast's edge, so focus kept clear of the toast is clear of that too. */}
-            <div role="alert" className="flex justify-center not-empty:pt-6 *:pointer-events-auto">
+            <div role="alert" className="flex justify-center *:pointer-events-auto">
                 {isError ? toast : null}
             </div>
             <p role="status" className="sr-only">

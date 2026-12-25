@@ -1,4 +1,4 @@
-// Toast: a long name cut by CSS alone, its label and time, and closing it by × or a swipe. The feed glyph sits optically
+// Toast: a long name cut by CSS alone, its look and time, and closing it by × or a swipe. The feed glyph sits optically
 // centred in the sticker, clear of its ring.
 
 import { withDom } from '../../helpers/dom';
@@ -23,17 +23,17 @@ describe('Toast', () => {
         expect(name.getAttribute('aria-hidden')).toBeNull();
     });
 
-    test('an error wears its label and never leaves by itself; a done message runs its time', () => {
-        const { container, rerender } = render(<Toast tone="error" lead="Couldn't move" onDismiss={() => {}} />);
+    test('an error is the same message in red, and never leaves by itself; a done one runs its time', () => {
+        const { container, rerender } = render(<Toast tone="done" lead="Deleted" name="Design" windowMs={10_000} onUndo={() => {}} onDismiss={() => {}} />);
+        const button = screen.getByRole('button', { name: 'Undo' }).className;
 
-        expect(screen.getByText('Didn’t Save')).toBeTruthy();
-        expect(container.querySelector('.toast-timer')).toBeNull();
-
-        rerender(<Toast tone="error" label="Didn’t Copy" lead="Couldn't copy the link" onDismiss={() => {}} />);
-        expect(screen.getByText('Didn’t Copy')).toBeTruthy();
-
-        rerender(<Toast tone="done" lead="Deleted" windowMs={10_000} onDismiss={() => {}} />);
         expect(container.querySelector<HTMLElement>('.toast-timer')?.style.getPropertyValue('--toast-window')).toBe('10000ms');
+
+        rerender(<Toast tone="error" lead="Couldn't delete" name="Design" onRetry={() => {}} onDismiss={() => {}} />);
+
+        expect(screen.getByRole('button', { name: 'Try Again' }).className).toBe(button);
+        expect(container.querySelector('.toast .bg-destructive svg')).toBeTruthy();
+        expect(container.querySelector('.toast-timer')).toBeNull();
     });
 
     test('Close closes it', () => {
