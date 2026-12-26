@@ -5,7 +5,6 @@ import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { Suspense, type ReactNode } from 'react';
 import { AccountBoundary } from '@/features/auth/components/account-boundary';
-import { AccountMenu } from '@/features/auth/components/account-menu';
 import { GuestActions } from '@/features/auth/components/guest-actions';
 import { GuestRow } from '@/features/auth/components/guest-row';
 import { ACCOUNT_FEATURE_VIEWS } from '@/features/auth/account-features';
@@ -23,6 +22,7 @@ import { readPreferences } from '@/features/preferences/preferences-server';
 import { readSubscriptions } from '@/features/subscriptions/subscriptions-server';
 import { READER_HOME, readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
 import { GuestShell } from './_components/guest-shell';
+import { ReaderAccountMenu } from './_components/reader-account-menu';
 import { ReaderShell } from './_components/reader-shell';
 import { ShellFallback } from './_components/shell-fallback';
 
@@ -102,5 +102,5 @@ function Reader({ account, children }: { account: ReactNode; children: ReactNode
 async function Account() {
     const user = await currentUser();
 
-    return user && <AccountMenu user={user} settingsHref={SETTINGS_HOME} />;
+    return user && <ReaderAccountMenu user={user} settingsHref={SETTINGS_HOME} />;
 }

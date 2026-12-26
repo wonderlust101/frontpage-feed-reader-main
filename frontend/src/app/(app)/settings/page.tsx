@@ -6,7 +6,8 @@ import { requireUser } from '@/features/auth/require-user';
 import { SETTINGS_HOME } from '@/lib/routes';
 import { SETTINGS_SECTIONS } from '../_lib/settings-sections';
 import { CtrlKHint } from './_components/ctrl-k-hint';
-import { IdentitySheet, SheetIdentityFallback, SheetIdentityView } from './_components/identity-sheet';
+import { IdentitySheet, SheetIdentityFallback } from './_components/identity-sheet';
+import { ReaderIdentity } from './_components/reader-identity';
 import { SectionTiles } from './_components/section-tiles';
 
 export default function SettingsHome() {
@@ -33,5 +34,5 @@ export default function SettingsHome() {
 async function SheetIdentity() {
     const user = await requireUser(SETTINGS_HOME);
 
-    return <SheetIdentityView name={user.name} email={user.email} emailVerified={user.emailVerified} />;
+    return <ReaderIdentity user={user} />;
 }
