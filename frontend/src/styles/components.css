@@ -1147,6 +1147,7 @@
     .ledger-form {
         grid-column: 2 / -1;
         max-width: 26em;
+        overflow-wrap: anywhere;
     }
 
     @container (width < 34em) {
@@ -1158,6 +1159,10 @@
         .ledger-row > h2,
         .ledger-form {
             grid-column: 1 / -1;
+        }
+
+        .ledger-form {
+            margin-top: 0.25em;
         }
 
         .ledger-row[data-open]:has(.name-sticker) > h2 {

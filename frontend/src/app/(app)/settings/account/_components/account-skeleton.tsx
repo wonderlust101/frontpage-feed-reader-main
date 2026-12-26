@@ -8,7 +8,7 @@ export function AccountSkeleton() {
     return (
         <div aria-hidden="true">
             <LedgerRow label="Name" action={BUTTON}>
-                <div className="flex items-center gap-5 @max-[34em]:gap-3">
+                <div className="flex items-center gap-5 @max-[34em]:gap-3 @max-[14em]:flex-col @max-[14em]:items-start">
                     <span className="name-sticker">
                         <span className="name-sticker-slot" />
                     </span>

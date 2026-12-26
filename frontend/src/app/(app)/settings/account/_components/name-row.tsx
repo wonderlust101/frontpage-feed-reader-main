@@ -70,7 +70,7 @@ export function NameRow({ user, isOpen, onOpen, onClose }: NameRowProps) {
 
     return (
         <LedgerRow label="Name" action={edit}>
-            <div className="flex items-center gap-5 @max-[34em]:gap-3">
+            <div className="flex items-center gap-5 @max-[34em]:gap-3 @max-[14em]:flex-col @max-[14em]:items-start">
                 <NameSticker initials={initials} replaced={replaced} />
                 <div className="min-w-0">
                     <p className="type-headline font-extrabold tracking-[-0.03em]">{user.name}</p>
@@ -124,14 +124,15 @@ function NameForm({ user, onSaved, onClose }: NameFormProps) {
 
     return (
         <LedgerForm isBusy={isSubmitting} onSubmit={handleSubmit(save)} onClose={onClose} className="gap-4">
-            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-4">
+            {/* Under 14em (large text on a phone) the sticker goes above, or the field would hold two letters. */}
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 @max-[14em]:grid-cols-[minmax(0,1fr)]">
                 <NameSticker initials={initialsOf(user.name, user.email)} />
                 <TextField
                     aria-required
                     id="account-name"
                     label="Name"
                     autoComplete="name"
-                    className="mt-3 [&>label]:sr-only"
+                    className="mt-3 @max-[14em]:mt-0 [&>label]:sr-only"
                     error={errors.name?.message}
                     {...register('name', { onChange: () => setIsUnchanged(false) })}
                 />
