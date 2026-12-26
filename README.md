@@ -44,7 +44,7 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 │       ├── components/       # shared, feature-agnostic, in four groups: ui/ primitives (the popover and row menus too), brand/ (logo, stickers), feedback/ (toast store, queue and Toast), app-shell/ (shell-context.tsx, the header and the toast; sidebar/, category-list/, search/ and arrange/ for drag and drop)
 │       ├── lib/              # app plumbing with no UI: api/ (server.ts, browser.ts), query/ (the reader's query cache), hooks/ (shared hooks), preferences/, breakpoints.ts, routes.ts (paths code uses), failure-message.ts (the offline, no-answer and fallback lines every feature's errors share), store-context.tsx
 │       ├── types/            # ambient .d.ts files (env variables, CSS custom properties in style={…})
-│       └── styles/           # tokens.css (design tokens), components.css (component layer)
+│       └── styles/           # tokens.css (design tokens), components.css (component layer; the landing's is in (marketing)/landing.css)
 ├── backend/                  # Express → Railway (built from the repo root)
 │   ├── .env.example
 │   ├── drizzle.config.ts
@@ -265,7 +265,7 @@ docker compose run --rm migrate     # re-sync the Drizzle schema after editing *
 
 ## Design system
 
-The living reference is **`/design-system`** (`frontend/src/app/design-system/`): every token and component, working, in both themes. Tokens are in `frontend/src/styles/tokens.css`, component CSS in `components.css`, and Tailwind's theme mapping plus the type-role, `rule-t`/`rule-b` and focus rules in `src/app/globals.css`.
+The living reference is **`/design-system`** (`frontend/src/app/design-system/`): every token and component, working, in both themes. Tokens are in `frontend/src/styles/tokens.css`, component CSS in `components.css` (the landing page's own in `app/(marketing)/landing.css`, so no other page waits for it), and Tailwind's theme mapping plus the type-role, `rule-t`/`rule-b` and focus rules in `src/app/globals.css`.
 
 Decisions worth knowing before changing it:
 

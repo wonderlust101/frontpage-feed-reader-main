@@ -18,6 +18,15 @@ describe('landing.css', () => {
         expect(read('app/(marketing)/landing.css')).toMatch(/\.landing-page/);
     });
 
+    // The shared rule that hides a ring from script-only focus (tabindex -1) has the same weight and loads first, so the
+    // band's ring has to leave those elements out itself. The sample's row is one, and a click focuses it.
+    test('draws the band’s focus ring only on what Tab can reach', () => {
+        const rings = [...read('app/(marketing)/landing.css').matchAll(/^(\.landing-[^{]*:focus-visible[^{]*)\{/gm)].map((match) => match[1]!.trim());
+
+        expect(rings.length).toBeGreaterThan(0);
+        expect(rings.filter((selector) => !selector.includes(":not([tabindex='-1'])"))).toEqual([]);
+    });
+
     test('is used by the landing page alone', () => {
         const users = [...new Glob('**/*.{ts,tsx}').scanSync(SRC)].filter((file) => LANDING_CLASS.test(read(file)));
 

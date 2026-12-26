@@ -7,7 +7,7 @@ import { ArticleRow } from '@/features/items/components/article-row';
 import { DateHeading } from '@/features/items/components/date-heading';
 import { ReadDot } from '@/features/items/components/read-dot';
 import { READER_HOME } from '@/lib/routes';
-import { rowTime, SAMPLE_VIEWS, toSummary, viewSummary, type SampleView } from '../_data/sample-front-page';
+import { SAMPLE_VIEWS, sampleRowTime, toSummary, viewSummary, type SampleView } from '../_data/sample-front-page';
 import { SampleDeck } from './sample-deck';
 import { SessionSwap } from './session-swap';
 import { Today } from './today';
@@ -53,7 +53,7 @@ function SampleSheet({ view }: { view: SampleView }) {
                             <ArticleRow
                                 key={article.id}
                                 item={toSummary(article)}
-                                time={rowTime(article)}
+                                time={sampleRowTime(article)}
                                 target={{ kind: 'reader', href: READER_HOME }}
                                 hasOriginal
                                 status={<ReadDot isRead={false} />}

@@ -639,8 +639,8 @@
 }
 
 /* On a coloured band, a 3px ink ring with a 2px workspace gap, in both themes. Unlayered, like the global ring it */
-/* replaces: a layered rule can't override it. */
-.landing-band :focus-visible {
+/* replaces: a layered rule can't override it. Script-only focus keeps showing none, as everywhere (globals.css). */
+.landing-band :focus-visible:not([tabindex='-1']) {
     outline: 3px solid var(--color-on-field);
     outline-offset: 2px;
     box-shadow: 0 0 0 2px var(--color-workspace);

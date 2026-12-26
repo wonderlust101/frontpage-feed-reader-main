@@ -1,7 +1,7 @@
 // The landing's made-up articles and what the live line says for each sample view.
 
 import { describe, expect, test } from 'bun:test';
-import { SAMPLE_ARTICLE_IDS, SAMPLE_VIEWS, sampleArticles, toSummary, viewSummary } from '../../../../src/app/(marketing)/_data/sample-front-page';
+import { SAMPLE_ARTICLE_IDS, SAMPLE_VIEWS, sampleArticles, sampleRowTime, toSummary, viewSummary } from '../../../../src/app/(marketing)/_data/sample-front-page';
 
 const ALL = sampleArticles(SAMPLE_ARTICLE_IDS);
 
@@ -20,6 +20,12 @@ describe('sample articles', () => {
 
     test('keep to the landing copy rule: no em dashes', () => {
         expect(ALL.filter((article) => `${article.title} ${article.summary}`.includes('—'))).toEqual([]);
+    });
+
+    test('say their time the way the app does', () => {
+        const labels = ALL.map((article) => sampleRowTime(article).label);
+
+        expect(labels.filter((label) => !/^\d+( min|h) ago$/.test(label))).toEqual([]);
     });
 
     test('become the item a shipped row draws', () => {
