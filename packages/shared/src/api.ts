@@ -88,6 +88,7 @@ export type ApiErrorCode =
     | 'subscription_not_found'
     | 'item_not_found'
     | 'image_not_found'
+    | 'device_not_found'
     | 'rate_limited'
     | 'internal_error';
 
@@ -130,6 +131,27 @@ export interface Preferences {
 
 export interface PreferencesResponse {
     preferences: Preferences;
+}
+
+// A tablet counts as a phone.
+export type DeviceKind = 'computer' | 'phone' | 'unknown';
+
+/** A browser the reader is signed in on: one per session. */
+export interface Device {
+    id: string;
+    // "Firefox on Linux", or null for a browser we don't know.
+    name: string | null;
+    kind: DeviceKind;
+    // Where it signed in from, not where it is now.
+    ipAddress: string | null;
+    // Accurate to a day: sessions are renewed at most that often.
+    lastActiveAt: string;
+    isCurrent: boolean;
+}
+
+export interface DeviceListResponse {
+    // This device first, then the most recently active.
+    devices: Device[];
 }
 
 export type FeedHealth = 'active' | 'stale' | 'error' | 'dead';

@@ -39,3 +39,19 @@ export function currentUser(res: Response): AuthUser {
 
     return user;
 }
+
+/**
+ * The session this request came with, as stored by requireAuth: the device the reader is on.
+ *
+ * @param res - The response whose locals hold the session.
+ * @returns The session's id (not its token).
+ * @throws {Error} A plain Error (a logged 500) when the route has no requireAuth: that's a bug, not a 401.
+ */
+export function currentSessionId(res: Response): string {
+    const id = res.locals.auth?.session.id;
+
+    if (!id)
+        throw new Error('currentSessionId() needs requireAuth on this route');
+
+    return id;
+}

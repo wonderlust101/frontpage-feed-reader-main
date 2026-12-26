@@ -50,15 +50,41 @@ export async function startTestApp(): Promise<TestApp> {
  * @returns A client that sends their session cookie and the site's Origin.
  * @throws {Error} When sign-up doesn't answer 200.
  */
-export async function signUp(baseUrl: string, email = `${crypto.randomUUID()}@example.com`): Promise<ApiClient> {
-    const res = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
+export function signUp(baseUrl: string, email = `${crypto.randomUUID()}@example.com`): Promise<ApiClient> {
+    return startSession(baseUrl, 'sign-up', { email, password: PASSWORD, name: 'Ada' });
+}
+
+/**
+ * Signs in a reader that {@link signUp} made, as another browser would.
+ *
+ * @param baseUrl - The API's URL.
+ * @param email - Their email.
+ * @param userAgent - What the browser calls itself.
+ * @returns A client with a session of its own.
+ * @throws {Error} When sign-in doesn't answer 200.
+ */
+export function signIn(baseUrl: string, email: string, userAgent: string): Promise<ApiClient> {
+    return startSession(baseUrl, 'sign-in', { email, password: PASSWORD }, { 'User-Agent': userAgent });
+}
+
+/**
+ * Signs up or in, and keeps the cookie.
+ *
+ * @param baseUrl - The API's URL.
+ * @param action - Which of the two.
+ * @param body - What the form sends.
+ * @param extraHeaders - More headers for this one request.
+ * @returns A client that sends the new session's cookie.
+ */
+async function startSession(baseUrl: string, action: 'sign-up' | 'sign-in', body: Record<string, string>, extraHeaders: Record<string, string> = {}): Promise<ApiClient> {
+    const res = await fetch(`${baseUrl}/api/auth/${action}/email`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Origin: SITE_ORIGIN },
-        body: JSON.stringify({ email, password: PASSWORD, name: 'Ada' }),
+        headers: { 'Content-Type': 'application/json', Origin: SITE_ORIGIN, ...extraHeaders },
+        body: JSON.stringify(body),
     });
 
     if (!res.ok)
-        throw new Error(`Sign-up answered ${res.status}: ${await res.text()}`);
+        throw new Error(`${action} answered ${res.status}: ${await res.text()}`);
 
     const { user } = (await res.json()) as { user: { id: string } };
     const cookie = res.headers
