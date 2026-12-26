@@ -1,0 +1,161 @@
+// The password row, opened and saved in place: what is sent, what the reader sees and hears, and that nothing typed stays.
+
+import { withDom } from '../../../../../helpers/dom';
+import { authChanges, authServer } from '../../../../../helpers/auth-client';
+import { renderAccountPage, row } from '../../../../../helpers/account-page';
+import { fullLoads, trackNavigations } from '../../../../../helpers/navigation';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, test } from 'bun:test';
+
+withDom();
+
+beforeEach(() => {
+    trackNavigations();
+    authServer.answer = { data: { token: null }, error: null };
+    authChanges.length = 0;
+});
+
+const current = () => screen.getByLabelText<HTMLInputElement>('Current password');
+const next = () => screen.getByLabelText<HTMLInputElement>('New password');
+const otherDevices = () => screen.getByRole<HTMLInputElement>('checkbox', { name: /^Sign out other devices/ });
+const openButton = () => screen.getByRole('button', { name: 'Change Password' });
+const passwordInputs = () => document.querySelectorAll('input[type="password"]').length;
+
+function openWith(currentPassword: string, newPassword: string) {
+    fireEvent.click(openButton());
+    fireEvent.change(current(), { target: { value: currentPassword } });
+    fireEvent.change(next(), { target: { value: newPassword } });
+}
+
+function submit() {
+    fireEvent.submit(current().form!);
+}
+
+describe('opening and closing', () => {
+    test('opening it closes the name row, and the current password gets the focus', () => {
+        renderAccountPage();
+        fireEvent.click(screen.getByRole('button', { name: 'Edit Name' }));
+        fireEvent.click(openButton());
+
+        expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
+        expect(document.activeElement === current()).toBe(true);
+    });
+
+    test.each([
+        ['Cancel', () => fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))],
+        ['Escape', () => fireEvent.keyDown(next(), { key: 'Escape' })],
+    ])('%s takes the typed passwords off the page and returns focus to the row’s button', (_, close) => {
+        renderAccountPage();
+        openWith('old password', 'a new password');
+        close();
+
+        expect(passwordInputs()).toBe(0);
+        expect(document.activeElement === openButton()).toBe(true);
+
+        fireEvent.click(openButton());
+        expect(current().value + next().value).toBe('');
+    });
+
+    test('leaving the page takes them off too', async () => {
+        const page = renderAccountPage();
+
+        openWith('old password', 'a new password');
+        page.leave();
+
+        await waitFor(() => expect(passwordInputs()).toBe(0));
+    });
+
+    test('a name saved after this row was opened leaves it open', async () => {
+        const { promise, resolve } = Promise.withResolvers<{ data: unknown; error: null }>();
+        const { said } = renderAccountPage();
+
+        authServer.answer = () => promise;
+        fireEvent.click(screen.getByRole('button', { name: 'Edit Name' }));
+        fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Ada King' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save Name' }));
+        await waitFor(() => expect(authChanges).toHaveLength(1));
+        fireEvent.click(openButton());
+        resolve({ data: { status: true }, error: null });
+
+        await waitFor(() => expect(said).toEqual(['Name saved. You’re now Ada King.']));
+        expect(current()).toBeTruthy();
+        expect(within(row('Name')).getByText('Ada King')).toBeTruthy();
+    });
+});
+
+describe('changing it', () => {
+    test.each([
+        [true, 'Password changed. Other devices are signed out.'],
+        [false, 'Password changed.'],
+    ])('sends it once with "sign out other devices" (on at first) as %p, closes and says so', async (signsOut, message) => {
+        const { said } = renderAccountPage();
+
+        openWith('old password', 'a new password');
+        expect(otherDevices().checked).toBe(true);
+
+        if (!signsOut)
+            fireEvent.click(otherDevices());
+
+        submit();
+        submit();
+        await screen.findByText('Changed just now');
+
+        expect(authChanges).toEqual([
+            { route: 'changePassword', body: { currentPassword: 'old password', newPassword: 'a new password', revokeOtherSessions: signsOut } },
+        ]);
+        expect(said).toEqual([message]);
+        expect(passwordInputs()).toBe(0);
+        expect(document.activeElement === openButton()).toBe(true);
+    });
+
+    test('opening the row again takes "Changed just now" away', async () => {
+        renderAccountPage();
+        openWith('old password', 'a new password');
+        submit();
+        await screen.findByText('Changed just now');
+        fireEvent.click(openButton());
+
+        expect(screen.queryByText('Changed just now')).toBeNull();
+    });
+
+    test('a new password under 8 characters is refused under its field, and nothing is sent', async () => {
+        renderAccountPage();
+        openWith('old password', 'short');
+        submit();
+
+        expect(await screen.findByText('Use at least 8 characters.')).toBeTruthy();
+        expect(authChanges).toHaveLength(0);
+    });
+
+    test('a wrong current password says so under its field and empties both', async () => {
+        authServer.answer = { data: null, error: { status: 400, code: 'INVALID_PASSWORD' } };
+        renderAccountPage();
+        openWith('not it', 'a new password');
+        submit();
+
+        expect(await screen.findByText('That’s not your current password. Try again.')).toBeTruthy();
+        expect(current().value + next().value).toBe('');
+        expect(document.activeElement === current()).toBe(true);
+    });
+
+    test('too many guesses says how long to wait, above the form', async () => {
+        authServer.answer = { data: null, error: { status: 429 } };
+        renderAccountPage();
+        openWith('not it', 'a new password');
+        submit();
+
+        expect(await screen.findByText(/That’s a lot of tries in a row/)).toBeTruthy();
+        expect(screen.getByText('Couldn’t change your password.')).toBeTruthy();
+    });
+
+    test('an ended session leaves for the guest page instead of showing an error', async () => {
+        authServer.answer = { data: null, error: { status: 401, code: 'UNAUTHORIZED' } };
+        renderAccountPage();
+        openWith('old password', 'a new password');
+        submit();
+
+        await waitFor(() => expect(fullLoads).toHaveLength(1));
+        expect(fullLoads[0]).toStartWith('/signed-out?next=');
+        expect(screen.queryByText('Couldn’t change your password.')).toBeNull();
+    });
+});

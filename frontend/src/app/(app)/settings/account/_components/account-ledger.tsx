@@ -8,6 +8,7 @@ import { useLayoutEffect, useState } from 'react';
 import { useSessionUser } from '@/features/auth/hooks/use-session-user';
 import { EmailRow } from './email-row';
 import { NameRow } from './name-row';
+import { PasswordRow } from './password-row';
 
 type RowName = 'name' | 'password';
 
@@ -36,6 +37,7 @@ function Rows({ user }: { user: SessionUser }) {
         <>
             <NameRow user={reader} {...toggles('name')} />
             <EmailRow email={reader.email} emailVerified={reader.emailVerified} />
+            <PasswordRow {...toggles('password')} />
         </>
     );
 }

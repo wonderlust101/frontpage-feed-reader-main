@@ -5,7 +5,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { SessionUser } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, type SubmitEvent } from 'react';
+import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod/mini';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
@@ -20,8 +20,8 @@ import { initialsOf } from '@/features/auth/initials';
 import { nameSchema } from '@/features/auth/schemas';
 import { endSession } from '@/lib/full-page-load';
 import { SESSION_USER_KEY } from '@/lib/query/keys';
-import { useFocusFirstField } from '../_hooks/use-focus-first-field';
 import { useFocusWhenClosed } from '../_hooks/use-focus-when-closed';
+import { LedgerForm } from './ledger-form';
 import { LedgerFormRow, LedgerRow } from './ledger-row';
 import { NameSticker } from './name-sticker';
 import { RowNote } from './row-note';
@@ -84,7 +84,6 @@ export function NameRow({ user, isOpen, onOpen, onClose }: NameRowProps) {
 function NameForm({ user, onSaved, onClose }: NameFormProps) {
     const client = useQueryClient();
     const { announce } = useFeedbackActions();
-    const form = useFocusFirstField();
     const [isUnchanged, setIsUnchanged] = useState(false);
     const { register, handleSubmit, setError, control, formState } = useForm<z.infer<typeof nameSchema>>({
         resolver: zodResolver(nameSchema),
@@ -123,16 +122,8 @@ function NameForm({ user, onSaved, onClose }: NameFormProps) {
         onSaved();
     }
 
-    // A second press, or Enter, while the first save is on its way sends nothing.
-    function submit(event: SubmitEvent<HTMLFormElement>) {
-        if (isSubmitting)
-            event.preventDefault();
-        else
-            void handleSubmit(save)(event);
-    }
-
     return (
-        <form ref={form} noValidate method="post" onSubmit={submit} onKeyDown={(event) => event.key === 'Escape' && onClose()} className="grid gap-4">
+        <LedgerForm isBusy={isSubmitting} onSubmit={handleSubmit(save)} onClose={onClose} className="gap-4">
             <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-4">
                 <NameSticker initials={initialsOf(user.name, user.email)} />
                 <TextField
@@ -147,7 +138,7 @@ function NameForm({ user, onSaved, onClose }: NameFormProps) {
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 {/* As wide as "Save Name", so "Saving…" moves nothing. */}
-                <Button type="submit" size="grow" aria-busy={isSubmitting || undefined} className="min-w-[8em] justify-center">
+                <Button type="submit" size="grow" aria-busy={isSubmitting || undefined} className="min-w-[min(100%,8em)] justify-center">
                     {isSubmitting ? 'Saving…' : 'Save Name'}
                 </Button>
                 <Button variant="quiet" onClick={onClose}>
@@ -156,6 +147,6 @@ function NameForm({ user, onSaved, onClose }: NameFormProps) {
                 {/* Always there, so nothing moves when it shows. */}
                 <StatusPill className={isUnsaved || isUnchanged ? '' : 'invisible'}>{isUnchanged ? 'Nothing to save' : 'Not saved yet'}</StatusPill>
             </div>
-        </form>
+        </LedgerForm>
     );
 }
