@@ -1,5 +1,6 @@
 // Sign-in failures stay vague on purpose ("email or password"), so the form never reveals which emails have accounts.
 
+import { MAX_NAME_LENGTH } from '@frontpage/shared';
 import type { AuthFailure } from './auth-request';
 import { failureMessage } from '@/lib/failure-message';
 import { INVALID_EMAIL_MESSAGE, PASSWORD_TOO_LONG_MESSAGE, PASSWORD_TOO_SHORT_MESSAGE } from './schemas';
@@ -11,6 +12,7 @@ const MESSAGES: Record<string, string> = {
     USER_ALREADY_EXISTS: ACCOUNT_EXISTS_MESSAGE,
     USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: ACCOUNT_EXISTS_MESSAGE,
     INVALID_EMAIL: INVALID_EMAIL_MESSAGE,
+    INVALID_NAME: `Enter a name of up to ${MAX_NAME_LENGTH} characters.`,
     PASSWORD_TOO_SHORT: PASSWORD_TOO_SHORT_MESSAGE,
     PASSWORD_TOO_LONG: PASSWORD_TOO_LONG_MESSAGE,
     INVALID_PASSWORD: 'That’s not your current password. Try again.',
@@ -35,13 +37,18 @@ export function authErrorMessage(failure: AuthFailure): string {
         if (!seconds)
             return TOO_MANY_REQUESTS_MESSAGE;
 
-        const wait = seconds === 1 ? '1 second' : `${seconds} seconds`;
-
-        return `${TOO_MANY_TRIES} Try again in ${wait}.`;
+        return `${TOO_MANY_TRIES} Try again in ${waitText(seconds)}.`;
     }
 
     if (failure.status >= 500)
         return UNAVAILABLE_MESSAGE;
 
     return failureMessage(failure, MESSAGES);
+}
+
+function waitText(seconds: number): string {
+    if (seconds > 60)
+        return `${Math.ceil(seconds / 60)} minutes`;
+
+    return seconds === 1 ? '1 second' : `${seconds} seconds`;
 }

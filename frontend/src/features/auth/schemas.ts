@@ -1,7 +1,7 @@
 // Limits come from @frontpage/shared, the same values the API enforces. Sign-in never checks password length, so
 // accounts made under older rules can still sign in. zod/mini keeps the browser bundle to the checks used here.
 
-import { CODE_LENGTH, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@frontpage/shared';
+import { CODE_LENGTH, isReadableName, MAX_NAME_LENGTH, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@frontpage/shared';
 import { z } from 'zod/mini';
 
 // Zod otherwise probes for `new Function`, which the Content Security Policy blocks, so every page would log a violation.
@@ -14,8 +14,6 @@ export const INVALID_EMAIL_MESSAGE = 'Enter an email address like name@example.c
 export const PASSWORD_TOO_SHORT_MESSAGE = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
 
 export const PASSWORD_TOO_LONG_MESSAGE = `Use at most ${MAX_PASSWORD_LENGTH} characters.`;
-
-const MAX_NAME_LENGTH = 100;
 
 const email = z.pipe(
     z.string().check(z.minLength(1, { error: 'Enter your email address.' })),
@@ -33,7 +31,11 @@ const newPassword = z
 
 const name = z
     .string()
-    .check(z.trim(), z.minLength(1, { error: 'Enter your name.' }), z.maxLength(MAX_NAME_LENGTH, { error: `Use at most ${MAX_NAME_LENGTH} characters.` }));
+    .check(
+        z.trim(),
+        z.refine(isReadableName, { error: 'Enter your name.' }),
+        z.maxLength(MAX_NAME_LENGTH, { error: `Use at most ${MAX_NAME_LENGTH} characters.` }),
+    );
 
 const codeWithoutSpaces = z.pipe(
     z.string(),
@@ -46,6 +48,8 @@ const code = z.pipe(
 );
 
 export const signInSchema = z.object({ email, password: currentPassword });
+
+export const nameSchema = z.object({ name });
 
 export const signUpSchema = z.object({ name, email, password: newPassword });
 

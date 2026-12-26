@@ -138,6 +138,18 @@ describe('production cookies and rate limits', () => {
         expect((await prodAuth.handler(signInRequest('ada@example.com', '203.0.113.11'))).status).toBe(401);
     });
 
+    test('an eleventh password change in 5 minutes is refused, so an open session is no way to guess the password', async () => {
+        const prodAuth = createInProduction();
+        const TRIES = 11;
+        const responses = [];
+
+        for (let i = 0; i < TRIES; i += 1)
+            responses.push(await prodAuth.handler(signInRequest('ada@example.com', '203.0.113.20', 'change-password')));
+
+        expect(responses.map((res) => res.status === 429)).toEqual([...Array<boolean>(TRIES - 1).fill(false), true]);
+        expect(Number(responses.at(-1)?.headers.get('X-Retry-After'))).toBeGreaterThan(290);
+    });
+
     test('session checks are never rate-limited, even from one IP (the site servers)', async () => {
         const prodAuth = createInProduction();
         const SESSION_CHECKS = 150;
@@ -196,6 +208,86 @@ describe('sign up and sign in', () => {
 
         await auth.api.signOut({ headers: new Headers({ cookie }) });
         expect(await auth.api.getSession({ headers: new Headers({ cookie }) })).toBeNull();
+    });
+});
+
+describe('what a user record accepts', () => {
+    const BAD_NAMES = ['', '   ', 'x'.repeat(101), 'a\nb', 'a\u0000b', '\u200b\u200b'];
+
+    // A request from the site, signed in when there is a cookie; answers with the status and Better Auth's error code.
+    async function post(path: string, body: Record<string, unknown>, cookie = '') {
+        const res = await auth.handler(
+            new Request(`${API}/api/auth/${path}`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', origin: 'http://localhost:3000', cookie },
+                body: JSON.stringify(body),
+            }),
+        );
+        const answer = (await res.json()) as { code?: string } | null;
+
+        return { status: res.status, code: answer?.code };
+    }
+
+    function signUpAnyone() {
+        return signUp(`${crypto.randomUUID()}@example.com`);
+    }
+
+    async function readUser(cookie: string) {
+        const session = await auth.api.getSession({ headers: new Headers({ cookie }) });
+
+        return session!.user;
+    }
+
+    test.each(BAD_NAMES)('sign-up refuses the name %j and makes no account', async (name) => {
+        const reader = { email: 'bad-name@example.com', password: PASSWORD };
+
+        expect(await post('sign-up/email', { ...reader, name })).toEqual({ status: 400, code: 'INVALID_NAME' });
+        expect((await post('sign-in/email', reader)).status).toBe(401);
+    });
+
+    test.each([...BAD_NAMES, 42])('an edit refuses the name %j and keeps the old one', async (name) => {
+        const cookie = await signUpAnyone();
+
+        expect(await post('update-user', { name }, cookie)).toEqual({ status: 400, code: 'INVALID_NAME' });
+        expect((await readUser(cookie)).name).toBe('Ada');
+    });
+
+    test.each([
+        ['  Ada King  ', 'Ada King'],
+        ['Zoë O’Brien 🚀', 'Zoë O’Brien 🚀'],
+        ['x'.repeat(100), 'x'.repeat(100)],
+    ])('an edit saves %j as %j', async (name, saved) => {
+        const cookie = await signUpAnyone();
+
+        expect((await post('update-user', { name }, cookie)).status).toBe(200);
+        expect((await readUser(cookie)).name).toBe(saved);
+    });
+
+    test('a picture is refused on both routes: nothing shows one, and it would be read on every request', async () => {
+        const image = 'https://example.com/ada.png';
+        const refused = { status: 400, code: 'IMAGE_NOT_ALLOWED' };
+        const cookie = await signUpAnyone();
+
+        expect(await post('sign-up/email', { email: 'picture@example.com', password: PASSWORD, name: 'Ada', image })).toEqual(refused);
+        expect(await post('update-user', { image }, cookie)).toEqual(refused);
+        expect((await readUser(cookie)).image).toBeNull();
+    });
+
+    test.each([
+        { emailVerified: true },
+        { email: 'eve@example.com' },
+        { id: 'someone-else' },
+        { role: 'admin' },
+        { createdAt: '2020-01-01T00:00:00.000Z' },
+    ])('%j sent with a name changes nothing but the name', async (extra) => {
+        const cookie = await signUpAnyone();
+        const before = await readUser(cookie);
+
+        await post('update-user', { name: 'Ada King', ...extra }, cookie);
+
+        const after = await readUser(cookie);
+
+        expect(after).toEqual({ ...before, name: after.name, updatedAt: after.updatedAt });
     });
 });
 

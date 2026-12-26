@@ -1,7 +1,15 @@
-import { CODE_LENGTH, CODE_LIFETIME_MINUTES, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, RESET_TOKEN_MINUTES } from '@frontpage/shared';
+import {
+    CODE_LENGTH,
+    CODE_LIFETIME_MINUTES,
+    isReadableName,
+    MAX_NAME_LENGTH,
+    MAX_PASSWORD_LENGTH,
+    MIN_PASSWORD_LENGTH,
+    RESET_TOKEN_MINUTES,
+} from '@frontpage/shared';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { createAuthMiddleware, isAPIError } from 'better-auth/api';
+import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { env } from '../../config/env';
 import { sendEmail, type Email } from '../../lib/email';
@@ -16,11 +24,16 @@ type AuthDatabase = Parameters<typeof drizzleAdapter>[0];
 
 interface RateLimitRule { window: number; max: number }
 
+interface UserFields { name?: unknown; image?: unknown }
+
 type SendAuthEmail = (email: Email) => Promise<void>;
 
 const SESSION_DAYS = 30;
 const SECONDS_PER_DAY = 60 * 60 * 24;
 const DEV_RATE_LIMIT_DIVISOR = 10;
+
+// Someone at a reader's open session could guess the current password: this allows 2,880 tries a day, not 25,920.
+const CHANGE_PASSWORD_LIMIT: RateLimitRule = { window: 5 * 60, max: 10 };
 
 const UNUSED_CODE_PATHS = [
     '/sign-in/email-otp',
@@ -101,6 +114,13 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
             }),
         ],
         disabledPaths: UNUSED_CODE_PATHS,
+        // On the record, not the routes, so every path that writes a user is checked.
+        databaseHooks: {
+            user: {
+                create: { before: async (user) => checkUser(user) },
+                update: { before: async (changes) => checkUser(changes) },
+            },
+        },
         hooks: {
             // Better Auth has no callback for an in-app password change. After hooks run even when the route failed
             // (the result is then an APIError), so a wrong current password must not send "your password was changed".
@@ -125,7 +145,9 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
             enabled: env.NODE_ENV !== 'test',
             customRules: {
                 '/get-session': false,
-                ...(env.NODE_ENV === 'production' ? {} : { '/**': shortenRateLimitWindow }),
+                ...(env.NODE_ENV === 'production'
+                    ? { '/change-password': CHANGE_PASSWORD_LIMIT }
+                    : { '/change-password': (request) => shortenRateLimitWindow(request, CHANGE_PASSWORD_LIMIT), '/**': shortenRateLimitWindow }),
             },
         },
         // A crash (not one of Better Auth's own 4xx, which it still answers) goes to our error handler: logged described
@@ -146,6 +168,30 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
             disableOriginCheck: false,
         },
     });
+}
+
+/**
+ * Checks what is about to be saved to a user record, and trims its name.
+ *
+ * @remarks Better Auth accepts any string for both, and always sends the `name` key, undefined when it isn't changing.
+ * @param fields - The fields being written.
+ * @returns The fields to save, in the shape Better Auth's database hooks expect.
+ * @throws {APIError} IMAGE_NOT_ALLOWED (400) for a picture: nothing shows one, and every session check would load it.
+ * @throws {APIError} INVALID_NAME (400) when the name is blank, too long or not readable text.
+ */
+function checkUser<T extends UserFields>(fields: T): { data: T } {
+    if (fields.image != null)
+        throw new APIError('BAD_REQUEST', { code: 'IMAGE_NOT_ALLOWED', message: 'Profile pictures aren\'t supported.' });
+
+    if (fields.name === undefined)
+        return { data: fields };
+
+    const name = typeof fields.name === 'string' ? fields.name.trim() : '';
+
+    if (name.length > MAX_NAME_LENGTH || !isReadableName(name))
+        throw new APIError('BAD_REQUEST', { code: 'INVALID_NAME', message: `Enter a name of up to ${MAX_NAME_LENGTH} characters.` });
+
+    return { data: { ...fields, name } };
 }
 
 /**
