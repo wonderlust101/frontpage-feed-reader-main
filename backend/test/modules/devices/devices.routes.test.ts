@@ -70,6 +70,20 @@ describe('GET /api/devices', () => {
         expect(new Date(devices[0]!.lastActiveAt).toISOString()).toBe(devices[0]!.lastActiveAt);
     });
 
+    // Better Auth saves an IPv6 address's network part (its first half), every zero written out.
+    test.each([
+        ['2001:0db8:85a3:08d3:0000:0000:0000:0000', '2001:db8:85a3:8d3::'],
+        ['203.0.113.7', '203.0.113.7'],
+        ['not:an:address', 'not:an:address'],
+        [null, null],
+    ])('the address %p is shown as %p', async (saved, shown) => {
+        const reader = await signUp(server.url);
+
+        await server.db.update(sessions).set({ ipAddress: saved }).where(eq(sessions.userId, reader.userId));
+
+        expect((await devicesOf(reader))[0]!.ipAddress).toBe(shown);
+    });
+
     // Better Auth's own list refuses a session older than a day (its freshAge).
     test('a session 25 hours old still gets its list', async () => {
         const reader = await signUp(server.url);

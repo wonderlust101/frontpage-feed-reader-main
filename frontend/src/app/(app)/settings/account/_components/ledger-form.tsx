@@ -3,10 +3,10 @@
 // An open row's form and its two buttons: its first field takes the focus and Escape closes it. While it saves, nothing on
 // the page can close it or send it twice, so a failure has its form to show in.
 
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type SubmitEvent } from 'react';
-import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type SubmitEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
+import { useSaySlow } from '../_hooks/use-say-slow';
+import { BusyLabel } from './busy-label';
 
 interface LedgerFormProps {
     isBusy: boolean;
@@ -20,12 +20,8 @@ interface LedgerFormProps {
     children: ReactNode;
 }
 
-// A save longer than this is said aloud: "Saving…" is only on the button, and focus may be in a field.
-const SLOW_SAVE_MS = 1000;
-
 export function LedgerForm({ isBusy, submitLabel, closeLabel, note, className, onSubmit, onClose, children }: LedgerFormProps) {
     const form = useRef<HTMLFormElement>(null);
-    const { announce } = useFeedbackActions();
 
     // Not the form library's setFocus: it waits a tick, and useFocusWhenClosed would take the focus in between.
     useLayoutEffect(() => {
@@ -35,14 +31,7 @@ export function LedgerForm({ isBusy, submitLabel, closeLabel, note, className, o
         field?.select();
     }, []);
 
-    useEffect(() => {
-        if (!isBusy)
-            return;
-
-        const timer = setTimeout(() => announce('Saving…'), SLOW_SAVE_MS);
-
-        return () => clearTimeout(timer);
-    }, [isBusy, announce]);
+    useSaySlow(isBusy, 'Saving…');
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         if (isBusy)
@@ -67,16 +56,7 @@ export function LedgerForm({ isBusy, submitLabel, closeLabel, note, className, o
             {children}
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 <Button type="submit" size="grow" aria-busy={isBusy || undefined}>
-                    {/* Both labels share one cell, so the button is as wide as the wider one and never changes. */}
-                    <span className="grid items-center justify-items-center">
-                        <span aria-hidden={isBusy || undefined} className={`col-start-1 row-start-1 ${isBusy ? 'invisible' : ''}`}>
-                            {submitLabel}
-                        </span>
-                        <span aria-hidden={!isBusy || undefined} className={`col-start-1 row-start-1 inline-flex items-center gap-2 ${isBusy ? '' : 'invisible'}`}>
-                            <Icon name="loading" className="motion-safe:animate-spin" />
-                            Saving…
-                        </span>
-                    </span>
+                    <BusyLabel isBusy={isBusy} label={submitLabel} busyLabel="Saving…" />
                 </Button>
                 <Button variant="quiet" aria-disabled={isBusy || undefined} onClick={close}>
                     {closeLabel}

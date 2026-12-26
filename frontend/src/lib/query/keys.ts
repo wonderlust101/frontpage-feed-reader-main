@@ -7,6 +7,9 @@ export const SUBSCRIPTIONS_KEY = ['subscriptions'] as const;
 
 export const PREFERENCES_KEY = ['preferences'] as const;
 
+// Where the reader is signed in. Only while Settings › Account shows it.
+export const DEVICES_KEY = ['devices'] as const;
+
 // Who is signed in, so a saved name shows everywhere at once. Never requested: it starts from the server's session read.
 // By id: signing in to another account in another tab must not leave the first one's name over the second's changes.
 export function sessionUserKey(userId: string) {
@@ -40,7 +43,13 @@ export function itemKey(scope: ScopeIds, shortId: string) {
     return [...ITEM_KEY, scope.kind, scope.kind === 'all' ? null : scope.id, shortId] as const;
 }
 
-export type ListKey = typeof CATEGORIES_KEY | typeof SUBSCRIPTIONS_KEY | typeof PREFERENCES_KEY | typeof ITEMS_KEY | typeof ITEM_COUNTS_KEY;
+export type ListKey =
+    | typeof CATEGORIES_KEY
+    | typeof SUBSCRIPTIONS_KEY
+    | typeof PREFERENCES_KEY
+    | typeof ITEMS_KEY
+    | typeof ITEM_COUNTS_KEY
+    | typeof DEVICES_KEY;
 
 // What a write holds back reads of (useListWrite), made once: a new list each render would make a new write function too.
 export const CATEGORIES_ONLY = [CATEGORIES_KEY] as const;
@@ -48,5 +57,7 @@ export const CATEGORIES_ONLY = [CATEGORIES_KEY] as const;
 export const SUBSCRIPTIONS_ONLY = [SUBSCRIPTIONS_KEY] as const;
 
 export const PREFERENCES_ONLY = [PREFERENCES_KEY] as const;
+
+export const DEVICES_ONLY = [DEVICES_KEY] as const;
 
 export const BOTH_LISTS = [CATEGORIES_KEY, SUBSCRIPTIONS_KEY] as const;

@@ -1,6 +1,6 @@
 // The one yellow button on a state, with what came of it: "Still a no-show." once a try has failed too.
 
-import { useLayoutEffect, useRef, type Ref } from 'react';
+import { useLayoutEffect, useRef, type ComponentProps, type Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { isMotionReduced } from '@/lib/preferences/reduced-motion';
@@ -17,15 +17,18 @@ interface TryAgainButtonProps {
     // Off for a while (the server asked for a wait).
     isWaiting?: boolean;
     onTryAgain: () => void;
+    // Outlined where it stands in a row among other outlined buttons.
+    variant?: Extract<ComponentProps<typeof Button>['variant'], 'primary' | 'secondary'>;
     className?: string;
     ref?: Ref<HTMLButtonElement>;
 }
 
 // Busy or waiting but never `disabled`, so focus stays on it. Both words share one cell, so its width never changes.
-export function TryAgainButton({ label = 'Try Again', busyLabel = 'Trying…', isBusy, isWaiting = false, onTryAgain, className = '', ref }: TryAgainButtonProps) {
+export function TryAgainButton({ label = 'Try Again', busyLabel = 'Trying…', isBusy, isWaiting = false, onTryAgain, variant = 'primary', className = '', ref }: TryAgainButtonProps) {
     return (
         <Button
             ref={ref}
+            variant={variant}
             size="grow"
             aria-busy={isBusy || undefined}
             aria-disabled={isWaiting || undefined}

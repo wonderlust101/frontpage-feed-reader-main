@@ -6,8 +6,9 @@ import { tokenEasing } from '@/lib/token-easing';
 
 const FADE_MS = 150;
 
-// Lifts off by its bottom-left corner (its transform-origin); the sticker itself rests unseen.
-export function peelOff(sticker: HTMLElement): void {
+// Lifts off by its bottom-left corner (its transform-origin); the sticker itself rests unseen, so one that waits its turn is
+// held in place till then. Reduced motion has no turns: all fade at once.
+export function peelOff(sticker: HTMLElement, delayMs = 0): void {
     if (isMotionReduced()) {
         sticker.animate({ opacity: [1, 0] }, { duration: FADE_MS });
 
@@ -20,7 +21,7 @@ export function peelOff(sticker: HTMLElement): void {
             { transform: 'translate(3px, -5px) rotate(9deg) scale(1.06)', opacity: 1, offset: 0.4 },
             { transform: 'translate(16px, -26px) rotate(26deg) scale(1.02)', opacity: 0 },
         ],
-        { duration: 300, easing: tokenEasing('out') },
+        { duration: 300, delay: delayMs, easing: tokenEasing('out'), fill: 'backwards' },
     );
 }
 

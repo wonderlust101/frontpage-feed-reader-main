@@ -33,6 +33,14 @@ test('the old one lifts off in 300ms; the new one starts 140ms in and takes 420m
     expect([...moved].sort()).toEqual(['opacity', 'transform']);
 });
 
+test('a list of stickers peels one after another: each waits its turn, still in place', () => {
+    peelOff(document.createElement('span'), 120);
+    document.documentElement.dataset.motion = 'reduce';
+    peelOff(document.createElement('span'), 120);
+
+    expect(played.map(({ timing }) => [timing.delay, timing.fill])).toEqual([[120, 'backwards'], [undefined, undefined]]);
+});
+
 test('with motion reduced both only fade, together, in 150ms', () => {
     document.documentElement.dataset.motion = 'reduce';
     peelOff(document.createElement('span'));

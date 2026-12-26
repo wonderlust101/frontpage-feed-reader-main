@@ -5,7 +5,7 @@ import { ArticleListSkeleton } from '@/features/items/components/article-list-sk
 import { ListAllRead } from '@/features/items/components/list-all-read';
 import { DocSection, Specimen } from './doc-section';
 import { ConfirmDemo, ErrorToastDemo, ToastDemo } from '../demos/feedback-demo';
-import { LoadErrorDemo, QuietBarsDemo, StateArtDemo, StateLabelsDemo } from '../demos/failure-states-demo';
+import { DeviceStickersDemo, LoadErrorDemo, QuietBarsDemo, StateArtDemo, StateLabelsDemo } from '../demos/failure-states-demo';
 import { QuietFeedDemo, SignedOutToastDemo } from '../demos/guest-states-demo';
 import { OrganisedPanelDemo } from '../demos/organised-panel-demo';
 import { PanelStatesDemo } from '../demos/panel-states-demo';
@@ -85,6 +85,14 @@ export function StatesSection() {
                     description="The drawing beside a full page: an article, a category, a feed or a web page. Red when it failed to load, grey when it’s missing."
                 >
                     <StateArtDemo />
+                </Specimen>
+
+                <Specimen
+                    title="Signed-In Devices"
+                    stage="frame"
+                    description="Sky for a computer, Coral for a phone, no color for a browser we don’t know. Signed out, the sticker peels off and leaves its dashed slot. When the list doesn’t show up it is snapped in two: red, like the broken rows."
+                >
+                    <DeviceStickersDemo />
                 </Specimen>
 
                 <Specimen

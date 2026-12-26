@@ -8,6 +8,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { useSessionUser } from '@/features/auth/hooks/use-session-user';
 import { ACCOUNT_PAGE } from '@/lib/routes';
+import { DevicesRow } from './devices-row';
 import { EmailRow } from './email-row';
 import type { OpenableRowProps } from './ledger-row';
 import { NameRow } from './name-row';
@@ -59,6 +60,7 @@ function Rows({ user }: { user: SessionUser }) {
             <NameRow user={reader} {...rowProps('name')} />
             <EmailRow email={reader.email} emailVerified={reader.emailVerified} />
             <PasswordRow email={reader.email} {...rowProps('password')} />
+            <DevicesRow isLocked={isSaving} />
         </>
     );
 }

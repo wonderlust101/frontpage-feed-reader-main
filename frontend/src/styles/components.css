@@ -1177,6 +1177,35 @@
         max-width: 26em;
     }
 
+    .ledger-list {
+        grid-column: 2 / -1;
+        min-width: 0;
+    }
+
+    /* Beside the first entry, whose own height centres its words. */
+    .ledger-row[data-list] {
+        align-items: start;
+
+        > h2 {
+            padding-top: 1.4rem;
+        }
+    }
+
+    /* A signed-in device, and the row that stands in for the list while it loads or when it fails: one shape and height. */
+    .device {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: 1rem;
+        min-height: 5.25rem;
+        padding-block: 0.75rem;
+        border-bottom: 1px solid var(--color-rule-soft);
+    }
+
+    .device:last-child {
+        border-bottom: 0;
+    }
+
     @container (width < 34em) {
         .ledger-row {
             grid-template-columns: minmax(0, 1fr) auto;
@@ -1184,8 +1213,17 @@
         }
 
         .ledger-row > h2,
-        .ledger-form {
+        .ledger-form,
+        .ledger-list {
             grid-column: 1 / -1;
+        }
+
+        .ledger-row[data-list] > h2 {
+            padding-top: 0;
+        }
+
+        .device {
+            column-gap: 0.75rem;
         }
 
         .ledger-form {
@@ -1228,6 +1266,65 @@
             justify-self: start;
             margin-top: 0.5em;
         }
+
+        .device {
+            grid-template-columns: auto minmax(0, 1fr);
+            align-items: start;
+        }
+
+        .device > button {
+            grid-column: 2;
+            justify-self: start;
+            margin-top: 0.5em;
+        }
+    }
+
+    /* Large text on a phone: beside the sticker there would be room for a letter or two. */
+    @container (width < 14em) {
+        .device {
+            grid-template-columns: minmax(0, 1fr);
+            row-gap: 0.5em;
+        }
+
+        .device > button {
+            grid-column: 1;
+        }
+    }
+
+    /* A device's sticker (device-sticker.tsx) on the dashed slot it leaves when it is signed out. */
+    .device-sticker {
+        display: grid;
+        flex: none;
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+
+    .device-sticker > * {
+        display: grid;
+        grid-area: 1 / 1;
+        place-items: center;
+        border-radius: var(--radius-control);
+    }
+
+    .device-sticker-slot {
+        border: 2px dashed color-mix(in oklab, var(--color-ink) 45%, transparent);
+    }
+
+    .device-sticker-face {
+        border: 2.5px solid light-dark(var(--color-on-field), var(--color-paper));
+        color: var(--color-on-field);
+        transform-origin: 0 100%;
+    }
+
+    .device-sticker-face[data-gone] {
+        opacity: 0;
+    }
+
+    /* Half of one that failed (failed-rows.tsx): pale red, like the broken bars. */
+    .device-sticker-half {
+        border: 2px solid var(--color-error);
+        background: color-mix(in srgb, var(--color-error) 22%, var(--color-workspace));
+        color: var(--color-error);
     }
 
     /* The reader's initials sticker, half off its dashed slot. */

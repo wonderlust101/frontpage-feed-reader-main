@@ -5,6 +5,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { SessionUser } from '@frontpage/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm, type FieldErrors } from 'react-hook-form';
 import type { z } from 'zod/mini';
@@ -23,6 +24,7 @@ import { endSession } from '@/lib/full-page-load';
 import { useFocusWhenClosed } from '../_hooks/use-focus-when-closed';
 import { useHasLeft } from '../_hooks/use-has-left';
 import { useSayError } from '../_hooks/use-say-error';
+import { markSignedOut } from '../_lib/devices-query';
 import { LedgerForm } from './ledger-form';
 import { LedgerFormRow, LedgerRow, type OpenableRowProps } from './ledger-row';
 import { RowNote } from './row-note';
@@ -75,6 +77,7 @@ export function PasswordRow({ email, isOpen, isLocked, onOpen, onClose, onSaving
 }
 
 function PasswordForm({ email, onChanged, onClose, onSaving }: PasswordFormProps) {
+    const client = useQueryClient();
     const { announce, show } = useFeedbackActions();
     const hasLeft = useHasLeft();
     const sayError = useSayError();
@@ -118,6 +121,9 @@ function PasswordForm({ email, onChanged, onClose, onSaving }: PasswordFormProps
 
             return;
         }
+
+        if (values.revokeOtherSessions)
+            markSignedOut(client, 'others');
 
         announce(values.revokeOtherSessions ? 'Password changed. Other devices are signed out.' : 'Password changed.');
         onChanged(values.revokeOtherSessions);

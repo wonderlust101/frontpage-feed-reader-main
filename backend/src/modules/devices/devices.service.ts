@@ -25,7 +25,7 @@ export async function listDevices(db: Database, userId: string, currentId: strin
     return rows.map(({ id, userAgent, ipAddress, updatedAt }) => ({
         id,
         ...describeDevice(userAgent),
-        ipAddress,
+        ipAddress: ipAddress && shortenAddress(ipAddress),
         lastActiveAt: updatedAt.toISOString(),
         isCurrent: id === currentId,
     }));
@@ -68,4 +68,19 @@ export async function signOutOtherDevices(db: Database, userId: string, currentI
  */
 function otherDevicesOf(userId: string, currentId: string) {
     return and(eq(sessions.userId, userId), ne(sessions.id, currentId));
+}
+
+/**
+ * An IP address as people write it.
+ *
+ * @remarks Better Auth saves IPv6 addresses with every zero written out; the URL parser knows the short form.
+ * @param address - The address as saved.
+ * @returns An IPv6 address without its padding; anything else as it was.
+ * @example
+ * shortenAddress('2001:0db8:85a3:08d3:0000:0000:0000:0000') // '2001:db8:85a3:8d3::'
+ */
+function shortenAddress(address: string): string {
+    const url = address.includes(':') ? URL.parse(`http://[${address}]`) : null;
+
+    return url ? url.hostname.slice(1, -1) : address;
 }

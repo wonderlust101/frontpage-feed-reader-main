@@ -31,8 +31,8 @@ describe('the sections', () => {
             href: '/settings/account',
             label: 'Account',
             icon: 'account',
-            description: 'Name and password',
-            keywords: ['name', 'password', 'email', 'profile', 'security'],
+            description: 'Name, password, devices',
+            keywords: ['name', 'password', 'email', 'profile', 'security', 'devices', 'sessions'],
         });
     });
 });

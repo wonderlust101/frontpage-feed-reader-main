@@ -2,14 +2,22 @@
 
 import { withDom } from '../../../../../helpers/dom';
 import { authChanges, authServer } from '../../../../../helpers/auth-client';
-import { renderAccountPage } from '../../../../../helpers/account-page';
+import { renderAccountPage, THIS_DEVICE } from '../../../../../helpers/account-page';
+import { stubApi, type ApiStub } from '../../../../../helpers/api';
 import { fullLoads, search, trackNavigations } from '../../../../../helpers/navigation';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 withDom();
 
+let api: ApiStub;
+
 beforeEach(() => {
+    // The devices row reads its list again when the page is come back to.
+    api = stubApi();
+    api.answer('GET', '/api/devices', { body: { devices: [THIS_DEVICE] } });
+
+    afterEach(() => api.restore());
     trackNavigations();
     authServer.answer = { data: { token: null }, error: null };
     authChanges.length = 0;
