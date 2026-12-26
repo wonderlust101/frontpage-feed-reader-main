@@ -62,7 +62,7 @@ export function createApp({ db, auth }: AppDeps): Express {
             exposedHeaders: ['Retry-After', 'X-Retry-After'],
         }),
     );
-    app.use(authRouter(auth));
+    app.use(authRouter(auth, requireAuth));
     // The undo for removing MAX_UNDO_ENTRIES feeds can reach about half a megabyte, and it comes back to this one route; every
     // other route keeps the default 100 KB, since the body is read before sign-in is checked. It goes first: the app-wide
     // parser below skips a body that has already been read.

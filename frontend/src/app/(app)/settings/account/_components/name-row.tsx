@@ -19,7 +19,7 @@ import { useFormErrors } from '@/features/auth/hooks/use-form-errors';
 import { initialsOf } from '@/features/auth/initials';
 import { nameSchema } from '@/features/auth/schemas';
 import { endSession } from '@/lib/full-page-load';
-import { SESSION_USER_KEY } from '@/lib/query/keys';
+import { sessionUserKey } from '@/lib/query/keys';
 import { useFocusWhenClosed } from '../_hooks/use-focus-when-closed';
 import { useHasLeft } from '../_hooks/use-has-left';
 import { useSayError } from '../_hooks/use-say-error';
@@ -130,7 +130,7 @@ function NameForm({ user, onSaved, onClose, onSaving }: NameFormProps) {
             return;
         }
 
-        client.setQueryData<SessionUser>(SESSION_USER_KEY, { ...user, name });
+        client.setQueryData<SessionUser>(sessionUserKey(user.id), { ...user, name });
         announce(`Name saved. You’re now ${name}.`);
         onSaved();
     }

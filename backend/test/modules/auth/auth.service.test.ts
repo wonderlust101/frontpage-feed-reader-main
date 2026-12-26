@@ -138,19 +138,7 @@ describe('production cookies and rate limits', () => {
         expect((await prodAuth.handler(signInRequest('ada@example.com', '203.0.113.11'))).status).toBe(401);
     });
 
-    test('an eleventh password change in 5 minutes is refused, so an open session is no way to guess the password', async () => {
-        const prodAuth = createInProduction();
-        const TRIES = 11;
-        const responses = [];
-
-        for (let i = 0; i < TRIES; i += 1)
-            responses.push(await prodAuth.handler(signInRequest('ada@example.com', '203.0.113.20', 'change-password')));
-
-        expect(responses.map((res) => res.status === 429)).toEqual([...Array<boolean>(TRIES - 1).fill(false), true]);
-        expect(Number(responses.at(-1)?.headers.get('X-Retry-After'))).toBeGreaterThan(290);
-    });
-
-    test('the current password can’t be checked any other way, which would get around that limit', async () => {
+    test('the current password can’t be checked without changing it, which has a limit (auth.routes.ts)', async () => {
         const cookie = await signUp('guessed@example.com');
         const res = await auth.handler(
             new Request(`${API}/api/auth/verify-password`, {
@@ -256,6 +244,17 @@ describe('what a user record accepts', () => {
 
         expect(await post('sign-up/email', { ...reader, name })).toEqual({ status: 400, code: 'INVALID_NAME' });
         expect((await post('sign-in/email', reader)).status).toBe(401);
+    });
+
+    test('a bad name is refused before the email is looked up, so it can’t tell quietly who has an account', async () => {
+        await signUp('known@example.com');
+
+        const [known, unknown] = await Promise.all(
+            ['known@example.com', 'unknown@example.com'].map((email) => post('sign-up/email', { email, password: PASSWORD, name: '' })),
+        );
+
+        expect(known).toEqual({ status: 400, code: 'INVALID_NAME' });
+        expect(unknown).toEqual(known);
     });
 
     test.each([...BAD_NAMES, 42])('an edit refuses the name %j and keeps the old one', async (name) => {

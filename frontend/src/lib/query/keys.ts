@@ -8,7 +8,10 @@ export const SUBSCRIPTIONS_KEY = ['subscriptions'] as const;
 export const PREFERENCES_KEY = ['preferences'] as const;
 
 // Who is signed in, so a saved name shows everywhere at once. Never requested: it starts from the server's session read.
-export const SESSION_USER_KEY = ['session-user'] as const;
+// By id: signing in to another account in another tab must not leave the first one's name over the second's changes.
+export function sessionUserKey(userId: string) {
+    return ['session-user', userId] as const;
+}
 
 // Every article list (one entry per scope under this prefix) and the item totals.
 export const ITEMS_KEY = ['items'] as const;

@@ -8,7 +8,7 @@ import { expect, test } from 'bun:test';
 import { ReaderAccountMenu } from '../../../../src/app/(app)/_components/reader-account-menu';
 import { ReaderIdentity } from '../../../../src/app/(app)/settings/_components/reader-identity';
 import { createQueryClient } from '../../../../src/lib/query/client';
-import { SESSION_USER_KEY } from '../../../../src/lib/query/keys';
+import { sessionUserKey } from '../../../../src/lib/query/keys';
 
 const ADA: SessionUser = { id: 'user-1', name: 'Ada Lovelace', email: 'ada@example.com', emailVerified: true, image: null };
 
@@ -37,7 +37,7 @@ test('both show the new name and initials at once', async () => {
     expect(screen.getByRole('button', { name: /Account menu for Ada Lovelace/ })).toBeTruthy();
 
     await act(async () => {
-        client.setQueryData<SessionUser>(SESSION_USER_KEY, { ...ADA, name: 'Grace Hopper' });
+        client.setQueryData<SessionUser>(sessionUserKey(ADA.id), { ...ADA, name: 'Grace Hopper' });
     });
 
     expect((await screen.findByRole('button', { name: /Account menu for Grace Hopper/ })).textContent).toContain('GH');

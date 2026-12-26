@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, tes
 import { createApp } from '../../../src/app';
 import { createAuth } from '../../../src/modules/auth/auth.service';
 import { recordOutput, type RecordedOutput } from '../../helpers/output';
-import { SITE_ORIGIN, startTestApp, type TestApp } from '../../helpers/test-app';
+import { signUp, SITE_ORIGIN, startTestApp, type ApiClient, type TestApp } from '../../helpers/test-app';
 import { createTestDb } from '../../helpers/test-db';
 import { startTestServer } from '../../helpers/test-server';
 
@@ -37,6 +37,55 @@ describe('/api/auth', () => {
 
         expect(res.status).toBe(200);
         expect(await res.json()).toBeNull();
+    });
+});
+
+describe('POST /api/auth/change-password', () => {
+    const TRIES = 10;
+    const GUESS = { currentPassword: 'not the password', newPassword: 'a brand new password' };
+
+    async function guess(reader: ApiClient, times: number, path = '/api/auth/change-password') {
+        const responses: Response[] = [];
+
+        for (let i = 0; i < times; i += 1)
+            responses.push(await reader.send('POST', path, GUESS));
+
+        return responses;
+    }
+
+    test('a reader gets 10 tries at the current password in 5 minutes, then a 429 with the wait; others keep theirs', async () => {
+        const reader = await signUp(server.url);
+        const other = await signUp(server.url);
+        const responses = await guess(reader, TRIES + 1);
+
+        expect(responses.map((res) => res.status)).toEqual([...Array<number>(TRIES).fill(400), 429]);
+        expect(Number(responses.at(-1)?.headers.get('X-Retry-After'))).toBeGreaterThan(290);
+        expect((await guess(other, 1))[0]?.status).toBe(400);
+    });
+
+    test('tries without the reader’s session, as another site’s arrive, are refused and never use up theirs', async () => {
+        const reader = await signUp(server.url);
+        const forged = await Promise.all(
+            Array.from({ length: TRIES + 2 }, () => fetch(`${server.url}/api/auth/change-password`, { method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: 'https://evil.example' }, body: JSON.stringify(GUESS) })),
+        );
+
+        expect(new Set(forged.map((res) => res.status))).toEqual(new Set([401]));
+        expect((await guess(reader, 1))[0]?.status).toBe(400);
+    });
+
+    test('no other spelling of the address gets past the limit', async () => {
+        const reader = await signUp(server.url);
+
+        await guess(reader, TRIES);
+
+        const spellings = ['/', '?x=1', '//', '/.', '%2F', ';x', '%00'].map((end) => `/api/auth/change-password${end}`);
+        const others = ['/API/AUTH/CHANGE-PASSWORD', '/api/auth/%63hange-password', '/api//auth/change-password', '/api/auth//change-password', '/api/auth/./change-password', '/api/auth/x/../change-password'];
+
+        for (const path of [...spellings, ...others]) {
+            const [res] = await guess(reader, 1, path);
+
+            expect([path, [404, 429].includes(res?.status ?? 0)]).toEqual([path, true]);
+        }
     });
 });
 

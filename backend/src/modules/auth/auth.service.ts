@@ -32,11 +32,9 @@ const SESSION_DAYS = 30;
 const SECONDS_PER_DAY = 60 * 60 * 24;
 const DEV_RATE_LIMIT_DIVISOR = 10;
 
-// Someone at a reader's open session could guess the current password here: 2,880 tries a day from one address, not 25,920.
-const CHANGE_PASSWORD_LIMIT: RateLimitRule = { window: 5 * 60, max: 10 };
-
 const UNUSED_PATHS = [
-    // Also says whether a password is the current one, at 100 tries every 10 seconds: a way around CHANGE_PASSWORD_LIMIT.
+    // Also says whether a password is the current one, at 100 tries every 10 seconds: a way around the
+    // limit on changing it (auth.routes.ts).
     '/verify-password',
     '/sign-in/email-otp',
     '/email-otp/check-verification-otp',
@@ -124,6 +122,12 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
             },
         },
         hooks: {
+            // Sign-up looks the email up before it writes the user, where databaseHooks check the name: a bad name would
+            // tell who has an account without making one or sending an email.
+            before: createAuthMiddleware(async (ctx) => {
+                if (ctx.path === '/sign-up/email')
+                    checkUser({ ...(ctx.body as UserFields) });
+            }),
             // Better Auth has no callback for an in-app password change. After hooks run even when the route failed
             // (the result is then an APIError), so a wrong current password must not send "your password was changed".
             after: createAuthMiddleware(async (ctx) => {
@@ -147,9 +151,7 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
             enabled: env.NODE_ENV !== 'test',
             customRules: {
                 '/get-session': false,
-                ...(env.NODE_ENV === 'production'
-                    ? { '/change-password': CHANGE_PASSWORD_LIMIT }
-                    : { '/change-password': (request) => shortenRateLimitWindow(request, CHANGE_PASSWORD_LIMIT), '/**': shortenRateLimitWindow }),
+                ...(env.NODE_ENV === 'production' ? {} : { '/**': shortenRateLimitWindow }),
             },
         },
         // A crash (not one of Better Auth's own 4xx, which it still answers) goes to our error handler: logged described

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { ReaderSession } from '../../../../src/app/(app)/_components/reader-session';
 import { useSessionUser } from '../../../../src/features/auth/hooks/use-session-user';
-import { SESSION_USER_KEY } from '../../../../src/lib/query/keys';
+import { sessionUserKey } from '../../../../src/lib/query/keys';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { CATEGORY_LIST, PREFERENCES, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
@@ -37,7 +37,7 @@ function Name({ place, user = ADA }: { place: string; user?: SessionUser }) {
 function Rename() {
     const client = useQueryClient();
 
-    return <button onClick={() => client.setQueryData<SessionUser>(SESSION_USER_KEY, { ...ADA, name: 'Ada King' })}>Rename</button>;
+    return <button onClick={() => client.setQueryData<SessionUser>(sessionUserKey(ADA.id), { ...ADA, name: 'Ada King' })}>Rename</button>;
 }
 
 describe('useSessionUser', () => {
@@ -57,6 +57,13 @@ describe('useSessionUser', () => {
         expect(screen.getByLabelText('header').textContent).toBe('Ada King');
         expect(screen.getByLabelText('settings').textContent).toBe('Ada King');
         expect(api.requests).toHaveLength(0);
+    });
+
+    test('another account signed in from another tab is never shown under this one’s name', () => {
+        render(<><Name place="old header" /><Name place="new page" user={{ ...ADA, id: 'user-2', name: 'Grace Hopper' }} /></>, { wrapper: Session });
+
+        expect(screen.getByLabelText('old header').textContent).toBe('Ada Lovelace');
+        expect(screen.getByLabelText('new page').textContent).toBe('Grace Hopper');
     });
 
     test('an email verified in another tab counts as soon as the server says so', () => {
