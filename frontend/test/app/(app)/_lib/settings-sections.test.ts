@@ -17,13 +17,23 @@ describe('SETTINGS_SECTIONS', () => {
 
 describe('the sections', () => {
     test('Reading comes second, found by its words for type, theme and motion', () => {
-        expect(SETTINGS_SECTIONS.map((section) => section.label)).toEqual(['Subscriptions', 'Reading']);
+        expect(SETTINGS_SECTIONS.map((section) => section.label)).toEqual(['Subscriptions', 'Reading', 'Account']);
 
         const reading = SETTINGS_SECTIONS[1];
 
         expect(reading?.href).toBe('/settings/reading');
         expect(reading?.description).toBe('Text size, typeface, theme');
         expect(reading?.keywords).toEqual(['font', 'text size', 'contrast', 'theme', 'dyslexia', 'motion']);
+    });
+
+    test('Account comes last, and promises only what it holds', () => {
+        expect(SETTINGS_SECTIONS.at(-1)).toEqual({
+            href: '/settings/account',
+            label: 'Account',
+            icon: 'account',
+            description: 'Name and password',
+            keywords: ['name', 'password', 'email', 'profile', 'security'],
+        });
     });
 });
 

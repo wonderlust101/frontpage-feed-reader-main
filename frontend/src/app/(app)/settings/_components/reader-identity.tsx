@@ -6,7 +6,7 @@ import { SheetIdentityView } from './identity-sheet';
 
 // The sheet's reader with the name as last saved.
 export function ReaderIdentity({ user }: { user: SessionUser }) {
-    const { name, email, emailVerified } = useSessionUser(user);
+    const { name, email } = useSessionUser(user);
 
-    return <SheetIdentityView name={name} email={email} emailVerified={emailVerified} />;
+    return <SheetIdentityView name={name} email={email} />;
 }

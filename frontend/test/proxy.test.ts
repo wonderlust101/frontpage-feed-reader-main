@@ -1,4 +1,4 @@
-// Which requests the proxy's cookie check runs for: Settings and the account pages (guests read the rest), but never a
+// Which requests the proxy's cookie check runs for: Settings (guests read the rest), but never a
 // prefetch, whose redirect to /sign-in Next would keep and replay after the reader signs in. Read from the config itself:
 // Next's own matcher helper (next/experimental/testing/server) loads its server runtime, which breaks later DOM tests.
 
@@ -12,8 +12,8 @@ const PREFETCH_MARKERS = [
 
 describe('proxy matcher', () => {
     // `:path*` matches zero segments too, so '/settings/:path*' covers /settings itself.
-    test('covers Settings and the account pages, and only those', () => {
-        expect(config.matcher.map((entry) => entry.source)).toEqual(['/settings/:path*', '/account/:path*']);
+    test('covers Settings and nothing else', () => {
+        expect(config.matcher.map((entry) => entry.source)).toEqual(['/settings/:path*']);
     });
 
     test('skips both kinds of prefetch on every path', () => {

@@ -48,11 +48,6 @@ export const VERIFY_EMAIL_HEADINGS = {
     emailStep: { title: 'Where Should the Code Go?', description: `Pop in your email and we’ll send ${CODE_LENGTH} digits over.` },
 } satisfies Record<string, Heading>;
 
-export const CHANGE_PASSWORD_HEADINGS = {
-    default: { title: 'Change Your Password', description: 'Pick one you don’t use anywhere else. Your feeds stay exactly as they are.' },
-    changed: { title: 'Password Changed', description: 'Your new password is set. Use it next time you sign in.' },
-} satisfies Record<string, Heading>;
-
 export function codeStepHeading(email: string): Heading {
     return {
         title: VERIFY_EMAIL_HEADINGS.default.title,

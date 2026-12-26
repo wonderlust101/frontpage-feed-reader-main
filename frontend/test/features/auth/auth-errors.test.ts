@@ -19,7 +19,6 @@ describe('authErrorMessage', () => {
         ['INVALID_PASSWORD', 'current password'],
         ['INVALID_TOKEN', 'reset link'],
         ['EMAIL_NOT_VERIFIED', 'confirm your email'],
-        ['UNAUTHORIZED', 'Sign back in'],
         ['INVALID_OTP', 'not the code we sent'],
         ['OTP_EXPIRED', 'expired'],
         ['TOO_MANY_ATTEMPTS', 'too many wrong codes'],

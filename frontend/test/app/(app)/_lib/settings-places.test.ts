@@ -1,0 +1,12 @@
+// Where Ctrl K can go in Settings.
+
+import { expect, test } from 'bun:test';
+import { SETTINGS_PLACES } from '../../../../src/app/(app)/_lib/settings-places';
+
+test('"Change Password" opens the Account page at its password row', () => {
+    expect(SETTINGS_PLACES.find((place) => place.label === 'Change Password')?.href).toBe('/settings/account#password');
+});
+
+test('every section is there under its own name', () => {
+    expect(SETTINGS_PLACES.map((place) => place.label)).toEqual(['Settings', 'Settings › Subscriptions', 'Settings › Reading', 'Settings › Account', 'Change Password']);
+});

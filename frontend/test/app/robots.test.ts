@@ -11,12 +11,12 @@ afterEach(() => {
 });
 
 describe('robots', () => {
-    test('in production, allows the public pages, keeps out /settings and /account, and points at the sitemap', () => {
+    test('in production, allows the public pages, keeps out /settings, and points at the sitemap', () => {
         process.env.VERCEL_ENV = 'production';
         process.env.NEXT_PUBLIC_SITE_URL = 'https://frontpage.test';
 
         expect(robots()).toEqual({
-            rules: { userAgent: '*', allow: '/', disallow: ['/settings', '/account'] },
+            rules: { userAgent: '*', allow: '/', disallow: ['/settings'] },
             sitemap: 'https://frontpage.test/sitemap.xml',
         });
     });

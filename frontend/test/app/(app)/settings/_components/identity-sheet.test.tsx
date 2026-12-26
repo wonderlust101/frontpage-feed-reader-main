@@ -1,5 +1,5 @@
-// IdentitySheet: Settings' home sticker sheet. The decal shows the reader's initials, the name and email follow, an
-// unverified email says so in plain warning text with its fix, and the account's own actions sit inside the sheet.
+// IdentitySheet: Settings' home sticker sheet. The decal shows the reader's initials, the name and email follow, and
+// Sign Out sits inside the sheet.
 
 import '../../../../helpers/navigation';
 import { withDom } from '../../../../helpers/dom';
@@ -9,7 +9,7 @@ import { IdentitySheet, SheetIdentityFallback, SheetIdentityView } from '../../.
 
 withDom();
 
-const READER = { name: 'Sergei Borja', email: 'sergei@example.test', emailVerified: true };
+const READER = { name: 'Sergei Borja', email: 'sergei@example.test' };
 
 function renderSheet(reader = READER) {
     return render(
@@ -49,30 +49,13 @@ describe('IdentitySheet', () => {
         expect(screen.getByText('local-only').tagName).toBe('P');
     });
 
-    test('an unverified email says so in plain warning text, then links to verify it', () => {
-        renderSheet({ ...READER, emailVerified: false });
-
-        const notice = screen.getByText('Not verified');
-
-        expect(notice.classList.contains('text-warning')).toBe(true);
-        expect(notice.querySelector('svg') !== null).toBe(true);
-        expect(screen.getByRole('link', { name: 'Verify Email' }).getAttribute('href')).toBe('/verify-email?from=settings');
-    });
-
-    test('a verified email shows no notice', () => {
-        renderSheet();
-
-        expect(screen.queryByText('Not verified') === null).toBe(true);
-        expect(screen.queryByRole('link', { name: 'Verify Email' }) === null).toBe(true);
-    });
-
-    test('Change password and Sign out sit inside the sheet', () => {
+    test('Sign out sits inside the sheet, with no link: the rest is on the Account page', () => {
         renderSheet();
 
         const sheet = screen.getByRole('region', { name: 'Account' });
 
-        expect(within(sheet).getByRole('link', { name: 'Change Password' }).getAttribute('href')).toBe('/account/password');
         expect(within(sheet).getByRole('button', { name: 'Sign Out' }) !== null).toBe(true);
+        expect(within(sheet).queryAllByRole('link')).toHaveLength(0);
     });
 
     test('while the session is read, the fallback holds the decal slot and the lines without any reader data', () => {

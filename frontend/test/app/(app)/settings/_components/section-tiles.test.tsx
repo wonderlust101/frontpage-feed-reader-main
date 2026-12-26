@@ -70,6 +70,13 @@ describe('SectionTiles', () => {
         expect(screen.getAllByRole('listitem').map((item) => item.querySelector('[data-tile-line]') !== null)).toEqual([true, true]);
     });
 
+    test('the Account tile shows the status the page hands it, and asks nothing for it', () => {
+        render(<SectionTiles sections={[{ href: '/settings/account', label: 'Account', icon: 'account', description: 'Name and password', keywords: [] }]} accountStatus="Email verified" />);
+
+        expect(screen.getByRole('listitem').textContent).toBe('AccountName and passwordEmail verified');
+        expect(api.requests).toHaveLength(0);
+    });
+
     test('the live line holds two lines on a narrow tile, so a wrapped status never grows it; one line on a wide lone tile', () => {
         renderTiles(SECTIONS.slice(0, 1));
 

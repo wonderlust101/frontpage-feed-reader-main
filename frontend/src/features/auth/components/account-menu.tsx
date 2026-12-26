@@ -60,11 +60,6 @@ export function AccountMenu({ user, settingsHref }: AccountMenuProps) {
                         Settings
                     </TextLink>
                 </li>
-                <li>
-                    <TextLink href="/account/password" standalone className="text-ui">
-                        Change Password
-                    </TextLink>
-                </li>
             </ul>
             <div className="mt-3 border-t border-edge pt-1">
                 <SignOutButton />

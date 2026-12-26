@@ -22,11 +22,11 @@ export function isSettingsPath(pathname: string): boolean {
     return pathname === SETTINGS_HOME || pathname.startsWith(`${SETTINGS_HOME}/`);
 }
 
-// A page only a signed-in visitor can open (Settings, the account pages); `path` may carry a query or hash.
+// A page only a signed-in visitor can open; `path` may carry a query or hash.
 export function isSignedInOnlyPath(path: string): boolean {
     const [pathname = ''] = path.split(/[?#]/);
 
-    return isSettingsPath(pathname) || pathname === '/account' || pathname.startsWith('/account/');
+    return isSettingsPath(pathname);
 }
 
 // Uncategorized's slug is UNCATEGORIZED.

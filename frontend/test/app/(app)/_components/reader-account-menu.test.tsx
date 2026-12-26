@@ -14,6 +14,16 @@ const ADA: SessionUser = { id: 'user-1', name: 'Ada Lovelace', email: 'ada@examp
 
 withDom();
 
+test('the menu leads to Settings alone: the password is changed there', () => {
+    render(
+        <QueryClientProvider client={createQueryClient()}>
+            <ReaderAccountMenu user={ADA} settingsHref="/settings" />
+        </QueryClientProvider>,
+    );
+
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Settings']);
+});
+
 test('both show the new name and initials at once', async () => {
     const client = createQueryClient();
 

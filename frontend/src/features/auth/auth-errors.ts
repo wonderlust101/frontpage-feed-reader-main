@@ -18,7 +18,6 @@ const MESSAGES: Record<string, string> = {
     INVALID_PASSWORD: 'That’s not your current password. Try again.',
     INVALID_TOKEN: 'This reset link has expired or was already used. Get a new one.',
     EMAIL_NOT_VERIFIED: 'Almost there: confirm your email, then sign in.',
-    UNAUTHORIZED: 'You’ve been signed out. Sign back in to change your password.',
     INVALID_OTP: 'That’s not the code we sent. Check the email and try again.',
     OTP_EXPIRED: 'That code has expired. Send a new one.',
     TOO_MANY_ATTEMPTS: 'That’s a few too many wrong codes. Send a new one.',

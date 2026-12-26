@@ -1,9 +1,8 @@
 // Settings' home sticker sheet: the reader's initials as a Lemon decal peeling off its slot, three leftover decals, whose
-// account it is, and the account's own actions under a perforation. Children carry the reader's part, read in <Suspense>.
+// account it is, and Sign Out under a perforation. Children carry the reader's part, read in <Suspense>.
 
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '@/components/ui/icon';
-import { TextLink } from '@/components/ui/text-link';
 import { SignOutButton } from '@/features/auth/components/sign-out-button';
 import { initialsOf } from '@/features/auth/initials';
 import { InitialsDecal } from './initials-decal';
@@ -15,7 +14,6 @@ interface IdentitySheetProps {
 interface SheetIdentityViewProps {
     name: string;
     email: string;
-    emailVerified: boolean;
 }
 
 const LEFTOVERS: readonly { name: string; icon: IconName }[] = [
@@ -34,17 +32,13 @@ export function IdentitySheet({ children }: IdentitySheetProps) {
             ))}
             {children}
             <div className="id-foot text-ui">
-                <TextLink href="/account/password" standalone className="inline-flex items-center gap-2 whitespace-nowrap">
-                    <Icon name="password" />
-                    Change Password
-                </TextLink>
                 <SignOutButton />
             </div>
         </section>
     );
 }
 
-export function SheetIdentityView({ name, email, emailVerified }: SheetIdentityViewProps) {
+export function SheetIdentityView({ name, email }: SheetIdentityViewProps) {
     const at = email.lastIndexOf('@');
     // A blank name would leave an empty line; the email's own name says whose account this is.
     const shownName = name.trim() || email.slice(0, Math.max(at, 0)) || email;
@@ -72,17 +66,6 @@ export function SheetIdentityView({ name, email, emailVerified }: SheetIdentityV
                         email
                     )}
                 </p>
-                {!emailVerified && (
-                    <p className="mt-2 flex flex-wrap items-center gap-x-3 text-meta">
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-warning">
-                            <Icon name="info" size="inline" />
-                            Not verified
-                        </span>
-                        <TextLink href="/verify-email?from=settings" standalone>
-                            Verify Email
-                        </TextLink>
-                    </p>
-                )}
             </div>
         </>
     );
