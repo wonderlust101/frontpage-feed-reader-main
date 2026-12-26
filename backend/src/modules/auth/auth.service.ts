@@ -128,9 +128,18 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
                 if (ctx.path === '/sign-up/email')
                     checkUser({ ...(ctx.body as UserFields) });
             }),
-            // Better Auth has no callback for an in-app password change. After hooks run even when the route failed
-            // (the result is then an APIError), so a wrong current password must not send "your password was changed".
+            // After hooks run even when the route failed (the result is then an APIError).
             after: createAuthMiddleware(async (ctx) => {
+                // This browser was just given another session (signing in again, confirming the email): nothing can use its
+                // old one any more, and it would be listed as a second device until it expired.
+                const newToken = ctx.context.newSession?.session.token;
+                const oldToken = newToken && (await ctx.getSignedCookie(ctx.context.authCookies.sessionToken.name, ctx.context.secret));
+
+                if (oldToken && oldToken !== newToken)
+                    await ctx.context.internalAdapter.deleteSession(oldToken);
+
+                // Better Auth has no callback for an in-app password change. A wrong current password must not send "your
+                // password was changed".
                 if (ctx.path !== '/change-password' || isAPIError(ctx.context.returned))
                     return;
 
