@@ -22,7 +22,7 @@ export default function AddFeedPicture() {
                 <LabelledCard tag={{ label: 'Type it', icon: 'shortcuts', field: 'var(--color-field-sky)', tilt: -3 }} className="landing-step">
                     <AddFeedForm
                         titleId={`${id}-form`}
-                        address="slowkitchen.blog"
+                        address="sundayskillet.blog"
                         onAddressChange={doNothing}
                         categoryId={COOKING.id}
                         destinations={[COOKING]}
@@ -40,8 +40,8 @@ export default function AddFeedPicture() {
                     <div className="@container">
                         <AddedCard
                             titleId={`${id}-added`}
-                            feedId="Slow Kitchen"
-                            title="Slow Kitchen"
+                            feedId="Sunday Skillet"
+                            title="Sunday Skillet"
                             description="Weeknight cooking, taken slowly."
                             category={COOKING}
                             details="48 articles · latest today"
@@ -54,7 +54,7 @@ export default function AddFeedPicture() {
                 </LabelledCard>
             </div>
             <LabelledCard from="wide" tag={{ label: 'Read it', icon: 'reading', field: 'var(--color-field-lilac)', tilt: 3 }}>
-                <PagePicture sticker={<FeedSticker feedId="Slow Kitchen" title="Slow Kitchen" size="header" />} name="Slow Kitchen" unread={UNREAD} total={48}>
+                <PagePicture sticker={<FeedSticker feedId="Sunday Skillet" title="Sunday Skillet" size="header" />} name="Sunday Skillet" unread={UNREAD} total={48}>
                     <DayPicture field={COOKING.color} unread={UNREAD}>
                         <ListPicture articles={ARTICLES} unread={UNREAD} byline="none" />
                     </DayPicture>

@@ -44,7 +44,7 @@ const ARTICLES = {
     stock: {
         title: 'Why your stock tastes flat, and the one-hour fix',
         summary: 'Roast the bones first, keep it below a simmer, and salt at the very end. A side-by-side test of four methods.',
-        source: 'Slow Kitchen',
+        source: 'Sunday Skillet',
         category: 'Cooking',
         time: '12 min ago',
     },
@@ -58,28 +58,28 @@ const ARTICLES = {
     briefing: {
         title: 'Five stories to read before your coffee gets cold',
         summary: 'Rail strikes end, a heatwave moves north, and the long-delayed library finally opens its doors.',
-        source: 'Night Desk',
+        source: 'Nearby Ledger',
         category: 'News',
         time: '1h ago',
     },
     library: {
         title: 'The library that took twelve years to open',
         summary: 'Delays, a flood and two architects later, the doors are open. We went in on day one.',
-        source: 'Night Desk',
+        source: 'Nearby Ledger',
         category: 'News',
         time: '2h ago',
     },
     tuesday: {
         title: 'Five things we learned from a wet Tuesday night',
         summary: 'A back three that finally works, a keeper who can pass, and a manager who has stopped apologizing.',
-        source: 'Terrace Talk',
+        source: 'Tap-In and Tea',
         category: 'Football',
         time: '2h ago',
     },
     pan: {
         title: 'The pan you already own is probably fine',
         summary: 'We cooked the same egg in six pans. The cheapest one came second, and here is why.',
-        source: 'Slow Kitchen',
+        source: 'Sunday Skillet',
         category: 'Cooking',
         time: '3h ago',
     },
@@ -93,28 +93,28 @@ const ARTICLES = {
     keeper: {
         title: 'The keeper who learned to pass at thirty',
         summary: 'Two summers, one stubborn coach and about nine thousand short balls against a garage wall.',
-        source: 'Terrace Talk',
+        source: 'Tap-In and Tea',
         category: 'Football',
         time: '4h ago',
     },
     ferry: {
         title: 'The night ferry is back, and it is already full',
         summary: 'Bunks, bad coffee and a sunrise at sea. We booked the slow way across to see who else had.',
-        source: 'Night Desk',
+        source: 'Nearby Ledger',
         category: 'News',
         time: '5h ago',
     },
     beans: {
         title: 'A pot of beans that tastes like you tried',
         summary: 'One onion, one hour and the water you were about to pour away.',
-        source: 'Slow Kitchen',
+        source: 'Sunday Skillet',
         category: 'Cooking',
         time: '5h ago',
     },
     clock: {
         title: 'The town that voted to keep its clock wrong',
         summary: 'It has run seven minutes slow for as long as anyone remembers. The repair lost by a landslide.',
-        source: 'Night Desk',
+        source: 'Nearby Ledger',
         category: 'News',
         time: '6h ago',
     },
@@ -128,14 +128,14 @@ const ARTICLES = {
     soup: {
         title: 'Leftover soup is better on day three',
         summary: 'We tasted the same pot every morning for a week, and wrote down when it stopped improving.',
-        source: 'Slow Kitchen',
+        source: 'Sunday Skillet',
         category: 'Cooking',
         time: '6h ago',
     },
     driver: {
         title: 'One bus driver, one route, thirty thousand good mornings',
         summary: 'Friday is the last shift. Half the town plans to be on the final bus.',
-        source: 'Night Desk',
+        source: 'Nearby Ledger',
         category: 'News',
         time: '7h ago',
     },
@@ -149,28 +149,28 @@ const ARTICLES = {
     knife: {
         title: 'One sharp knife beats six dull ones',
         summary: 'What to buy, what to skip, and the ten-minute habit that keeps it sharp.',
-        source: 'Slow Kitchen',
+        source: 'Sunday Skillet',
         category: 'Cooking',
         time: '7h ago',
     },
     bakery: {
         title: 'The bakery that opens when everyone else goes home',
         summary: 'Bread at midnight, gossip until two. We joined the queue.',
-        source: 'Night Desk',
+        source: 'Nearby Ledger',
         category: 'News',
         time: '8h ago',
     },
     groundskeeper: {
         title: 'The groundskeeper who knows every blade by name',
         summary: 'Forty years, one pitch and a very strong opinion about dogs.',
-        source: 'Terrace Talk',
+        source: 'Tap-In and Tea',
         category: 'Football',
         time: '8h ago',
     },
     rice: {
         title: 'Stop rinsing this kind of rice',
         summary: 'Starch is the point. Three dishes where the cloudy water belongs in the pan.',
-        source: 'Slow Kitchen',
+        source: 'Sunday Skillet',
         category: 'Cooking',
         time: '8h ago',
     },
@@ -225,7 +225,7 @@ export function sampleRowTime(article: SampleArticle): RowTime {
     return { label: article.time, dateTime: SAMPLE_MOMENT, full: article.time };
 }
 
-// What the live line says when a view comes to the front: "Football: 2 unread, from Half Time and Terrace Talk."
+// What the live line says when a view comes to the front: "Football: 2 unread, from Half Time and Tap-In and Tea."
 export function viewSummary(view: SampleView): string {
     const sources = [...new Set(view.articles.map((article) => article.source))];
 

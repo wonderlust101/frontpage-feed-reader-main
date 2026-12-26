@@ -26,7 +26,7 @@ export function SampleSlice() {
                 className="landing-band-note justify-items-center text-center"
                 signedOut={
                     <p>
-                        We made these feeds up, which is a shame, because we&rsquo;d read Slow Kitchen every day. Try It Now opens a ready-made page
+                        We made these feeds up, which is a shame, because we&rsquo;d read Sunday Skillet every day. Try It Now opens a ready-made page
                         of real ones.
                     </p>
                 }

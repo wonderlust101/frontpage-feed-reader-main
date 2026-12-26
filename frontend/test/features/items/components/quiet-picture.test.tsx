@@ -8,7 +8,7 @@ import { QuietPicture } from '../../../../src/features/items/components/quiet-pi
 
 withDom();
 
-const SHARED = { seed: 'a', color: 'red', sticker: { feedId: 'f', title: 'Slow Kitchen', iconUrl: null }, ratio: '3/2', stickerSize: 'card' } as const;
+const SHARED = { seed: 'a', color: 'red', sticker: { feedId: 'f', title: 'Sunday Skillet', iconUrl: null }, ratio: '3/2', stickerSize: 'card' } as const;
 
 describe('QuietPicture', () => {
     test('is exactly what an article without a picture shows', () => {

@@ -34,7 +34,7 @@ describe('sample articles', () => {
         expect(toSummary(stock!)).toMatchObject({
             id: 'sample-stock',
             title: 'Why your stock tastes flat, and the one-hour fix',
-            feed: { title: 'Slow Kitchen', health: 'active' },
+            feed: { title: 'Sunday Skillet', health: 'active' },
             imageUrl: null,
             isRead: false,
         });
@@ -44,9 +44,9 @@ describe('sample articles', () => {
 describe('viewSummary', () => {
     test('names the view, its unread count and its sources, each once', () => {
         expect(SAMPLE_VIEWS.map(viewSummary)).toEqual([
-            'All Items: 2 unread, from Slow Kitchen and Half Time.',
-            'Football: 2 unread, from Half Time and Terrace Talk.',
-            'News: 2 unread, from Night Desk.',
+            'All Items: 2 unread, from Sunday Skillet and Half Time.',
+            'Football: 2 unread, from Half Time and Tap-In and Tea.',
+            'News: 2 unread, from Nearby Ledger.',
         ]);
     });
 });

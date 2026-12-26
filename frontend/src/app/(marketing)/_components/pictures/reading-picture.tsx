@@ -36,7 +36,7 @@ function Article() {
         <ArticleView
             titleAs="h3"
             title="Why your stock tastes flat, and the one-hour fix"
-            byline={<ArticleViewByline feed={{ id: 'Slow Kitchen', title: 'Slow Kitchen', iconUrl: null }} feedHref={READER_HOME} itemId="sample-stock" color="var(--color-field-lemon)" author="Ines Moreau" />}
+            byline={<ArticleViewByline feed={{ id: 'Sunday Skillet', title: 'Sunday Skillet', iconUrl: null }} feedHref={READER_HOME} itemId="sample-stock" color="var(--color-field-lemon)" author="Ines Moreau" />}
         >
             <div className="article-body">
                 {PARAGRAPHS.map((text) => (

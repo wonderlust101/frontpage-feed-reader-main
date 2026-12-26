@@ -57,7 +57,7 @@ describe('SampleDeck', () => {
         const { deck, live } = renderDeck();
 
         expect(deck.dataset.view).toBe('all');
-        expect(live.textContent).toBe('All Items: 2 unread, from Slow Kitchen and Half Time.');
+        expect(live.textContent).toBe('All Items: 2 unread, from Sunday Skillet and Half Time.');
         expect(screen.getByRole('button', { name: 'Previous: News' })).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Next: Football' })).toBeTruthy();
     });
@@ -68,7 +68,7 @@ describe('SampleDeck', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Next: Football' }));
 
         expect(deck.dataset.view).toBe('football');
-        expect(live.textContent).toBe('Football: 2 unread, from Half Time and Terrace Talk.');
+        expect(live.textContent).toBe('Football: 2 unread, from Half Time and Tap-In and Tea.');
         expect(screen.getByRole('button', { name: 'Previous: All Items' })).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Next: News' })).toBeTruthy();
     });
@@ -79,7 +79,7 @@ describe('SampleDeck', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Previous: News' }));
 
         expect(deck.dataset.view).toBe('news');
-        expect(live.textContent).toBe('News: 2 unread, from Night Desk.');
+        expect(live.textContent).toBe('News: 2 unread, from Nearby Ledger.');
     });
 
     test('puts the current sheet in front and the others behind it', () => {
@@ -111,7 +111,7 @@ describe('SampleDeck', () => {
 
         expect(FakeIntersectionObserver.made[0]?.options?.root === row).toBe(true);
         expect(deck.dataset.view).toBe('football');
-        expect(live.textContent).toBe('Football: 2 unread, from Half Time and Terrace Talk.');
+        expect(live.textContent).toBe('Football: 2 unread, from Half Time and Tap-In and Tea.');
     });
 
     test('a sheet barely in view in the narrow row changes nothing', () => {
@@ -123,7 +123,7 @@ describe('SampleDeck', () => {
         report(1, 0.2);
 
         expect(deck.dataset.view).toBe('all');
-        expect(live.textContent).toBe('All Items: 2 unread, from Slow Kitchen and Half Time.');
+        expect(live.textContent).toBe('All Items: 2 unread, from Sunday Skillet and Half Time.');
     });
 
     test('wide, where the sheets are stacked and the row does not scroll, the observer changes nothing', () => {
