@@ -16,7 +16,7 @@ interface Block {
 const REDUCED = ":where(:root[data-motion='reduce'])";
 const FULL = ":where(:root:not([data-motion='reduce']))";
 
-const SHEETS = ['styles/components.css', 'app/globals.css'].map((file) => ({
+const SHEETS = ['styles/components.css', 'app/globals.css', 'app/(marketing)/landing.css'].map((file) => ({
     file,
     blocks: flatten(parseBlocks(readFileSync(join(import.meta.dir, '../../src', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), [])),
 }));

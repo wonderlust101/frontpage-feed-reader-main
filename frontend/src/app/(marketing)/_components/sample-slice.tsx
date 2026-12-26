@@ -1,16 +1,16 @@
 // The product slice: a sample front page on a band that takes the colour of the view in front. The sheets are drawn
 // here, from the shipped day heading, row and read dot, and handed to the deck, so none of them ships as script.
 
-import type { ItemSummary } from '@frontpage/shared';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
 import { ArticleRow } from '@/features/items/components/article-row';
 import { DateHeading } from '@/features/items/components/date-heading';
 import { ReadDot } from '@/features/items/components/read-dot';
 import { READER_HOME } from '@/lib/routes';
-import { SAMPLE_VIEWS, viewSummary, type SampleArticle, type SampleView } from '../_data/sample-front-page';
+import { SAMPLE_VIEWS, sampleRowTime, toSummary, viewSummary, type SampleView } from '../_data/sample-front-page';
 import { SampleDeck } from './sample-deck';
 import { SessionSwap } from './session-swap';
+import { Today } from './today';
 
 export function SampleSlice() {
     return (
@@ -47,13 +47,13 @@ function SampleSheet({ view }: { view: SampleView }) {
             </span>
             <div className="landing-card landing-sheet">
                 <section className="day-group">
-                    <DateHeading group={{ label: view.heading, range: 'Thursday, Dec 17' }} stripe={view.field} unread={unread} spokenCount={`${unread} articles`} />
+                    <DateHeading group={{ label: view.heading, range: <Today format="short" /> }} stripe={view.field} unread={unread} spokenCount={`${unread} articles`} />
                     <ul className="@container">
                         {view.articles.map((article) => (
                             <ArticleRow
                                 key={article.id}
                                 item={toSummary(article)}
-                                time={{ label: article.time, dateTime: article.sortAt, full: article.time }}
+                                time={sampleRowTime(article)}
                                 target={{ kind: 'reader', href: READER_HOME }}
                                 hasOriginal
                                 status={<ReadDot isRead={false} />}
@@ -69,24 +69,4 @@ function SampleSheet({ view }: { view: SampleView }) {
             </div>
         </>
     );
-}
-
-function toSummary(article: SampleArticle): ItemSummary {
-    return {
-        id: article.id,
-        shortId: article.id,
-        feed: { id: article.source, title: article.source, slug: article.source, iconUrl: null, categoryId: null, health: 'active' },
-        title: article.title,
-        url: null,
-        author: null,
-        summary: article.summary,
-        imageUrl: null,
-        publishedAt: article.sortAt,
-        sortAt: article.sortAt,
-        firstSeenAt: article.sortAt,
-        hasFullContent: false,
-        isLinkOnly: false,
-        discussionUrl: null,
-        isRead: false,
-    };
 }
