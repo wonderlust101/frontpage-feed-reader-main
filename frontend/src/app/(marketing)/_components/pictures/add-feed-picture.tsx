@@ -1,16 +1,19 @@
-'use client';
-
 // Row 6: the shipped Add a Feed form with an address in it, the card that answers, and on wide screens the feed's page.
 
-import { useId, type ReactNode } from 'react';
+import { useId } from 'react';
+import { FeedSticker } from '@/components/ui/feed-sticker';
 import { AddFeedForm } from '@/features/subscriptions/components/add-feed-form';
 import { AddedCard } from '@/features/subscriptions/components/added-card';
-import { SAMPLE_FIELDS } from '../../_data/sample-front-page';
+import { SAMPLE_FIELDS, sampleArticles } from '../../_data/sample-front-page';
 import { LabelledCard } from './labelled-card';
+import { DayPicture, ListPicture } from './list-picture';
+import { PagePicture } from './page-picture';
 
+const ARTICLES = sampleArticles(['stock', 'pan', 'beans', 'soup', 'knife', 'rice']);
+const UNREAD = 3;
 const COOKING = { id: 'cooking', name: 'Cooking', color: SAMPLE_FIELDS.Cooking };
 
-export default function AddFeedPicture({ feedPage }: { feedPage: ReactNode }) {
+export default function AddFeedPicture() {
     const id = useId();
 
     return (
@@ -51,7 +54,11 @@ export default function AddFeedPicture({ feedPage }: { feedPage: ReactNode }) {
                 </LabelledCard>
             </div>
             <LabelledCard from="wide" tag={{ label: 'Read it', icon: 'reading', field: 'var(--color-field-lilac)', tilt: 3 }}>
-                {feedPage}
+                <PagePicture sticker={<FeedSticker feedId="Slow Kitchen" title="Slow Kitchen" size="header" />} name="Slow Kitchen" unread={UNREAD} total={48}>
+                    <DayPicture field={COOKING.color} unread={UNREAD}>
+                        <ListPicture articles={ARTICLES} unread={UNREAD} byline="none" />
+                    </DayPicture>
+                </PagePicture>
             </LabelledCard>
         </div>
     );

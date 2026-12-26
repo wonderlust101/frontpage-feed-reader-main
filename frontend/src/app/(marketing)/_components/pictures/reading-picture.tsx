@@ -1,5 +1,3 @@
-'use client';
-
 // Row 3: an open article beside the reader's own Text Settings, and on the widest screens the same article in Lexend.
 
 import { ArticleView, ArticleViewByline } from '@/features/items/components/article-view';

@@ -389,6 +389,15 @@
         width: min(1240px, 100%);
     }
 
+    /* A row far off screen isn't laid out until it comes near, which spares a slow phone most of the page's work. That also */
+    /* clips the row at its edge, so it gets room for its cards' shadows and gives the same back. */
+    .landing-feature-cell {
+        margin: -8px;
+        padding: 8px;
+        content-visibility: auto;
+        contain-intrinsic-height: auto var(--row-guess, 900px);
+    }
+
     .landing-feature {
         display: grid;
         grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
@@ -433,6 +442,10 @@
             --row-gap: 0px;
             gap: 16px;
             padding-block: clamp(56px, 12svh, 180px) clamp(0px, (1145px - 100svh) / 2, 80px);
+        }
+
+        .landing-feature-cell {
+            --row-guess: max(900px, 100svh);
         }
 
         .landing-feature {

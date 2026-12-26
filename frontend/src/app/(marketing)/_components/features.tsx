@@ -2,19 +2,7 @@
 // and can't be reached: the heading and line carry the meaning.
 
 import type { ReactNode } from 'react';
-import { FeedSticker } from '@/components/ui/feed-sticker';
-import { SAMPLE_FIELDS, sampleArticles } from '../_data/sample-front-page';
-import AddFeedPicture from './pictures/add-feed-picture';
-import { CategoryPicture } from './pictures/category-picture';
-import { EyesPicture } from './pictures/eyes-picture';
-import { KeyboardPicture } from './pictures/keyboard-picture';
-import { LayoutsPicture } from './pictures/layouts-picture';
-import { DayPicture, ListPicture } from './pictures/list-picture';
-import { PagePicture } from './pictures/page-picture';
-import ReadingPicture from './pictures/reading-picture';
-
-const FOUND_ARTICLES = sampleArticles(['stock', 'pan', 'beans', 'soup', 'knife', 'rice']);
-const FOUND_UNREAD = 3;
+import { AddFeedPicture, CategoryPicture, EyesPicture, KeyboardPicture, LayoutsPicture, ReadingPicture } from './pictures/near-pictures';
 
 export function Features() {
     return (
@@ -39,7 +27,7 @@ export function Features() {
                     <KeyboardPicture />
                 </Feature>
                 <Feature title="Just Toss Us a Link" line="Paste a site’s address and we’ll fetch its feed, which is the list of new stories the site publishes. You’ll never have to hunt for an RSS link yourself. Newsletters work too, as long as they have a feed.">
-                    <AddFeedPicture feedPage={<FoundFeed />} />
+                    <AddFeedPicture />
                 </Feature>
             </div>
         </section>
@@ -60,15 +48,5 @@ function Feature({ title, line, children }: { title: string; line: string; child
                 </div>
             </div>
         </div>
-    );
-}
-
-function FoundFeed() {
-    return (
-        <PagePicture sticker={<FeedSticker feedId="Slow Kitchen" title="Slow Kitchen" size="header" />} name="Slow Kitchen" unread={FOUND_UNREAD} total={48}>
-            <DayPicture field={SAMPLE_FIELDS.Cooking} unread={FOUND_UNREAD}>
-                <ListPicture articles={FOUND_ARTICLES} unread={FOUND_UNREAD} byline="none" />
-            </DayPicture>
-        </PagePicture>
     );
 }

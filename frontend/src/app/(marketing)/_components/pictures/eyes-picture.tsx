@@ -9,7 +9,7 @@ const UNREAD = 3;
 const ARTICLES = sampleArticles(['stock', 'midfielder', 'library', 'tuesday']);
 const CLOSE_UP = sampleArticles(['midfielder']);
 
-export function EyesPicture() {
+export default function EyesPicture() {
     return (
         <div className="landing-eyes">
             <div className="landing-part">

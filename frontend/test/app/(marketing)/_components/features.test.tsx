@@ -1,7 +1,7 @@
 // The six feature rows: their order, that their pictures stay pictures, and that what they claim is what the app does.
 
 import { withDom } from '../../../helpers/dom';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
 import { Features } from '../../../../src/app/(marketing)/_components/features';
 import { spokenParts } from '../../../../src/app/(marketing)/_components/pictures/keyboard-picture';
@@ -11,11 +11,14 @@ import { READER_HOME } from '../../../../src/lib/routes';
 
 withDom();
 
+// Two pictures come in with their own script (when-near.tsx), so the page is whole a moment after it renders.
+const renderFeatures = () => act(async () => render(<Features />));
+
 const pictures = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('.landing-picture')];
 
 describe('Features', () => {
-    test('shows six rows, in the agreed order', () => {
-        render(<Features />);
+    test('shows six rows, in the agreed order', async () => {
+        await renderFeatures();
 
         const rows = screen.getAllByRole('heading', { level: 3 }).filter((heading) => !heading.closest('[inert]'));
 
@@ -29,37 +32,37 @@ describe('Features', () => {
         ]);
     });
 
-    test('keeps every picture out of reach and unread', () => {
-        const { container } = render(<Features />);
+    test('keeps every picture out of reach and unread', async () => {
+        const { container } = await renderFeatures();
 
         expect(pictures(container)).toHaveLength(6);
         expect(pictures(container).filter((picture) => !picture.inert || picture.getAttribute('aria-hidden') !== 'true')).toEqual([]);
     });
 
-    test('links its pictures to the reader alone, so none makes the browser fetch another page', () => {
-        const { container } = render(<Features />);
+    test('links its pictures to the reader alone, so none makes the browser fetch another page', async () => {
+        const { container } = await renderFeatures();
         const hrefs = pictures(container).flatMap((picture) => [...picture.querySelectorAll('a')].map((link) => link.getAttribute('href')));
 
         expect([...new Set(hrefs)]).toEqual([READER_HOME]);
     });
 
-    test('never repeats an id', () => {
-        const { container } = render(<Features />);
+    test('never repeats an id', async () => {
+        const { container } = await renderFeatures();
         const ids = [...container.querySelectorAll('[id]')].map((element) => element.id);
 
         expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
     });
 
-    test('says no em dash', () => {
-        const { container } = render(<Features />);
+    test('says no em dash', async () => {
+        const { container } = await renderFeatures();
 
         expect(container.textContent).not.toContain('—');
     });
 });
 
 describe('the counts a picture shows', () => {
-    test('match the articles beside them', () => {
-        const { container } = render(<Features />);
+    test('match the articles beside them', async () => {
+        const { container } = await renderFeatures();
 
         const pages = [...container.querySelectorAll('.landing-page-picture')].map((page) => ({
             says: page.querySelector('.landing-page-head')?.textContent.match(/(\d+) unread/)?.[1],
