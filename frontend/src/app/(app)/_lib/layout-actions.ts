@@ -3,7 +3,8 @@
 
 import { PAGE_LAYOUTS, type PageLayout } from '@frontpage/shared';
 import type { RowAction } from '@/components/ui/row-actions';
-import { LAYOUT_ICONS, layoutName, type ResolvedLayout } from './resolve-layout';
+import { LAYOUT_ICONS, layoutName } from '@/features/items/page-layouts';
+import type { ResolvedLayout } from './resolve-layout';
 
 type ChoicesAction = Extract<RowAction, { kind: 'choices' }>;
 

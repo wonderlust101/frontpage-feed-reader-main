@@ -6,13 +6,14 @@ import { memo } from 'react';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { ArticleCard } from '@/features/items/components/article-card';
+import { FEED_NAME, LINK, NAME } from '@/features/items/components/byline';
 import { ItemPicture } from '@/features/items/components/item-picture';
 import { ReadDot } from '@/features/items/components/read-dot';
 import { readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { useArticleRowActions } from '../_hooks/use-article-row-actions';
 import { useItemFeed } from '../_hooks/use-item-feed';
 import type { ItemViewProps } from '../_lib/item-view';
-import { FEED_NAME, FeedHealthMark, LINK, NAME } from './article-byline';
+import { FeedHealthMark } from './article-byline';
 import { ArticleMenu } from './article-menu';
 
 // From 1280px the grid's cards are about 20rem wide, so the 320px copy serves a standard screen; narrower, a card can run

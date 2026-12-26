@@ -34,6 +34,7 @@ import {
     Clock,
     CloudOff,
     Coffee,
+    Contrast,
     Copy,
     Download,
     Ellipsis,
@@ -99,6 +100,7 @@ import {
     Undo2,
     User,
     UserRoundPlus,
+    Volume2,
     Plug,
     Unlink,
     Wifi,
@@ -261,9 +263,11 @@ export const ICONS = {
     'folder-plus': FolderPlus,
     'caught-up': Coffee,
 
-    // The landing page's sample categories.
+    // The landing page's sample categories, and what its accessibility rows name.
     sport: Trophy,
     news: Newspaper,
+    sound: Volume2,
+    contrast: Contrast,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

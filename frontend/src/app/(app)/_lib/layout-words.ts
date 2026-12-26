@@ -2,7 +2,8 @@
 
 import { UNCATEGORIZED, type PageLayout } from '@frontpage/shared';
 import type { ScopeIds } from '@/features/items/items-query';
-import { ALL_ITEMS_NAME, layoutName, pageName, possessive, resolveLayout, type LayoutSources } from './resolve-layout';
+import { layoutName } from '@/features/items/page-layouts';
+import { ALL_ITEMS_NAME, pageName, possessive, resolveLayout, type LayoutSources } from './resolve-layout';
 
 // Each announcement says which page changed, and which pages that follow it changed with it (the clause goes when none do).
 export function doneWords(scope: ScopeIds, layout: PageLayout | null, sources: LayoutSources): { lead: string; message: string } {

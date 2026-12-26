@@ -2,7 +2,6 @@
 
 import { PAGE_LAYOUTS, UNCATEGORIZED, type CategoryListResponse, type PageLayout, type PreferencesResponse, type SubscriptionListResponse } from '@frontpage/shared';
 import type { QueryClient } from '@tanstack/react-query';
-import type { IconName } from '@/components/ui/icon';
 import { categoriesQuery } from '@/features/categories/categories-query';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import type { ScopeIds } from '@/features/items/items-query';
@@ -113,15 +112,6 @@ function categoryLayout(id: string, sources: LayoutSources): { name: string; lay
 function inherit(own: PageLayout | null, root: { name: string; layout: PageLayout }): ResolvedLayout {
     return { layout: own ?? root.layout, own, parent: root };
 }
-
-const LAYOUT_NAMES = { list: 'List', media: 'Media', cards: 'Cards' } as const satisfies Record<PageLayout, string>;
-
-export function layoutName(layout: PageLayout): 'List' | 'Media' | 'Cards' {
-    return LAYOUT_NAMES[layout];
-}
-
-// Each layout's glyph, the same in the switcher, the page menu and Ctrl K.
-export const LAYOUT_ICONS: Record<PageLayout, IconName> = { list: 'layout-list', media: 'layout-media', cards: 'layout-cards' };
 
 // "All Items" -> "All Items'", "Design" -> "Design's".
 export function possessive(name: string): string {
