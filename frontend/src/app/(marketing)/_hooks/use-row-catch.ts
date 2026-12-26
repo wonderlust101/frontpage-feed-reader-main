@@ -5,7 +5,9 @@ import { useEffect, useRef } from 'react';
 import { DEVICE_REDUCES_MOTION, isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { barHeight } from '../_lib/bar-height';
 import { nextMove, PUSH_PX } from '../_lib/row-catch';
-import { giveRoom, roomIn, scrolledSoFar, takeBackRoom, usedRoom } from '../_lib/scroll-room';
+import { scrollRestored } from '../_lib/scroll-restored';
+import { dropRoom, giveRoom, REST_MS, restAfter, roomIn, scrolledSoFar, takeBackRoom, usedRoom } from '../_lib/scroll-room';
+import { whenMovingOn } from '../_lib/when-moving-on';
 
 // Where a row has a screen of its own (landing.css), with room around it.
 export const FITS = '(min-width: 1024px) and (min-aspect-ratio: 1/1) and (min-height: 780px)';
@@ -14,8 +16,6 @@ export const TOUCH = '(pointer: coarse)';
 
 // Only a row still below this much of the screen gets room, so a reload keeps the reader's place.
 const BELOW = 0.95;
-// Milliseconds without a scroll before room is taken out.
-const REST = 250;
 
 export function useRowCatch<T extends HTMLElement>() {
     const ref = useRef<T>(null);
@@ -28,8 +28,10 @@ export function useRowCatch<T extends HTMLElement>() {
         const queries = [FITS, TOUCH, DEVICE_REDUCES_MOTION].map((query) => matchMedia(query));
         const setting = new MutationObserver(arm);
         const abort = new AbortController();
+        const { signal } = abort;
         let lastTop = scrolledSoFar();
-        let scrolledAt = 0;
+        let rested = 0;
+        let lastFrame = 0;
         let frame = 0;
 
         function arm() {
@@ -59,8 +61,12 @@ export function useRowCatch<T extends HTMLElement>() {
         }
 
         function wake() {
-            if (!frame && cells.some((cell) => roomIn(cell) > 0))
-                frame = requestAnimationFrame(tick);
+            if (frame || !cells.some((cell) => roomIn(cell) > 0))
+                return;
+
+            rested = 0;
+            lastFrame = performance.now();
+            frame = requestAnimationFrame(tick);
         }
 
         // Runs while the page scrolls or holds a row.
@@ -70,10 +76,10 @@ export function useRowCatch<T extends HTMLElement>() {
 
             lastTop += moved;
 
-            if (moved !== 0)
-                scrolledAt = now;
+            rested = restAfter(rested, now - lastFrame, moved !== 0);
+            lastFrame = now;
 
-            const isResting = now - scrolledAt > REST;
+            const isResting = rested > REST_MS;
             const done: HTMLElement[] = [];
             let isHolding = false;
 
@@ -86,15 +92,18 @@ export function useRowCatch<T extends HTMLElement>() {
                 const used = usedRoom(cell);
                 const move = nextMove({ used, room, heldFor: now - (heldSince.get(cell) ?? now) }, isGoingUp);
 
+                if (move === 'wait')
+                    continue;
+
                 if (move === 'hold') {
                     isHolding = true;
 
                     if (!heldSince.has(cell))
                         heldSince.set(cell, now);
+                } else if (isResting || (isGoingUp && move === 'take-back')) {
+                    done.push(cell);
                 } else if (move === 'let-go') {
                     giveRoom(cell, used);
-                } else if (move === 'take-back' && (isGoingUp || isResting)) {
-                    done.push(cell);
                 }
             }
 
@@ -102,19 +111,29 @@ export function useRowCatch<T extends HTMLElement>() {
             frame = isHolding || !isResting ? requestAnimationFrame(tick) : 0;
         }
 
-        arm();
-        setting.observe(document.documentElement, { attributeFilter: ['data-motion'] });
-        queries.forEach((query) => query.addEventListener('change', arm, { signal: abort.signal }));
-        window.addEventListener('scroll', wake, { signal: abort.signal, passive: true });
-        window.addEventListener('resize', arm, { signal: abort.signal });
-        window.addEventListener('beforeprint', () => takeBackRoom(cells), { signal: abort.signal });
+        async function start() {
+            await scrollRestored();
+
+            if (signal.aborted)
+                return;
+
+            arm();
+            setting.observe(document.documentElement, { attributeFilter: ['data-motion'] });
+            queries.forEach((query) => query.addEventListener('change', arm, { signal }));
+            window.addEventListener('scroll', wake, { signal, passive: true });
+            window.addEventListener('resize', arm, { signal });
+            window.addEventListener('beforeprint', () => takeBackRoom(cells), { signal });
+            whenMovingOn(() => takeBackRoom(cells), signal);
+        }
+
+        void start();
 
         return () => {
             abort.abort();
             setting.disconnect();
             cancelAnimationFrame(frame);
             // The page is on its way out: the scroll is the next one's.
-            cells.forEach((cell) => (cell.style.height = ''));
+            dropRoom(cells);
         };
     }, []);
 

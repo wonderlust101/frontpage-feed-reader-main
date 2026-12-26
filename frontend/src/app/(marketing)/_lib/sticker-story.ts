@@ -6,15 +6,14 @@ import { tokenEasing } from '@/lib/token-easing';
 import { layDesk, type DeskView, type PlacedPiece } from './desk-layout';
 import { measureDesk, type DeskParts } from './desk-view';
 import { clamp, soft } from './easing';
-import { giveRoom, rewindRoom, roomIn, scrolledSoFar, takeBackRoom, usedRoom } from './scroll-room';
+import { dropRoom, giveRoom, REST_MS, restAfter, rewindRoom, roomIn, scrolledSoFar, takeBackRoom, usedRoom } from './scroll-room';
 import { advance, poseOf, type Flight, type FlightInput } from './sticker-flight';
+import { whenMovingOn } from './when-moving-on';
 
 // How far the page can be scrolled while it holds, in screens; more is added as it is used up.
 const HOLD_SCREENS = 3;
 // Landed, the next bit of scrolling moves on.
 const LET_GO_AFTER = 80;
-// Seconds without a scroll before the extra room is taken out.
-const REST = 0.25;
 // Seconds a scroll counts as pushing on.
 const PUSHING = 0.2;
 // Seconds to end the flight at once, and for the stickers to come back in their corners.
@@ -45,7 +44,9 @@ export function startStickerStory(pin: HTMLElement): () => void {
     let flight: Flight = { progress: 0, push: 0, isDone: false };
     // Seconds, of its own clock: now, of the last scroll, of the flight being cut short, and since the stickers came back.
     let clock = 0;
-    let scrolledAt = -REST;
+    let scrolledAt = -PUSHING;
+    // Milliseconds without a scroll.
+    let rested = 0;
     let cutAt: number | null = null;
     let backSince = -COME_BACK;
     let lastTop = scrolledSoFar();
@@ -53,13 +54,17 @@ export function startStickerStory(pin: HTMLElement): () => void {
     let frame = 0;
     let lastFrame = 0;
 
+    pin.dataset.hasStory = 'true';
     lay();
 
-    // Opened below the hero (a reload, Back, a link into the page): finished, so nothing on the screen changes.
-    if (isStill || scrollY > view!.sheet.top - view!.screenHeight / 2)
+    // Opened further down (a reload, Back), or scrolled there before this script came: finished. A story someone can see
+    // is never taken away again.
+    if (isStill || scrollY > view!.sheet.top - view!.screenHeight) {
         flight = LANDED;
-    else
+    } else {
+        hold();
         pressOn();
+    }
 
     draw();
 
@@ -81,6 +86,7 @@ export function startStickerStory(pin: HTMLElement): () => void {
     window.addEventListener('touchend', () => (isTouching = false), { signal, passive: true });
     window.addEventListener('touchcancel', () => (isTouching = false), { signal, passive: true });
     window.addEventListener('beforeprint', land, { signal });
+    whenMovingOn(land, signal);
     // Flipping to another sheet ends the flight, so nothing lands on the wrong page.
     deck?.addEventListener('click', cutShort, { signal, capture: true });
     row?.addEventListener('scroll', () => row.scrollLeft > 12 && cutShort(), { signal, passive: true });
@@ -92,7 +98,8 @@ export function startStickerStory(pin: HTMLElement): () => void {
         setting.disconnect();
         cancelAnimationFrame(frame);
         // The page is on its way out: put back what it was given, and leave the scroll to whatever comes next.
-        pin.style.height = '';
+        delete pin.dataset.hasStory;
+        dropRoom([pin]);
         stage.style.top = '';
         written.forEach((part) => (part.style.opacity = ''));
         pieces.forEach((piece) => piece.removeAttribute('style'));
@@ -106,9 +113,10 @@ export function startStickerStory(pin: HTMLElement): () => void {
         placed = layDesk(measured.pieces, view);
         starts = placed.map(() => null);
         stage.style.top = `${measured.stageTop}px`;
+    }
 
-        if (!isStill && !flight.isDone)
-            giveRoom(pin, Math.max(view.screenHeight * HOLD_SCREENS, roomIn(pin)));
+    function hold() {
+        giveRoom(pin, Math.max(view.screenHeight * HOLD_SCREENS, roomIn(pin)));
     }
 
     // A new size: the stickers find their places again. In the middle of the flight it is over instead.
@@ -122,6 +130,10 @@ export function startStickerStory(pin: HTMLElement): () => void {
             land();
 
         lay();
+
+        if (!flight.isDone)
+            hold();
+
         draw();
     }
 
@@ -148,8 +160,14 @@ export function startStickerStory(pin: HTMLElement): () => void {
 
         lastTop += moved;
 
+        rested = restAfter(rested, seconds * 1000, moved !== 0);
+
         if (moved !== 0)
             scrolledAt = clock;
+
+        // Someone who has jumped past it all has nothing to wait for.
+        if (!flight.isDone && scrollY - view.holdsAt > roomIn(pin))
+            letGo();
 
         // Turning back lets go at once, so the first move up already shows the hero.
         if (moved < 0 && usedRoom(pin) > 4) {
@@ -177,7 +195,7 @@ export function startStickerStory(pin: HTMLElement): () => void {
             return true;
         }
 
-        if (past > room - view.screenHeight * 1.5 && past <= room)
+        if (past > room - view.screenHeight * 1.5)
             giveRoom(pin, past + view.screenHeight * HOLD_SCREENS);
 
         const input: FlightInput = {
@@ -232,10 +250,10 @@ export function startStickerStory(pin: HTMLElement): () => void {
     }
 
     function tidyUp(): boolean {
-        if (roomIn(pin) > 0 && clock - scrolledAt > REST && !isTouching)
+        if (roomIn(pin) > 0 && rested > REST_MS && !isTouching)
             takeBackRoom([pin]);
 
-        return roomIn(pin) > 0 || clock - backSince < COME_BACK || clock - scrolledAt < REST;
+        return roomIn(pin) > 0 || clock - backSince < COME_BACK || rested <= REST_MS;
     }
 
     function cutShort() {
@@ -248,9 +266,6 @@ export function startStickerStory(pin: HTMLElement): () => void {
 
     // At once, wherever it is, and without the page moving.
     function land() {
-        if (flight.isDone)
-            return;
-
         flight = LANDED;
         cutAt = null;
         takeBackRoom([pin]);

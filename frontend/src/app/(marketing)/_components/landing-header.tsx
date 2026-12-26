@@ -17,9 +17,10 @@ export function LandingHeader() {
                 <SessionSwap className="justify-items-end" signedOut={<SignInLink />} signedIn={<ReaderLink className={TEXT_LINK}>Your Front Page</ReaderLink>} />
             </div>
             <StickyBar>
-                <Link href="/" className="landing-home">
+                {/* Not a Link to this same page, which scrolls nowhere. */}
+                <a href="#top" className="landing-home" aria-label="Frontpage, back to the top">
                     <Logo size="md" />
-                </Link>
+                </a>
                 <SessionSwap
                     className="justify-items-end items-center"
                     signedOut={

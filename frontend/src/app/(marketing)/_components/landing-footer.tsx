@@ -13,9 +13,10 @@ export function LandingFooter() {
     return (
         <footer className="landing-gutter landing-footer">
             <span className="flex flex-wrap items-center gap-3">
-                <Link href="/" aria-label="Frontpage, home" className="landing-home">
+                {/* Not a Link to this same page, which scrolls nowhere. */}
+                <a href="#top" aria-label="Frontpage, back to the top" className="landing-home">
                     <Logo size="sm" />
-                </Link>
+                </a>
                 <span className="text-muted">For people who follow too many sites, and plan to follow more. &copy; 2026</span>
             </span>
             <nav aria-label="Footer" className="ml-auto flex flex-wrap justify-end gap-5">

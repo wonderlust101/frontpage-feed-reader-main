@@ -7,11 +7,6 @@
         --landing-bar-h: 3.875rem;
     }
 
-    /* The page corrects its own scroll (scroll-room.ts); the browser's guess on top of that would move it twice. */
-    html:has(.landing-page) {
-        overflow-anchor: none;
-    }
-
     html:has(.landing-main :focus, .landing-footer :focus) {
         scroll-padding-top: calc(var(--landing-bar-h) + 1rem);
     }
@@ -188,6 +183,7 @@
 
     .landing-dateline {
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
         gap: 6px 32px;
         width: min(64vw, 147svh);
@@ -271,6 +267,18 @@
 
             > :last-child {
                 text-align: center;
+            }
+
+            /* Without a script there is no date to show, so the line says what the page is for instead. */
+            @media (scripting: none) {
+                > :first-child {
+                    display: block;
+                    text-align: center;
+                }
+
+                > :last-child {
+                    display: none;
+                }
             }
         }
 
@@ -359,10 +367,17 @@
 
     /* The sample and the stickers move as one, held by the browser itself: put right by script, they would shake. Over */
     /* the hero's ground and under its words. */
+    /* A screen tall whatever is tried out in it (use-fit-sheet.ts), or the page would get shorter for a moment. */
     .landing-stage {
         position: sticky;
         top: 0;
         z-index: 5;
+        min-height: 100svh;
+    }
+
+    /* Not laid out until its script is there to place it: a slow phone has the words to draw first. */
+    .landing-pin:not([data-has-story]) .landing-desk {
+        display: none;
     }
 
     .landing-desk {
@@ -681,15 +696,16 @@
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        height: 44px;
-        padding: 0 14px;
+        max-width: 100%;
+        min-height: 44px;
+        padding: 0 min(14px, 3vw);
         border: 1.5px solid var(--color-on-field);
         border-radius: var(--radius-control);
         background: var(--landing-card);
         color: var(--color-ink);
         font-size: var(--text-ui);
         font-weight: 600;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
         cursor: pointer;
         transition:
             translate 150ms var(--ease-out),
@@ -964,8 +980,8 @@
             position: sticky;
             top: 0;
             min-height: 100svh;
-            /* In the middle of what the bar leaves. */
-            padding-block: calc(80px + var(--landing-bar-h) / 2) 80px;
+            /* 160px between two features, and each in the middle of what the bar leaves. */
+            padding-block: calc(80px + var(--landing-bar-h) / 2) calc(80px - var(--landing-bar-h) / 2);
         }
     }
 
@@ -1478,10 +1494,6 @@
     }
 
     @media (min-width: 961px) and (max-height: 820px) {
-        .landing-feature {
-            padding-block: calc(48px + var(--landing-bar-h) / 2) 48px;
-        }
-
         .landing-article .article-body > p:nth-child(n + 2) {
             display: none;
         }
@@ -1881,8 +1893,9 @@
     }
 
     /* The sticker presses on once it scrolls into view, not on load far below the fold. */
-    .landing-caught-up:not([data-seen]) .sticker {
-        animation-play-state: paused;
+    .landing-caught-up[data-waiting] .sticker {
+        opacity: 0;
+        animation: none;
     }
 
     .landing-closing-title {

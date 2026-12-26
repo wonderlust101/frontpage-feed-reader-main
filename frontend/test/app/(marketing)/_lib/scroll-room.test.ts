@@ -1,7 +1,7 @@
 // Extra room a box can be scrolled through while its content stays put, and taking it out without anything moving.
 
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
-import { giveRoom, roomIn, scrolledSoFar, takeBackRoom, usedRoom } from '../../../../src/app/(marketing)/_lib/scroll-room';
+import { giveRoom, REST_MS, restAfter, roomIn, scrolledSoFar, takeBackRoom, usedRoom } from '../../../../src/app/(marketing)/_lib/scroll-room';
 import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 
 const scrollTo = mock();
@@ -21,12 +21,25 @@ function box(used: number, top = -used) {
 
     element.append(content);
     Object.defineProperty(content, 'offsetHeight', { value: 800 });
-    Object.defineProperty(element, 'offsetHeight', { get: () => parseFloat(element.style.height) || 800 });
+    Object.defineProperty(element, 'offsetHeight', { get: () => parseFloat(element.style.height) || 800, configurable: true });
     element.getBoundingClientRect = () => ({ top }) as DOMRect;
     content.getBoundingClientRect = () => ({ top: top + used }) as DOMRect;
 
     return element;
 }
+
+describe('restAfter', () => {
+    const frames = (gap: number, count: number) => Array.from({ length: count }).reduce<number>((rested) => restAfter(rested, gap, false), 0);
+
+    test('adds up the frames without a scroll, and starts over with one', () => {
+        expect(frames(16, 20)).toBeGreaterThan(REST_MS);
+        expect(restAfter(frames(16, 20), 16, true)).toBe(0);
+    });
+
+    test('doesn’t take a stall of the browser for a rest', () => {
+        expect(frames(400, 2)).toBeLessThan(REST_MS);
+    });
+});
 
 describe('scroll room', () => {
     test('makes a box taller than its content by what it is given', () => {
@@ -70,6 +83,16 @@ describe('scroll room', () => {
 
         expect(scrollY).toBe(4700);
         expect(scrolledSoFar()).toBe(before);
+    });
+
+    test('doesn’t take a box’s own padding for room it was given', () => {
+        const padded = box(56);
+
+        Object.defineProperty(padded, 'offsetHeight', { value: 912 });
+        takeBackRoom([padded]);
+
+        expect(roomIn(padded)).toBe(0);
+        expect(scrollTo).not.toHaveBeenCalled();
     });
 
     test('never scrolls for room nobody used', () => {

@@ -2,6 +2,7 @@
 // there are no stickers, and the page is whole without them.
 
 import { useEffect, useRef } from 'react';
+import { scrollRestored } from '../_lib/scroll-restored';
 
 export function useStickerStory<T extends HTMLElement>() {
     const ref = useRef<T>(null);
@@ -13,7 +14,7 @@ export function useStickerStory<T extends HTMLElement>() {
 
         async function start() {
             try {
-                const [{ startStickerStory }] = await Promise.all([import('../_lib/sticker-story'), document.fonts.ready]);
+                const [{ startStickerStory }] = await Promise.all([import('../_lib/sticker-story'), document.fonts.ready, scrollRestored()]);
 
                 if (pin && !isGone)
                     stop = startStickerStory(pin);
