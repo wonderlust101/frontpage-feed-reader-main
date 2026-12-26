@@ -117,7 +117,7 @@ function NameForm({ user, startName, onType, onSaved, onClose, onSaving }: NameF
 
         onSaving(true);
 
-        const { failure } = await authRequest((fetchOptions) => authClient.updateUser({ name }, fetchOptions));
+        const { failure } = await authRequest((fetchOptions) => authClient.updateUser({ name }, fetchOptions), user.id);
 
         onSaving(false);
 

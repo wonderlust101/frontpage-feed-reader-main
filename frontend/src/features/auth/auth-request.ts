@@ -9,7 +9,7 @@ export interface AuthFailure {
     retryAfterSeconds?: number;
 }
 
-interface AuthFetchOptions { onError: (context: { response: Response }) => void; signal: AbortSignal }
+interface AuthFetchOptions { onError: (context: { response: Response }) => void; signal: AbortSignal; query?: { reader: string } }
 
 type CallResult<T> = { data: T; error: null } | { data: null; error: { code?: string; status: number } };
 
@@ -19,10 +19,13 @@ type RequestResult<T> = { data: T; failure: null } | { data: null; failure: Auth
 const REQUEST_TIMEOUT_MS = 10_000;
 
 // `call` must pass `fetchOptions` on to the auth client, or it has no time limit and the 429 wait is never captured.
-export async function authRequest<T>(call: (fetchOptions: AuthFetchOptions) => Promise<CallResult<T>>): Promise<RequestResult<T>> {
+// `readerId`: for a change to an account, the reader the page shows. Once somebody else has signed in, in another tab, the
+// API answers 401 instead of changing theirs.
+export async function authRequest<T>(call: (fetchOptions: AuthFetchOptions) => Promise<CallResult<T>>, readerId?: string): Promise<RequestResult<T>> {
     let retryAfterSeconds: number | undefined;
     const fetchOptions: AuthFetchOptions = {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        query: readerId ? { reader: readerId } : undefined,
         onError({ response }) {
             const seconds = Number(response.headers.get('X-Retry-After'));
 

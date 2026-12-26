@@ -1,7 +1,7 @@
 // The password row, opened and saved in place: what is sent, what the reader sees and hears, and that nothing typed stays.
 
 import { withDom } from '../../../../../helpers/dom';
-import { authChanges, authServer } from '../../../../../helpers/auth-client';
+import { authChanges, authServer, changedFrom } from '../../../../../helpers/auth-client';
 import { renderAccountPage, THIS_DEVICE } from '../../../../../helpers/account-page';
 import { stubApi, type ApiStub } from '../../../../../helpers/api';
 import { fullLoads, search, trackNavigations } from '../../../../../helpers/navigation';
@@ -232,4 +232,14 @@ describe('changing it', () => {
         expect(fullLoads[0]).toStartWith('/signed-out?next=');
         expect(screen.queryByText('Couldn’t change your password.')).toBeNull();
     });
+});
+
+// The API refuses it once somebody else has signed in, in another tab: it would change their account.
+test('the change says whose page it came from', async () => {
+    changedFrom.length = 0;
+    renderAccountPage();
+    openWith('old password', 'a new password');
+    submit();
+
+    await waitFor(() => expect(changedFrom).toEqual(['user-1']));
 });

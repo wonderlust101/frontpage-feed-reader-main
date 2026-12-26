@@ -55,3 +55,20 @@ export function currentSessionId(res: Response): string {
 
     return id;
 }
+
+/**
+ * Refuses a request from a page that shows another reader: one left open while somebody else signed in, in another tab. It
+ * would change, or sign out, the wrong reader, and tell the first one that it worked. Goes after requireAuth.
+ *
+ * @remarks Not a security check: whoever holds the session can name its reader. It keeps an honest page from a mistake.
+ * @param req - Its `?reader=` is the id of the reader the page shows.
+ * @param res - The response that requireAuth stored the session on.
+ * @param next - Called when they are the same reader.
+ * @throws {UnauthorizedError} `unauthorized` (401) when they aren't, or none is named: the site then loads the page afresh.
+ */
+export function requireShownReader(...[req, res, next]: Parameters<RequestHandler>): void {
+    if (req.query.reader !== currentUser(res).id)
+        throw new UnauthorizedError('unauthorized', 'Someone else is signed in now');
+
+    next();
+}
