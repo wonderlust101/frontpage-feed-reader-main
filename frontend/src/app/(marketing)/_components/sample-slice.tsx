@@ -16,7 +16,7 @@ export function SampleSlice() {
     return (
         <section className="landing-band" aria-labelledby="sample-title">
             <h2 id="sample-title" className="text-meta font-semibold">
-                Your categories, one page. Have a look.
+                Here&rsquo;s What a Front Page Looks Like. Go On, Flip Through It.
             </h2>
             <SampleDeck
                 views={SAMPLE_VIEWS.map((view) => ({ key: view.key, name: view.name, summary: viewSummary(view) }))}
@@ -24,8 +24,13 @@ export function SampleSlice() {
             />
             <SessionSwap
                 className="landing-band-note justify-items-center text-center"
-                signedOut={<p>A sample front page with made-up feeds. Try it now opens a ready-made page of real ones.</p>}
-                signedIn={<p>A sample front page with made-up feeds. Yours is one click away.</p>}
+                signedOut={
+                    <p>
+                        We made these feeds up, which is a shame, because we&rsquo;d read Slow Kitchen every day. Try It Now opens a ready-made page
+                        of real ones.
+                    </p>
+                }
+                signedIn={<p>We made these feeds up. Yours are real, and they&rsquo;re one click away.</p>}
             />
         </section>
     );

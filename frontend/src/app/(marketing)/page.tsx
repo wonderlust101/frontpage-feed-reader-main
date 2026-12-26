@@ -18,8 +18,9 @@ import { SeenOnce } from './_components/seen-once';
 import { SessionSwap, SwapStack } from './_components/session-swap';
 import { TryItNowLabel } from './_components/try-it-now-label';
 
-const TITLE = `${SITE_NAME}: everything you follow, on one page`;
-const DESCRIPTION = 'Blogs, newsletters and news sites on one page, sorted into color-coded categories and easy to read.';
+const TITLE = `${SITE_NAME}: All the News You Asked For`;
+const DESCRIPTION =
+    'Get your favorite blogs, newsletters and news sites on one page. Sort them into color-coded categories, spot what’s new at a glance, and read without the clutter.';
 
 export const metadata: Metadata = {
     title: { absolute: TITLE },
@@ -57,7 +58,7 @@ export default function Home() {
                     }
                     signedIn={
                         <Link href={READER_HOME} prefetch={false} className={TEXT_LINK}>
-                            Your Page
+                            Your Front Page
                         </Link>
                     }
                 />
@@ -65,24 +66,24 @@ export default function Home() {
             <main id="main" tabIndex={-1} className="flex flex-col outline-none">
                 <section className="landing-gutter landing-hero" aria-labelledby="hero-title">
                     <h1 id="hero-title" className="landing-headline">
-                        Everything You{' '}
+                        All the{' '}
                         <span className="landing-label" style={{ background: 'var(--color-field-sky)', rotate: '-3deg' }}>
-                            Follow,
+                            News
                         </span>{' '}
-                        on{' '}
+                        You{' '}
                         <span className="landing-label" style={{ background: 'var(--color-field-leaf)', rotate: '2deg' }}>
-                            One Page.
+                            Asked For.
                         </span>
                     </h1>
                     <p className="max-w-[34rem] text-body text-ink-2">
-                        Blogs, newsletters and news sites, together at last. Sort them into color-coded categories, see what&rsquo;s new at a glance, and
-                        read without the clutter.
+                        Frontpage gets your favorite blogs, newsletters and news sites to move in together. Sort them into color-coded categories, spot
+                        what&rsquo;s new at a glance, and read without the clutter. Your forty open tabs can take the day off.
                     </p>
                     <SessionSwap className="justify-items-center" signedOut={<StartButtons />} signedIn={<OpenButton />} />
                     <SessionSwap
                         className="justify-items-center"
-                        signedOut={<p className="landing-account-line">No sign-up to look around. An account keeps your feeds and what you&rsquo;ve read, on every device.</p>}
-                        signedIn={<p className="landing-account-line">You&rsquo;re signed in. Pick up where you left off.</p>}
+                        signedOut={<p className="landing-account-line">No sign-up needed to look around. With an account you can add your own feeds, and it remembers what you&rsquo;ve read on every device.</p>}
+                        signedIn={<p className="landing-account-line">You&rsquo;re already signed in, so go on through and pick up where you left off.</p>}
                     />
                 </section>
                 <SampleSlice />
@@ -91,15 +92,19 @@ export default function Home() {
                     <SeenOnce className="landing-caught-up">
                         <Stickers stickers={CAUGHT_UP} className="stickers-pile stickers-arrive" />
                     </SeenOnce>
+                    <h2 className="landing-closing-title">
+                        Enough About Us. <br />
+                        Go Read Something.
+                    </h2>
                     <SessionSwap
                         className="justify-items-center"
-                        signedOut={<h2 className="landing-closing-title">That&rsquo;s the Tour. Your Turn.</h2>}
-                        signedIn={<h2 className="landing-closing-title">Welcome Back. Your Page Is Ready.</h2>}
-                    />
-                    <SessionSwap
-                        className="justify-items-center"
-                        signedOut={<p className="landing-closing-line">Look around with sample feeds, no account needed. Make an account when you want to keep yours.</p>}
-                        signedIn={<p className="landing-closing-line">You&rsquo;re signed in. Your page keeps everything you&rsquo;ve added.</p>}
+                        signedOut={
+                            <p className="landing-closing-line">
+                                Open a page we&rsquo;ve already filled with real feeds, no account needed. With an account you can add the sites you
+                                like, and we&rsquo;ll remember what you&rsquo;ve read on every device.
+                            </p>
+                        }
+                        signedIn={<p className="landing-closing-line">Everything you follow is right where you left it.</p>}
                     />
                     <SessionSwap className="justify-items-center" signedOut={<StartButtons />} signedIn={<OpenButton />} />
                 </section>
@@ -109,7 +114,7 @@ export default function Home() {
                     <Link href="/" aria-label="Frontpage, home" className="landing-home">
                         <Logo size="sm" />
                     </Link>
-                    <span className="text-muted">For people who follow too many sites. &copy; 2026</span>
+                    <span className="text-muted">For people who follow too many sites, and plan to follow more. &copy; 2026</span>
                 </span>
                 <nav aria-label="Footer" className="ml-auto flex flex-wrap justify-end gap-5">
                     <Suspense fallback={<FooterLinks isSignedIn={false} />}>
@@ -169,7 +174,7 @@ function FooterLinks({ isSignedIn }: { isSignedIn: boolean }): ReactNode {
                 }
                 signedIn={
                     <Link href={READER_HOME} prefetch={false} className={TEXT_LINK}>
-                        Your Page
+                        Your Front Page
                     </Link>
                 }
             />

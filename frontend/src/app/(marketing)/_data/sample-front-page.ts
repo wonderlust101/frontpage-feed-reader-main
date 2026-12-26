@@ -69,7 +69,7 @@ export const SAMPLE_VIEWS: SampleView[] = [
         articles: [
             {
                 id: 'sample-briefing',
-                title: 'Morning briefing: five stories to know today',
+                title: 'Five stories to read before your coffee gets cold',
                 summary: 'Rail strikes end, a heatwave moves north, and the long-delayed library finally opens its doors.',
                 source: 'Night Desk',
                 time: '3 hr ago',
