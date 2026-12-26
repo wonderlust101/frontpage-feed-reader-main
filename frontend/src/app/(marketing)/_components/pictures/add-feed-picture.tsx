@@ -9,11 +9,11 @@ import { LabelledCard } from './labelled-card';
 import { DayPicture, ListPicture } from './list-picture';
 import { PagePicture } from './page-picture';
 
+// All unread: the reader starts a new feed with its ten newest articles unread.
 const ARTICLES = sampleArticles(['stock', 'pan', 'beans', 'soup', 'knife', 'rice']);
-const UNREAD = 3;
 const COOKING = { id: 'cooking', name: 'Cooking', color: SAMPLE_FIELDS.Cooking };
 
-export default function AddFeedPicture() {
+export function AddFeedPicture() {
     const id = useId();
 
     return (
@@ -44,7 +44,7 @@ export default function AddFeedPicture() {
                             title="Sunday Skillet"
                             description="Weeknight cooking, taken slowly."
                             category={COOKING}
-                            details="48 articles · latest today"
+                            details={`${ARTICLES.length} articles`}
                             onStartReading={doNothing}
                             onAddAnother={doNothing}
                             onUndo={doNothing}
@@ -54,9 +54,9 @@ export default function AddFeedPicture() {
                 </LabelledCard>
             </div>
             <LabelledCard from="wide" tag={{ label: 'Read it', icon: 'reading', field: 'var(--color-field-lilac)', tilt: 3 }}>
-                <PagePicture sticker={<FeedSticker feedId="Sunday Skillet" title="Sunday Skillet" size="header" />} name="Sunday Skillet" unread={UNREAD} total={48}>
-                    <DayPicture field={COOKING.color} unread={UNREAD}>
-                        <ListPicture articles={ARTICLES} unread={UNREAD} byline="none" />
+                <PagePicture sticker={<FeedSticker feedId="Sunday Skillet" title="Sunday Skillet" size="header" />} name="Sunday Skillet" unread={ARTICLES.length} total={ARTICLES.length}>
+                    <DayPicture field={COOKING.color} unread={ARTICLES.length}>
+                        <ListPicture articles={ARTICLES} unread={ARTICLES.length} byline="none" />
                     </DayPicture>
                 </PagePicture>
             </LabelledCard>

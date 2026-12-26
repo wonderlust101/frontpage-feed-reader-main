@@ -5,7 +5,7 @@
 
 import { use, useEffect, useRef, useState, type ComponentType } from 'react';
 
-type Load<Props> = () => Promise<{ default: ComponentType<Props> }>;
+type Load<Props> = () => Promise<ComponentType<Props>>;
 
 export function whenNear<Props extends object>(load: Load<Props>): ComponentType<Props> {
     // The server's copy, loaded once. A Suspense boundary would put the picture at the page's end, for a script to move in.
@@ -26,7 +26,7 @@ export function whenNear<Props extends object>(load: Load<Props>): ComponentType
 
             async function wake() {
                 try {
-                    const { default: Loaded } = await load();
+                    const Loaded = await load();
 
                     if (!isGone)
                         setPicture(() => Loaded);
@@ -61,7 +61,7 @@ export function whenNear<Props extends object>(load: Load<Props>): ComponentType
         if (typeof window === 'undefined') {
             onServer ??= load();
 
-            const { default: Drawn } = use(onServer);
+            const Drawn = use(onServer);
 
             return (
                 <div className="landing-near">

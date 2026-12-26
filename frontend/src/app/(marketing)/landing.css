@@ -514,29 +514,38 @@
         }
     }
 
-    /* The server's picture, until its script takes over (when-near.tsx). Off screen it isn't laid out, which spares a slow */
-    /* phone most of the page's work. That also clips it at its edge, so it gets room for its shadows and gives the same back. */
-    .landing-far {
-        margin: -8px;
-        padding: 8px;
-        content-visibility: auto;
-        contain-intrinsic-height: auto var(--picture-guess, 800px);
-    }
-
-    .landing-feature-cell:nth-child(2) {
-        --picture-guess: 695px;
-
-        @media (max-width: 760px) {
-            --picture-guess: 490px;
+    /* The server's picture on a phone, until its script takes over (when-near.tsx). Off screen it isn't laid out, which */
+    /* spares a slow phone most of the page's work. That also clips it at its edge, so it gets room for its shadows and */
+    /* gives the same back. Until it is near it has a guessed height: too far off, and Safari jumps as someone scrolls up. */
+    /* Not the last two: Safari slides back when one wakes with the reader at the end of the page. */
+    @media (max-width: 760px) {
+        .landing-feature-cell:nth-child(-n + 4) .landing-far {
+            margin: -8px;
+            padding: 8px;
+            content-visibility: auto;
+            contain-intrinsic-height: auto calc(var(--picture-guess) * var(--text-scale));
         }
-    }
 
-    .landing-feature-cell:nth-child(3) {
-        --picture-guess: 870px;
-    }
+        /* Nothing to guess: no picture came with the page, and its script may not come either. */
+        .landing-feature-cell:nth-child(n) .landing-far:empty {
+            content-visibility: visible;
+        }
 
-    .landing-feature-cell:nth-child(4) {
-        --picture-guess: 710px;
+        .landing-feature-cell:nth-child(1) {
+            --picture-guess: 760px;
+        }
+
+        .landing-feature-cell:nth-child(2) {
+            --picture-guess: 510px;
+        }
+
+        .landing-feature-cell:nth-child(3) {
+            --picture-guess: 880px;
+        }
+
+        .landing-feature-cell:nth-child(4) {
+            --picture-guess: 700px;
+        }
     }
 
     /* A card and the sticker standing on its top edge. */
@@ -1150,11 +1159,10 @@
 
 /* The added card's buttons in one line from the left, as its other lines start. */
 .landing-step [data-added-actions] {
-    display: block;
-}
-
-.landing-step [data-added-actions] > button + button {
-    margin-left: 12px;
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: flex-start;
+    gap: 12px;
 }
 
 /* On phones the reader keeps the form's buttons stuck to the screen's edge; in a picture they stay in the form. */

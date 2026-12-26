@@ -11,7 +11,7 @@ import { PagePicture } from './page-picture';
 
 const UNREAD = 2;
 
-export default function CategoryPicture() {
+export function CategoryPicture() {
     return (
         <div className="landing-pages">
             <LabelledCard tag={{ label: `${UNREAD} unread`, icon: 'empty-inbox', field: 'var(--color-field-sky)', tilt: -4 }} className="landing-library">

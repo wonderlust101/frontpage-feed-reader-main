@@ -1,7 +1,7 @@
 // The six feature rows: their order, that their pictures stay pictures, and that what they claim is what the app does.
 
 import { withDom } from '../../../helpers/dom';
-import { act, render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
 import { Features } from '../../../../src/app/(marketing)/_components/features';
 import { spokenParts } from '../../../../src/app/(marketing)/_components/pictures/keyboard-picture';
@@ -10,9 +10,6 @@ import { sampleArticles } from '../../../../src/app/(marketing)/_data/sample-fro
 import { READER_HOME } from '../../../../src/lib/routes';
 
 withDom();
-
-// Two pictures come in with their own script (when-near.tsx), so the page is whole a moment after it renders.
-const renderFeatures = () => act(async () => render(<Features />));
 
 const pictures = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('.landing-picture')];
 
@@ -69,7 +66,7 @@ describe('the counts a picture shows', () => {
             shows: String([...page.querySelectorAll('.sr-only')].filter((words) => words.textContent === 'Unread, ').length),
         }));
 
-        expect(pages).toEqual([{ says: '2', shows: '2' }, { says: '2', shows: '2' }, { says: '3', shows: '3' }]);
+        expect(pages).toEqual([{ says: '2', shows: '2' }, { says: '2', shows: '2' }, { says: '6', shows: '6' }]);
     });
 });
 
@@ -91,3 +88,12 @@ describe('spokenParts', () => {
         expect(places).toEqual(places.toSorted((a, b) => a - b));
     });
 });
+
+// The pictures come in with their own script (when-near.tsx), so the page is whole a moment after it renders.
+async function renderFeatures() {
+    const view = render(<Features />);
+
+    await waitFor(() => expect(view.container.querySelectorAll('.landing-far')).toHaveLength(0), { timeout: 4000 });
+
+    return view;
+}

@@ -15,7 +15,7 @@ const ARTICLES = sampleArticles(['stock', 'midfielder', 'library', 'tuesday']);
 // The first article in full, then the start of the next: enough to see it carries on.
 const SPOKEN = ARTICLES.flatMap(spokenParts).slice(0, 10);
 
-export default function KeyboardPicture() {
+export function KeyboardPicture() {
     return (
         <div className="landing-ways">
             <LabelledCard tag={{ label: 'Keyboard', icon: 'shortcuts', field: 'var(--color-field-sky)', tilt: -3 }} className="landing-app landing-focused">

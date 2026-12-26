@@ -23,7 +23,7 @@ afterEach(() => {
 
 // Draws what the server drew, and says once it has taken over.
 const isLive = mock();
-const loadsPart = () => mock(() => Promise.resolve({ default: LivePart }));
+const loadsPart = () => mock(() => Promise.resolve(LivePart));
 
 function LivePart({ words }: { words: string }) {
     useEffect(() => isLive(words), [words]);

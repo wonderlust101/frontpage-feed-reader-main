@@ -14,7 +14,7 @@ const PARAGRAPHS = [
     'If you only change one thing, change the start. A cold pan, cold water and patient heat did more for the cheap bones than any herb we tried.',
 ];
 
-export default function ReadingPicture() {
+export function ReadingPicture() {
     return (
         <div className="landing-reading">
             <LabelledCard className="landing-article">

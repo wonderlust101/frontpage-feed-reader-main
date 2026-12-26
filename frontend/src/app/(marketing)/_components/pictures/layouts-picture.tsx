@@ -8,7 +8,7 @@ import { ListToolbar } from './list-toolbar';
 const UNREAD = 3;
 const ARTICLES = sampleArticles(['stock', 'midfielder', 'library', 'tuesday', 'pan', 'bread', 'keeper', 'ferry', 'beans', 'clock']);
 
-export default function LayoutsPicture() {
+export function LayoutsPicture() {
     return (
         <LabelledCard tag={{ label: 'Your layout', icon: 'layout-cards', field: 'var(--color-field-rose)', tilt: -4 }} className="landing-app">
             <ListToolbar layout="cards" unread={UNREAD} />
