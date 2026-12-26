@@ -1010,6 +1010,7 @@
         font-size: var(--tag-text);
         font-weight: 700;
         white-space: nowrap;
+        rotate: var(--tilt);
 
         > svg {
             max-width: 1.3em;
@@ -1086,6 +1087,10 @@
         background: var(--color-panel);
     }
 
+    .landing-library > :is(.landing-page-picture, .landing-loose) {
+        grid-area: 1 / 2;
+    }
+
     .landing-library > .landing-page-picture {
         border-left: var(--rule-width) solid var(--color-rule-soft);
         border-radius: 0;
@@ -1107,6 +1112,10 @@
             grid-template-columns: minmax(0, 1fr);
         }
 
+        .landing-library > :is(.landing-page-picture, .landing-loose) {
+            grid-area: 2 / 1;
+        }
+
         .landing-library > .landing-page-picture {
             border-top: var(--rule-width) solid var(--color-rule-soft);
             border-left: 0;
@@ -1115,6 +1124,7 @@
 
     /* 2. Cards run on past the card's edge, as a page does. */
     .landing-layouts {
+        position: relative;
         height: 528px;
         overflow: hidden;
     }
@@ -1127,7 +1137,7 @@
             min-height: 25rem;
         }
 
-        .landing-layouts :is(.article-list, .day-list) {
+        .landing-layouts > :last-child :is(.article-list, .day-list) {
             height: 100%;
         }
     }
@@ -1182,6 +1192,8 @@
 
     .landing-halves > * {
         grid-area: 1 / 1;
+        /* Nothing in one half rises over the other. */
+        isolation: isolate;
         min-width: 0;
         background: var(--color-workspace);
         color: var(--color-ink);
@@ -1483,6 +1495,247 @@
         }
     }
 
+    /* The rows' scenes (use-scene.ts). A picture in one says where it is with data-scene; at rest there is none, and only */
+    /* the rules above apply. What comes in during one waits out of sight (_lib/arrival.ts), then a card rises in and a */
+    /* sticker is pressed on: a little large and turned, then it settles. */
+    [data-arrival='waiting'] {
+        opacity: 0;
+    }
+
+    .landing-card[data-arrival='arriving'] {
+        animation: landing-rise 240ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
+    }
+
+    .landing-tag[data-arrival='arriving'] {
+        animation:
+            landing-fade 140ms var(--ease-out) 60ms backwards,
+            landing-press-on 600ms var(--spring-press) 60ms backwards,
+            landing-settle 480ms var(--ease-out) 60ms backwards;
+    }
+
+    @keyframes landing-fade {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes landing-rise {
+        from {
+            opacity: 0;
+            translate: 0 8px;
+        }
+    }
+
+    @keyframes landing-press-on {
+        from {
+            scale: 1.12;
+        }
+    }
+
+    @keyframes landing-settle {
+        from {
+            rotate: calc(var(--tilt) + 4deg);
+        }
+    }
+
+    /* 1. Cooking is shut, and Football right under it, until the feeds are sorted. Two feeds are as tall as two rows. */
+    .landing-pages[data-scene='sorting'] {
+        .landing-feed-rows,
+        .landing-library > .landing-page-picture > * {
+            visibility: hidden;
+        }
+
+        [data-category='Football'] {
+            translate: 0 calc(-200% - 4px);
+        }
+
+        [data-landed] .field-dot {
+            animation: landing-pop 420ms var(--ease-spring);
+        }
+    }
+
+    .landing-pages[data-scene='open'] {
+        .landing-feed-rows,
+        .landing-library > .landing-page-picture > * {
+            animation: landing-rise 240ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
+        }
+
+        [data-category='Football'] {
+            transition: translate 240ms var(--ease-out);
+        }
+    }
+
+    @keyframes landing-pop {
+        from {
+            scale: 1.9;
+        }
+    }
+
+    /* The feeds lie where the page will be, over it. */
+    .landing-loose {
+        position: relative;
+        z-index: 1;
+        height: min(100%, 460px);
+        font-size: clamp(11.5px, 1vw, 14px);
+        pointer-events: none;
+
+        > span {
+            position: absolute;
+            translate: -50% -50%;
+            rotate: var(--tilt);
+        }
+
+        /* Each to its category's dot (--dx, --dy), and gone as it gets there. */
+        &[data-leaving] > span {
+            animation-name: landing-fly-home, landing-gone;
+            animation-duration: 460ms, 110ms;
+            animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1), var(--ease-out);
+            animation-fill-mode: both;
+        }
+    }
+
+    @keyframes landing-fly-home {
+        to {
+            translate: calc(-50% + var(--dx)) calc(-50% + var(--dy));
+            rotate: 0deg;
+            scale: 0.42;
+        }
+    }
+
+    @keyframes landing-gone {
+        to {
+            opacity: 0;
+        }
+    }
+
+    .landing-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55em;
+        height: 2.9em;
+        padding: 0 0.8em;
+        border: 0.19em solid var(--color-on-field);
+        border-radius: 0.8em;
+        box-shadow: 0.25em 0.25em 0 var(--color-slab);
+        background: var(--color-paper);
+        color: var(--color-on-field);
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+
+        > b {
+            display: grid;
+            place-items: center;
+            width: 1.6em;
+            height: 1.6em;
+            border: 0.14em solid var(--color-on-field);
+            border-radius: 0.4em;
+            font-family: var(--font-display);
+            font-size: 0.9em;
+            line-height: 1;
+        }
+    }
+
+    /* 2. The old layout fades, the new one fades in and rises. Only the cards say how tall the box is. */
+    [data-scene] .landing-layouts > div {
+        opacity: 0;
+        translate: 0 8px;
+        transition:
+            opacity 120ms var(--ease-out),
+            translate 0s 120ms;
+
+        &:not(:last-child) {
+            position: absolute;
+            inset: 0 0 auto;
+        }
+
+        &[data-shown] {
+            opacity: 1;
+            translate: 0 0;
+            transition:
+                opacity 240ms var(--ease-out),
+                translate 240ms var(--ease-out);
+        }
+    }
+
+    :is([data-scene='media'], [data-scene='cards']) .landing-toolbar [data-picked] {
+        animation: landing-press 220ms var(--ease-out);
+    }
+
+    @keyframes landing-press {
+        40% {
+            scale: 0.94;
+        }
+    }
+
+    /* 3. The card keeps its height while its text grows into it. */
+    .landing-reading[data-scene] {
+        > [data-moves] {
+            align-self: stretch;
+        }
+
+        .article-body {
+            animation: landing-reflow 180ms var(--ease-out);
+        }
+
+        @media (max-width: 760px) {
+            grid-template-rows: auto 1fr;
+        }
+    }
+
+    @keyframes landing-reflow {
+        from {
+            opacity: 0.35;
+        }
+    }
+
+    /* 4. Night comes in from the right, over a page in full daylight. */
+    .landing-eyes[data-scene] .landing-halves {
+        > :first-child {
+            clip-path: none;
+        }
+
+        > :last-child {
+            transition: clip-path 900ms cubic-bezier(0.33, 1, 0.68, 1);
+        }
+    }
+
+    .landing-eyes[data-scene='day'] .landing-halves > :last-child {
+        clip-path: inset(0 0 0 100%);
+    }
+
+    .landing-eyes[data-scene='contrast'] .landing-close-ups > :last-child * {
+        transition:
+            color 260ms var(--ease-out),
+            border-color 260ms var(--ease-out),
+            background-color 260ms var(--ease-out);
+    }
+
+    /* 5. The ring jumps, as it really does: a key press never waits for motion. */
+    .landing-toolbar [data-focused] {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 3px;
+        border-radius: var(--radius-control);
+    }
+
+    .landing-ways[data-scene='toolbar'] .landing-focused .day-list > li:first-child {
+        outline: none;
+        box-shadow: none;
+    }
+
+    .landing-ways[data-scene] .landing-spoken span {
+        transition: opacity 160ms var(--ease-out);
+
+        &[data-unsaid] {
+            opacity: 0.22;
+        }
+    }
+
+    /* 6. Before the first letter the field is empty, without the app's own example in it. */
+    .landing-adding[data-scene] input::placeholder {
+        opacity: 0;
+    }
+
     /* Closing: a band of its own with the sample's thick edge, so the rows, the closing and the footer read as three */
     /* parts. The last word on one half; the other half is two buttons (one for a signed-in reader). */
     .landing-closing {
@@ -1645,10 +1898,10 @@
     line-height: 1.12;
 }
 
-/* As large and as loose as the settings beside it say: 125% of the reader's own text, and its Loose line height. */
+/* As large and as loose as the settings beside it say (reading-picture.tsx), from the reader's own text. */
 .landing-article .article-body {
-    font-size: calc(var(--text-body) * 1.25);
-    line-height: 1.75;
+    font-size: calc(var(--text-body) * var(--sample-scale));
+    line-height: var(--sample-leading);
 }
 
 .landing-lexend :is(.type-headline, .article-body) {

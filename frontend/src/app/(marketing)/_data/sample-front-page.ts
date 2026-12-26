@@ -31,7 +31,7 @@ export interface SampleView {
 }
 
 export interface SampleCategoryRow {
-    name: string;
+    name: SampleCategory | 'All Items';
     field: string;
     unread: number;
 }

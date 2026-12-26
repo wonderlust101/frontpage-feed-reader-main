@@ -1,5 +1,6 @@
 // A list page's articles as the reader draws them, from its own row, card and day heading. The first `unread` are unread.
 
+import type { PageLayout } from '@frontpage/shared';
 import type { ReactNode } from 'react';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
@@ -8,6 +9,7 @@ import { ArticleCard } from '@/features/items/components/article-card';
 import { ArticleRow } from '@/features/items/components/article-row';
 import { FEED_NAME, LINK, NAME } from '@/features/items/components/byline';
 import { DateHeading } from '@/features/items/components/date-heading';
+import { MediaRow } from '@/features/items/components/media-row';
 import { QuietPicture } from '@/features/items/components/quiet-picture';
 import { ReadDot } from '@/features/items/components/read-dot';
 import { READER_HOME } from '@/lib/routes';
@@ -44,6 +46,19 @@ export function ListPicture({ articles, unread, byline }: ListPictureProps) {
     );
 }
 
+export function MediaPicture({ articles, unread }: ArticlesProps) {
+    return (
+        <Articles layout="media">
+            {articles.map((article, index) => (
+                <MediaRow key={article.id} {...rowProps(article, index < unread)} picture={<ArticlePicture article={article} />}>
+                    <FeedName article={article} />
+                    <CategoryName article={article} />
+                </MediaRow>
+            ))}
+        </Articles>
+    );
+}
+
 export function CardsPicture({ articles, unread }: ArticlesProps) {
     return (
         <Articles layout="cards">
@@ -52,7 +67,7 @@ export function CardsPicture({ articles, unread }: ArticlesProps) {
                     key={article.id}
                     {...rowProps(article, index < unread)}
                     variant="picture"
-                    picture={<QuietPicture seed={article.id} color={SAMPLE_FIELDS[article.category]} sticker={{ feedId: article.source, title: article.source, iconUrl: null }} ratio="3/2" stickerSize="card" />}
+                    picture={<ArticlePicture article={article} stickerSize="card" />}
                     // On a card the dot stands under the middle of the feed's sticker (card-list-item.tsx).
                     category={<CategoryName article={article} className="[&>.field-dot]:mx-[calc(0.75em-0.3125rem)]" />}
                 >
@@ -73,11 +88,23 @@ export function DayPicture({ field, unread, children }: DayPictureProps) {
     );
 }
 
-function Articles({ layout, children }: { layout: 'list' | 'cards'; children: ReactNode }) {
+function Articles({ layout, children }: { layout: PageLayout; children: ReactNode }) {
     return (
         <div data-layout={layout} className="article-list">
             <ul className="day-list @container">{children}</ul>
         </div>
+    );
+}
+
+function ArticlePicture({ article, stickerSize }: { article: SampleArticle; stickerSize?: 'card' }) {
+    return (
+        <QuietPicture
+            seed={article.id}
+            color={SAMPLE_FIELDS[article.category]}
+            sticker={{ feedId: article.source, title: article.source, iconUrl: null }}
+            ratio="3/2"
+            stickerSize={stickerSize}
+        />
     );
 }
 
