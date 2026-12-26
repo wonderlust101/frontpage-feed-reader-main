@@ -1130,6 +1130,15 @@
         align-items: start;
     }
 
+    /* The name's row holds the reader's sticker; open, the label lines up with the field beside it. */
+    .ledger-row:has(.name-sticker) {
+        padding-block: 1.5rem;
+    }
+
+    .ledger-row[data-open]:has(.name-sticker) > h2 {
+        padding-top: 1.3rem;
+    }
+
     .ledger-value {
         min-width: 0;
         overflow-wrap: anywhere;
@@ -1150,6 +1159,10 @@
         .ledger-form {
             grid-column: 1 / -1;
         }
+
+        .ledger-row[data-open]:has(.name-sticker) > h2 {
+            padding-top: 0;
+        }
     }
 
     /* Too narrow for a value beside its action: the action goes under it. */
@@ -1158,10 +1171,51 @@
             grid-template-columns: minmax(0, 1fr);
         }
 
-        .ledger-row > :is(a, button) {
+        .ledger-row > .ledger-value + * {
             justify-self: start;
             margin-top: 0.5em;
         }
+    }
+
+    /* The reader's initials sticker, half off its dashed slot. */
+    .name-sticker {
+        --sheet-edge: light-dark(var(--color-on-field), var(--color-paper));
+
+        position: relative;
+        flex: none;
+        width: 4.75rem;
+        height: 4.5rem;
+    }
+
+    .name-sticker-slot {
+        position: absolute;
+        left: 0;
+        top: 0.55rem;
+        width: 3.9rem;
+        aspect-ratio: 1;
+        border: 2px dashed color-mix(in oklab, var(--sheet-edge) 40%, transparent);
+        border-radius: 50%;
+    }
+
+    .name-sticker-face {
+        position: absolute;
+        left: 0.75rem;
+        top: 0;
+        width: 3.9rem;
+        filter: drop-shadow(2px 2px 0 var(--color-slab));
+        rotate: -4deg;
+    }
+
+    .name-sticker-face > svg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+    }
+
+    /* The one a save replaced: unseen but while it peels off, by its bottom-left corner. */
+    .name-sticker-face[data-old] {
+        opacity: 0;
+        transform-origin: 0 100%;
     }
 
     /* Settings › Subscriptions' rows, one shape in All, Categories and Feeds (FRR-98): the box (select mode only), the

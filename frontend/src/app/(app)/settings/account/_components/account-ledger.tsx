@@ -1,11 +1,41 @@
 'use client';
 
+// The Account page's rows, one open at a time. Next keeps a left page alive (hidden), so leaving gives the rows a new key:
+// the next visit starts closed, with nothing typed kept and no "just now" from last time.
+
 import type { SessionUser } from '@frontpage/shared';
+import { useLayoutEffect, useState } from 'react';
 import { useSessionUser } from '@/features/auth/hooks/use-session-user';
 import { EmailRow } from './email-row';
+import { NameRow } from './name-row';
+
+type RowName = 'name' | 'password';
 
 export function AccountLedger({ user }: { user: SessionUser }) {
-    const { email, emailVerified } = useSessionUser(user);
+    const [visit, setVisit] = useState(0);
 
-    return <EmailRow email={email} emailVerified={emailVerified} />;
+    useLayoutEffect(() => () => setVisit((count) => count + 1), []);
+
+    return <Rows key={visit} user={user} />;
+}
+
+function Rows({ user }: { user: SessionUser }) {
+    const reader = useSessionUser(user);
+    const [openRow, setOpenRow] = useState<RowName | null>(null);
+
+    // Closes only its own row: a save can end after the reader has opened another.
+    function toggles(row: RowName) {
+        return {
+            isOpen: openRow === row,
+            onOpen: () => setOpenRow(row),
+            onClose: () => setOpenRow((open) => (open === row ? null : open)),
+        };
+    }
+
+    return (
+        <>
+            <NameRow user={reader} {...toggles('name')} />
+            <EmailRow email={reader.email} emailVerified={reader.emailVerified} />
+        </>
+    );
 }

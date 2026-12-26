@@ -6,13 +6,10 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { TextLink } from '@/components/ui/text-link';
 import { SignOutButton } from '@/features/auth/components/sign-out-button';
 import { initialsOf } from '@/features/auth/initials';
+import { InitialsDecal } from './initials-decal';
 
 interface IdentitySheetProps {
     children: ReactNode;
-}
-
-interface InitialsDecalProps {
-    initials: string;
 }
 
 interface SheetIdentityViewProps {
@@ -56,7 +53,10 @@ export function SheetIdentityView({ name, email, emailVerified }: SheetIdentityV
         <>
             <div aria-hidden="true" className="id-decal-wrap">
                 <span className="id-slot" />
-                <InitialsDecal initials={initialsOf(name, email)} />
+                {/* Pressed on once when the page arrives. */}
+                <span className="id-decal sticker-press" data-decal>
+                    <InitialsDecal initials={initialsOf(name, email)} />
+                </span>
             </div>
             <div className="id-who">
                 <p className="font-display text-title leading-[1.15] font-bold [overflow-wrap:anywhere] xl:mt-5">{shownName}</p>
@@ -100,20 +100,5 @@ export function SheetIdentityFallback() {
                 <p className="mt-1 text-ui">&nbsp;</p>
             </div>
         </>
-    );
-}
-
-// A Lemon disc with its top-right edge curling up as paper, pressed on once when the page arrives (sticker-press).
-function InitialsDecal({ initials }: InitialsDecalProps) {
-    return (
-        <span className="id-decal sticker-press" data-decal>
-            <svg viewBox="0 0 120 120">
-                <path d="M73.98 7.84A54 54 0 1 0 113.79 64.71Z" fill="var(--color-field-lemon)" stroke="var(--sheet-edge)" strokeWidth={3.5} strokeLinejoin="round" />
-                <path d="M73.98 7.84Q73.2 50.77 113.79 64.71Z" fill="var(--color-paper)" stroke="var(--sheet-edge)" strokeWidth={3} strokeLinejoin="round" />
-                <text x="54" y="74" textAnchor="middle" fill="var(--color-on-field)" className="font-display font-bold" fontSize={40} letterSpacing={-1}>
-                    {initials}
-                </text>
-            </svg>
-        </span>
     );
 }
