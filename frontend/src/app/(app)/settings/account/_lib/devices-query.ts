@@ -10,11 +10,21 @@ export interface ShownDevice extends Device { isSignedOut?: true }
 
 interface ShownDevices { devices: ShownDevice[] }
 
-export const devicesQuery = queryOptions({
-    queryKey: DEVICES_KEY,
-    queryFn: ({ signal }) => apiQuery<ShownDevices>('/api/devices', signal),
-    staleTime: Infinity,
-});
+// Every request says whose devices the page shows: once somebody else has signed in, in another tab, the API answers 401
+// instead of listing, or signing out, theirs. `id`: one device, else all of them.
+export function devicesPath(readerId: string, id?: string): string {
+    return `/api/devices${id ? `/${id}` : ''}?reader=${readerId}`;
+}
+
+export function devicesQuery(readerId: string) {
+    return queryOptions({
+        queryKey: DEVICES_KEY,
+        queryFn: ({ signal }) => apiQuery<ShownDevices>(devicesPath(readerId), signal),
+        staleTime: Infinity,
+        // Offline it fails at once instead of waiting, still loading, for the connection.
+        networkMode: 'always',
+    });
+}
 
 export type SignOutTarget = { id: string } | 'others';
 

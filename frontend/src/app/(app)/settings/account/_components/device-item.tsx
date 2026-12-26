@@ -14,6 +14,7 @@ import { peelOff } from '../_lib/sticker-motion';
 import { RowNote } from './row-note';
 
 interface DeviceItemProps {
+    readerId: string;
     device: ShownDevice;
     order: number;
     isLocked: boolean;
@@ -23,10 +24,10 @@ interface DeviceItemProps {
 const PEEL_GAP_MS = 60;
 const MAX_PEEL_GAPS = 4;
 
-export function DeviceItem({ device, order, isLocked }: DeviceItemProps) {
+export function DeviceItem({ readerId, device, order, isLocked }: DeviceItemProps) {
     const name = device.name ?? 'Unknown device';
     const { announce } = useFeedbackActions();
-    const { signOut, isBusy, error } = useSignOutDevices({ id: device.id }, `Couldn’t sign out ${name}`);
+    const { signOut, isBusy, error } = useSignOutDevices({ readerId, target: { id: device.id }, lead: `Couldn’t sign out ${name}` });
     const factsId = useId();
     const row = useRef<HTMLLIElement>(null);
     const words = useRef<HTMLDivElement>(null);
@@ -43,17 +44,20 @@ export function DeviceItem({ device, order, isLocked }: DeviceItemProps) {
         wasGone.current = isGone;
     }, [isGone, order]);
 
-    // The focused button is unseen now. Focus that has moved on stays there, so it is said aloud.
+    // Its button is unseen now, so focus on it, whoever signed the device out, moves to the words. Focus that has moved on
+    // stays there, and the outcome is said aloud.
     useEffect(() => {
-        if (!isGone || !wasPressed.current)
+        if (!isGone)
             return;
 
-        wasPressed.current = false;
+        const focused = document.activeElement;
 
-        if (document.activeElement === document.body || row.current?.contains(document.activeElement))
+        if (row.current?.contains(focused) || (wasPressed.current && focused === document.body))
             words.current?.focus();
-        else
+        else if (wasPressed.current)
             announce(`Signed out ${name}.`);
+
+        wasPressed.current = false;
     }, [isGone, name, announce]);
 
     async function press() {
@@ -109,10 +113,15 @@ function Facts({ id, device, className }: { id: string; device: ShownDevice; cla
     return (
         <p id={id} className={`text-meta text-muted ${className}`}>
             {active && <span className="@max-[34em]:block">{active}</span>}
+            {/* The spaces are outside the dot, or a screen reader would run the two together. */}
             {active && from && (
-                <span aria-hidden="true" className="@max-[34em]:hidden">
-                    {' · '}
-                </span>
+                <>
+                    {' '}
+                    <span aria-hidden="true" className="@max-[34em]:hidden">
+                        ·
+                    </span>
+                    {' '}
+                </>
             )}
             {from && <span className="@max-[34em]:block">{from}</span>}
         </p>

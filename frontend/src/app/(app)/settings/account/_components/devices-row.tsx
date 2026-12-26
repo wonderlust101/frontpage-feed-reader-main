@@ -4,7 +4,7 @@
 // kept from an earlier visit, and a list that didn't show up is a row of the same shape with a snapped sticker.
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { FailedDeviceSticker } from '@/components/feedback/failed-rows';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { useTryAgain, type TryAgainState } from '@/components/feedback/hooks/use-try-again';
@@ -19,23 +19,30 @@ import { DevicesSkeleton } from './devices-skeleton';
 import { LedgerListRow } from './ledger-row';
 import { RowNote } from './row-note';
 
-// `isLocked`: the password is being changed, which gives this browser a new session. A request sent with the old one
-// would answer 401 and sign the reader out.
-export function DevicesRow({ isLocked }: { isLocked: boolean }) {
+interface DevicesRowProps {
+    readerId: string;
+    // Another row is saving. A password change gives this browser a new session, and a request still sent with the old one
+    // would answer 401, which leaves the page.
+    isLocked: boolean;
+}
+
+export function DevicesRow({ readerId, isLocked }: DevicesRowProps) {
     const client = useQueryClient();
-    const { data, errorUpdatedAt, refetch } = useQuery(devicesQuery);
+    const { data, errorUpdatedAt, refetch } = useQuery(devicesQuery(readerId));
     // Still so while it is read again, so the loading row never comes back.
     const hasFailed = !data && errorUpdatedAt > 0;
     const retry = useTryAgain(hasFailed);
+    // The failed row had the focus when it left, so the list that replaces it takes it.
+    const focusOwedRef = useRef(false);
 
     useLayoutEffect(() => () => client.removeQueries({ queryKey: DEVICES_KEY }), [client]);
 
     return (
         <LedgerListRow label="Devices">
             {data ? (
-                <DeviceList devices={data.devices} isLocked={isLocked} takesFocus={retry.state.isBusy} />
+                <DeviceList readerId={readerId} devices={data.devices} isLocked={isLocked} focusOwedRef={focusOwedRef} />
             ) : hasFailed ? (
-                <FailedDevices retry={retry.state} isLocked={isLocked} onTryAgain={() => retry.run(refetch)} />
+                <FailedDevices retry={retry.state} isLocked={isLocked} focusOwedRef={focusOwedRef} onTryAgain={() => retry.run(refetch)} />
             ) : (
                 <DevicesSkeleton />
             )}
@@ -43,22 +50,28 @@ export function DevicesRow({ isLocked }: { isLocked: boolean }) {
     );
 }
 
-// `takesFocus`: it came with a Try Again, whose button went with the error.
-function DeviceList({ devices, isLocked, takesFocus }: { devices: ShownDevice[]; isLocked: boolean; takesFocus: boolean }) {
+interface DeviceListProps extends DevicesRowProps {
+    devices: ShownDevice[];
+    focusOwedRef: RefObject<boolean>;
+}
+
+function DeviceList({ readerId, devices, isLocked, focusOwedRef }: DeviceListProps) {
     const { announce } = useFeedbackActions();
-    const { signOut, isBusy, error } = useSignOutDevices('others', 'Couldn’t sign them out');
+    const { signOut, isBusy, error } = useSignOutDevices({ readerId, target: 'others', lead: 'Couldn’t sign them out' });
     const list = useRef<HTMLUListElement>(null);
     const onlyHere = useRef<HTMLParagraphElement>(null);
-    const comesWithFocus = useRef(takesFocus);
     const pressedWith = useRef(0);
     const left = devices.filter((device) => !device.isCurrent && !device.isSignedOut).length;
+    // One other has its own button. This one still stays while it works, and with what went wrong, if a second sign-out
+    // leaves only one meanwhile.
+    const hasAllButton = left > 1 || (left === 1 && (isBusy || error !== null));
 
     useEffect(() => {
-        if (comesWithFocus.current && document.activeElement === document.body)
+        if (focusOwedRef.current)
             list.current?.querySelector<HTMLElement>('[tabindex="-1"]')?.focus();
 
-        comesWithFocus.current = false;
-    }, []);
+        focusOwedRef.current = false;
+    }, [focusOwedRef]);
 
     useEffect(() => {
         if (left > 0 || pressedWith.current === 0)
@@ -86,7 +99,7 @@ function DeviceList({ devices, isLocked, takesFocus }: { devices: ShownDevice[];
         <>
             <ul ref={list}>
                 {devices.map((device, order) => (
-                    <DeviceItem key={device.id} device={device} order={order} isLocked={isLocked} />
+                    <DeviceItem key={device.id} readerId={readerId} device={device} order={order} isLocked={isLocked} />
                 ))}
             </ul>
             {left === 0 && (
@@ -94,10 +107,10 @@ function DeviceList({ devices, isLocked, takesFocus }: { devices: ShownDevice[];
                     You’re only signed in here.
                 </p>
             )}
-            {left > 1 && (
+            {hasAllButton && (
                 <div className="mt-3">
                     <Button variant="secondary" size="grow" aria-busy={isBusy || undefined} aria-disabled={isLocked || undefined} onClick={() => void pressAll()}>
-                        <BusyLabel isBusy={isBusy} label={`Sign Out ${left} Other Devices`} busyLabel="Signing Out…" />
+                        <BusyLabel isBusy={isBusy} label={`Sign Out ${left} Other ${left === 1 ? 'Device' : 'Devices'}`} busyLabel="Signing Out…" />
                     </Button>
                     {error && (
                         <div className="mt-2">
@@ -110,11 +123,28 @@ function DeviceList({ devices, isLocked, takesFocus }: { devices: ShownDevice[];
     );
 }
 
-function FailedDevices({ retry, isLocked, onTryAgain }: { retry: TryAgainState; isLocked: boolean; onTryAgain: () => void }) {
+interface FailedDevicesProps {
+    retry: TryAgainState;
+    isLocked: boolean;
+    focusOwedRef: RefObject<boolean>;
+    onTryAgain: () => void;
+}
+
+function FailedDevices({ retry, isLocked, focusOwedRef, onTryAgain }: FailedDevicesProps) {
     const { failedTries, lastTriedAt, isBusy } = retry;
+    const row = useRef<HTMLDivElement>(null);
+
+    // As it leaves, while its button still has the focus.
+    useLayoutEffect(() => {
+        const node = row.current;
+
+        return () => {
+            focusOwedRef.current = node?.contains(document.activeElement) ?? false;
+        };
+    }, [focusOwedRef]);
 
     return (
-        <div className="device">
+        <div ref={row} className="device">
             <FailedDeviceSticker isTrying={isBusy} />
             <div role="alert" className="min-w-0">
                 <p className="text-ui font-semibold">Your devices</p>

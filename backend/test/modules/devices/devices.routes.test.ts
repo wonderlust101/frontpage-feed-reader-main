@@ -31,12 +31,15 @@ async function readerWithThreeDevices() {
 }
 
 async function devicesOf(client: ApiClient) {
-    const res = await client.get('/api/devices');
+    const res = await client.get(devicesPath(client));
 
     expect(res.status).toBe(200);
 
     return ((await res.json()) as DeviceListResponse).devices;
 }
+
+// Every request says whose devices the page shows.
+const devicesPath = ({ userId }: ApiClient, id = '') => `/api/devices${id && `/${id}`}?reader=${userId}`;
 
 const statusOf = async (client: ApiClient) => (await client.get('/api/preferences')).status;
 
@@ -56,7 +59,7 @@ describe('/api/devices signed out', () => {
 describe('GET /api/devices', () => {
     test('this device first, then the newest; never a token or the raw user agent, and never cached', async () => {
         const { computer } = await readerWithThreeDevices();
-        const res = await computer.get('/api/devices');
+        const res = await computer.get(devicesPath(computer));
         const { devices } = (await res.json()) as DeviceListResponse;
 
         expect(res.headers.get('Cache-Control')).toBe('no-store');
@@ -75,6 +78,8 @@ describe('GET /api/devices', () => {
         ['2001:0db8:85a3:08d3:0000:0000:0000:0000', '2001:db8:85a3:8d3::'],
         ['203.0.113.7', '203.0.113.7'],
         ['not:an:address', 'not:an:address'],
+        // Better Auth saves this when the proxy sent none.
+        ['', null],
         [null, null],
     ])('the address %p is shown as %p', async (saved, shown) => {
         const reader = await signUp(server.url);
@@ -82,6 +87,25 @@ describe('GET /api/devices', () => {
         await server.db.update(sessions).set({ ipAddress: saved }).where(eq(sessions.userId, reader.userId));
 
         expect((await devicesOf(reader))[0]!.ipAddress).toBe(shown);
+    });
+
+    // Anyone can sign in to their own account thousands of times, so the list is cut and so is each label, in the query:
+    // both would otherwise be loaded whole.
+    test('at most 100, this one still first, and only the start of a very long user agent', async () => {
+        const reader = await signUp(server.url);
+        const expiresAt = new Date(Date.now() + HOUR_MS);
+
+        await server.db.insert(sessions).values(
+            Array.from({ length: 150 }, (_, index) => ({ id: `many-${index}`, token: `many-${reader.userId}-${index}`, userId: reader.userId, expiresAt, updatedAt: expiresAt, userAgent: `${'x'.repeat(600)} ${FIREFOX}` })),
+        );
+
+        const devices = await devicesOf(reader);
+
+        expect(devices).toHaveLength(100);
+        expect(devices[0]!.isCurrent).toBe(true);
+        expect(devices[1]!.name).toBeNull();
+        expect((await reader.send('DELETE', devicesPath(reader))).status).toBe(204);
+        expect(await devicesOf(reader)).toHaveLength(1);
     });
 
     // Better Auth's own list refuses a session older than a day (its freshAge).
@@ -104,11 +128,30 @@ describe('GET /api/devices', () => {
     });
 });
 
+// Another account signed in since, in another tab: this page still shows the first one's devices.
+describe('a page left open by another reader', () => {
+    test.each(['list', 'sign out one', 'sign out the others'])('%s → 401, and nobody is signed out', async (action) => {
+        const { computer, phone } = await readerWithThreeDevices();
+        const stranger = await signUp(server.url);
+        const [phoneRow] = await devicesOf(phone);
+        const stale = action === 'sign out one' ? devicesPath(stranger, phoneRow!.id) : devicesPath(stranger);
+
+        for (const path of [stale, stale.split('?')[0]!, `${stale}&reader=${computer.userId}`]) {
+            const res = action === 'list' ? await computer.get(path) : await computer.send('DELETE', path);
+
+            expect(res.status).toBe(401);
+            expect(((await res.json()) as { error: { code: string } }).error.code).toBe('unauthorized');
+        }
+
+        expect(await Promise.all([computer, phone, stranger].map(statusOf))).toEqual([200, 200, 200]);
+    });
+});
+
 describe('DELETE /api/devices/:id', () => {
     test('signs that device out and keeps the others', async () => {
         const { computer, phone } = await readerWithThreeDevices();
         const phoneRow = (await devicesOf(computer)).find((device) => device.kind === 'phone')!;
-        const res = await computer.send('DELETE', `/api/devices/${phoneRow.id}`);
+        const res = await computer.send('DELETE', devicesPath(computer, phoneRow.id));
 
         expect([res.status, await res.text()]).toEqual([204, '']);
         expect([await statusOf(phone), await statusOf(computer)]).toEqual([401, 200]);
@@ -122,7 +165,7 @@ describe('DELETE /api/devices/:id', () => {
         const [ownRow] = await devicesOf(computer);
 
         for (const id of [strangerRow!.id, ownRow!.id, 'nope', '%00', '%25', 'x'.repeat(5000)]) {
-            const res = await computer.send('DELETE', `/api/devices/${id}`);
+            const res = await computer.send('DELETE', devicesPath(computer, id));
 
             expect(res.status).toBe(404);
             expect(await res.json()).toEqual({ error: { code: 'device_not_found', message: 'Device not found', retryable: false } });
@@ -134,7 +177,7 @@ describe('DELETE /api/devices/:id', () => {
     test('pressed twice at once: one 204, one 404', async () => {
         const { computer } = await readerWithThreeDevices();
         const { id } = (await devicesOf(computer))[1]!;
-        const statuses = await Promise.all([1, 2].map(async () => (await computer.send('DELETE', `/api/devices/${id}`)).status));
+        const statuses = await Promise.all([1, 2].map(async () => (await computer.send('DELETE', devicesPath(computer, id))).status));
 
         expect(statuses.sort()).toEqual([204, 404]);
     });
@@ -145,7 +188,7 @@ describe('DELETE /api/devices', () => {
         const { computer, phone } = await readerWithThreeDevices();
         const stranger = await signUp(server.url);
 
-        expect((await computer.send('DELETE', '/api/devices')).status).toBe(204);
+        expect((await computer.send('DELETE', devicesPath(computer))).status).toBe(204);
         expect(await Promise.all([computer, phone, stranger].map(statusOf))).toEqual([200, 401, 200]);
         expect(await devicesOf(computer)).toHaveLength(1);
     });
@@ -153,7 +196,7 @@ describe('DELETE /api/devices', () => {
     test('with no other device → 204 all the same', async () => {
         const reader = await signUp(server.url);
 
-        expect((await reader.send('DELETE', '/api/devices')).status).toBe(204);
+        expect((await reader.send('DELETE', devicesPath(reader))).status).toBe(204);
         expect(await statusOf(reader)).toBe(200);
     });
 });

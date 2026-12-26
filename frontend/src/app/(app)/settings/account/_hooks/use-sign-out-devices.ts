@@ -9,12 +9,18 @@ import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { failureMessage } from '@/lib/failure-message';
 import { useListWrite } from '@/lib/hooks/use-list-write';
 import { DEVICES_ONLY } from '@/lib/query/keys';
-import { markSignedOut, type SignOutTarget } from '../_lib/devices-query';
+import { devicesPath, markSignedOut, type SignOutTarget } from '../_lib/devices-query';
 import { useHasLeft } from './use-has-left';
 import { useSaySlow } from './use-say-slow';
 
-// `lead`: what failed, naming the device, for the toast and the screen reader.
-export function useSignOutDevices(target: SignOutTarget, lead: string) {
+interface SignOutOptions {
+    readerId: string;
+    target: SignOutTarget;
+    // What failed, naming the device, for the toast and the screen reader.
+    lead: string;
+}
+
+export function useSignOutDevices({ readerId, target, lead }: SignOutOptions) {
     const client = useQueryClient();
     const send = useListWrite(DEVICES_ONLY);
     const { announce, show } = useFeedbackActions();
@@ -28,11 +34,11 @@ export function useSignOutDevices(target: SignOutTarget, lead: string) {
     async function signOut(): Promise<boolean> {
         setIsBusy(true);
 
-        const { failure } = await send('DELETE', target === 'others' ? '/api/devices' : `/api/devices/${target.id}`);
+        const { failure } = await send('DELETE', devicesPath(readerId, target === 'others' ? undefined : target.id));
 
         setIsBusy(false);
 
-        // This session is over: useListWrite is already leaving the page.
+        // This session is over, or somebody else's now: useListWrite is already leaving the page.
         if (failure?.status === 401)
             return false;
 

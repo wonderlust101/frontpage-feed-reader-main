@@ -7,6 +7,7 @@ import { renderAccountPage, row, THIS_DEVICE } from '../../../../../helpers/acco
 import { stubApi, type ApiStub } from '../../../../../helpers/api';
 import { fullLoads, trackNavigations } from '../../../../../helpers/navigation';
 import type { Device } from '@frontpage/shared';
+import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
@@ -35,6 +36,7 @@ const items = () => devices().getAllByRole('listitem');
 const texts = () => items().map((item) => shownText(item));
 const signOut = (name: string) => devices().getByRole('button', { name: `Sign Out ${name}` });
 const others = () => devices().queryByRole('button', { name: /Other Devices$/ });
+// Every request also says whose devices the page shows.
 const sent = () => api.requests.filter(({ method }) => method === 'DELETE').map(({ path }) => path);
 
 function shownText(item: HTMLElement): string {
@@ -44,6 +46,12 @@ function shownText(item: HTMLElement): string {
 
     return copy.textContent;
 }
+
+// To another tab and back: the query cache listens on the window.
+const lookAway = () => act(() => window.dispatchEvent(new Event('visibilitychange')));
+
+// The list comes back on its own, or late: focus must not fall to the top of the page.
+const firstDevice = 'Firefox on LinuxThis deviceSigned in from 203.0.113.7';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
@@ -195,6 +203,62 @@ describe('signing out all the others', () => {
         expect(said).toEqual([]);
     });
 
+    test('the stickers peel off one after another; one signed out alone peels at once', async () => {
+        const animate = HTMLElement.prototype.animate;
+        const delays: (number | undefined)[] = [];
+
+        HTMLElement.prototype.animate = function (_, timing) {
+            delays.push((timing as KeyframeAnimationOptions).delay);
+        } as HTMLElement['animate'];
+
+        try {
+            api.answer('DELETE', '/api/devices', { status: 204 });
+            api.answer('DELETE', '/api/devices/windows', { status: 204 });
+
+            const page = renderAccountPage({ devices: ALL });
+
+            fireEvent.click(others()!);
+            await waitFor(() => expect(texts()[2]).toBe('Chrome on WindowsSigned out just now'));
+            expect(delays).toEqual([0, 60]);
+
+            page.unmount();
+            delays.length = 0;
+            renderAccountPage({ devices: ALL });
+            fireEvent.click(signOut('Chrome on Windows'));
+            await waitFor(() => expect(texts()[2]).toBe('Chrome on WindowsSigned out just now'));
+            expect(delays).toEqual([0]);
+        } finally {
+            HTMLElement.prototype.animate = animate;
+        }
+    });
+
+    test('focus on a row’s button it signs out goes to that row’s words', async () => {
+        api.answer('DELETE', '/api/devices', { status: 204, held: true });
+        renderAccountPage({ devices: ALL });
+        fireEvent.click(others()!);
+        await waitFor(() => expect(sent()).toHaveLength(1));
+        signOut('Chrome on Windows').focus();
+        act(() => api.release());
+        await waitFor(() => expect(texts()[2]).toBe('Chrome on WindowsSigned out just now'));
+
+        expect(shownText(document.activeElement as HTMLElement)).toBe('Chrome on WindowsSigned out just now');
+    });
+
+    test('its button, spinner and failure stay in sight when another sign-out leaves only one device', async () => {
+        api.answer('DELETE', '/api/devices', { ...SERVER_ERROR, held: true });
+        api.answer('DELETE', '/api/devices/iphone', { status: 204 });
+        renderAccountPage({ devices: ALL });
+        fireEvent.click(others()!);
+        fireEvent.click(signOut('Safari on iOS'));
+        await waitFor(() => expect(texts()[1]).toBe('Safari on iOSSigned out just now'));
+
+        expect(devices().getByRole('button', { name: 'Signing Out…' }).getAttribute('aria-busy')).toBe('true');
+
+        act(() => api.release());
+        await waitFor(() => expect(row('Devices').textContent).toContain('Couldn’t sign them out.'));
+        expect(devices().getByRole('button', { name: 'Sign Out 1 Other Device' })).not.toBeNull();
+    });
+
     test('a failure says why by the button', async () => {
         api.answer('DELETE', '/api/devices', { networkError: true });
 
@@ -264,6 +328,21 @@ describe('beside a password change', () => {
     });
 });
 
+// The API refuses the page's requests once somebody else has signed in, in another tab.
+test('every request says whose devices the page shows', async () => {
+    api.answer('GET', '/api/devices', { body: { devices: ALL } });
+    api.answer('DELETE', '/api/devices/iphone', { status: 204 });
+    api.answer('DELETE', '/api/devices', { status: 204 });
+    renderAccountPage({ devices: null });
+    await waitFor(() => expect(items()).toHaveLength(3));
+    fireEvent.click(others()!);
+    fireEvent.click(signOut('Safari on iOS'));
+    await waitFor(() => expect(sent()).toHaveLength(2));
+
+    expect(api.queries).toEqual(['reader=user-1', 'reader=user-1', 'reader=user-1']);
+    await waitFor(() => expect(texts()[2]).toBe('Chrome on WindowsSigned out just now'));
+});
+
 describe('reading the list', () => {
     test('while it loads the row says so to a screen reader, and shows no error', async () => {
         api.answer('GET', '/api/devices', { body: { devices: ALL }, held: true });
@@ -303,17 +382,54 @@ describe('reading the list', () => {
         expect(devices().queryByRole('alert')).toBeNull();
     });
 
-    test('Try Again that works hands the focus to the list, not to the top of the page', async () => {
-        api.answer('GET', '/api/devices', SERVER_ERROR, { body: { devices: ALL } });
+    // The button is busy for at least 600ms; an answer after that must keep the focus too.
+    test.each([0, 700])('Try Again that works after %dms hands the focus to the list, not to the top of the page', async (delay) => {
+        api.answer('GET', '/api/devices', SERVER_ERROR, { body: { devices: ALL }, held: true });
         renderAccountPage({ devices: null });
 
         const tryAgain = await devices().findByRole('button', { name: 'Try Again' });
 
         tryAgain.focus();
         fireEvent.click(tryAgain);
+        await waitFor(() => expect(api.requests).toHaveLength(2));
+        await act(() => new Promise((resolve) => setTimeout(resolve, delay)));
+        act(() => api.release());
         await waitFor(() => expect(items()).toHaveLength(3));
 
-        expect(document.activeElement?.textContent).toBe('Firefox on LinuxThis deviceSigned in from 203.0.113.7');
+        expect(document.activeElement?.textContent).toBe(firstDevice);
+    });
+
+    test('a list that comes back by itself takes the focus only from its own Try Again', async () => {
+        api.answer('GET', '/api/devices', SERVER_ERROR, { body: { devices: ALL } });
+        renderAccountPage({ devices: null });
+        await devices().findByRole('button', { name: 'Try Again' });
+
+        lookAway();
+        await waitFor(() => expect(items()).toHaveLength(3));
+
+        expect(document.activeElement === document.body).toBe(true);
+    });
+
+    test('offline it didn’t show up, rather than loading until the connection returns', async () => {
+        api.answer('GET', '/api/devices', { networkError: true });
+
+        const page = renderAccountPage({ devices: ALL });
+
+        // What the app's own requests ask, and what the query cache does.
+        Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+        act(() => onlineManager.setOnline(false));
+
+        try {
+            page.leave();
+            page.comeBack();
+
+            expect((await devices().findByRole('alert')).textContent).toBe('Your devicesDidn’t show up');
+        } finally {
+            // Unmounted first, or the list would be read once more. The switch is shared by every test in the run.
+            page.unmount();
+            onlineManager.setOnline(true);
+            Reflect.deleteProperty(navigator, 'onLine');
+        }
     });
 
     test('leaving the page forgets it: coming back reads it afresh, with no "just now" from last time', async () => {
@@ -336,9 +452,17 @@ describe('reading the list', () => {
         fireEvent.click(signOut('Safari on iOS'));
         await waitFor(() => expect(texts()[1]).toBe('Safari on iOSSigned out just now'));
 
-        fireEvent(document, new Event('visibilitychange'));
-        window.dispatchEvent(new Event('online'));
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        // Past the 30 seconds after which the app's other lists are read again.
+        const now = Date.now;
+
+        Date.now = () => now() + 60_000;
+
+        try {
+            lookAway();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+        } finally {
+            Date.now = now;
+        }
 
         expect(texts()[1]).toBe('Safari on iOSSigned out just now');
         expect(api.requests).toHaveLength(1);

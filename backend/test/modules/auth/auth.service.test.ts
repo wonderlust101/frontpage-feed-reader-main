@@ -422,6 +422,26 @@ describe('one session per browser', () => {
         expect(await victim.reader()).toBe('victim@example.com');
     });
 
+    // A dropped connection at just that moment. The sign-in itself has already worked.
+    test('an old one that can’t be ended costs nothing but itself: the reader is in, with a working cookie', async () => {
+        const browser = await signedUp('stuck@example.com');
+        const { internalAdapter } = await auth.$context;
+        const deleteSession = internalAdapter.deleteSession;
+
+        internalAdapter.deleteSession = async () => {
+            throw new Error('connection terminated');
+        };
+
+        try {
+            expect(await browser.post('sign-in/email', { email: 'stuck@example.com', password: PASSWORD })).toBe(200);
+        } finally {
+            internalAdapter.deleteSession = deleteSession;
+        }
+
+        expect(await browser.reader()).toBe('stuck@example.com');
+        expect(await sessionCount('stuck@example.com')).toBe(2);
+    });
+
     test('confirming twice at once leaves one', async () => {
         const browser = await signedUp('twice-code@example.com');
         const body = { email: 'twice-code@example.com', otp: codeFor('twice-code@example.com') };

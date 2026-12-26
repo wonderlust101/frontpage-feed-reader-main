@@ -20,6 +20,8 @@ export interface StubRequest {
 
 export interface ApiStub {
     requests: StubRequest[];
+    // Each request's query, in the same order, without the question mark: `path` leaves it out.
+    queries: string[];
     answer: (method: string, path: string | RegExp, ...answers: StubAnswer[]) => void;
     // Lets the held requests answer: all of them, or only those to `path`.
     release: (path?: string) => void;
@@ -38,6 +40,7 @@ export function stubApi(): ApiStub {
     const original = globalThis.fetch;
     const routes: Route[] = [];
     const requests: StubRequest[] = [];
+    const queries: string[] = [];
     let held: { path: string; resolve: () => void }[] = [];
     const unanswered: string[] = [];
 
@@ -47,6 +50,7 @@ export function stubApi(): ApiStub {
         const method = init?.method ?? 'GET';
         const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
 
+        queries.push(url.search.slice(1));
         requests.push({ method, path, body, cookie: new Headers(init?.headers).get('cookie') });
 
         const route = routes.find((entry) => entry.method === method && (typeof entry.path === 'string' ? entry.path === path : entry.path.test(path)) && entry.answers.length > 0);
@@ -76,6 +80,7 @@ export function stubApi(): ApiStub {
 
     return {
         requests,
+        queries,
         answer: (method, path, ...answers) => routes.push({ method, path, answers }),
         release: (path) => {
             const waiting = held.filter((entry) => path === undefined || entry.path === path);

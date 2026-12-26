@@ -1262,7 +1262,7 @@
             grid-area: auto;
         }
 
-        .ledger-row > :last-child:not(.ledger-value) {
+        .ledger-row > :last-child:not(.ledger-value, .ledger-list) {
             justify-self: start;
             margin-top: 0.5em;
         }

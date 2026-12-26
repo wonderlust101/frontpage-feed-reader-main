@@ -135,8 +135,14 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
                 const newToken = ctx.context.newSession?.session.token;
                 const oldToken = newToken && (await ctx.getSignedCookie(ctx.context.authCookies.sessionToken.name, ctx.context.secret));
 
-                if (oldToken && oldToken !== newToken)
-                    await ctx.context.internalAdapter.deleteSession(oldToken);
+                if (oldToken && oldToken !== newToken) {
+                    // The route has already done its work: failing now would lose the new cookie, and after a password change the notice.
+                    try {
+                        await ctx.context.internalAdapter.deleteSession(oldToken);
+                    } catch (err) {
+                        logger.error({ error: describeError(err) }, 'Old session not ended');
+                    }
+                }
 
                 // Better Auth has no callback for an in-app password change. A wrong current password must not send "your
                 // password was changed".

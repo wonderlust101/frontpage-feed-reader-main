@@ -57,7 +57,7 @@ export function renderAccountPage({ devices = [THIS_DEVICE] }: { devices?: Devic
 
     const view = render(page(true));
 
-    return { client, said, toast, leave: () => view.rerender(page(false)), comeBack: () => view.rerender(page(true)) };
+    return { said, toast, unmount: view.unmount, leave: () => view.rerender(page(false)), comeBack: () => view.rerender(page(true)) };
 }
 
 export function row(name: string) {

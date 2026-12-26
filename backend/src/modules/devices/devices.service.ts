@@ -5,6 +5,11 @@ import { NotFoundError } from '../../errors';
 import { sessions } from '../auth/auth.schema';
 import { describeDevice } from './devices.name';
 
+// Far more than a reader has. Anyone can sign in to their own account thousands of times, and a list without an end would
+// load them all, each with a user agent of up to 16 KB; no real one comes near 512 characters.
+const MAX_DEVICES = 100;
+const MAX_USER_AGENT_LENGTH = 512;
+
 /**
  * The browsers a reader is signed in on: one per session that hasn't expired.
  *
@@ -13,19 +18,21 @@ import { describeDevice } from './devices.name';
  * @param db - Database to read.
  * @param userId - The signed-in reader.
  * @param currentId - The session this request came with.
- * @returns Their devices, this one first, then the most recently active.
+ * @returns Up to {@link MAX_DEVICES} of their devices, this one first, then the most recently active.
  */
 export async function listDevices(db: Database, userId: string, currentId: string): Promise<Device[]> {
     const rows = await db
-        .select({ id: sessions.id, userAgent: sessions.userAgent, ipAddress: sessions.ipAddress, updatedAt: sessions.updatedAt })
+        .select({ id: sessions.id, userAgent: sql<string | null>`left(${sessions.userAgent}, ${MAX_USER_AGENT_LENGTH})`, ipAddress: sessions.ipAddress, updatedAt: sessions.updatedAt })
         .from(sessions)
         .where(and(eq(sessions.userId, userId), gt(sessions.expiresAt, sql`now()`)))
-        .orderBy(desc(eq(sessions.id, currentId)), desc(sessions.updatedAt), sessions.id);
+        .orderBy(desc(eq(sessions.id, currentId)), desc(sessions.updatedAt), sessions.id)
+        .limit(MAX_DEVICES);
 
     return rows.map(({ id, userAgent, ipAddress, updatedAt }) => ({
         id,
         ...describeDevice(userAgent),
-        ipAddress: ipAddress && shortenAddress(ipAddress),
+        // Better Auth saves an empty one when the proxy sent none.
+        ipAddress: ipAddress ? shortenAddress(ipAddress) : null,
         lastActiveAt: updatedAt.toISOString(),
         isCurrent: id === currentId,
     }));

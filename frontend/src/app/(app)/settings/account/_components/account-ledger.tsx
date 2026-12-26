@@ -60,7 +60,7 @@ function Rows({ user }: { user: SessionUser }) {
             <NameRow user={reader} {...rowProps('name')} />
             <EmailRow email={reader.email} emailVerified={reader.emailVerified} />
             <PasswordRow email={reader.email} {...rowProps('password')} />
-            <DevicesRow isLocked={isSaving} />
+            <DevicesRow readerId={reader.id} isLocked={isSaving} />
         </>
     );
 }
