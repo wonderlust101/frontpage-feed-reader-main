@@ -24,6 +24,7 @@ mock.module('../../src/features/auth/auth-client', () => ({
         signIn: { email: answer },
         signOut: answer,
         getSession: async () => authSession.answer,
+        useSession: () => ({ data: authSession.answer.data, isPending: false }),
         updateUser: (body: unknown, options: FetchOptions) => change('updateUser', body, options),
         changePassword: (body: unknown, options: FetchOptions) => change('changePassword', body, options),
     },

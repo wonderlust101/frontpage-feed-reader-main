@@ -4,8 +4,10 @@
 // the next visit starts closed, with nothing typed kept and no "just now" from last time.
 
 import type { SessionUser } from '@frontpage/shared';
-import { useLayoutEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { useSessionUser } from '@/features/auth/hooks/use-session-user';
+import { ACCOUNT_PAGE } from '@/lib/routes';
 import { EmailRow } from './email-row';
 import type { OpenableRowProps } from './ledger-row';
 import { NameRow } from './name-row';
@@ -25,6 +27,22 @@ function Rows({ user }: { user: SessionUser }) {
     const reader = useSessionUser(user);
     const [openRow, setOpenRow] = useState<RowName | null>(null);
     const [isSaving, setIsSaving] = useState(false);
+    // Ctrl K's "Change Password" (CHANGE_PASSWORD_HREF), which can come while this page is already open.
+    const isPasswordAsked = useSearchParams().get('open') === 'password';
+    const [wasPasswordAsked, setWasPasswordAsked] = useState(false);
+
+    if (isPasswordAsked !== wasPasswordAsked) {
+        setWasPasswordAsked(isPasswordAsked);
+
+        if (isPasswordAsked && !isSaving)
+            setOpenRow('password');
+    }
+
+    // Used once: a refresh of the cleaned address opens nothing.
+    useEffect(() => {
+        if (isPasswordAsked)
+            window.history.replaceState(null, '', ACCOUNT_PAGE);
+    }, [isPasswordAsked]);
 
     function rowProps(row: RowName): OpenableRowProps {
         return {

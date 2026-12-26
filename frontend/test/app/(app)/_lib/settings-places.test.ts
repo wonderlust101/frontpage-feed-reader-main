@@ -3,8 +3,8 @@
 import { expect, test } from 'bun:test';
 import { SETTINGS_PLACES } from '../../../../src/app/(app)/_lib/settings-places';
 
-test('"Change Password" opens the Account page at its password row', () => {
-    expect(SETTINGS_PLACES.find((place) => place.label === 'Change Password')?.href).toBe('/settings/account#password');
+test('"Change Password" opens the Account page with its password form open', () => {
+    expect(SETTINGS_PLACES.find((place) => place.label === 'Change Password')?.href).toBe('/settings/account?open=password');
 });
 
 test('every section is there under its own name', () => {

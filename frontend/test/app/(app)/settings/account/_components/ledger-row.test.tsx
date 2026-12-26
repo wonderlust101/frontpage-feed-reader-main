@@ -8,11 +8,11 @@ import { LedgerFormRow, LedgerRow } from '../../../../../../src/app/(app)/settin
 withDom();
 
 test('a row is named by its label and holds its value and action', () => {
-    render(<LedgerRow label="Name" id="name" action={<button>Edit Name</button>}>Ada</LedgerRow>);
+    render(<LedgerRow label="Name" hint="Shown to you alone." action={<button>Edit Name</button>}>Ada</LedgerRow>);
 
     const row = screen.getByRole('region', { name: 'Name' });
 
-    expect(row.id).toBe('name');
+    expect(within(row).getByText('Shown to you alone.')).toBeTruthy();
     expect(within(row).getByRole('heading', { level: 2, name: 'Name' })).toBeTruthy();
     expect(within(row).getByText('Ada')).toBeTruthy();
     expect(within(row).getByRole('button', { name: 'Edit Name' })).toBeTruthy();

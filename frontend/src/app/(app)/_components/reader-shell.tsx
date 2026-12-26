@@ -25,7 +25,7 @@ import { leastUsedField } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, type SidebarSort } from '@/features/categories/sidebar-sort';
 import type { ItemScope } from '@/features/items/items-query';
 import { SortMenu } from '@/features/categories/components/sort-menu';
-import { isSettingsPath, READER_HOME, readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
+import { CHANGE_PASSWORD_HREF, isSettingsPath, READER_HOME, readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
 import { addFeedCommand, AddFeedButton, AddFeedContext, AddFeedDialog, type AddFeedOptions, type OpenAddFeed } from './add-feed';
 import type { AddedFeed } from './add-feed-dialog';
 import { ArrangeTip } from './arrange-tip';
@@ -170,6 +170,12 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
             actions.expand(categoryId ?? UNCATEGORIZED);
 
         actions.showOnRow({ id: first, word: 'Added', others });
+    }
+
+    // The password form takes the focus itself, as it opens.
+    function focusAfterJump(href: string) {
+        if (href !== CHANGE_PASSWORD_HREF)
+            focusPageHeading({ href });
     }
 
     // `focusAt`: the rows to focus, the first one on screen (by its key where its href shows twice: a pinned feed's copy).
@@ -335,7 +341,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                             sources={feedSearchSources(feeds, state.categories)}
                             searchNotice={notSearched(library)}
                             commands={commands}
-                            onJump={(href) => focusPageHeading({ href })}
+                            onJump={focusAfterJump}
                             feedback={<ShellFeedback />}
                         >
                             {children}

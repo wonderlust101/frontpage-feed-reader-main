@@ -14,33 +14,35 @@ export interface OpenableRowProps {
 
 interface LedgerFormRowProps {
     label: string;
-    id?: string;
     children: ReactNode;
 }
 
 interface LedgerRowProps extends LedgerFormRowProps {
     action?: ReactNode;
+    // A line under the row, which leaves the label, the value and the action where they are.
+    hint?: ReactNode;
 }
 
-export function LedgerRow({ label, id, action, children }: LedgerRowProps) {
+export function LedgerRow({ label, action, hint, children }: LedgerRowProps) {
     const labelId = useId();
 
     return (
-        <section id={id} aria-labelledby={labelId} className="ledger-row">
+        <section aria-labelledby={labelId} className="ledger-row">
             <h2 id={labelId} className="text-ui font-bold">
                 {label}
             </h2>
             <div className="ledger-value">{children}</div>
+            {hint && <p className="ledger-hint text-meta text-ink-2">{hint}</p>}
             {action}
         </section>
     );
 }
 
-export function LedgerFormRow({ label, id, children }: LedgerFormRowProps) {
+export function LedgerFormRow({ label, children }: LedgerFormRowProps) {
     const labelId = useId();
 
     return (
-        <section id={id} aria-labelledby={labelId} className="ledger-row" data-open>
+        <section aria-labelledby={labelId} className="ledger-row" data-open>
             <h2 id={labelId} className="text-ui font-bold">
                 {label}
             </h2>

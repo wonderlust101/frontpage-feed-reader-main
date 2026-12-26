@@ -23,8 +23,6 @@ const MESSAGES: Record<string, string> = {
     TOO_MANY_ATTEMPTS: 'That’s a few too many wrong codes. Send a new one.',
 };
 
-const UNAVAILABLE_MESSAGE = 'Accounts are taking a short break. Try again in a few minutes.';
-
 const TOO_MANY_TRIES = 'That’s a lot of tries in a row.';
 
 const TOO_MANY_REQUESTS_MESSAGE = `${TOO_MANY_TRIES} Take a minute, then try again.`;
@@ -38,9 +36,6 @@ export function authErrorMessage(failure: AuthFailure): string {
 
         return `${TOO_MANY_TRIES} Try again in ${waitText(seconds)}.`;
     }
-
-    if (failure.status >= 500)
-        return UNAVAILABLE_MESSAGE;
 
     return failureMessage(failure, MESSAGES);
 }

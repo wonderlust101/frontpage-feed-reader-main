@@ -6,6 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type SubmitEvent } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 
 interface LedgerFormProps {
     isBusy: boolean;
@@ -66,12 +67,15 @@ export function LedgerForm({ isBusy, submitLabel, closeLabel, note, className, o
             {children}
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 <Button type="submit" size="grow" aria-busy={isBusy || undefined}>
-                    {/* The label keeps its room while "Saving…" stands in for it, so nothing beside it moves. */}
-                    <span className="grid justify-items-center">
+                    {/* Both labels share one cell, so the button is as wide as the wider one and never changes. */}
+                    <span className="grid items-center justify-items-center">
                         <span aria-hidden={isBusy || undefined} className={`col-start-1 row-start-1 ${isBusy ? 'invisible' : ''}`}>
                             {submitLabel}
                         </span>
-                        {isBusy && <span className="col-start-1 row-start-1">Saving…</span>}
+                        <span aria-hidden={!isBusy || undefined} className={`col-start-1 row-start-1 inline-flex items-center gap-2 ${isBusy ? '' : 'invisible'}`}>
+                            <Icon name="loading" className="motion-safe:animate-spin" />
+                            Saving…
+                        </span>
                     </span>
                 </Button>
                 <Button variant="quiet" aria-disabled={isBusy || undefined} onClick={close}>

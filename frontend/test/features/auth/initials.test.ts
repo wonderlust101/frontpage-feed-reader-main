@@ -26,6 +26,16 @@ describe('initialsOf', () => {
         expect(initialsOf('👩‍💻 Ada', 'a@b.co')).toBe('👩‍💻A');
     });
 
+    test.each([
+        ['(Ada) "L"', 'AL'],
+        ['- Ada -', 'A'],
+        ['2Pac Shakur', '2S'],
+        ['李 小龙', '李小'],
+        ['"" ()', 'Z'],
+    ])('%s gives %s: punctuation is not an initial', (name, initials) => {
+        expect(initialsOf(name, 'zoe@x.io')).toBe(initials);
+    });
+
     test('an empty name falls back to the email', () => {
         expect(initialsOf('', 'zoe@x.io')).toBe('Z');
     });

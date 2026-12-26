@@ -3,9 +3,9 @@
 import { withDom } from '../../../../../helpers/dom';
 import { authChanges, authServer } from '../../../../../helpers/auth-client';
 import { renderAccountPage } from '../../../../../helpers/account-page';
-import { fullLoads, trackNavigations } from '../../../../../helpers/navigation';
+import { fullLoads, search, trackNavigations } from '../../../../../helpers/navigation';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 withDom();
 
@@ -77,11 +77,34 @@ describe('opening and closing', () => {
     });
 });
 
+describe('opened from Ctrl K (?open=password)', () => {
+    afterEach(() => {
+        search.params = new URLSearchParams();
+        history.replaceState(null, '', '/all');
+    });
+
+    test('the form is open with the current password focused, and the address is cleaned, so a refresh leaves it closed', () => {
+        history.replaceState(null, '', '/settings/account?open=password');
+        search.params = new URLSearchParams('open=password');
+        renderAccountPage();
+
+        expect(document.activeElement === current()).toBe(true);
+        expect(window.location.pathname + window.location.search).toBe('/settings/account');
+    });
+
+    test('anything else opens nothing', () => {
+        search.params = new URLSearchParams('open=name');
+        renderAccountPage();
+
+        expect(passwordInputs()).toBe(0);
+    });
+});
+
 describe('changing it', () => {
     test.each([
-        [true, 'Password changed. Other devices are signed out.'],
-        [false, 'Password changed.'],
-    ])('sends it once with "sign out other devices" (on at first) as %p, closes and says so', async (signsOut, message) => {
+        [true, 'Password changed. Other devices are signed out.', 'Changed just now. Other devices are signed out.'],
+        [false, 'Password changed.', 'Changed just now'],
+    ])('sends it once with "sign out other devices" (on at first) as %p, closes, and says so aloud and on the row', async (signsOut, message, note) => {
         const { said } = renderAccountPage();
 
         openWith('old password', 'a new password');
@@ -92,13 +115,15 @@ describe('changing it', () => {
 
         submit();
         submit();
-        await screen.findByText('Changed just now');
+        await screen.findByText(note);
 
         expect(authChanges).toEqual([
             { route: 'changePassword', body: { currentPassword: 'old password', newPassword: 'a new password', revokeOtherSessions: signsOut } },
         ]);
         expect(said).toEqual([message]);
         expect(passwordInputs()).toBe(0);
+        // What it takes to change it is no news just after changing it.
+        expect(screen.queryByText('You’ll need your current one to change it.')).toBeNull();
         expect(document.activeElement === openButton()).toBe(true);
     });
 
@@ -106,10 +131,10 @@ describe('changing it', () => {
         renderAccountPage();
         openWith('old password', 'a new password');
         submit();
-        await screen.findByText('Changed just now');
+        await screen.findByText(/^Changed just now/);
         fireEvent.click(openButton());
 
-        expect(screen.queryByText('Changed just now')).toBeNull();
+        expect(screen.queryByText(/^Changed just now/)).toBeNull();
     });
 
     test('a new password under 8 characters is refused under its field, and nothing is sent', async () => {
@@ -136,10 +161,10 @@ describe('changing it', () => {
         fireEvent.click(otherDevices());
         expect(otherDevices().checked).toBe(true);
         resolve({ data: { token: null }, error: null });
-        expect(await screen.findByText('Changed just now')).toBeTruthy();
+        expect(await screen.findByText(/^Changed just now/)).toBeTruthy();
     });
 
-    test('a wrong current password says so under its field, aloud too, and empties both', async () => {
+    test('a wrong current password says so under its field, aloud too, and empties only that one', async () => {
         const { said } = renderAccountPage();
 
         authServer.answer = { data: null, error: { status: 400, code: 'INVALID_PASSWORD' } };
@@ -147,7 +172,7 @@ describe('changing it', () => {
         submit();
 
         expect(await screen.findByText('That’s not your current password. Try again.')).toBeTruthy();
-        expect(current().value + next().value).toBe('');
+        expect([current().value, next().value]).toEqual(['', 'a new password']);
         expect(document.activeElement === current()).toBe(true);
         expect(said).toEqual(['That’s not your current password. Try again.']);
     });
@@ -164,6 +189,19 @@ describe('changing it', () => {
         resolve({ data: null, error: { status: 400, code: 'INVALID_PASSWORD' } });
 
         await waitFor(() => expect(page.toast.shown).toBe('error: Couldn’t change your password. That’s not your current password. Try again.'));
+    });
+
+    test.each([
+        ['no connection', () => Promise.reject(new TypeError('Failed to fetch'))],
+        ['a server error', { data: null, error: { status: 500 } }],
+    ])('%s empties nothing, so trying again is one press', async (_, answer) => {
+        authServer.answer = answer;
+        renderAccountPage();
+        openWith('old password', 'a new password');
+        submit();
+
+        await screen.findByRole('group', { name: 'Couldn’t change your password.' });
+        expect([current().value, next().value]).toEqual(['old password', 'a new password']);
     });
 
     test('too many guesses says how long to wait, above the form', async () => {

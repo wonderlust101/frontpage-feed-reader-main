@@ -5,11 +5,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { SessionUser } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod/mini';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { Button } from '@/components/ui/button';
+import { FormAlert } from '@/components/ui/form-alert';
 import { StatusPill } from '@/components/ui/status-pill';
 import { TextField } from '@/components/ui/text-field';
 import { authClient } from '@/features/auth/auth-client';
@@ -34,29 +35,39 @@ interface NameRowProps extends OpenableRowProps {
 
 interface NameFormProps extends Pick<OpenableRowProps, 'onClose' | 'onSaving'> {
     user: SessionUser;
+    startName: string;
+    onType: (name: string) => void;
     onSaved: () => void;
 }
 
 export function NameRow({ user, isOpen, isLocked, onOpen, onClose, onSaving }: NameRowProps) {
     // The initials the last save replaced; null until a save, and again once the row is opened.
     const [replaced, setReplaced] = useState<string | null>(null);
+    // What was typed and not saved: opening another row closes this one, and must not lose it.
+    const [draft, setDraft] = useState('');
     const editButton = useFocusWhenClosed(isOpen);
     const initials = initialsOf(user.name, user.email);
+    const unsavedName = draft.trim() === user.name.trim() ? '' : draft.trim();
 
     function open() {
         setReplaced(null);
         onOpen();
     }
 
+    function discard() {
+        setDraft('');
+        onClose();
+    }
+
     function showSaved() {
         setReplaced(initials);
-        onClose();
+        discard();
     }
 
     if (isOpen)
         return (
             <LedgerFormRow label="Name">
-                <NameForm user={user} onSaved={showSaved} onClose={onClose} onSaving={onSaving} />
+                <NameForm user={user} startName={unsavedName || user.name} onType={setDraft} onSaved={showSaved} onClose={discard} onSaving={onSaving} />
             </LedgerFormRow>
         );
 
@@ -73,13 +84,14 @@ export function NameRow({ user, isOpen, isLocked, onOpen, onClose, onSaving }: N
                 <div className="min-w-0">
                     <p className="type-headline font-extrabold tracking-[-0.03em]">{user.name}</p>
                     {replaced !== null && <RowNote>Saved just now</RowNote>}
+                    {unsavedName && <p className="mt-0.5 text-meta font-semibold text-ink-2">{`“${unsavedName}” isn’t saved yet`}</p>}
                 </div>
             </div>
         </LedgerRow>
     );
 }
 
-function NameForm({ user, onSaved, onClose, onSaving }: NameFormProps) {
+function NameForm({ user, startName, onType, onSaved, onClose, onSaving }: NameFormProps) {
     const client = useQueryClient();
     const { announce, show } = useFeedbackActions();
     const hasLeft = useHasLeft();
@@ -87,11 +99,11 @@ function NameForm({ user, onSaved, onClose, onSaving }: NameFormProps) {
     const [isUnchanged, setIsUnchanged] = useState(false);
     const { register, handleSubmit, setError, control, formState } = useForm<z.infer<typeof nameSchema>>({
         resolver: zodResolver(nameSchema),
-        defaultValues: { name: user.name },
+        defaultValues: { name: startName },
         reValidateMode: 'onChange',
     });
     const { isSubmitting } = formState;
-    const { errors } = useFormErrors(formState);
+    const { errors, attempt } = useFormErrors(formState);
     const savedName = user.name.trim();
     const isUnsaved = useWatch({ control, name: 'name' }).trim() !== savedName;
 
@@ -124,6 +136,13 @@ function NameForm({ user, onSaved, onClose, onSaving }: NameFormProps) {
                 return;
             }
 
+            // Anything but the name itself (offline, a server error) is an alert, as in the password row: it takes the focus.
+            if (failure.code !== 'INVALID_NAME') {
+                setError('root', { message });
+
+                return;
+            }
+
             sayError('name', message);
             setError('name', { message }, { shouldFocus: true });
 
@@ -146,6 +165,7 @@ function NameForm({ user, onSaved, onClose, onSaving }: NameFormProps) {
             onSubmit={handleSubmit(save, (invalid) => sayError('name', invalid.name?.message))}
             onClose={onClose}
         >
+            {errors.root?.message && <FormAlert lead="Couldn’t save your name." message={errors.root.message} attempt={attempt} />}
             {/* Under 14em (large text on a phone) the sticker goes above, or the field would hold two letters. */}
             <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 @max-[14em]:grid-cols-[minmax(0,1fr)]">
                 <NameSticker initials={initialsOf(user.name, user.email)} />
@@ -156,7 +176,12 @@ function NameForm({ user, onSaved, onClose, onSaving }: NameFormProps) {
                     autoComplete="name"
                     className="mt-3 @max-[14em]:mt-0 [&>label]:sr-only"
                     error={errors.name?.message}
-                    {...register('name', { onChange: () => setIsUnchanged(false) })}
+                    {...register('name', {
+                        onChange: (event: ChangeEvent<HTMLInputElement>) => {
+                            setIsUnchanged(false);
+                            onType(event.target.value);
+                        },
+                    })}
                     readOnly={isSubmitting}
                 />
             </div>

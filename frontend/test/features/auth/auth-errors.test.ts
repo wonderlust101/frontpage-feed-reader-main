@@ -35,8 +35,8 @@ describe('authErrorMessage', () => {
     });
 
     test('reports server and network trouble', () => {
-        expect(authErrorMessage({ status: 503 })).toContain('taking a short break');
-        expect(authErrorMessage({ status: 500 })).toContain('taking a short break');
+        expect(authErrorMessage({ status: 503 })).toBe('That’s a hiccup on our side. Try again in a moment.');
+        expect(authErrorMessage({ status: 500 })).toBe('That’s a hiccup on our side. Try again in a moment.');
         expect(authErrorMessage({ status: 0, offline: true })).toContain('Reconnect');
         expect(authErrorMessage({ status: 0, offline: false })).toBe('Frontpage isn’t answering right now. Try again in a few minutes.');
     });

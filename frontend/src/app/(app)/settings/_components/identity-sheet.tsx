@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { SignOutButton } from '@/features/auth/components/sign-out-button';
 import { initialsOf } from '@/features/auth/initials';
+import { EmailText } from './email-text';
 import { InitialsDecal } from './initials-decal';
 
 interface IdentitySheetProps {
@@ -54,17 +55,8 @@ export function SheetIdentityView({ name, email }: SheetIdentityViewProps) {
             </div>
             <div className="id-who">
                 <p className="font-display text-title leading-[1.15] font-bold [overflow-wrap:anywhere] xl:mt-5">{shownName}</p>
-                {/* May break before the @, and anywhere only when a part alone is wider than the sheet. */}
                 <p className="mt-1 text-ui break-words text-ink-2">
-                    {at > 0 ? (
-                        <>
-                            {email.slice(0, at)}
-                            <wbr />
-                            {email.slice(at)}
-                        </>
-                    ) : (
-                        email
-                    )}
+                    <EmailText email={email} />
                 </p>
             </div>
         </>

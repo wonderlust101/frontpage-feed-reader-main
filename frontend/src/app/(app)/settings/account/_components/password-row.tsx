@@ -32,26 +32,27 @@ type PasswordValues = z.infer<typeof changePasswordSchema>;
 interface PasswordRowProps extends OpenableRowProps, Pick<SessionUser, 'email'> {}
 
 interface PasswordFormProps extends Pick<OpenableRowProps, 'onClose' | 'onSaving'>, Pick<SessionUser, 'email'> {
-    onChanged: () => void;
+    onChanged: (signedOutOthers: boolean) => void;
 }
 
 export function PasswordRow({ email, isOpen, isLocked, onOpen, onClose, onSaving }: PasswordRowProps) {
-    const [isChanged, setIsChanged] = useState(false);
+    // What the last change did; null until one, and again once the row is opened.
+    const [changed, setChanged] = useState<{ signedOutOthers: boolean } | null>(null);
     const openButton = useFocusWhenClosed(isOpen);
 
     function open() {
-        setIsChanged(false);
+        setChanged(null);
         onOpen();
     }
 
-    function showChanged() {
-        setIsChanged(true);
+    function showChanged(signedOutOthers: boolean) {
+        setChanged({ signedOutOthers });
         onClose();
     }
 
     if (isOpen)
         return (
-            <LedgerFormRow label="Password" id="password">
+            <LedgerFormRow label="Password">
                 <PasswordForm email={email} onChanged={showChanged} onClose={onClose} onSaving={onSaving} />
             </LedgerFormRow>
         );
@@ -63,9 +64,12 @@ export function PasswordRow({ email, isOpen, isLocked, onOpen, onClose, onSaving
     );
 
     return (
-        <LedgerRow label="Password" id="password" action={change}>
-            <p className="text-ui text-ink-2">You’ll need your current one to change it.</p>
-            {isChanged && <RowNote>Changed just now</RowNote>}
+        <LedgerRow label="Password" action={change}>
+            {changed ? (
+                <RowNote>{changed.signedOutOthers ? 'Changed just now. Other devices are signed out.' : 'Changed just now'}</RowNote>
+            ) : (
+                <p className="text-ui text-ink-2">You’ll need your current one to change it.</p>
+            )}
         </LedgerRow>
     );
 }
@@ -105,8 +109,10 @@ function PasswordForm({ email, onChanged, onClose, onSaving }: PasswordFormProps
                 return;
             }
 
-            resetField('currentPassword');
-            resetField('newPassword');
+            // Only a wrong password is emptied: the rest wasn't the mistake, and the form's inputs go when it closes.
+            if (field === 'currentPassword')
+                resetField('currentPassword');
+
             sayError(field, message);
             setError(field, { message }, { shouldFocus: true });
 
@@ -114,7 +120,7 @@ function PasswordForm({ email, onChanged, onClose, onSaving }: PasswordFormProps
         }
 
         announce(values.revokeOtherSessions ? 'Password changed. Other devices are signed out.' : 'Password changed.');
-        onChanged();
+        onChanged(values.revokeOtherSessions);
     }
 
     // The first field with an error is the one that gets the focus.

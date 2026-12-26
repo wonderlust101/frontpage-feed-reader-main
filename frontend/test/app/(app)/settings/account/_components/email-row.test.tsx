@@ -14,6 +14,13 @@ test('a verified email says so and offers nothing to do', () => {
     expect(screen.getByRole('region', { name: 'Email' }).textContent).toContain('ada@example.com');
     expect(screen.getByText('Email verified').querySelector('svg')).toBeTruthy();
     expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByText(/^Verify it/)).toBeNull();
+});
+
+test('a long address may break before the @, never first in the middle of a word', () => {
+    render(<EmailRow email="ada@example.com" emailVerified />);
+
+    expect(document.querySelector('wbr')?.nextSibling?.textContent).toBe('@example.com');
 });
 
 test('an unverified email says so in words with an icon, and links to verify it', () => {
@@ -22,4 +29,5 @@ test('an unverified email says so in words with an icon, and links to verify it'
     expect(screen.getByText('Not verified').querySelector('svg')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Verify Email' }).getAttribute('href')).toBe('/verify-email?from=settings');
     expect(screen.queryByText('Email verified')).toBeNull();
+    expect(screen.getByText('Verify it so we can reach you for things like password resets.')).toBeTruthy();
 });
