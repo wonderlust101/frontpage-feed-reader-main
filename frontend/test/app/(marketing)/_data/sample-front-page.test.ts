@@ -1,7 +1,39 @@
-// The live line's words for each sample view.
+// The landing's made-up articles and what the live line says for each sample view.
 
 import { describe, expect, test } from 'bun:test';
-import { SAMPLE_VIEWS, viewSummary } from '../../../../src/app/(marketing)/_data/sample-front-page';
+import { SAMPLE_ARTICLE_IDS, SAMPLE_VIEWS, sampleArticles, toSummary, viewSummary } from '../../../../src/app/(marketing)/_data/sample-front-page';
+
+const ALL = sampleArticles(SAMPLE_ARTICLE_IDS);
+
+describe('sample articles', () => {
+    test('come back in the order asked for', () => {
+        expect(sampleArticles(['library', 'stock']).map((article) => article.title)).toEqual([
+            'The library that took twelve years to open',
+            'Why your stock tastes flat, and the one-hour fix',
+        ]);
+    });
+
+    test('are each written once', () => {
+        expect(new Set(ALL.map((article) => article.title)).size).toBe(ALL.length);
+        expect(new Set(ALL.map((article) => article.id)).size).toBe(ALL.length);
+    });
+
+    test('keep to the landing copy rule: no em dashes', () => {
+        expect(ALL.filter((article) => `${article.title} ${article.summary}`.includes('—'))).toEqual([]);
+    });
+
+    test('become the item a shipped row draws', () => {
+        const [stock] = sampleArticles(['stock']);
+
+        expect(toSummary(stock!)).toMatchObject({
+            id: 'sample-stock',
+            title: 'Why your stock tastes flat, and the one-hour fix',
+            feed: { title: 'Slow Kitchen', health: 'active' },
+            imageUrl: null,
+            isRead: false,
+        });
+    });
+});
 
 describe('viewSummary', () => {
     test('names the view, its unread count and its sources, each once', () => {

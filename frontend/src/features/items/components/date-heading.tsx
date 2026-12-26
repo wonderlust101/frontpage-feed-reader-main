@@ -1,11 +1,12 @@
 // A date heading: the day in Bricolage, the date quiet, then the day's unread count in bold ("Friday, Dec 11 · 7 unread"),
 // over a 3px stripe in the page colour. Sticky under the shell header; released at the day's end.
 
-import type { DayGroup } from '../day-groups';
+import type { ReactNode } from 'react';
 import type { ItemScope } from '../items-query';
 
 interface DateHeadingProps {
-    group: Pick<DayGroup, 'label' | 'range'>;
+    // A list's range is text; the landing's is a component that knows the visitor's day.
+    group: { label: string; range: ReactNode };
     // CSS colour, from dayStripe.
     stripe: string;
     // Gone at 0; nothing follows it, so marking rows read moves nothing.
