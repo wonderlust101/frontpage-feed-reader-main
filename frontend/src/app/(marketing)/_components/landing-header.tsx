@@ -1,22 +1,46 @@
-// The page's header: the way back in for a reader. The name below it is the logo here, so it has none of its own.
+// The page's header: at the top, the way back in for a reader (the big name below it is the logo). Further down, a bar
+// with the logo and the ways in.
 
 import Link from 'next/link';
+import { Logo } from '@/components/brand/logo';
+import { buttonClassName } from '@/components/ui/button';
 import { TEXT_LINK } from '../_lib/text-link';
 import { ReaderLink } from './reader-link';
 import { SessionSwap } from './session-swap';
+import { StickyBar } from './sticky-bar';
+import { TryItNowLink } from './try-it-now-link';
 
 export function LandingHeader() {
     return (
-        <header className="landing-gutter landing-bar">
-            <SessionSwap
-                className="justify-items-end"
-                signedOut={
-                    <Link href="/sign-in" className={TEXT_LINK}>
-                        Sign In
-                    </Link>
-                }
-                signedIn={<ReaderLink className={TEXT_LINK}>Your Front Page</ReaderLink>}
-            />
+        <header>
+            <div className="landing-gutter landing-bar">
+                <SessionSwap className="justify-items-end" signedOut={<SignInLink />} signedIn={<ReaderLink className={TEXT_LINK}>Your Front Page</ReaderLink>} />
+            </div>
+            <StickyBar>
+                <Link href="/" className="landing-home">
+                    <Logo size="md" />
+                </Link>
+                <SessionSwap
+                    className="justify-items-end items-center"
+                    signedOut={
+                        <span className="landing-sticky-ways">
+                            <span className="landing-sticky-sign-in">
+                                <SignInLink />
+                            </span>
+                            <TryItNowLink className={buttonClassName('primary')} />
+                        </span>
+                    }
+                    signedIn={<ReaderLink className={buttonClassName('primary')}>Your Front Page</ReaderLink>}
+                />
+            </StickyBar>
         </header>
+    );
+}
+
+function SignInLink() {
+    return (
+        <Link href="/sign-in" className={TEXT_LINK}>
+            Sign In
+        </Link>
     );
 }

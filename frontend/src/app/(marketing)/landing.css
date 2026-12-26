@@ -1,6 +1,27 @@
 /* Landing page (app/(marketing)). Cards on the page ground: a black edge and slab in light; in dark a lighter black */
 /* surface with the grey slab colour. On a coloured band they keep black edges in both themes (--landing-line). */
 @layer components {
+    /* The room the bar takes at the top of the screen (landing-header.tsx): what fills a screen keeps clear of it, and so */
+    /* does focus scrolled into view (WCAG 2.4.11), except the bar's own, which is always there. */
+    html:has(.landing-page) {
+        --landing-bar-h: 3.875rem;
+    }
+
+    html:has(.landing-main :focus, .landing-footer :focus) {
+        scroll-padding-top: calc(var(--landing-bar-h) + 1rem);
+    }
+
+    /* Too little screen to give any away: very large text, a short window, a phone on its side. */
+    @media (width < 20rem), (max-height: 26rem) {
+        html:has(.landing-page) {
+            --landing-bar-h: 0px;
+        }
+
+        .landing-page .landing-sticky {
+            display: none;
+        }
+    }
+
     .landing-page {
         --landing-card: light-dark(var(--color-workspace), var(--color-ground-2));
         --landing-line: light-dark(var(--color-on-field), var(--color-slab));
@@ -30,6 +51,77 @@
         display: flex;
         justify-content: flex-end;
         padding-block: 14px;
+    }
+
+    /* The part of the page the bar stays away from: until the name has left the screen. */
+    .landing-top {
+        position: absolute;
+        top: 0;
+        width: 1px;
+        height: 40svh;
+        pointer-events: none;
+    }
+
+    /* Slides in from above. Hidden it can't be reached, but it never goes while something in it has focus. */
+    .landing-sticky {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        height: var(--landing-bar-h);
+        border-bottom: 2px solid var(--color-ink);
+        background: var(--color-ground);
+        font-size: var(--text-ui);
+        container: landing-sticky / inline-size;
+
+        &:not([data-shown], :focus-within) {
+            translate: 0 -100%;
+            visibility: hidden;
+        }
+
+        @media print {
+            display: none;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        :where(:root:not([data-motion='reduce'])) .landing-sticky {
+            transition: translate 250ms var(--ease-out);
+
+            &:not([data-shown], :focus-within) {
+                transition:
+                    translate 200ms var(--ease-out),
+                    visibility 0s 200ms;
+            }
+        }
+    }
+
+    .landing-sticky-ways {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        white-space: nowrap;
+    }
+
+    /* On a phone Sign In stays at the top and the end of the page; with large text the logo is its mark alone. The name */
+    /* is still the link's. */
+    @container landing-sticky (width < 27em) {
+        .landing-sticky-sign-in {
+            display: none;
+        }
+    }
+
+    @container landing-sticky (width < 20em) {
+        .landing-sticky .landing-home > span > span {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
     }
 
     /* The logo link's hit area reaches 44px+ without moving its line. */
@@ -259,7 +351,7 @@
         gap: 18px;
         min-height: 100svh;
         margin-top: 20px;
-        padding: 24px clamp(1rem, 0.4rem + 2.6vw, 4.5rem) 40px;
+        padding: calc(var(--landing-bar-h) + 14px) clamp(1rem, 0.4rem + 2.6vw, 4.5rem) 24px;
         border-top: 3px solid var(--color-on-field);
         background: var(--color-field-lemon);
         color: var(--color-on-field);
@@ -550,7 +642,7 @@
     /* the row (it is outside the inert sheets), and the buttons stay the accessible way through. */
     @media (max-width: 760px) {
         .landing-band {
-            padding: 32px 16px 28px;
+            padding: calc(var(--landing-bar-h) + 14px) 16px 20px;
         }
 
         .landing-deck {
@@ -630,7 +722,7 @@
     @media (min-width: 761px) and (max-height: 700px) {
         .landing-band {
             gap: 10px;
-            padding-block: 10px 12px;
+            padding-block: calc(var(--landing-bar-h) + 8px) 10px;
         }
 
         .landing-deck {
@@ -753,7 +845,8 @@
 
         .landing-feature {
             min-height: 100svh;
-            padding-block: 80px;
+            /* In the middle of what the bar leaves. */
+            padding-block: calc(80px + var(--landing-bar-h) / 2) 80px;
         }
     }
 
