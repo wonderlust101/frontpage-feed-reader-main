@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 import { FeatureRows } from './feature-rows';
 import { AddFeedPicture, CategoryPicture, EyesPicture, KeyboardPicture, LayoutsPicture, ReadingPicture } from './pictures/near-pictures';
 
-export function Features() {
+// `addFeedLink` lies over the last picture.
+export function Features({ addFeedLink }: { addFeedLink?: ReactNode }) {
     return (
         <section className="landing-features" aria-labelledby="features-title">
             <h2 id="features-title" className="landing-section-title">
@@ -27,7 +28,7 @@ export function Features() {
                 <Feature title="Mouse Optional" line="Get around with just your keyboard, or with a screen reader. A clear outline always shows where you are, so it’s hard to get lost.">
                     <KeyboardPicture />
                 </Feature>
-                <Feature title="Just Toss Us a Link" line="With an account, paste a site’s address and we’ll fetch its feed, which is the list of new stories the site publishes. You’ll never have to hunt for an RSS link yourself. Newsletters work too, as long as they have a feed.">
+                <Feature over={addFeedLink} title="Just Toss Us a Link" line="With an account, paste a site’s address and we’ll fetch its feed, which is the list of new stories the site publishes. You’ll never have to hunt for an RSS link yourself. Newsletters work too, as long as they have a feed.">
                     <AddFeedPicture />
                 </Feature>
             </FeatureRows>
@@ -40,11 +41,13 @@ interface FeatureProps {
     line: string;
     // In the dark, from edge to edge, whatever the page's theme.
     isNight?: boolean;
+    // On top of the picture, which can't be reached itself.
+    over?: ReactNode;
     children: ReactNode;
 }
 
 // The row sits in a cell of its own, so it can be held in place while the cell scrolls by (use-row-catch.ts).
-function Feature({ title, line, isNight, children }: FeatureProps) {
+function Feature({ title, line, isNight, over, children }: FeatureProps) {
     return (
         <div className="landing-feature-cell" data-theme-scope={isNight ? 'dark' : undefined}>
             <div className="landing-feature">
@@ -52,8 +55,11 @@ function Feature({ title, line, isNight, children }: FeatureProps) {
                     <h3 className="landing-feature-title">{title}</h3>
                     <p className="text-ink-2">{line}</p>
                 </div>
-                <div className="landing-picture" aria-hidden="true" inert>
-                    {children}
+                <div className="landing-picture-box">
+                    <div className="landing-picture" aria-hidden="true" inert>
+                        {children}
+                    </div>
+                    {over}
                 </div>
             </div>
         </div>

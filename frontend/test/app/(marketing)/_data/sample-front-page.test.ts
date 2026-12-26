@@ -61,17 +61,22 @@ describe('sample views', () => {
         expect(all).toBe(Object.values(categories).reduce((sum, count) => sum + count, 0));
     });
 
+    test('open on a story from the first tab after All Items, whose feed the note below them jokes about', () => {
+        expect(SAMPLE_VIEWS.map((view) => view.name)).toEqual(['All Items', 'Cooking', 'Football']);
+        expect(SAMPLE_VIEWS[0]!.articles[0]).toEqual(SAMPLE_VIEWS[1]!.articles[0]!);
+        expect(SAMPLE_VIEWS[1]!.articles[0]!.source).toBe('Sunday Skillet');
+    });
+
     test('agree on which stories are unread', () => {
         const unreadIn = (key: string) => {
             const { articles, unread } = SAMPLE_VIEWS.find((view) => view.key === key)!;
 
             return articles.slice(0, unread).map((article) => article.id);
         };
-        const football = unreadIn('all').filter((id) => SAMPLE_VIEWS[1]!.articles.some((article) => article.id === id));
-        const news = unreadIn('all').filter((id) => SAMPLE_VIEWS[2]!.articles.some((article) => article.id === id));
+        const alsoIn = (key: string) => unreadIn('all').filter((id) => SAMPLE_VIEWS.find((view) => view.key === key)!.articles.some((article) => article.id === id));
 
-        expect(football).toEqual(unreadIn('football'));
-        expect(unreadIn('news')).toEqual(expect.arrayContaining(news));
+        expect(alsoIn('cooking')).toEqual(unreadIn('cooking'));
+        expect(alsoIn('football')).toEqual(unreadIn('football'));
     });
 });
 
@@ -79,8 +84,8 @@ describe('viewSummary', () => {
     test('names the view, its unread count and where its unread stories come from', () => {
         expect(SAMPLE_VIEWS.map(viewSummary)).toEqual([
             'All Items: 7 unread, from Sunday Skillet, Half Time, Nearby Ledger and Tap-In and Tea.',
+            'Cooking: 2 unread, from Sunday Skillet.',
             'Football: 2 unread, from Half Time and Tap-In and Tea.',
-            'News: 3 unread, from Nearby Ledger.',
         ]);
     });
 });

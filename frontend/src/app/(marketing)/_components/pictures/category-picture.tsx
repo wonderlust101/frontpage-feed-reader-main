@@ -1,5 +1,5 @@
 // Row 1: Cooking's page beside its sidebar, and on the widest screens Football's. In its scene loose feeds lie where the
-// page will be, fly to their categories, and Cooking opens.
+// page will be, fly to their categories, and those open, Cooking with its page.
 
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { FieldDot, NavRow } from '@/components/app-shell/nav-row';
@@ -7,7 +7,7 @@ import { CategorySticker } from '@/components/ui/category-sticker';
 import { FeedTile, feedInitial } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
 import { READER_HOME } from '@/lib/routes';
-import { ALL_UNREAD, SAMPLE_CATEGORY_ROWS, SAMPLE_FIELDS, sampleArticles, UNREAD, type SampleArticle, type SampleArticleId, type SampleCategory } from '../../_data/sample-front-page';
+import { ALL_UNREAD, SAMPLE_CATEGORY_ROWS, SAMPLE_FIELDS, sampleArticles, UNREAD, type SampleArticleId, type SampleCategory } from '../../_data/sample-front-page';
 import { useScene } from '../../_hooks/use-scene';
 import { arrivalAt } from '../../_lib/arrival';
 import { FeedTab } from '../feed-tab';
@@ -90,7 +90,7 @@ function CategoryPage({ category, articles }: { category: SampleCategory; articl
     );
 }
 
-// The sidebar's category list as shipped, with Cooking open on its two feeds.
+// The sidebar's category list as shipped, each category open on its feeds.
 function CategoryRows({ step, isOpen }: { step: number | null; isOpen: boolean }) {
     const unread = unreadAt(step);
     const landedIn = step === null ? undefined : LOOSE_FEEDS[step - 2]?.category;
@@ -107,30 +107,26 @@ function CategoryRows({ step, isOpen }: { step: number | null; isOpen: boolean }
                         isCurrent={isOpen && row.name === 'Cooking'}
                         count={unread[row.name]}
                     />
-                    {row.name === 'Cooking' && <FeedRows articles={sampleArticles(COOKING)} color={row.field} />}
+                    {row.name !== 'All Items' && <FeedRows feeds={LOOSE_FEEDS.filter((feed) => feed.category === row.name)} color={row.field} />}
                 </li>
             ))}
         </ul>
     );
 }
 
-// The feeds these articles come from, each with its share of the unread ones on top.
-function FeedRows({ articles, color }: { articles: SampleArticle[]; color: string }) {
-    const feeds = [...new Set(articles.map((article) => article.source))];
-    const unread = articles.slice(0, UNREAD.Cooking);
-
+function FeedRows({ feeds, color }: { feeds: LooseFeed[]; color: string }) {
     return (
         <ul className="landing-feed-rows mt-0.5 grid grid-cols-[minmax(0,1fr)] gap-0.5">
             {feeds.map((feed) => (
-                <li key={feed}>
+                <li key={feed.name}>
                     <NavRow
                         href={READER_HOME}
-                        label={feed}
-                        lead={<FeedTile initial={feedInitial(feed)} color={color} size="sm" />}
+                        label={feed.name}
+                        lead={<FeedTile initial={feedInitial(feed.name)} color={color} size="sm" />}
                         color={color}
                         isCurrent={false}
                         inset="folder"
-                        count={unread.filter((article) => article.source === feed).length}
+                        count={feed.unread}
                     />
                 </li>
             ))}

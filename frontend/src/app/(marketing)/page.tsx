@@ -4,6 +4,7 @@
 import type { Metadata } from 'next';
 import { SkipLink } from '@/components/ui/skip-link';
 import { SITE_NAME } from '@/lib/site';
+import { AccountPictureLink } from './_components/account-picture-link';
 import { Closing } from './_components/closing';
 import { Desk } from './_components/desk';
 import { Features } from './_components/features';
@@ -29,16 +30,18 @@ export const metadata: Metadata = {
 export default function Home() {
     return (
         <div className="landing-page flex flex-1 flex-col">
-            <SkipLink href="#main" className="focus:top-3 focus:left-3">
+            <SkipLink href="#content" className="focus:top-3 focus:left-3">
                 Skip to Content
             </SkipLink>
             <LandingHeader />
-            <main id="main" tabIndex={-1} className="landing-main flex flex-col outline-none">
+            <main className="landing-main flex flex-col">
+                {/* Not <main> itself: a click anywhere in it would focus it, and the next Tab start over from the top. */}
+                <span id="content" tabIndex={-1} className="absolute" />
                 <Hero />
                 <StickerStory desk={<Desk />}>
                     <SampleSlice />
                 </StickerStory>
-                <Features />
+                <Features addFeedLink={<AccountPictureLink />} />
                 <Closing />
             </main>
             <LandingFooter />

@@ -30,7 +30,8 @@ export function Closing() {
                 signedOut={
                     <>
                         <Door href={READER_HOME} name={<TryItNowLabel />} line="Open a page we’ve already filled with real feeds. You don’t need an account." />
-                        <Door href="/sign-up" name="Create an Account" line="Add the sites you like, and we’ll remember what you’ve read on every device." />
+                        {/* Only Try It Now is fetched ahead: it is what most people press, and a phone pays for each. */}
+                        <Door href="/sign-up" prefetch={false} name="Create an Account" line="Add the sites you like, and we’ll remember what you’ve read on every device." />
                     </>
                 }
                 // Not fetched ahead, for the reason in reader-link.tsx.
@@ -50,10 +51,13 @@ interface DoorProps {
 function Door({ href, prefetch, name, line }: DoorProps) {
     return (
         <Link href={href} prefetch={prefetch} className="landing-door">
-            <span>
-                <strong>{name}</strong> <small>{line}</small>
+            {/* What rises and sinks; the link around it stays put, so its edge never slips away from under the mouse. */}
+            <span className="landing-door-face">
+                <span>
+                    <strong>{name}</strong> <small>{line}</small>
+                </span>
+                <Icon name="forward" />
             </span>
-            <Icon name="forward" />
         </Link>
     );
 }

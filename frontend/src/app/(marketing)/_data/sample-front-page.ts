@@ -19,7 +19,7 @@ export interface SampleArticle {
 }
 
 export interface SampleView {
-    key: 'all' | 'football' | 'news';
+    key: 'all' | 'cooking' | 'football';
     name: string;
     icon: IconName;
     field: string;
@@ -155,13 +155,6 @@ const ARTICLES = {
         category: 'Cooking',
         time: '7h ago',
     },
-    bakery: {
-        title: 'The bakery that opens when everyone else goes home',
-        summary: 'Bread at midnight, gossip until two. We joined the queue.',
-        source: 'Nearby Ledger',
-        category: 'News',
-        time: '8h ago',
-    },
     groundskeeper: {
         title: 'The groundskeeper who knows every blade by name',
         summary: 'Forty years, one pitch and a very strong opinion about dogs.',
@@ -200,22 +193,22 @@ export const SAMPLE_VIEWS: SampleView[] = [
         unread: ALL_UNREAD,
     },
     {
+        key: 'cooking',
+        name: 'Cooking',
+        icon: 'food',
+        field: SAMPLE_FIELDS.Cooking,
+        heading: 'Cooking',
+        articles: sampleArticles(['stock', 'pan', 'bread', 'beans', 'soup', 'knife']),
+        unread: UNREAD.Cooking,
+    },
+    {
         key: 'football',
         name: 'Football',
         icon: 'sport',
-        field: 'var(--color-field-leaf)',
+        field: SAMPLE_FIELDS.Football,
         heading: 'Football',
         articles: sampleArticles(['midfielder', 'tuesday', 'keeper', 'away', 'boring', 'groundskeeper']),
         unread: UNREAD.Football,
-    },
-    {
-        key: 'news',
-        name: 'News',
-        icon: 'news',
-        field: 'var(--color-field-coral)',
-        heading: 'News',
-        articles: sampleArticles(['briefing', 'library', 'ferry', 'clock', 'driver', 'bakery']),
-        unread: UNREAD.News,
     },
 ];
 

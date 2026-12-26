@@ -137,8 +137,11 @@ export function ArticleViewByline({ feed, feedHref, itemId, color, author, facts
                     )}
                     {author && (
                         <>
-                            {' · By '}
-                            <strong className="font-semibold">{author}</strong>
+                            {' '}
+                            <span data-author className="inline-block max-w-full">
+                                <span>· </span>
+                                By <strong className="font-semibold">{author}</strong>
+                            </span>
                         </>
                     )}
                 </p>

@@ -39,7 +39,7 @@ export function Hero() {
                             <TryItNowLink className={buttonClassName('primary', '', 'large')}>
                                 <Icon name="forward" className="landing-go" />
                             </TryItNowLink>
-                            <Link href="/sign-up" className={buttonClassName('secondary', '', 'large')}>
+                            <Link href="/sign-up" prefetch={false} className={buttonClassName('secondary', '', 'large')}>
                                 Create an Account
                             </Link>
                         </div>

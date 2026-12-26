@@ -21,6 +21,8 @@ export interface FlightInput {
     // How far the scroll alone takes the flight.
     landedShare: number;
     isPushing: boolean;
+    // Someone has stopped with some of the page in sight: it all plays, wherever that is.
+    isWaitedFor: boolean;
 }
 
 export interface Pose {
@@ -45,7 +47,7 @@ export function advance(flight: Flight, input: FlightInput, seconds: number): Fl
     if (flight.isDone)
         return flight;
 
-    const goal = input.past >= -input.startsWithin ? 1 : clamp((input.past + input.holdsAt) / input.holdsAt) * input.landedShare;
+    const goal = input.isWaitedFor || input.past >= -input.startsWithin ? 1 : clamp((input.past + input.holdsAt) / input.holdsAt) * input.landedShare;
     const push = flight.push + (Number(input.isPushing) - flight.push) * (1 - Math.exp(-seconds * 4));
     const eased = (goal - flight.progress) * (1 - Math.exp(-seconds * (goal < flight.progress ? 20 : 9)));
     const progress = flight.progress + clamp(eased, -seconds / BACKWARDS, seconds / mix(PLAY, HURRIED, push));

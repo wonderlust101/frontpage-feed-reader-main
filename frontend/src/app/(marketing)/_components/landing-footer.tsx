@@ -1,4 +1,4 @@
-// The page's footer: who it is for, and the ways in once more.
+// The page's footer: who it is for, who made it, and the ways in once more.
 
 import { headers } from 'next/headers';
 import Link from 'next/link';
@@ -24,6 +24,17 @@ export function LandingFooter() {
                     <ResolvedFooterLinks />
                 </Suspense>
             </nav>
+            <p className="landing-credits">
+                <span>
+                    Made by{' '}
+                    <a href="https://sergei-borja.dev" className={TEXT_LINK}>
+                        Sergei Borja
+                    </a>
+                </span>
+                <a href="https://github.com/wonderlust101/frontpage-feed-reader-main" className={TEXT_LINK}>
+                    Source Code
+                </a>
+            </p>
         </footer>
     );
 }
@@ -40,7 +51,7 @@ function FooterLinks({ isSignedIn }: { isSignedIn: boolean }) {
     return (
         <>
             <TryItNowLink className={TEXT_LINK} />
-            <Link href="/sign-in" className={TEXT_LINK}>
+            <Link href="/sign-in" prefetch={false} className={TEXT_LINK}>
                 Sign In
             </Link>
         </>

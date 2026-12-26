@@ -13,13 +13,17 @@ test.use({ viewport: DESKTOP });
 // They time real wheels and frames. On a busy machine frames drop, and Playwright's WebKit can add a 40px line of its own.
 test.describe.configure({ retries: 2 });
 
-test('the bar comes in once the name has gone, and goes when it is back', async ({ page }) => {
+test('the bar comes in once the hero’s own buttons have gone, and goes when they are back', async ({ page }) => {
     await open(page);
 
     const bar = page.locator('.landing-sticky');
 
     await expect(bar).toBeHidden();
-    await page.mouse.wheel(0, 700);
+    await page.mouse.wheel(0, 400);
+    await scrollSettled(page);
+    await expect(page.locator('.landing-buttons').getByRole('link', { name: 'Try It Now' })).toBeInViewport();
+    await expect(bar).toBeHidden();
+    await page.mouse.wheel(0, 500);
     await expect(bar).toBeVisible();
     await expect(bar.getByRole('link', { name: 'Try It Now' })).toBeVisible();
     await expect.poll(() => bar.evaluate((element) => element.getBoundingClientRect().top)).toBe(0);
@@ -82,6 +86,35 @@ for (const [device, size] of Object.entries({ desktop: DESKTOP, phone: PHONE }))
         expect(await sampleTop(page)).toBeCloseTo(-300, 0);
     });
 }
+
+test('someone who stops with some of the sample in sight gets its stories, where they are', async ({ page }) => {
+    await open(page);
+    await page.mouse.wheel(0, 450);
+    await scrollSettled(page);
+
+    const before = await sampleTop(page);
+
+    await expect.poll(() => isWritten(page), { timeout: LANDED_WITHIN }).toBe(true);
+    await expect.poll(() => stickersInSight(page)).toBeGreaterThan(3);
+    expect(await sampleTop(page)).toBeCloseTo(before, 0);
+
+    // It is over, so the sample has no room to be held in any more.
+    expect(await page.locator('.landing-pin').evaluate((pin: HTMLElement) => pin.style.height)).toBe('');
+});
+
+test('opens hardly longer than it is, and room to hold a row comes in its turn', async ({ page }) => {
+    await open(page);
+
+    // In screens: the sample's hold alone.
+    const given = await page.evaluate(() => {
+        const boxes = [...document.querySelectorAll<HTMLElement>('.landing-pin, .landing-feature-cell')].filter((box) => box.style.height);
+
+        return boxes.map((box) => (box.offsetHeight - (box.firstElementChild as HTMLElement).offsetHeight) / innerHeight);
+    });
+
+    expect(given).toHaveLength(1);
+    expect(given[0]).toBeLessThan(2.1);
+});
 
 test('turning back halfway shows the hero at once, with its stickers', async ({ page }) => {
     await open(page);
@@ -217,6 +250,43 @@ test('a row catches for a moment, then the next scroll moves on', async ({ page 
     expect(held).toBeLessThan(1900);
 });
 
+test('the last two rows have finished by the time they let go', async ({ page }) => {
+    await open(page);
+    await goPast(page);
+
+    for (const index of [4, 5]) {
+        const row = page.locator('.landing-feature').nth(index);
+
+        await row.evaluate((element) => scrollBy({ top: element.getBoundingClientRect().top - innerHeight * 1.5, behavior: 'instant' }));
+
+        // Down at 1200px a second, however slow the frames, until the row has been held and moves on.
+        const waiting = await row.evaluate(async (element) => {
+            const top = () => element.getBoundingClientRect().top;
+            const end = performance.now() + 6000;
+            let last = performance.now();
+            let isHeld = false;
+
+            while (last < end) {
+                const before = top();
+
+                await new Promise((resolve) => requestAnimationFrame(resolve));
+                scrollBy({ top: Math.max(5, Math.round((performance.now() - last) * 1.2)), behavior: 'instant' });
+                last = performance.now();
+                await new Promise((resolve) => requestAnimationFrame(resolve));
+
+                if (Math.abs(top() - before) < 1)
+                    isHeld = true;
+                else if (isHeld)
+                    return element.querySelectorAll("[data-arrival='waiting'], [data-unsaid]").length;
+            }
+
+            return -1;
+        });
+
+        expect(waiting, `row ${index + 1}`).toBe(0);
+    }
+});
+
 test('nothing on the screen ever moves against the scroll', async ({ page }) => {
     await open(page);
     await watchForJumps(page);
@@ -342,7 +412,7 @@ test('fitting the sample again doesn’t move a reader at the end of the page', 
 
 test('the app keeps the browser’s own scroll anchoring after a visit here', async ({ page }) => {
     await open(page);
-    await page.mouse.wheel(0, 700);
+    await page.mouse.wheel(0, 900);
     await page.locator('.landing-sticky').getByRole('link', { name: 'Sign In' }).click();
     await expect(page).toHaveURL('/sign-in');
 

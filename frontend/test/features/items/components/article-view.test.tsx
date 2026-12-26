@@ -57,6 +57,17 @@ describe('ArticleView', () => {
     });
 });
 
+describe('ArticleViewByline', () => {
+    test('keeps “By” in one piece with the author, however narrow the column', () => {
+        renderArticle({});
+
+        const author = screen.getByText('Jane Doe').parentElement!;
+
+        expect(author.textContent).toBe('· By Jane Doe');
+        expect(author.className).toContain('inline-block');
+    });
+});
+
 describe('LinkOnlyNotice', () => {
     test('says where the article is and opens it there: a heading and the primary button, nothing about the feed', () => {
         const { container } = render(<LinkOnlyNotice url="https://www.cockroachlabs.com/blog/v26" />);

@@ -137,7 +137,8 @@ export function SampleDeck({ views, sheets }: SampleDeckProps) {
                 ))}
             </div>
             {/* Focusable only by script: browsers would otherwise make a scroller with nothing focusable inside a Tab stop. */}
-            <div ref={rowRef} className="landing-deck-row" tabIndex={-1}>
+            {/* A click on the sheets is a shortcut: the tabs and buttons are the way for a keyboard and a screen reader. */}
+            <div ref={rowRef} className="landing-deck-row" tabIndex={-1} onClick={() => show(next)}>
                 <ul aria-hidden="true" inert className="landing-deck-sheets">
                     {views.map((view, viewIndex) => (
                         <li key={view.key} data-place={(viewIndex - index + count) % count}>

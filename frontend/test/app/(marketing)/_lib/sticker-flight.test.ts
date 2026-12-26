@@ -7,7 +7,7 @@ import { advance, FLIGHT, poseOf, type FlightInput } from '../../../../src/app/(
 const FRAME = 1 / 60;
 const IDLE = { progress: 0, push: 0, isDone: false };
 // The page fills the screen, and the wheel rests.
-const THERE: FlightInput = { past: 0, holdsAt: 900, startsWithin: 250, landedShare: 0.45, isPushing: false };
+const THERE: FlightInput = { past: 0, holdsAt: 900, startsWithin: 250, landedShare: 0.45, isPushing: false, isWaitedFor: false };
 
 function fly(input: FlightInput, seconds: number, from = IDLE, frame = FRAME) {
     let flight = from;
@@ -42,6 +42,10 @@ describe('advance', () => {
 
         expect(fly(halfway, 3).progress).toBeCloseTo(0.5 * 0.45, 2);
         expect(fly(halfway, 3).isDone).toBe(false);
+    });
+
+    test('plays to the end where it is for someone who has stopped to look, in the same time', () => {
+        expect(secondsToLand({ ...THERE, past: -450, isWaitedFor: true })).toBeWithin(3.4, 4.1);
     });
 
     test('runs backwards when someone scrolls back up', () => {

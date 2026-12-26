@@ -53,6 +53,36 @@ describe('FeatureRows', () => {
         expect((await renderRows()).heights()).toEqual([ROOM, ROOM]);
     });
 
+    test('gives it to the row that comes next alone, so the page is hardly longer than it is, and to the one after in its turn', async () => {
+        const tops: Record<string, number> = { one: 1.5, two: 2.5 };
+
+        rect.mockImplementation(function (this: Element) {
+            return { top: window.innerHeight * (tops[this.textContent] ?? 0) } as DOMRect;
+        } as () => DOMRect);
+
+        const { heights } = await renderRows();
+
+        expect(heights()).toEqual([ROOM, '']);
+
+        tops.two = 1.9;
+        await act(async () => {
+            window.dispatchEvent(new Event('scroll'));
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+        });
+        expect(heights()).toEqual([ROOM, ROOM]);
+    });
+
+    test('gives none on the way to the end, where a longer page would be in the way', async () => {
+        const { heights } = await renderRows();
+
+        await act(async () => {
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+            window.dispatchEvent(new Event('scroll'));
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+        });
+        expect(heights()).toEqual(['', '']);
+    });
+
     test('leaves a row already on the screen alone, so a reload keeps the reader’s place', async () => {
         rect.mockImplementation(() => ({ top: 0 }) as DOMRect);
 

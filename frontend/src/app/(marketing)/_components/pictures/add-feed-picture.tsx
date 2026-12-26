@@ -18,11 +18,12 @@ const COOKING = { id: 'cooking', name: 'Cooking', color: SAMPLE_FIELDS.Cooking }
 
 export const ADDRESS = 'sundayskillet.blog';
 
-const TYPES_FROM = 420;
-const PER_LETTER = 46;
-const LOOKS_AT = TYPES_FROM + ADDRESS.length * PER_LETTER + 240;
-const FOUND_AT = LOOKS_AT + 850;
-const CUES = [0, ...Array.from(ADDRESS, (_, index) => TYPES_FROM + index * PER_LETTER), LOOKS_AT, FOUND_AT, FOUND_AT + 850];
+// Found while the row is still held (row-catch.ts).
+const TYPES_FROM = 200;
+const PER_LETTER = 28;
+const LOOKS_AT = TYPES_FROM + ADDRESS.length * PER_LETTER + 120;
+const FOUND_AT = LOOKS_AT + 530;
+const CUES = [0, ...Array.from(ADDRESS, (_, index) => TYPES_FROM + index * PER_LETTER), LOOKS_AT, FOUND_AT, FOUND_AT + 700];
 const FOUND_STEP = CUES.length - 1;
 
 interface AddFeedFrame {

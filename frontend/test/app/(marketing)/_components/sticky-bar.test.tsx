@@ -1,4 +1,4 @@
-// The bar slides in once the top of the page has scrolled away, and out again on the way back.
+// The bar slides in once the hero's words and buttons have scrolled away, and out again on the way back.
 
 import { withDom } from '../../../helpers/dom';
 import { restoreGlobals, setGlobal } from '../../../helpers/globals';
@@ -17,14 +17,21 @@ afterEach(() => {
 });
 
 function renderBar() {
-    const { container, unmount } = render(<StickyBar>Frontpage</StickyBar>);
+    const { container, unmount } = render(
+        <>
+            <StickyBar>Frontpage</StickyBar>
+            <div className="landing-pitch">Try It Now</div>
+        </>,
+    );
 
     return { bar: container.querySelector<HTMLElement>('.landing-sticky')!, unmount };
 }
 
 describe('StickyBar', () => {
-    test('shows while the top of the page is out of sight, and only then', () => {
+    test('shows while the hero’s own buttons are out of sight above, and only then', () => {
         const { bar } = renderBar();
+
+        expect(FakeIntersectionObserver.made[0]?.targets.map((target) => target.textContent)).toEqual(['Try It Now']);
 
         act(() => intersect(true, 0));
         expect(bar.dataset.shown).toBeUndefined();
@@ -33,6 +40,10 @@ describe('StickyBar', () => {
         expect(bar.dataset.shown).toBe('true');
 
         act(() => intersect(true, -100));
+        expect(bar.dataset.shown).toBeUndefined();
+
+        // Still to come, under a short screen's edge.
+        act(() => intersect(false, 900));
         expect(bar.dataset.shown).toBeUndefined();
     });
 

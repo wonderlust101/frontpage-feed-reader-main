@@ -14,8 +14,10 @@ export const FITS = '(min-width: 1024px) and (min-aspect-ratio: 1/1) and (min-he
 // A page that stops under a finger feels broken.
 export const TOUCH = '(pointer: coarse)';
 
-// Only a row still below this much of the screen gets room, so a reload keeps the reader's place.
+// In screens from the top: a row gets its room below the first, so a reload keeps the reader's place, and above the
+// second, in its turn, so the page is never much longer than it is.
 const BELOW = 0.95;
+const NEAR = 2;
 
 export function useRowCatch<T extends HTMLElement>() {
     const ref = useRef<T>(null);
@@ -33,17 +35,26 @@ export function useRowCatch<T extends HTMLElement>() {
         let rested = 0;
         let lastFrame = 0;
         let frame = 0;
+        let canHold = false;
 
         function arm() {
             takeBackRoom(cells);
+            canHold = matchMedia(FITS).matches && !matchMedia(TOUCH).matches && !isMotionReduced();
+            giveNearOnesRoom();
+        }
 
-            if (!matchMedia(FITS).matches || matchMedia(TOUCH).matches || isMotionReduced())
+        function giveNearOnesRoom() {
+            if (!canHold)
                 return;
 
             for (const cell of cells) {
                 const row = cell.firstElementChild;
+                const top = cell.getBoundingClientRect().top / innerHeight;
 
-                if (!(row instanceof HTMLElement) || isOver.has(cell) || cell.getBoundingClientRect().top <= innerHeight * BELOW)
+                if (top > NEAR)
+                    return;
+
+                if (!(row instanceof HTMLElement) || isOver.has(cell) || roomIn(cell) > 0 || top <= BELOW)
                     continue;
 
                 // A row taller than what the bar leaves of the screen stays with its middle in the middle of that.
@@ -61,7 +72,7 @@ export function useRowCatch<T extends HTMLElement>() {
         }
 
         function wake() {
-            if (frame || !cells.some((cell) => roomIn(cell) > 0))
+            if (frame || !canHold || isOver.size === cells.length)
                 return;
 
             rested = 0;
@@ -78,6 +89,8 @@ export function useRowCatch<T extends HTMLElement>() {
 
             rested = restAfter(rested, now - lastFrame, moved !== 0);
             lastFrame = now;
+
+            giveNearOnesRoom();
 
             const isResting = rested > REST_MS;
             const done: HTMLElement[] = [];
@@ -123,7 +136,7 @@ export function useRowCatch<T extends HTMLElement>() {
             window.addEventListener('scroll', wake, { signal, passive: true });
             window.addEventListener('resize', arm, { signal });
             window.addEventListener('beforeprint', () => takeBackRoom(cells), { signal });
-            whenMovingOn(() => takeBackRoom(cells), signal);
+            whenMovingOn(() => finish(cells), signal);
         }
 
         void start();

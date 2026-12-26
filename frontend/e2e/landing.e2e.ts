@@ -86,6 +86,113 @@ test('shows where the keyboard is, and never goes into a picture', async ({ page
     expect(stops).not.toContain('a picture');
 });
 
+test('Tab goes on from where someone clicked, not from the top', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const title = page.getByRole('heading', { name: 'Get Comfy and Read' });
+
+    await title.scrollIntoViewIfNeeded();
+    await title.click();
+    await page.keyboard.press('Tab');
+
+    await expect(page.locator('.landing-door').first()).toBeFocused();
+});
+
+test('Skip to Content goes past the header', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Skip to Content' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+
+    await expect(page.getByRole('main').getByRole('link').first()).toBeFocused();
+});
+
+// The ring is drawn 5px outside the link (globals.css).
+for (const [device, size] of Object.entries({ phone: PHONE, desktop: DESKTOP })) {
+    test(`shows the whole ring around the first and the last link on a ${device}`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.setViewportSize(size);
+        await page.goto('/', { waitUntil: 'networkidle' });
+
+        const first = page.locator('.landing-bar').getByRole('link', { name: 'Sign In' });
+        const last = page.getByRole('contentinfo').getByRole('link').last();
+
+        await first.focus();
+        expect((await first.boundingBox())?.y).toBeGreaterThanOrEqual(5);
+
+        await last.focus();
+
+        const box = await last.boundingBox();
+
+        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(size.height - 5);
+    });
+}
+
+test('fetches the page behind Try It Now ahead, and no other', async ({ page }) => {
+    const ahead = new Set<string>();
+
+    page.on('request', (request) => {
+        const { pathname, searchParams } = new URL(request.url());
+
+        if (searchParams.has('_rsc'))
+            ahead.add(pathname);
+    });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.keyboard.press('End');
+    await page.waitForTimeout(1000);
+
+    expect([...ahead]).toEqual(['/all']);
+});
+
+test('the picture of a feed being added leads a mouse to an account', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const picture = page.locator('.landing-feature').last().locator('.landing-picture');
+
+    await picture.scrollIntoViewIfNeeded();
+    await picture.hover({ force: true });
+    await expect(page.locator('.landing-picture-link span')).toHaveCSS('opacity', '1');
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(page).toHaveURL('/sign-up');
+});
+
+test('a big button rises under the mouse and sinks when pressed, as Try It Now does', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const door = page.locator('.landing-door').first();
+    // How far its face stands above its place.
+    const height = () => door.evaluate((link) => Math.round(link.getBoundingClientRect().top - link.firstElementChild!.getBoundingClientRect().top));
+
+    await door.scrollIntoViewIfNeeded();
+    expect(await height()).toBe(0);
+    await door.hover();
+    await expect.poll(height).toBeGreaterThan(3);
+    await page.mouse.down();
+    await expect.poll(height).toBe(0);
+    await page.mouse.move(5, 5);
+    await page.mouse.up();
+
+    await page.evaluate(() => (document.documentElement.dataset.motion = 'reduce'));
+    await door.hover();
+    await page.waitForTimeout(300);
+    expect(await height()).toBe(0);
+});
+
+test('a phone’s bar has Sign In too, and no phone is shown a key it doesn’t have', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.evaluate(() => scrollTo({ top: 3000, behavior: 'instant' }));
+
+    const bar = page.locator('.landing-sticky');
+
+    await expect(bar.getByRole('link', { name: 'Sign In' })).toBeVisible();
+    await expect(bar.getByRole('link', { name: 'Try It Now' })).toBeVisible();
+    await expect(page.locator('.landing-search')).toBeHidden();
+});
+
 for (const [device, size] of Object.entries({ phone: PHONE, desktop: DESKTOP })) {
     test(`wakes every picture when it comes near on a ${device}, without moving anything`, async ({ page }) => {
         await page.setViewportSize(size);

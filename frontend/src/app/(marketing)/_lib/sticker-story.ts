@@ -5,15 +5,17 @@ import { DEVICE_REDUCES_MOTION, isMotionReduced } from '@/lib/preferences/reduce
 import { tokenEasing } from '@/lib/token-easing';
 import { layDesk, type DeskView, type PlacedPiece } from './desk-layout';
 import { measureDesk, type DeskParts } from './desk-view';
-import { clamp, soft } from './easing';
+import { clamp, mix, soft } from './easing';
 import { dropRoom, giveRoom, REST_MS, restAfter, rewindRoom, roomIn, scrolledSoFar, takeBackRoom, usedRoom } from './scroll-room';
 import { advance, poseOf, type Flight, type FlightInput } from './sticker-flight';
 import { whenMovingOn } from './when-moving-on';
 
 // How far the page can be scrolled while it holds, in screens; more is added as it is used up.
-const HOLD_SCREENS = 3;
+const HOLD_SCREENS = 2;
 // Landed, the next bit of scrolling moves on.
 const LET_GO_AFTER = 80;
+// The share of the sheet in sight that makes it look empty, not still to come.
+const IN_SIGHT = 0.15;
 // Seconds a scroll counts as pushing on.
 const PUSHING = 0.2;
 // Seconds to end the flight at once, and for the stickers to come back in their corners.
@@ -51,6 +53,7 @@ export function startStickerStory(pin: HTMLElement): () => void {
     let backSince = -COME_BACK;
     let lastTop = scrolledSoFar();
     let isTouching = false;
+    let isWaitedFor = false;
     let frame = 0;
     let lastFrame = 0;
 
@@ -198,12 +201,18 @@ export function startStickerStory(pin: HTMLElement): () => void {
         if (past > room - view.screenHeight * 1.5)
             giveRoom(pin, past + view.screenHeight * HOLD_SCREENS);
 
+        const { top, bottom } = view.sheet;
+
+        // Once they stop there it plays to the end, also while they scroll on.
+        isWaitedFor = scrollY + view.screenHeight > mix(top, bottom, IN_SIGHT) && (isWaitedFor || rested > REST_MS);
+
         const input: FlightInput = {
             past,
             holdsAt: view.holdsAt,
             startsWithin: view.screenHeight * (view.size === 'phone' || view.screenHeight < 500 ? 0.36 : 0.28),
             landedShare: view.size === 'phone' ? 0.56 : 0.45,
             isPushing: past > 0 && clock - scrolledAt < PUSHING,
+            isWaitedFor,
         };
         const before = flight.progress;
 
@@ -213,7 +222,7 @@ export function startStickerStory(pin: HTMLElement): () => void {
         if (flight.isDone)
             letGo();
 
-        return flight.isDone || Math.abs(flight.progress - before) > 1e-5;
+        return flight.isDone || rested <= REST_MS || Math.abs(flight.progress - before) > 1e-5;
     }
 
     // A sticker that has scrolled off the top comes in from just above the screen, not from far away.

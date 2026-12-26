@@ -2,7 +2,7 @@
 
 import { withDom } from '../../../helpers/dom';
 import { render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 import { Features } from '../../../../src/app/(marketing)/_components/features';
 import { spokenParts } from '../../../../src/app/(marketing)/_components/pictures/keyboard-picture';
 import { ListPicture } from '../../../../src/app/(marketing)/_components/pictures/list-picture';
@@ -10,6 +10,8 @@ import { sampleArticles } from '../../../../src/app/(marketing)/_data/sample-fro
 import { READER_HOME } from '../../../../src/lib/routes';
 
 withDom();
+
+afterEach(() => void Reflect.deleteProperty(navigator, 'userAgentData'));
 
 const pictures = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('.landing-picture')];
 
@@ -74,9 +76,30 @@ describe('the counts a picture shows', () => {
         const inSidebar = [...container.querySelectorAll('.landing-sidebar [data-row-link]')].map((row) => [row.getAttribute('title'), Number(row.querySelector('.count-roll')?.textContent)]);
         const toolbars = [...container.querySelectorAll('.landing-toolbar')].map((toolbar) => toolbar.textContent.match(/Mark (\d+) as Read/)?.[1]);
 
-        expect(inSidebar).toEqual([['All Items', 7], ['News', 3], ['Cooking', 2], ['Sunday Skillet', 1], ['Cranky Loaf', 1], ['Football', 2]]);
+        expect(inSidebar).toEqual([
+            ['All Items', 7],
+            ['News', 3], ['Nearby Ledger', 3],
+            ['Cooking', 2], ['Sunday Skillet', 1], ['Cranky Loaf', 1],
+            ['Football', 2], ['Half Time', 1], ['Tap-In and Tea', 1],
+        ]);
         expect(toolbars).toEqual(['7', '7']);
     });
+});
+
+describe('the search picture', () => {
+    for (const [device, platform, keys] of [
+        ['a Mac', 'macOS', '⌘K'],
+        ['anything else', 'Linux', 'Ctrl K'],
+    ] as const) {
+        test(`names the keys the app uses on ${device}`, async () => {
+            Object.defineProperty(navigator, 'userAgentData', { value: { platform }, configurable: true });
+
+            const { container } = await renderFeatures();
+            const tags = [...container.querySelectorAll('.landing-ways .landing-tag')].map((tag) => tag.textContent);
+
+            expect(tags).toEqual(['Keyboard', keys, 'Screen reader']);
+        });
+    }
 });
 
 describe('what the rows say', () => {

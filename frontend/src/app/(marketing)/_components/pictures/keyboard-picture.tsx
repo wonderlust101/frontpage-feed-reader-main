@@ -5,6 +5,7 @@ import { ResultList } from '@/components/app-shell/search/result-list';
 import type { ResultGroup } from '@/components/app-shell/search/search-results';
 import { Icon } from '@/components/ui/icon';
 import { feedInitial } from '@/components/ui/feed-tile';
+import { useIsApplePlatform } from '@/lib/hooks/use-is-apple-platform';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { READER_HOME } from '@/lib/routes';
 import { ALL_UNREAD, SAMPLE_FIELDS, sampleArticles, type SampleArticle } from '../../_data/sample-front-page';
@@ -31,13 +32,15 @@ const FOUND: ResultGroup = {
 // Where the ring is at each step; from the fifth on it is on the article.
 const STOPS: (ToolbarStop | null)[] = [null, null, 'unread', 'layout', 'mark-read'];
 const FIRST_WORD_STEP = STOPS.length + 1;
-const TO_ARTICLE = 1570;
-const CUES = [0, 400, 790, 1180, TO_ARTICLE, ...SPOKEN.map((_, index) => TO_ARTICLE + 260 * (index + 1)), 3100];
+// All said while the row is still held (row-catch.ts).
+const TO_ARTICLE = 1020;
+const CUES = [0, 270, 520, 770, TO_ARTICLE, ...SPOKEN.map((_, index) => TO_ARTICLE + 180 * (index + 1)), 2100];
 // A phone's list has no toolbar (landing.css), so it goes straight to the article.
-const PHONE_CUES = CUES.map((at) => (at === 0 ? 0 : Math.max(400, at - 1170)));
+const PHONE_CUES = CUES.map((at) => (at === 0 ? 0 : Math.max(270, at - 750)));
 
 export function KeyboardPicture() {
     const isPhone = useMediaQuery(PHONE, false);
+    const isMac = useIsApplePlatform();
     const { ref, step } = useScene<HTMLDivElement>(isPhone ? PHONE_CUES : CUES);
     const isOnArticle = step === null || step >= STOPS.length;
 
@@ -49,7 +52,7 @@ export function KeyboardPicture() {
                     <ListPicture articles={ARTICLES} unread={ALL_UNREAD} byline="feed-and-category" />
                 </DayPicture>
             </LabelledCard>
-            <LabelledCard tag={{ label: 'Ctrl K', icon: 'search', field: 'var(--color-field-leaf)', tilt: 2 }} className="landing-search">
+            <LabelledCard tag={{ label: isMac ? '⌘K' : 'Ctrl K', icon: 'search', field: 'var(--color-field-leaf)', tilt: 2 }} className="landing-search">
                 <p>
                     <Icon name="search" />
                     <span>{QUERY}</span>

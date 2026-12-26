@@ -40,7 +40,7 @@ export function LandingHeader() {
 
 function SignInLink() {
     return (
-        <Link href="/sign-in" className={TEXT_LINK}>
+        <Link href="/sign-in" prefetch={false} className={TEXT_LINK}>
             Sign In
         </Link>
     );
