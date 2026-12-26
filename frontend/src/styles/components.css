@@ -1147,7 +1147,6 @@
     .ledger-form {
         grid-column: 2 / -1;
         max-width: 26em;
-        overflow-wrap: anywhere;
     }
 
     @container (width < 34em) {
@@ -3873,7 +3872,7 @@
     /* Focus scrolled into view never lands under what is pinned (WCAG 2.4.11): the header and the section bar, each its */
     /* measured height, 0px while it scrolls with the page; only while focus is in the page, so a Tab into the header */
     /* never scrolls it. */
-    html:has([data-reading-page] :focus) {
+    html:has(:is([data-reading-page], .ledger) :focus) {
         scroll-padding-top: calc(var(--shell-header-h, 0px) + var(--section-bar-h, 0px) + 1rem);
     }
 

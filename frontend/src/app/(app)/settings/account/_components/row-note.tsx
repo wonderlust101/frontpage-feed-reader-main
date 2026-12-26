@@ -6,7 +6,7 @@ import { Icon } from '@/components/ui/icon';
 export function RowNote({ tone = 'success', children }: { tone?: 'success' | 'warning'; children: ReactNode }) {
     return (
         <p className={`mt-0.5 flex items-center gap-1.5 text-meta font-semibold ${tone === 'success' ? 'text-success' : 'text-warning'}`}>
-            <Icon name={tone === 'success' ? 'mark-read' : 'info'} size="inline" />
+            <Icon name={tone === 'success' ? 'healthy' : 'info'} size="inline" />
             {children}
         </p>
     );

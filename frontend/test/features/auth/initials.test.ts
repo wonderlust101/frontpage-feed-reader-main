@@ -20,8 +20,10 @@ describe('initialsOf', () => {
         expect(initialsOf('  ada   lovelace ', 'a@b.co')).toBe('AL');
     });
 
-    test('an emoji stays whole', () => {
+    test('an emoji stays whole, flags and joined ones too', () => {
         expect(initialsOf('😀 Ada', 'a@b.co')).toBe('😀A');
+        expect(initialsOf('🇵🇭 Ada', 'a@b.co')).toBe('🇵🇭A');
+        expect(initialsOf('👩‍💻 Ada', 'a@b.co')).toBe('👩‍💻A');
     });
 
     test('an empty name falls back to the email', () => {

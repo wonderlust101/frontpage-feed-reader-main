@@ -2,6 +2,16 @@
 
 import { useId, type ReactNode } from 'react';
 
+// What the ledger tells a row that opens, and hears from it.
+export interface OpenableRowProps {
+    isOpen: boolean;
+    // Another row is saving: this one can't be opened until it ends.
+    isLocked: boolean;
+    onOpen: () => void;
+    onClose: () => void;
+    onSaving: (isSaving: boolean) => void;
+}
+
 interface LedgerFormRowProps {
     label: string;
     id?: string;

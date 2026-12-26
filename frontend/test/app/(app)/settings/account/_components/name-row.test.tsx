@@ -75,6 +75,14 @@ describe('opening and closing', () => {
 });
 
 describe('while editing', () => {
+    test('Escape that only cancels a word being composed (Japanese, Chinese) keeps the form', () => {
+        renderAccountPage();
+        openWith('エイダ');
+        fireEvent.keyDown(field(), { key: 'Escape', isComposing: true });
+
+        expect(field().value).toBe('エイダ');
+    });
+
     test('a change shows "Not saved yet" and the sticker keeps the old initials', () => {
         renderAccountPage();
         fireEvent.click(editButton());
@@ -115,7 +123,59 @@ describe('while editing', () => {
     });
 });
 
+describe('an error, for someone who can’t see it', () => {
+    test.each([
+        ['', { data: { status: true }, error: null }, 'Enter your name.'],
+        ['Grace', { data: null, error: { status: 500 } }, 'Accounts are taking a short break. Try again in a few minutes.'],
+    ])('is said when Enter was pressed in the field (%j), since focus then has nowhere to move', async (name, answer, message) => {
+        const { said } = renderAccountPage();
+
+        authServer.answer = answer;
+        openWith(name);
+        fireEvent.submit(field().form!);
+
+        await screen.findByText(message);
+        expect(said).toEqual([message]);
+    });
+
+    test('is left to the field when focus moves there from Save Name', async () => {
+        const { said } = renderAccountPage();
+
+        openWith('');
+        saveButton().focus();
+        fireEvent.click(saveButton());
+
+        await screen.findByText('Enter your name.');
+        expect(document.activeElement === field()).toBe(true);
+        expect(said).toEqual([]);
+    });
+});
+
 describe('saving', () => {
+    test('nothing interrupts it: typing, Discard, Escape and the other rows wait, so a failure has its form to show in', async () => {
+        const { promise, resolve } = Promise.withResolvers<{ data: null; error: { status: number } }>();
+
+        authServer.answer = () => promise;
+        renderAccountPage();
+        openWith('Grace Hopper');
+        fireEvent.click(saveButton());
+        await screen.findByRole('button', { name: 'Saving…' });
+
+        expect(field().readOnly).toBe(true);
+        fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+        fireEvent.keyDown(field(), { key: 'Escape' });
+        fireEvent.click(screen.getByRole('button', { name: 'Change Password' }));
+        expect(field().value).toBe('Grace Hopper');
+        expect(screen.queryByLabelText('Current password')).toBeNull();
+
+        resolve({ data: null, error: { status: 500 } });
+        expect(await screen.findByText(/taking a short break/)).toBeTruthy();
+        expect(field().readOnly).toBe(false);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Change Password' }));
+        expect(screen.getByLabelText('Current password')).toBeTruthy();
+    });
+
     test('sends the trimmed name once, even when pressed twice, and says it is saving', async () => {
         const { promise, resolve } = Promise.withResolvers<{ data: unknown; error: null }>();
 

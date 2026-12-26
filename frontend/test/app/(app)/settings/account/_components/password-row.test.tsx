@@ -2,9 +2,9 @@
 
 import { withDom } from '../../../../../helpers/dom';
 import { authChanges, authServer } from '../../../../../helpers/auth-client';
-import { renderAccountPage, row } from '../../../../../helpers/account-page';
+import { renderAccountPage } from '../../../../../helpers/account-page';
 import { fullLoads, trackNavigations } from '../../../../../helpers/navigation';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test } from 'bun:test';
 
 withDom();
@@ -65,21 +65,15 @@ describe('opening and closing', () => {
         await waitFor(() => expect(passwordInputs()).toBe(0));
     });
 
-    test('a name saved after this row was opened leaves it open', async () => {
-        const { promise, resolve } = Promise.withResolvers<{ data: unknown; error: null }>();
-        const { said } = renderAccountPage();
-
-        authServer.answer = () => promise;
-        fireEvent.click(screen.getByRole('button', { name: 'Edit Name' }));
-        fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Ada King' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Save Name' }));
-        await waitFor(() => expect(authChanges).toHaveLength(1));
+    test('tells a password manager whose password it is, without showing it or taking the focus', () => {
+        renderAccountPage();
         fireEvent.click(openButton());
-        resolve({ data: { status: true }, error: null });
 
-        await waitFor(() => expect(said).toEqual(['Name saved. You’re now Ada King.']));
-        expect(current()).toBeTruthy();
-        expect(within(row('Name')).getByText('Ada King')).toBeTruthy();
+        const username = document.querySelector<HTMLInputElement>('input[autocomplete="username"]');
+
+        expect(username?.value).toBe('ada@example.com');
+        expect(username?.hidden).toBe(true);
+        expect(document.activeElement === current()).toBe(true);
     });
 });
 
@@ -127,15 +121,33 @@ describe('changing it', () => {
         expect(authChanges).toHaveLength(0);
     });
 
-    test('a wrong current password says so under its field and empties both', async () => {
-        authServer.answer = { data: null, error: { status: 400, code: 'INVALID_PASSWORD' } };
+    test('Cancel and Escape wait while it is being changed', async () => {
+        const { promise, resolve } = Promise.withResolvers<{ data: unknown; error: null }>();
+
+        authServer.answer = () => promise;
         renderAccountPage();
+        openWith('old password', 'a new password');
+        submit();
+        await screen.findByRole('button', { name: 'Saving…' });
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        fireEvent.keyDown(next(), { key: 'Escape' });
+
+        expect(current().readOnly && next().readOnly).toBe(true);
+        resolve({ data: { token: null }, error: null });
+        expect(await screen.findByText('Changed just now')).toBeTruthy();
+    });
+
+    test('a wrong current password says so under its field, aloud too, and empties both', async () => {
+        const { said } = renderAccountPage();
+
+        authServer.answer = { data: null, error: { status: 400, code: 'INVALID_PASSWORD' } };
         openWith('not it', 'a new password');
         submit();
 
         expect(await screen.findByText('That’s not your current password. Try again.')).toBeTruthy();
         expect(current().value + next().value).toBe('');
         expect(document.activeElement === current()).toBe(true);
+        expect(said).toEqual(['That’s not your current password. Try again.']);
     });
 
     test('too many guesses says how long to wait, above the form', async () => {

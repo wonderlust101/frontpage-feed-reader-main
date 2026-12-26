@@ -7,6 +7,7 @@ import type { SessionUser } from '@frontpage/shared';
 import { useLayoutEffect, useState } from 'react';
 import { useSessionUser } from '@/features/auth/hooks/use-session-user';
 import { EmailRow } from './email-row';
+import type { OpenableRowProps } from './ledger-row';
 import { NameRow } from './name-row';
 import { PasswordRow } from './password-row';
 
@@ -23,21 +24,23 @@ export function AccountLedger({ user }: { user: SessionUser }) {
 function Rows({ user }: { user: SessionUser }) {
     const reader = useSessionUser(user);
     const [openRow, setOpenRow] = useState<RowName | null>(null);
+    const [isSaving, setIsSaving] = useState(false);
 
-    // Closes only its own row: a save can end after the reader has opened another.
-    function toggles(row: RowName) {
+    function rowProps(row: RowName): OpenableRowProps {
         return {
             isOpen: openRow === row,
+            isLocked: isSaving,
             onOpen: () => setOpenRow(row),
-            onClose: () => setOpenRow((open) => (open === row ? null : open)),
+            onClose: () => setOpenRow(null),
+            onSaving: setIsSaving,
         };
     }
 
     return (
         <>
-            <NameRow user={reader} {...toggles('name')} />
+            <NameRow user={reader} {...rowProps('name')} />
             <EmailRow email={reader.email} emailVerified={reader.emailVerified} />
-            <PasswordRow {...toggles('password')} />
+            <PasswordRow email={reader.email} {...rowProps('password')} />
         </>
     );
 }

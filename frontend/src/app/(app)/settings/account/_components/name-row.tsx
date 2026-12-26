@@ -21,25 +21,22 @@ import { nameSchema } from '@/features/auth/schemas';
 import { endSession } from '@/lib/full-page-load';
 import { SESSION_USER_KEY } from '@/lib/query/keys';
 import { useFocusWhenClosed } from '../_hooks/use-focus-when-closed';
+import { useSayError } from '../_hooks/use-say-error';
 import { LedgerForm } from './ledger-form';
-import { LedgerFormRow, LedgerRow } from './ledger-row';
+import { LedgerFormRow, LedgerRow, type OpenableRowProps } from './ledger-row';
 import { NameSticker } from './name-sticker';
 import { RowNote } from './row-note';
 
-interface NameRowProps {
+interface NameRowProps extends OpenableRowProps {
     user: SessionUser;
-    isOpen: boolean;
-    onOpen: () => void;
-    onClose: () => void;
 }
 
-interface NameFormProps {
+interface NameFormProps extends Pick<OpenableRowProps, 'onClose' | 'onSaving'> {
     user: SessionUser;
     onSaved: () => void;
-    onClose: () => void;
 }
 
-export function NameRow({ user, isOpen, onOpen, onClose }: NameRowProps) {
+export function NameRow({ user, isOpen, isLocked, onOpen, onClose, onSaving }: NameRowProps) {
     // The initials the last save replaced; null until a save, and again once the row is opened.
     const [replaced, setReplaced] = useState<string | null>(null);
     const editButton = useFocusWhenClosed(isOpen);
@@ -58,12 +55,12 @@ export function NameRow({ user, isOpen, onOpen, onClose }: NameRowProps) {
     if (isOpen)
         return (
             <LedgerFormRow label="Name">
-                <NameForm user={user} onSaved={showSaved} onClose={onClose} />
+                <NameForm user={user} onSaved={showSaved} onClose={onClose} onSaving={onSaving} />
             </LedgerFormRow>
         );
 
     const edit = (
-        <Button ref={editButton} variant="secondary" size="grow" aria-expanded={false} onClick={open}>
+        <Button ref={editButton} variant="secondary" size="grow" aria-disabled={isLocked || undefined} onClick={isLocked ? undefined : open}>
             Edit Name
         </Button>
     );
@@ -81,9 +78,10 @@ export function NameRow({ user, isOpen, onOpen, onClose }: NameRowProps) {
     );
 }
 
-function NameForm({ user, onSaved, onClose }: NameFormProps) {
+function NameForm({ user, onSaved, onClose, onSaving }: NameFormProps) {
     const client = useQueryClient();
     const { announce } = useFeedbackActions();
+    const sayError = useSayError();
     const [isUnchanged, setIsUnchanged] = useState(false);
     const { register, handleSubmit, setError, control, formState } = useForm<z.infer<typeof nameSchema>>({
         resolver: zodResolver(nameSchema),
@@ -103,7 +101,11 @@ function NameForm({ user, onSaved, onClose }: NameFormProps) {
             return;
         }
 
+        onSaving(true);
+
         const { failure } = await authRequest((fetchOptions) => authClient.updateUser({ name }, fetchOptions));
+
+        onSaving(false);
 
         if (failure?.status === 401) {
             endSession();
@@ -112,7 +114,10 @@ function NameForm({ user, onSaved, onClose }: NameFormProps) {
         }
 
         if (failure) {
-            setError('name', { message: authErrorMessage(failure) }, { shouldFocus: true });
+            const message = authErrorMessage(failure);
+
+            sayError('name', message);
+            setError('name', { message }, { shouldFocus: true });
 
             return;
         }
@@ -123,7 +128,16 @@ function NameForm({ user, onSaved, onClose }: NameFormProps) {
     }
 
     return (
-        <LedgerForm isBusy={isSubmitting} onSubmit={handleSubmit(save)} onClose={onClose} className="gap-4">
+        <LedgerForm
+            isBusy={isSubmitting}
+            submitLabel="Save Name"
+            closeLabel="Discard"
+            // Always there, so nothing moves when it shows.
+            note={<StatusPill className={isUnsaved || isUnchanged ? '' : 'invisible'}>{isUnchanged ? 'Nothing to save' : 'Not saved yet'}</StatusPill>}
+            className="gap-4"
+            onSubmit={handleSubmit(save, (invalid) => sayError('name', invalid.name?.message))}
+            onClose={onClose}
+        >
             {/* Under 14em (large text on a phone) the sticker goes above, or the field would hold two letters. */}
             <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 @max-[14em]:grid-cols-[minmax(0,1fr)]">
                 <NameSticker initials={initialsOf(user.name, user.email)} />
@@ -135,18 +149,8 @@ function NameForm({ user, onSaved, onClose }: NameFormProps) {
                     className="mt-3 @max-[14em]:mt-0 [&>label]:sr-only"
                     error={errors.name?.message}
                     {...register('name', { onChange: () => setIsUnchanged(false) })}
+                    readOnly={isSubmitting}
                 />
-            </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-                {/* As wide as "Save Name", so "Saving…" moves nothing. */}
-                <Button type="submit" size="grow" aria-busy={isSubmitting || undefined} className="min-w-[min(100%,8em)] justify-center">
-                    {isSubmitting ? 'Saving…' : 'Save Name'}
-                </Button>
-                <Button variant="quiet" onClick={onClose}>
-                    Discard
-                </Button>
-                {/* Always there, so nothing moves when it shows. */}
-                <StatusPill className={isUnsaved || isUnchanged ? '' : 'invisible'}>{isUnchanged ? 'Nothing to save' : 'Not saved yet'}</StatusPill>
             </div>
         </LedgerForm>
     );

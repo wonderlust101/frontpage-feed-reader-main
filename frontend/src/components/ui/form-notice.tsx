@@ -39,9 +39,10 @@ export function FormNotice({ tone = 'neutral', icon, lead, children, action, tak
 
     return (
         <div ref={noticeRef} {...roleProps} className={`rounded-control bg-control-fill py-4 pr-5 ${box}`}>
-            <p className="flex items-start gap-3 text-ui text-ink">
+            <p className="flex flex-wrap items-start gap-3 text-ui text-ink">
                 <Icon name={icon} size="action" className={`mt-0.5 ${accent}`} />
-                <span>
+                {/* Beside the icon while it has room for a word or two, else under it (large text on a phone). */}
+                <span className="min-w-[min(100%,8em)] flex-1">
                     <strong id={leadId} className={`block font-semibold ${accent}`}>
                         {lead}
                     </strong>
