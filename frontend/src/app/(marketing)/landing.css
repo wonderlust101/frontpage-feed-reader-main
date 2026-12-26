@@ -354,9 +354,9 @@
         }
     }
 
-    /* Features: three rows that swap sides, each a heading and a line beside a picture of the shipped part. */
     /* The six features. Every gap is one of these: between the words and the picture, between cards, inside a card. A */
-    /* card's sticker stands 26px over it, so stacked cards sit 14px apart in the grid and 40px edge to edge. */
+    /* card's sticker stands 26px over it (more when its text is larger), so stacked cards sit 14px apart in the grid and */
+    /* 40px edge to edge. */
     .landing-features {
         --row-gap: 160px;
         --column-gap: 64px;
@@ -364,7 +364,10 @@
         --side-gap: 16px;
         --card-room: 24px;
         --sheet-room: 16px;
+        --tag-text: var(--text-ui);
+        --tag-height: max(34px, calc(var(--tag-text) * 2));
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         justify-items: center;
         gap: 96px;
         padding: 56px clamp(1rem, 0.4rem + 2.6vw, 4.5rem) 96px;
@@ -374,7 +377,7 @@
         max-width: 16ch;
         margin: 0;
         font-family: var(--font-display);
-        font-size: calc(clamp(2rem, 1.2rem + 3vw, 3.6rem) * var(--text-scale));
+        font-size: min(calc(clamp(2rem, 1.2rem + 3vw, 3.6rem) * var(--text-scale)), 19vw);
         font-weight: 700;
         line-height: 1;
         letter-spacing: -0.03em;
@@ -389,9 +392,16 @@
         width: min(1240px, 100%);
     }
 
+    /* Measured in the reader's own text size, so large text gets one column (below) as a narrow screen does. */
+    .landing-feature-cell {
+        container: landing-row / inline-size;
+        font-size: var(--text-ui);
+    }
+
     .landing-feature {
         display: grid;
         grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
+        align-content: center;
         align-items: center;
         gap: 24px var(--column-gap);
     }
@@ -406,8 +416,10 @@
 
     .landing-feature-text {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         justify-items: start;
         gap: 16px;
+        overflow-wrap: anywhere;
     }
 
     .landing-feature-text > p {
@@ -460,14 +472,27 @@
         }
     }
 
+    @container landing-row (width < 40em) {
+        .landing-feature,
+        .landing-feature-cell:nth-child(even) > .landing-feature {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .landing-feature-cell:nth-child(even) .landing-feature-text {
+            order: 0;
+        }
+    }
+
     @media (max-width: 760px) {
         .landing-features {
             --card-room: 16px;
             --sheet-room: 8px;
+            --tag-text: min(0.84375rem, 5vw);
+            --tag-height: max(30px, calc(var(--tag-text) * 2.2));
         }
 
         .landing-feature-title {
-            font-size: calc(clamp(1.9rem, 1.2rem + 2.2vw, 3rem) * var(--text-scale));
+            font-size: min(calc(clamp(1.9rem, 1.2rem + 2.2vw, 3rem) * var(--text-scale)), 19vw);
         }
 
         .landing-feature-text > p {
@@ -520,7 +545,11 @@
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         min-width: 0;
-        padding-top: 26px;
+        padding-top: calc(var(--tag-height) - 8px);
+
+        @media (max-width: 760px) {
+            padding-top: calc(var(--tag-height) - 4px);
+        }
     }
 
     .landing-part[data-from] {
@@ -535,24 +564,27 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        height: 34px;
+        height: var(--tag-height);
         padding: 0 12px;
         border: 3px solid var(--landing-edge);
         border-radius: 9999px;
         box-shadow: 3px 3px 0 var(--color-slab);
         color: var(--color-on-field);
         font-family: var(--font-display);
-        font-size: var(--text-ui);
+        font-size: var(--tag-text);
         font-weight: 700;
         white-space: nowrap;
+
+        > svg {
+            max-width: 1.3em;
+            max-height: 1.3em;
+        }
     }
 
     @media (max-width: 760px) {
         .landing-tag {
             top: 4px;
-            height: 30px;
             padding: 0 9px;
-            font-size: 0.84375rem;
         }
     }
 
@@ -576,6 +608,7 @@
 
     .landing-page-head {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 12px;
         padding: 0 4px 12px;
@@ -777,7 +810,7 @@
 
         .landing-close-ups .landing-tag {
             padding: 0 8px;
-            font-size: 0.8125rem;
+            font-size: min(0.8125rem, 5vw);
         }
 
         .landing-close-ups .landing-tag > svg {
@@ -789,7 +822,14 @@
         .landing-close-ups .landing-tag {
             padding: 0 6px;
             border-width: 2px;
-            font-size: 0.71875rem;
+            font-size: min(0.71875rem, 5vw);
+        }
+    }
+
+    /* Large text on a small screen: a sticker is wider than half of it. */
+    @container landing-row (width < 16em) {
+        .landing-close-ups {
+            grid-template-columns: minmax(0, 1fr);
         }
     }
 
@@ -872,67 +912,70 @@
             width: 1560px;
         }
 
-        .landing-feature {
-            grid-template-columns: 476px minmax(0, 1fr);
-        }
+        /* Large text takes the room the extra parts would have. */
+        @container landing-row (width >= 64em) {
+            .landing-feature {
+                grid-template-columns: 476px minmax(0, 1fr);
+            }
 
-        .landing-feature-cell:nth-child(even) > .landing-feature {
-            grid-template-columns: minmax(0, 1fr) 476px;
-        }
+            .landing-feature-cell:nth-child(even) > .landing-feature {
+                grid-template-columns: minmax(0, 1fr) 476px;
+            }
 
-        .landing-part[data-from='wide'] {
-            display: grid;
-        }
+            .landing-part[data-from='wide'] {
+                display: grid;
+            }
 
-        .landing-library {
-            grid-template-columns: 248px minmax(0, 1fr);
-        }
+            .landing-library {
+                grid-template-columns: 248px minmax(0, 1fr);
+            }
 
-        .landing-layouts {
-            height: 612px;
-        }
+            .landing-layouts {
+                height: 612px;
+            }
 
-        .landing-article {
-            padding: 32px 40px;
-        }
+            .landing-article {
+                padding: 32px 40px;
+            }
 
-        .landing-eyes,
-        .landing-ways {
-            grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
-        }
+            .landing-eyes,
+            .landing-ways {
+                grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+            }
 
-        .landing-close-ups {
-            grid-template-columns: minmax(0, 1fr);
-            grid-template-rows: repeat(2, minmax(0, 1fr));
-        }
+            .landing-close-ups {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: repeat(2, minmax(0, 1fr));
+            }
 
-        .landing-close-up {
-            height: auto;
-        }
+            .landing-close-up {
+                height: auto;
+            }
 
-        .landing-spoken > ul {
-            grid-template-columns: minmax(0, 1fr);
-            align-content: start;
-            gap: 14px;
-        }
+            .landing-spoken > ul {
+                grid-template-columns: minmax(0, 1fr);
+                align-content: start;
+                gap: 14px;
+            }
 
-        .landing-adding {
-            grid-template-columns: 440px minmax(0, 1fr);
-        }
+            .landing-adding {
+                grid-template-columns: 440px minmax(0, 1fr);
+            }
 
-        .landing-library .day-list > li:nth-child(4),
-        .landing-halves .day-list > li:nth-child(n),
-        .landing-focused .day-list > li:nth-child(n),
-        .landing-article .article-body > p:nth-child(n) {
-            display: block;
-        }
+            .landing-library .day-list > li:nth-child(4),
+            .landing-halves .day-list > li:nth-child(n),
+            .landing-focused .day-list > li:nth-child(n),
+            .landing-article .article-body > p:nth-child(n) {
+                display: block;
+            }
 
-        .landing-spoken li:nth-child(n) {
-            display: grid;
-        }
+            .landing-spoken li:nth-child(n) {
+                display: grid;
+            }
 
-        .landing-adding > .landing-part .day-list > li:nth-child(n + 5) {
-            display: none;
+            .landing-adding > .landing-part .day-list > li:nth-child(n + 5) {
+                display: none;
+            }
         }
     }
 
@@ -940,39 +983,40 @@
         .landing-features {
             --column-gap: 96px;
         }
-
         .landing-feature-rows {
             width: 2080px;
         }
 
-        .landing-part[data-from='widest'] {
-            display: grid;
-        }
+        @container landing-row (width >= 100em) {
+            .landing-part[data-from='widest'] {
+                display: grid;
+            }
 
-        .landing-pages {
-            grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-        }
+            .landing-pages {
+                grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+            }
 
-        .landing-layouts {
-            height: 648px;
-        }
+            .landing-layouts {
+                height: 648px;
+            }
 
-        .landing-reading {
-            grid-template-columns: repeat(2, minmax(0, 1fr)) 322px;
-            align-items: stretch;
-        }
+            .landing-reading {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) 322px;
+                align-items: stretch;
+            }
 
-        .landing-reading > .landing-part:last-child {
-            align-self: start;
-        }
+            .landing-reading > .landing-part:last-child {
+                align-self: start;
+            }
 
-        .landing-library .day-list > li:nth-child(n),
-        .landing-adding > .landing-part .day-list > li:nth-child(n) {
-            display: block;
-        }
+            .landing-library .day-list > li:nth-child(n),
+            .landing-adding > .landing-part .day-list > li:nth-child(n) {
+                display: block;
+            }
 
-        .landing-article .article-body > p:nth-child(n + 6) {
-            display: none;
+            .landing-article .article-body > p:nth-child(n + 6) {
+                display: none;
+            }
         }
     }
 

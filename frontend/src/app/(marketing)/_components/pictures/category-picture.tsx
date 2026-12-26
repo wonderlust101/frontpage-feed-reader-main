@@ -38,8 +38,8 @@ function CategoryPage({ category, articles }: { category: SampleCategory; articl
     );
 }
 
-// The sidebar's category list as shipped. Not a size container: the rows keep their wide layout (the count beside the
-// name) in a column narrower than the sidebar, which may shrink below their content, so large text shortens the names.
+// The sidebar's category list as shipped. It measures the whole feature, not its own narrow column, so the count stays
+// beside the name and only goes under it on a very small phone or with large text, as in the reader.
 function CategoryRows({ current }: { current: SampleCategory }) {
     return (
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
