@@ -2,6 +2,7 @@
 // and can't be reached: the heading and line carry the meaning.
 
 import type { ReactNode } from 'react';
+import { FeatureRows } from './feature-rows';
 import { AddFeedPicture, CategoryPicture, EyesPicture, KeyboardPicture, LayoutsPicture, ReadingPicture } from './pictures/near-pictures';
 
 export function Features() {
@@ -10,7 +11,7 @@ export function Features() {
             <h2 id="features-title" className="landing-section-title">
                 Make Yourself at Home.
             </h2>
-            <div className="landing-feature-rows">
+            <FeatureRows>
                 <Feature title="Every Feed in Its Place" line="With an account you can sort your feeds into color-coded categories, like Cooking or Football, and the number next to each one tells you how much is new. Recipes and match reports never have to share a shelf.">
                     <CategoryPicture />
                 </Feature>
@@ -29,7 +30,7 @@ export function Features() {
                 <Feature title="Just Toss Us a Link" line="With an account, paste a site’s address and we’ll fetch its feed, which is the list of new stories the site publishes. You’ll never have to hunt for an RSS link yourself. Newsletters work too, as long as they have a feed.">
                     <AddFeedPicture />
                 </Feature>
-            </div>
+            </FeatureRows>
         </section>
     );
 }
@@ -42,7 +43,7 @@ interface FeatureProps {
     children: ReactNode;
 }
 
-// The row sits in a cell of its own, so it can be held in place while the cell scrolls by.
+// The row sits in a cell of its own, so it can be held in place while the cell scrolls by (use-row-catch.ts).
 function Feature({ title, line, isNight, children }: FeatureProps) {
     return (
         <div className="landing-feature-cell" data-theme-scope={isNight ? 'dark' : undefined}>

@@ -1,0 +1,81 @@
+// The rows' catch: room to hold a row is given only where holding feels right, and all of it goes when the page does.
+
+import { withDom } from '../../../helpers/dom';
+import { resetMedia, setMedia } from '../../../helpers/media';
+import { act, render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
+import { FeatureRows } from '../../../../src/app/(marketing)/_components/feature-rows';
+import { FITS, TOUCH } from '../../../../src/app/(marketing)/_hooks/use-row-catch';
+import { PUSH_PX } from '../../../../src/app/(marketing)/_lib/row-catch';
+import { DEVICE_REDUCES_MOTION } from '../../../../src/lib/preferences/reduced-motion';
+
+withDom();
+
+let rect: Mock<() => DOMRect>;
+
+beforeEach(() => {
+    setMedia(FITS, true);
+    setMedia(TOUCH, false);
+    rect = spyOn(Element.prototype, 'getBoundingClientRect') as unknown as Mock<() => DOMRect>;
+    rect.mockImplementation(() => ({ top: window.innerHeight * 2 }) as DOMRect);
+});
+
+afterEach(() => {
+    rect.mockRestore();
+    delete document.documentElement.dataset.motion;
+    resetMedia();
+});
+
+function renderRows() {
+    const { container, unmount } = render(
+        <FeatureRows>
+            {['one', 'two'].map((name) => (
+                <div key={name} className="cell">
+                    <div>{name}</div>
+                </div>
+            ))}
+        </FeatureRows>,
+    );
+    const cells = [...container.querySelectorAll<HTMLElement>('.cell')];
+
+    return { heights: () => cells.map((cell) => cell.style.height), unmount };
+}
+
+const ROOM = `${PUSH_PX}px`;
+
+describe('FeatureRows', () => {
+    test('gives each row still below the screen room to be held', () => {
+        expect(renderRows().heights()).toEqual([ROOM, ROOM]);
+    });
+
+    test('leaves a row already on the screen alone, so a reload keeps the reader’s place', () => {
+        rect.mockImplementation(() => ({ top: 0 }) as DOMRect);
+
+        expect(renderRows().heights()).toEqual(['', '']);
+    });
+
+    for (const [where, change] of [
+        ['on a small or upright screen', () => setMedia(FITS, false)],
+        ['under a finger', () => setMedia(TOUCH, true)],
+        ['when the device asks for less motion', () => setMedia(DEVICE_REDUCES_MOTION, true)],
+    ] as const) {
+        test(`never holds ${where}`, () => {
+            change();
+            expect(renderRows().heights()).toEqual(['', '']);
+        });
+
+        test(`stops holding ${where}, also when that comes later`, () => {
+            const { heights } = renderRows();
+
+            act(change);
+            expect(heights()).toEqual(['', '']);
+        });
+    }
+
+    test('takes all of it back when the page is left', () => {
+        const { heights, unmount } = renderRows();
+
+        unmount();
+        expect(heights()).toEqual(['', '']);
+    });
+});

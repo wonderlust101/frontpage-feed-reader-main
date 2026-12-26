@@ -6,7 +6,7 @@ import { tokenEasing } from '@/lib/token-easing';
 import { layDesk, type DeskView, type PlacedPiece } from './desk-layout';
 import { measureDesk, type DeskParts } from './desk-view';
 import { clamp, soft } from './easing';
-import { giveRoom, rewindRoom, roomIn, takeBackRoom, usedRoom } from './scroll-room';
+import { giveRoom, rewindRoom, roomIn, scrolledSoFar, takeBackRoom, usedRoom } from './scroll-room';
 import { advance, poseOf, type Flight, type FlightInput } from './sticker-flight';
 
 // How far the page can be scrolled while it holds, in screens; more is added as it is used up.
@@ -48,7 +48,7 @@ export function startStickerStory(pin: HTMLElement): () => void {
     let scrolledAt = -REST;
     let cutAt: number | null = null;
     let backSince = -COME_BACK;
-    let lastTop = scrollY;
+    let lastTop = scrolledSoFar();
     let isTouching = false;
     let frame = 0;
     let lastFrame = 0;
@@ -144,18 +144,22 @@ export function startStickerStory(pin: HTMLElement): () => void {
     function step(seconds: number): boolean {
         clock += seconds;
 
-        if (scrollY !== lastTop)
+        const moved = scrolledSoFar() - lastTop;
+
+        lastTop += moved;
+
+        if (moved !== 0)
             scrolledAt = clock;
 
         // Turning back lets go at once, so the first move up already shows the hero.
-        if (scrollY < lastTop && usedRoom(pin) > 4)
-            (flight.isDone ? takeBackRoom : rewind)([pin]);
+        if (moved < 0 && usedRoom(pin) > 4) {
+            if (flight.isDone)
+                takeBackRoom([pin]);
+            else
+                rewindRoom(pin);
+        }
 
-        const wasFalling = scrollY >= lastTop;
-
-        lastTop = scrollY;
-
-        const isBusy = flight.isDone ? tidyUp() : fly(seconds, wasFalling);
+        const isBusy = flight.isDone ? tidyUp() : fly(seconds, moved >= 0);
 
         draw();
 
@@ -228,10 +232,8 @@ export function startStickerStory(pin: HTMLElement): () => void {
     }
 
     function tidyUp(): boolean {
-        if (roomIn(pin) > 0 && clock - scrolledAt > REST && !isTouching) {
+        if (roomIn(pin) > 0 && clock - scrolledAt > REST && !isTouching)
             takeBackRoom([pin]);
-            lastTop = scrollY;
-        }
 
         return roomIn(pin) > 0 || clock - backSince < COME_BACK || clock - scrolledAt < REST;
     }
@@ -305,10 +307,6 @@ export function startStickerStory(pin: HTMLElement): () => void {
             face?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay, easing: tokenEasing('out'), fill: 'backwards' });
         }
     }
-}
-
-function rewind(boxes: HTMLElement[]) {
-    boxes.forEach(rewindRoom);
 }
 
 function findParts(pin: HTMLElement): DeskParts | null {

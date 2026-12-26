@@ -3,6 +3,7 @@
 
 import { DESK } from '../_data/desk';
 import type { Box, DeskPiece, DeskView } from './desk-layout';
+import { barHeight } from './bar-height';
 import { clamp } from './easing';
 
 export interface DeskParts {
@@ -47,9 +48,7 @@ export function measureDesk(parts: DeskParts): MeasuredDesk {
     const pinTop = pin.offsetTop;
     const screenHeight = document.documentElement.clientHeight;
     const stageHeight = stage.offsetHeight;
-    const page = getComputedStyle(document.documentElement);
-    // The bar's height is in rem (landing.css).
-    const bar = parseFloat(page.getPropertyValue('--landing-bar-h')) * parseFloat(page.fontSize) || 0;
+    const bar = barHeight();
     // A stage taller than the screen (a small phone, or one on its side) holds with its sheet in the middle of it.
     const middle = (sheet.top + sheet.bottom) / 2 - pinTop;
     const stageTop = stageHeight <= screenHeight + 1 ? 0 : clamp((screenHeight + bar) / 2 - middle, screenHeight - stageHeight, 0);

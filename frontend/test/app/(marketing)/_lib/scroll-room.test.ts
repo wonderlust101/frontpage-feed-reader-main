@@ -1,13 +1,13 @@
 // Extra room a box can be scrolled through while its content stays put, and taking it out without anything moving.
 
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
-import { giveRoom, roomIn, takeBackRoom, usedRoom } from '../../../../src/app/(marketing)/_lib/scroll-room';
+import { giveRoom, roomIn, scrolledSoFar, takeBackRoom, usedRoom } from '../../../../src/app/(marketing)/_lib/scroll-room';
 import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 
 const scrollTo = mock();
 
 beforeEach(() => {
-    scrollTo.mockClear();
+    scrollTo.mockReset();
     setGlobal('scrollTo', scrollTo);
     setGlobal('scrollY', 5000);
 });
@@ -56,6 +56,20 @@ describe('scroll room', () => {
 
         expect([first.style.height, second.style.height]).toEqual(['', '']);
         expect(scrollTo.mock.calls).toEqual([[{ top: 5000 - 420, behavior: 'instant' }]]);
+    });
+
+    test('doesn’t pass its own correction off as someone turning back', () => {
+        const held = box(300);
+
+        scrollTo.mockImplementation(({ top }: { top: number }) => setGlobal('scrollY', top));
+        giveRoom(held, 2600);
+
+        const before = scrolledSoFar();
+
+        takeBackRoom([held]);
+
+        expect(scrollY).toBe(4700);
+        expect(scrolledSoFar()).toBe(before);
     });
 
     test('never scrolls for room nobody used', () => {

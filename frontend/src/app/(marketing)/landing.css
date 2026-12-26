@@ -960,6 +960,9 @@
         }
 
         .landing-feature {
+            /* Held for a moment as it fills the screen (use-row-catch.ts). In a cell its own size there is nowhere to stick. */
+            position: sticky;
+            top: 0;
             min-height: 100svh;
             /* In the middle of what the bar leaves. */
             padding-block: calc(80px + var(--landing-bar-h) / 2) 80px;
@@ -1020,17 +1023,15 @@
     /* A row at night (features.tsx): dark from edge to edge. On a dark page it is the page. */
     .landing-feature-cell[data-theme-scope] {
         position: relative;
+        isolation: isolate;
         color: var(--color-ink);
 
         &::before {
             content: '';
             position: absolute;
             inset: 0 -50vw;
+            z-index: -1;
             background: var(--color-ground);
-        }
-
-        > * {
-            position: relative;
         }
 
         @media (max-width: 960px) {
