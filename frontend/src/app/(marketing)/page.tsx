@@ -17,6 +17,7 @@ import { SampleSlice } from './_components/sample-slice';
 import { SeenOnce } from './_components/seen-once';
 import { SessionSwap, SwapStack } from './_components/session-swap';
 import { TryItNowLabel } from './_components/try-it-now-label';
+import './landing.css';
 
 const TITLE = `${SITE_NAME}: All the News You Asked For`;
 const DESCRIPTION =
