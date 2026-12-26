@@ -15,6 +15,8 @@ export const SUBSCRIPTIONS_PAGE = '/settings/subscriptions';
 
 export const READING_PAGE = '/settings/reading';
 
+export const ACCOUNT_PAGE = '/settings/account';
+
 // Settings' home or one of its pages (not a path that only starts with the same letters).
 export function isSettingsPath(pathname: string): boolean {
     return pathname === SETTINGS_HOME || pathname.startsWith(`${SETTINGS_HOME}/`);

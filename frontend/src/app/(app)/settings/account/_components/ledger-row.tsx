@@ -1,0 +1,40 @@
+// The Account page's rows (components.css, "ledger"): a fact, its value and its action, or, open, the form that edits it.
+
+import { useId, type ReactNode } from 'react';
+
+interface LedgerFormRowProps {
+    label: string;
+    id?: string;
+    children: ReactNode;
+}
+
+interface LedgerRowProps extends LedgerFormRowProps {
+    action?: ReactNode;
+}
+
+export function LedgerRow({ label, id, action, children }: LedgerRowProps) {
+    const labelId = useId();
+
+    return (
+        <section id={id} aria-labelledby={labelId} className="ledger-row">
+            <h2 id={labelId} className="text-ui font-bold">
+                {label}
+            </h2>
+            <div className="ledger-value">{children}</div>
+            {action}
+        </section>
+    );
+}
+
+export function LedgerFormRow({ label, id, children }: LedgerFormRowProps) {
+    const labelId = useId();
+
+    return (
+        <section id={id} aria-labelledby={labelId} className="ledger-row" data-open>
+            <h2 id={labelId} className="text-ui font-bold">
+                {label}
+            </h2>
+            <div className="ledger-form">{children}</div>
+        </section>
+    );
+}

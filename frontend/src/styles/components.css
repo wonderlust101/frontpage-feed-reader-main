@@ -1099,6 +1099,71 @@
         }
     }
 
+    /* Settings › Account's ledger: one row per fact, under a strong rule. The label, the value and its action; the row
+       lays itself out by its own width in em, so large text stacks it as a small screen does. */
+    .ledger-box {
+        container-type: inline-size;
+        font-size: var(--text-ui);
+    }
+
+    .ledger {
+        max-width: 51em;
+        margin-top: 2rem;
+        border-top: var(--rule-width) solid var(--color-rule);
+    }
+
+    .ledger-row {
+        display: grid;
+        grid-template-columns: 8em minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.5rem 1.5rem;
+        min-height: 5rem;
+        padding-block: 1.125rem;
+        border-bottom: 1px solid var(--color-rule-soft);
+    }
+
+    .ledger-row:last-child {
+        border-bottom: 0;
+    }
+
+    .ledger-row[data-open] {
+        align-items: start;
+    }
+
+    .ledger-value {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .ledger-form {
+        grid-column: 2 / -1;
+        max-width: 26em;
+    }
+
+    @container (width < 34em) {
+        .ledger-row {
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 0.25em 1em;
+        }
+
+        .ledger-row > h2,
+        .ledger-form {
+            grid-column: 1 / -1;
+        }
+    }
+
+    /* Too narrow for a value beside its action: the action goes under it. */
+    @container (width < 22em) {
+        .ledger-row {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .ledger-row > :is(a, button) {
+            justify-self: start;
+            margin-top: 0.5em;
+        }
+    }
+
     /* Settings › Subscriptions' rows, one shape in All, Categories and Feeds (FRR-98): the box (select mode only), the
        icon tile, the name over a quiet line, the unread count, the layout and ⋯. Container queries, in em, so a reader's
        larger text reaches the phone shape sooner instead of overflowing. */
