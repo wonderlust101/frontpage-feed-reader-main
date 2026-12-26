@@ -1,11 +1,12 @@
 // Auth form schemas: password and name limits, email format, code clean-up and the change-password rule.
 
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@frontpage/shared';
+import { MAX_NAME_LENGTH, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
 import {
     changePasswordSchema,
     codeSchema,
     emailSchema,
+    nameSchema,
     resetPasswordSchema,
     signInSchema,
     signUpSchema,
@@ -40,9 +41,19 @@ describe('email', () => {
     });
 });
 
-describe('sign-up name', () => {
-    test('rejects an empty or blank name and trims the rest', () => {
-        expect(signUpSchema.safeParse({ ...VALID_SIGN_UP, name: '   ' }).success).toBe(false);
+describe('name', () => {
+    test.each(['', '   ', '\u200b\u200b', 'a\nb', 'a\u0000b'])('asks for a name instead of %j, at sign-up too', (name) => {
+        expect(nameSchema.safeParse({ name }).error?.issues[0]?.message).toBe('Enter your name.');
+        expect(signUpSchema.safeParse({ ...VALID_SIGN_UP, name }).success).toBe(false);
+    });
+
+    test('allows up to 100 characters', () => {
+        expect(nameSchema.safeParse({ name: 'x'.repeat(MAX_NAME_LENGTH) }).success).toBe(true);
+        expect(nameSchema.safeParse({ name: 'x'.repeat(MAX_NAME_LENGTH + 1) }).error?.issues[0]?.message).toBe('Use at most 100 characters.');
+    });
+
+    test('trims the rest', () => {
+        expect(nameSchema.parse({ name: '  Ada  ' }).name).toBe('Ada');
         expect(signUpSchema.parse({ ...VALID_SIGN_UP, name: '  Ada  ' }).name).toBe('Ada');
     });
 });

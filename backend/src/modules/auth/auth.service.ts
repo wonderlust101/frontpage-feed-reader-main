@@ -1,7 +1,15 @@
-import { CODE_LENGTH, CODE_LIFETIME_MINUTES, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, RESET_TOKEN_MINUTES } from '@frontpage/shared';
+import {
+    CODE_LENGTH,
+    CODE_LIFETIME_MINUTES,
+    isReadableName,
+    MAX_NAME_LENGTH,
+    MAX_PASSWORD_LENGTH,
+    MIN_PASSWORD_LENGTH,
+    RESET_TOKEN_MINUTES,
+} from '@frontpage/shared';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { createAuthMiddleware, isAPIError } from 'better-auth/api';
+import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { env } from '../../config/env';
 import { sendEmail, type Email } from '../../lib/email';
@@ -16,13 +24,18 @@ type AuthDatabase = Parameters<typeof drizzleAdapter>[0];
 
 interface RateLimitRule { window: number; max: number }
 
+interface UserFields { name?: unknown; image?: unknown }
+
 type SendAuthEmail = (email: Email) => Promise<void>;
 
 const SESSION_DAYS = 30;
 const SECONDS_PER_DAY = 60 * 60 * 24;
 const DEV_RATE_LIMIT_DIVISOR = 10;
 
-const UNUSED_CODE_PATHS = [
+const UNUSED_PATHS = [
+    // Also says whether a password is the current one, at 100 tries every 10 seconds: a way around the
+    // limit on changing it (auth.routes.ts).
+    '/verify-password',
     '/sign-in/email-otp',
     '/email-otp/check-verification-otp',
     '/email-otp/request-password-reset',
@@ -100,8 +113,21 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
                 },
             }),
         ],
-        disabledPaths: UNUSED_CODE_PATHS,
+        disabledPaths: UNUSED_PATHS,
+        // On the record, not the routes, so every path that writes a user is checked.
+        databaseHooks: {
+            user: {
+                create: { before: async (user) => checkUser(user) },
+                update: { before: async (changes) => checkUser(changes) },
+            },
+        },
         hooks: {
+            // Sign-up looks the email up before it writes the user, where databaseHooks check the name: a bad name would
+            // tell who has an account without making one or sending an email.
+            before: createAuthMiddleware(async (ctx) => {
+                if (ctx.path === '/sign-up/email')
+                    checkUser({ ...(ctx.body as UserFields) });
+            }),
             // Better Auth has no callback for an in-app password change. After hooks run even when the route failed
             // (the result is then an APIError), so a wrong current password must not send "your password was changed".
             after: createAuthMiddleware(async (ctx) => {
@@ -146,6 +172,30 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
             disableOriginCheck: false,
         },
     });
+}
+
+/**
+ * Checks what is about to be saved to a user record, and trims its name.
+ *
+ * @remarks Better Auth accepts any string for both, and always sends the `name` key, undefined when it isn't changing.
+ * @param fields - The fields being written.
+ * @returns The fields to save, in the shape Better Auth's database hooks expect.
+ * @throws {APIError} IMAGE_NOT_ALLOWED (400) for a picture: nothing shows one, and every session check would load it.
+ * @throws {APIError} INVALID_NAME (400) when the name is blank, too long or not readable text.
+ */
+function checkUser<T extends UserFields>(fields: T): { data: T } {
+    if (fields.image != null)
+        throw new APIError('BAD_REQUEST', { code: 'IMAGE_NOT_ALLOWED', message: 'Profile pictures aren\'t supported.' });
+
+    if (fields.name === undefined)
+        return { data: fields };
+
+    const name = typeof fields.name === 'string' ? fields.name.trim() : '';
+
+    if (name.length > MAX_NAME_LENGTH || !isReadableName(name))
+        throw new APIError('BAD_REQUEST', { code: 'INVALID_NAME', message: `Enter a name of up to ${MAX_NAME_LENGTH} characters.` });
+
+    return { data: { ...fields, name } };
 }
 
 /**

@@ -15,16 +15,21 @@ export const SUBSCRIPTIONS_PAGE = '/settings/subscriptions';
 
 export const READING_PAGE = '/settings/reading';
 
+export const ACCOUNT_PAGE = '/settings/account';
+
+// The Account page with its password form open (account-ledger.tsx reads it, then cleans the address).
+export const CHANGE_PASSWORD_HREF = `${ACCOUNT_PAGE}?open=password` as const;
+
 // Settings' home or one of its pages (not a path that only starts with the same letters).
 export function isSettingsPath(pathname: string): boolean {
     return pathname === SETTINGS_HOME || pathname.startsWith(`${SETTINGS_HOME}/`);
 }
 
-// A page only a signed-in visitor can open (Settings, the account pages); `path` may carry a query or hash.
+// A page only a signed-in visitor can open; `path` may carry a query or hash.
 export function isSignedInOnlyPath(path: string): boolean {
     const [pathname = ''] = path.split(/[?#]/);
 
-    return isSettingsPath(pathname) || pathname === '/account' || pathname.startsWith('/account/');
+    return isSettingsPath(pathname);
 }
 
 // Uncategorized's slug is UNCATEGORIZED.

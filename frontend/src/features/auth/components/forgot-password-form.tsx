@@ -12,17 +12,24 @@ import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { FormNotice } from '@/components/ui/form-notice';
 import { SubmitButton } from '@/components/ui/submit-button';
+import { ACCOUNT_PAGE } from '@/lib/routes';
 import { authClient } from '../auth-client';
 import { authRequest } from '../auth-request';
 import { readLinkedEmail, readSignInEmail, rememberSignInEmail } from '../email-storage';
 import { authErrorMessage } from '../auth-errors';
 import { FORGOT_PASSWORD_HEADINGS } from '../headings';
-import { useAuthHeading } from '../hooks/use-auth-step';
+import { useAuthFrameLinks, useAuthHeading, type FrameLinks } from '../hooks/use-auth-step';
 import { useFormErrors } from '../hooks/use-form-errors';
 import { emailSchema } from '../schemas';
 import { EmailField } from './email-field';
 
 type EmailValues = z.infer<typeof emailSchema>;
+
+// A signed-in reader comes from Account's password form, and goes back there.
+const SIGNED_IN_LINKS: FrameLinks = {
+    switchLink: { prompt: 'Remembered it?', label: 'Back to Account', href: ACCOUNT_PAGE },
+    guestLink: false,
+};
 
 export function ForgotPasswordForm() {
     const [sentTo, setSentTo] = useState<string | null>(null);
@@ -43,6 +50,7 @@ export function ForgotPasswordForm() {
     const { errors, attempt } = useFormErrors(formState);
 
     useAuthHeading(sentTo ? FORGOT_PASSWORD_HEADINGS.sent : null);
+    useAuthFrameLinks(session ? SIGNED_IN_LINKS : null);
 
     useEffect(() => {
         const email = readLinkedEmail() ?? readSignInEmail() ?? knownEmail;

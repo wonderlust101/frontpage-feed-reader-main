@@ -1080,8 +1080,8 @@
         }
 
         .id-leftover[data-leftover='check'] {
-            left: 11.4rem;
-            top: 8.3rem;
+            left: 10.25rem;
+            top: 6.05rem;
             width: 2.7rem;
             height: 2.7rem;
         }
@@ -1097,6 +1097,178 @@
             margin-top: 0;
             padding-top: 1rem;
         }
+    }
+
+    /* Settings › Account's ledger: one row per fact, under a strong rule. The label, the value and its action; the row
+       lays itself out by its own width in em, so large text stacks it as a small screen does. */
+    .ledger-box {
+        container-type: inline-size;
+        font-size: var(--text-ui);
+    }
+
+    .ledger {
+        max-width: 51em;
+        margin-top: 2rem;
+        border-top: var(--rule-width) solid var(--color-rule);
+    }
+
+    .ledger-row {
+        display: grid;
+        grid-template-columns: 8em minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.5rem 1.5rem;
+        min-height: 5rem;
+        padding-block: 1.125rem;
+        border-bottom: 1px solid var(--color-rule-soft);
+    }
+
+    .ledger-row:last-child {
+        border-bottom: 0;
+    }
+
+    .ledger-row[data-open] {
+        align-items: start;
+    }
+
+    /* A line of its own under the value, so the label, the value and the action stay where they are without it. */
+    .ledger-row:has(> .ledger-hint) {
+        align-content: center;
+    }
+
+    .ledger-hint {
+        grid-column: 2 / -1;
+        grid-row: 2;
+        margin-top: -0.375rem;
+    }
+
+    .ledger-hint + * {
+        grid-column: 3;
+        grid-row: 1;
+    }
+
+    /* The name's row holds the reader's sticker; open, the label lines up with the field beside it. */
+    .ledger-row:has(.name-sticker) {
+        padding-block: 1.5rem;
+    }
+
+    .ledger-row[data-open]:has(.name-sticker) > h2 {
+        padding-top: 1.3rem;
+    }
+
+    /* Waiting for a save to end: dimmed only once it is slow, so a quick one doesn't flicker. */
+    .ledger-row button[aria-disabled='true'] {
+        cursor: not-allowed;
+        animation: ledger-wait 150ms 400ms var(--ease-out) forwards;
+    }
+
+    @keyframes ledger-wait {
+        to {
+            opacity: 0.4;
+        }
+    }
+
+    .ledger-value {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .ledger-form {
+        grid-column: 2 / -1;
+        max-width: 26em;
+    }
+
+    @container (width < 34em) {
+        .ledger-row {
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 0.25em 1em;
+        }
+
+        .ledger-row > h2,
+        .ledger-form {
+            grid-column: 1 / -1;
+        }
+
+        .ledger-form {
+            margin-top: 0.25em;
+        }
+
+        /* A group's space (16px, the grid's gap included) between the row's name and its first field's. */
+        .ledger-form:not(:has(.name-sticker)) {
+            margin-top: calc(1rem - 0.25em);
+        }
+
+        .ledger-hint {
+            grid-column: 1 / -1;
+            grid-row: 3;
+            margin-top: 0;
+        }
+
+        .ledger-hint + * {
+            grid-column: 2;
+            grid-row: 2;
+        }
+
+        .ledger-row[data-open]:has(.name-sticker) > h2 {
+            padding-top: 0;
+        }
+    }
+
+    /* Too narrow for a value beside its action: the action goes under it. */
+    @container (width < 22em) {
+        .ledger-row {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .ledger-row > .ledger-hint,
+        .ledger-row > .ledger-hint + * {
+            grid-area: auto;
+        }
+
+        .ledger-row > :last-child:not(.ledger-value) {
+            justify-self: start;
+            margin-top: 0.5em;
+        }
+    }
+
+    /* The reader's initials sticker, half off its dashed slot. */
+    .name-sticker {
+        --sheet-edge: light-dark(var(--color-on-field), var(--color-paper));
+
+        position: relative;
+        flex: none;
+        width: 4.75rem;
+        height: 4.5rem;
+    }
+
+    .name-sticker-slot {
+        position: absolute;
+        left: 0;
+        top: 0.55rem;
+        width: 3.9rem;
+        aspect-ratio: 1;
+        border: 2px dashed color-mix(in oklab, var(--sheet-edge) 40%, transparent);
+        border-radius: 50%;
+    }
+
+    .name-sticker-face {
+        position: absolute;
+        left: 0.75rem;
+        top: 0;
+        width: 3.9rem;
+        filter: drop-shadow(2px 2px 0 var(--color-slab));
+        rotate: -4deg;
+    }
+
+    .name-sticker-face > svg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+    }
+
+    /* The one a save replaced: unseen but while it peels off, by its bottom-left corner. */
+    .name-sticker-face[data-old] {
+        opacity: 0;
+        transform-origin: 0 100%;
     }
 
     /* Settings › Subscriptions' rows, one shape in All, Categories and Feeds (FRR-98): the box (select mode only), the
@@ -3749,7 +3921,7 @@
     /* Focus scrolled into view never lands under what is pinned (WCAG 2.4.11): the header and the section bar, each its */
     /* measured height, 0px while it scrolls with the page; only while focus is in the page, so a Tab into the header */
     /* never scrolls it. */
-    html:has([data-reading-page] :focus) {
+    html:has(:is([data-reading-page], .ledger) :focus) {
         scroll-padding-top: calc(var(--shell-header-h, 0px) + var(--section-bar-h, 0px) + 1rem);
     }
 

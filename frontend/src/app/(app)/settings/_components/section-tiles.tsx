@@ -1,13 +1,19 @@
 // Settings' home: a tile per section, as rows, or two across from 36em of room once there are two or more; one outlined
 // link that rises onto the slab under a pointer, with a fixed description and a reserved line for the section's live status.
 
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
-import { READING_PAGE, SUBSCRIPTIONS_PAGE } from '@/lib/routes';
+import { ACCOUNT_PAGE, READING_PAGE, SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import type { SettingsSection } from '../../_lib/settings-sections';
 import { HeadingLink } from './heading-link';
 import { ReadingStatus } from './reading-status';
 import { SubscriptionsStatus } from './subscriptions-status';
+
+interface SectionTilesProps {
+    sections: readonly SettingsSection[];
+    // The Account tile's line, which needs the session: the page reads it.
+    accountStatus?: ReactNode;
+}
 
 const STATUS: Partial<Record<string, ComponentType>> = { [SUBSCRIPTIONS_PAGE]: SubscriptionsStatus, [READING_PAGE]: ReadingStatus };
 
@@ -16,7 +22,7 @@ const STATUS: Partial<Record<string, ComponentType>> = { [SUBSCRIPTIONS_PAGE]: S
 // One track no wider than the column, so a tile's long line wraps instead of widening the page.
 const GRID = 'grid grid-cols-[minmax(0,1fr)] gap-4 @min-[36em]:grid-cols-2';
 
-export function SectionTiles({ sections }: { sections: readonly SettingsSection[] }) {
+export function SectionTiles({ sections, accountStatus }: SectionTilesProps) {
     // One section is a row at every width: a lone card in a two-across grid would read as unfinished.
     const isGrid = sections.length > 1;
 
@@ -55,6 +61,7 @@ export function SectionTiles({ sections }: { sections: readonly SettingsSection[
                                         className={`mt-1.5 block min-h-[2lh] text-meta text-muted [@container(width<=20rem)]:min-h-[3lh] ${isGrid ? '' : '@min-[36em]:min-h-lh'}`}
                                     >
                                         {Status && <Status />}
+                                        {section.href === ACCOUNT_PAGE && accountStatus}
                                     </span>
                                 </span>
                                 <Icon name="next" className="ml-auto flex-none self-center text-ink-2" />

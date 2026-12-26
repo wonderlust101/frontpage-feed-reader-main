@@ -156,27 +156,6 @@ export const AUTH_PANELS = {
             { field: field('leaf'), icon: 'mark-read' },
         ],
     }),
-    changePassword: panel({
-        headline: 'Fresh\nPassword.',
-        line: 'Same desk. Nothing moves.',
-        guestLink: false,
-        wide: [
-            null,
-            { field: field('aqua'), icon: 'sign-out', label: 'Sign out other devices' },
-            null,
-            { field: field('tangerine'), icon: 'account' },
-            null,
-            { field: field('lilac'), icon: 'healthy' },
-            null,
-            null,
-            { field: PAPER, label: 'Yours' },
-        ],
-        band: [
-            { field: field('aqua'), icon: 'account' },
-            { field: field('tangerine'), icon: 'healthy' },
-            { field: field('lilac'), icon: 'sign-out' },
-        ],
-    }),
     pageError: panel({
         headline: 'The Door\nWon’t Open.',
         line: 'Give it another try.',

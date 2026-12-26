@@ -10,7 +10,7 @@ import type { z } from 'zod/mini';
 import { FormAlert } from '@/components/ui/form-alert';
 import { FormSkeleton } from '@/components/ui/form-skeleton';
 import { SubmitButton } from '@/components/ui/submit-button';
-import { READER_HOME, SETTINGS_HOME } from '@/lib/routes';
+import { ACCOUNT_PAGE, READER_HOME } from '@/lib/routes';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { forgetPendingEmail, readLinkedEmail, readPendingEmail, rememberPendingEmail } from '../email-storage';
 import { authErrorMessage } from '../auth-errors';
@@ -34,9 +34,9 @@ const SIGNED_IN_LINKS: FrameLinks = {
     guestLink: false,
 };
 
-// Opened from Settings (`?from=settings`), the ways out go back there.
+// Opened from Settings › Account (`?from=settings`), the ways out go back there.
 const FROM_SETTINGS_LINKS: FrameLinks = {
-    switchLink: { prompt: 'Not now?', label: 'Back to Settings', href: SETTINGS_HOME, onClick: forgetPendingEmail },
+    switchLink: { prompt: 'Not now?', label: 'Back to Account', href: ACCOUNT_PAGE, onClick: forgetPendingEmail },
     guestLink: false,
 };
 
@@ -81,7 +81,7 @@ export function VerifyEmailForm() {
             <VerifyEmailCodeStep
                 email={codeSentTo}
                 accountReady={signedIn && sentTo === null}
-                doneHref={isFromSettings ? SETTINGS_HOME : READER_HOME}
+                doneHref={isFromSettings ? ACCOUNT_PAGE : READER_HOME}
                 onChangeEmail={() => setChangingEmail(true)}
             />
         );

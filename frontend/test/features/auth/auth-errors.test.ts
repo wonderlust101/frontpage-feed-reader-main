@@ -15,10 +15,10 @@ describe('authErrorMessage', () => {
         ['INVALID_EMAIL', 'name@example.com'],
         ['PASSWORD_TOO_SHORT', `at least ${MIN_PASSWORD_LENGTH}`],
         ['PASSWORD_TOO_LONG', `at most ${MAX_PASSWORD_LENGTH}`],
+        ['INVALID_NAME', 'a name of up to 100 characters'],
         ['INVALID_PASSWORD', 'current password'],
         ['INVALID_TOKEN', 'reset link'],
         ['EMAIL_NOT_VERIFIED', 'confirm your email'],
-        ['UNAUTHORIZED', 'Sign back in'],
         ['INVALID_OTP', 'not the code we sent'],
         ['OTP_EXPIRED', 'expired'],
         ['TOO_MANY_ATTEMPTS', 'too many wrong codes'],
@@ -29,12 +29,14 @@ describe('authErrorMessage', () => {
     test('says how long to wait when rate-limited', () => {
         expect(authErrorMessage({ status: 429, retryAfterSeconds: 8 })).toBe('That’s a lot of tries in a row. Try again in 8 seconds.');
         expect(authErrorMessage({ status: 429, retryAfterSeconds: 1 })).toBe('That’s a lot of tries in a row. Try again in 1 second.');
+        expect(authErrorMessage({ status: 429, retryAfterSeconds: 287 })).toBe('That’s a lot of tries in a row. Try again in 5 minutes.');
+        expect(authErrorMessage({ status: 429, retryAfterSeconds: 61 })).toBe('That’s a lot of tries in a row. Try again in 2 minutes.');
         expect(authErrorMessage({ status: 429 })).toBe('That’s a lot of tries in a row. Take a minute, then try again.');
     });
 
     test('reports server and network trouble', () => {
-        expect(authErrorMessage({ status: 503 })).toContain('taking a short break');
-        expect(authErrorMessage({ status: 500 })).toContain('taking a short break');
+        expect(authErrorMessage({ status: 503 })).toBe('That’s a hiccup on our side. Try again in a moment.');
+        expect(authErrorMessage({ status: 500 })).toBe('That’s a hiccup on our side. Try again in a moment.');
         expect(authErrorMessage({ status: 0, offline: true })).toContain('Reconnect');
         expect(authErrorMessage({ status: 0, offline: false })).toBe('Frontpage isn’t answering right now. Try again in a few minutes.');
     });

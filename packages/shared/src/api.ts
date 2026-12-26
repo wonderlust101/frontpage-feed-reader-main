@@ -390,7 +390,7 @@ const CONTROL_CHARACTER = /\p{Cc}/u;
 // A letter, number, punctuation mark or symbol (emoji are symbols).
 const VISIBLE_CHARACTER = /[\p{L}\p{N}\p{P}\p{S}]/u;
 
-// A category name or feed title that shows as text: no control characters and at least one visible character. The API
+// A category name, feed title or reader's name that shows as text: no control characters and at least one visible character. The API
 // refuses the rest (a name of only zero-width spaces is a blank row); forms check it before sending.
 export function isReadableName(text: string): boolean {
     return !CONTROL_CHARACTER.test(text) && VISIBLE_CHARACTER.test(text);

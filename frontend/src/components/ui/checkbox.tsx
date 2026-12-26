@@ -1,4 +1,5 @@
-// A native checkbox drawn as an ink square; the whole label is the hit area.
+// A native checkbox drawn as an ink square; the whole label is the hit area. Forced colours drop the ink, so the ticked box
+// takes their own highlight.
 
 import type { ComponentProps } from 'react';
 import { CheckMark } from './check-mark';
@@ -19,10 +20,10 @@ export function Checkbox({ id, label, hint, className = '', ...inputProps }: Che
                     id={id}
                     type="checkbox"
                     aria-describedby={hintId}
-                    className="peer size-5 cursor-pointer appearance-none rounded-tag border-[1.5px] border-control-edge bg-control-fill checked:border-ink checked:bg-ink disabled:cursor-not-allowed disabled:opacity-40"
+                    className="peer size-5 cursor-pointer appearance-none rounded-tag border-[1.5px] border-control-edge bg-control-fill checked:border-ink checked:bg-ink disabled:cursor-not-allowed disabled:opacity-40 forced-colors:checked:bg-[Highlight]"
                     {...inputProps}
                 />
-                <CheckMark aria-hidden="true" className="pointer-events-none absolute size-3.5 text-ground opacity-0 peer-checked:opacity-100" />
+                <CheckMark aria-hidden="true" className="pointer-events-none absolute size-3.5 text-ground opacity-0 peer-checked:opacity-100 forced-colors:[color:HighlightText]" />
             </span>
             <span className="text-ui font-semibold">{label}</span>
             {hint && (

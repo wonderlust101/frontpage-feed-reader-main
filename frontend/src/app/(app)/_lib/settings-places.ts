@@ -1,14 +1,14 @@
-// Settings' places outside its own pages: the search's Go to list (its home, each section and the account's own pages,
+// Settings' places outside its own pages: the search's Go to list (its home, each section and the password's form,
 // found by name and keywords) and the closed sidebar's rail (after the way back; marked in Lemon, as their rows are).
 
 import type { RailPlace, ShellView } from '@/components/app-shell/nav-entries';
-import { SETTINGS_HOME } from '@/lib/routes';
+import { CHANGE_PASSWORD_HREF, SETTINGS_HOME } from '@/lib/routes';
 import { SETTINGS_SECTIONS } from './settings-sections';
 
 export const SETTINGS_PLACES: ShellView[] = [
     { href: SETTINGS_HOME, label: 'Settings', icon: 'manage', detail: 'Your account and each section', keywords: ['preferences', 'options', 'account', 'profile', 'email'] },
     ...SETTINGS_SECTIONS.map((section) => ({ href: section.href, label: `Settings › ${section.label}`, icon: section.icon, detail: section.description, keywords: section.keywords })),
-    { href: '/account/password', label: 'Change Password', icon: 'locked', detail: 'Account', keywords: ['password', 'security', 'sign in'] },
+    { href: CHANGE_PASSWORD_HREF, label: 'Change Password', icon: 'locked', detail: 'Account', keywords: ['password', 'security', 'sign in'] },
 ];
 
 export const SETTINGS_RAIL: RailPlace[] = [

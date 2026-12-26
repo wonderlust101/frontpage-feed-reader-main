@@ -138,6 +138,19 @@ describe('production cookies and rate limits', () => {
         expect((await prodAuth.handler(signInRequest('ada@example.com', '203.0.113.11'))).status).toBe(401);
     });
 
+    test('the current password can’t be checked without changing it, which has a limit (auth.routes.ts)', async () => {
+        const cookie = await signUp('guessed@example.com');
+        const res = await auth.handler(
+            new Request(`${API}/api/auth/verify-password`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', origin: 'http://localhost:3000', cookie },
+                body: JSON.stringify({ password: PASSWORD }),
+            }),
+        );
+
+        expect(res.status).toBe(404);
+    });
+
     test('session checks are never rate-limited, even from one IP (the site servers)', async () => {
         const prodAuth = createInProduction();
         const SESSION_CHECKS = 150;
@@ -196,6 +209,108 @@ describe('sign up and sign in', () => {
 
         await auth.api.signOut({ headers: new Headers({ cookie }) });
         expect(await auth.api.getSession({ headers: new Headers({ cookie }) })).toBeNull();
+    });
+});
+
+describe('what a user record accepts', () => {
+    const BAD_NAMES = ['', '   ', 'x'.repeat(101), 'a\nb', 'a\u0000b', '\u200b\u200b'];
+
+    // A request from the site, signed in when there is a cookie; answers with the status and Better Auth's error code.
+    async function post(path: string, body: Record<string, unknown>, cookie = '', headers: Record<string, string> = { origin: 'http://localhost:3000' }) {
+        const res = await auth.handler(
+            new Request(`${API}/api/auth/${path}`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', cookie, ...headers },
+                body: JSON.stringify(body),
+            }),
+        );
+        const answer = (await res.json()) as { code?: string } | null;
+
+        return { status: res.status, code: answer?.code };
+    }
+
+    function signUpAnyone() {
+        return signUp(`${crypto.randomUUID()}@example.com`);
+    }
+
+    async function readUser(cookie: string) {
+        const session = await auth.api.getSession({ headers: new Headers({ cookie }) });
+
+        return session!.user;
+    }
+
+    test.each(BAD_NAMES)('sign-up refuses the name %j and makes no account', async (name) => {
+        const reader = { email: 'bad-name@example.com', password: PASSWORD };
+
+        expect(await post('sign-up/email', { ...reader, name })).toEqual({ status: 400, code: 'INVALID_NAME' });
+        expect((await post('sign-in/email', reader)).status).toBe(401);
+    });
+
+    test('a bad name is refused before the email is looked up, so it can’t tell quietly who has an account', async () => {
+        await signUp('known@example.com');
+
+        const [known, unknown] = await Promise.all(
+            ['known@example.com', 'unknown@example.com'].map((email) => post('sign-up/email', { email, password: PASSWORD, name: '' })),
+        );
+
+        expect(known).toEqual({ status: 400, code: 'INVALID_NAME' });
+        expect(unknown).toEqual(known);
+    });
+
+    test.each([...BAD_NAMES, 42])('an edit refuses the name %j and keeps the old one', async (name) => {
+        const cookie = await signUpAnyone();
+
+        expect(await post('update-user', { name }, cookie)).toEqual({ status: 400, code: 'INVALID_NAME' });
+        expect((await readUser(cookie)).name).toBe('Ada');
+    });
+
+    test.each([
+        ['  Ada King  ', 'Ada King'],
+        ['Zoë O’Brien 🚀', 'Zoë O’Brien 🚀'],
+        ['x'.repeat(100), 'x'.repeat(100)],
+    ])('an edit saves %j as %j', async (name, saved) => {
+        const cookie = await signUpAnyone();
+
+        expect((await post('update-user', { name }, cookie)).status).toBe(200);
+        expect((await readUser(cookie)).name).toBe(saved);
+    });
+
+    test('a picture is refused on both routes: nothing shows one, and it would be read on every request', async () => {
+        const image = 'https://example.com/ada.png';
+        const refused = { status: 400, code: 'IMAGE_NOT_ALLOWED' };
+        const cookie = await signUpAnyone();
+
+        expect(await post('sign-up/email', { email: 'picture@example.com', password: PASSWORD, name: 'Ada', image })).toEqual(refused);
+        expect(await post('update-user', { image }, cookie)).toEqual(refused);
+        expect((await readUser(cookie)).image).toBeNull();
+    });
+
+    test.each([
+        ['another site', { origin: 'https://evil.example' }, 403],
+        ['a request that hides where it comes from', {}, 403],
+        ['a plain form, which a browser sends without asking first', { origin: 'http://localhost:3000', 'content-type': 'text/plain' }, 415],
+    ])('%s can’t change the name, even with the reader’s cookie', async (_, headers, status) => {
+        const cookie = await signUpAnyone();
+
+        expect((await post('update-user', { name: 'Eve' }, cookie, headers)).status).toBe(status);
+        expect((await readUser(cookie)).name).toBe('Ada');
+    });
+
+    test.each([
+        { emailVerified: true },
+        { email: 'eve@example.com' },
+        { id: 'someone-else' },
+        { role: 'admin' },
+        { createdAt: '2020-01-01T00:00:00.000Z' },
+    ])('%j sent with a name changes nothing but the name', async (extra) => {
+        const cookie = await signUpAnyone();
+        const before = await readUser(cookie);
+
+        await post('update-user', { name: 'Ada King', ...extra }, cookie);
+
+        const after = await readUser(cookie);
+
+        expect(after).toEqual({ ...before, name: after.name, updatedAt: after.updatedAt });
     });
 });
 
@@ -497,5 +612,16 @@ describe("Better Auth's log lines", () => {
         const printed = await printedDuring(() => auth.api.signUpEmail({ body: { email: 'twice-secret@example.com', password: PASSWORD, name: 'Ada' } }).catch(() => null));
 
         expect(printed).not.toContain('twice-secret@example.com');
+    });
+
+    test('a refused name and a wrong password are never printed', async () => {
+        const cookie = await signUp('quiet@example.com');
+        const headers = new Headers({ cookie });
+        const printed = await printedDuring(async () => {
+            await auth.api.updateUser({ body: { name: 'Secret\nName' }, headers }).catch(() => null);
+            await auth.api.changePassword({ body: { currentPassword: 'secret guess', newPassword: NEW_PASSWORD }, headers }).catch(() => null);
+        });
+
+        expect(printed).not.toMatch(/secret/i);
     });
 });

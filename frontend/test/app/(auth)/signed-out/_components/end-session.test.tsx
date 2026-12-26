@@ -45,7 +45,7 @@ describe('EndSession', () => {
         expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
     });
 
-    test.each(['/settings', '/settings/reading?x=1', '/account/password'])('does not set the flag when next (%p) needs an account', async (next) => {
+    test.each(['/settings', '/settings/reading?x=1', '/settings/account'])('does not set the flag when next (%p) needs an account', async (next) => {
         visit(next);
 
         await waitFor(() => expect(fullLoads).toEqual([next]));
