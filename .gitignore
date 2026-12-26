@@ -13,6 +13,7 @@ build/
 next-env.d.ts
 .eslintcache
 coverage/
+test-results/
 
 # ── Environment & secrets (only *.example files are committed) ─
 .env
