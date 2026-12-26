@@ -48,7 +48,7 @@ class ErrorPage extends Component<{ children: ReactNode }, { isFailed: boolean }
 async function hydrate(part: ReactNode) {
     const container = document.createElement('div');
 
-    container.innerHTML = '<div><p>Settings</p></div>';
+    container.innerHTML = '<div><div><p>Settings</p></div></div>';
     document.body.append(container);
 
     return await act(async () => render(<ErrorPage>{part}</ErrorPage>, { container, hydrate: true }));

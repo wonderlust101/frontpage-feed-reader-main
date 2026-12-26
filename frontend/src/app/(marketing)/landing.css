@@ -389,15 +389,6 @@
         width: min(1240px, 100%);
     }
 
-    /* A row far off screen isn't laid out until it comes near, which spares a slow phone most of the page's work. That also */
-    /* clips the row at its edge, so it gets room for its cards' shadows and gives the same back. */
-    .landing-feature-cell {
-        margin: -8px;
-        padding: 8px;
-        content-visibility: auto;
-        contain-intrinsic-height: auto var(--row-guess, 900px);
-    }
-
     .landing-feature {
         display: grid;
         grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
@@ -444,10 +435,6 @@
             padding-block: clamp(56px, 12svh, 180px) clamp(0px, (1145px - 100svh) / 2, 80px);
         }
 
-        .landing-feature-cell {
-            --row-guess: max(900px, 100svh);
-        }
-
         .landing-feature {
             min-height: 100svh;
             padding-block: 80px;
@@ -490,6 +477,41 @@
 
     .landing-picture {
         min-width: 0;
+    }
+
+    /* The server's picture and the live one share one place while they swap. */
+    .landing-near {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+
+        > * {
+            grid-area: 1 / 1;
+        }
+    }
+
+    /* The server's picture, until its script takes over (when-near.tsx). Off screen it isn't laid out, which spares a slow */
+    /* phone most of the page's work. That also clips it at its edge, so it gets room for its shadows and gives the same back. */
+    .landing-far {
+        margin: -8px;
+        padding: 8px;
+        content-visibility: auto;
+        contain-intrinsic-height: auto var(--picture-guess, 800px);
+    }
+
+    .landing-feature-cell:nth-child(2) {
+        --picture-guess: 695px;
+
+        @media (max-width: 760px) {
+            --picture-guess: 490px;
+        }
+    }
+
+    .landing-feature-cell:nth-child(3) {
+        --picture-guess: 870px;
+    }
+
+    .landing-feature-cell:nth-child(4) {
+        --picture-guess: 710px;
     }
 
     /* A card and the sticker standing on its top edge. */

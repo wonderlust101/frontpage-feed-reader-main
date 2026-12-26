@@ -14,6 +14,7 @@ export function whenNear<Props extends object>(load: Load<Props>): ComponentType
     return function NearPicture(props: Props) {
         const boxRef = useRef<HTMLDivElement>(null);
         const [Picture, setPicture] = useState<ComponentType<Props> | null>(null);
+        const [isSwapped, setIsSwapped] = useState(false);
 
         useEffect(() => {
             const box = boxRef.current;
@@ -63,21 +64,36 @@ export function whenNear<Props extends object>(load: Load<Props>): ComponentType
             const { default: Drawn } = use(onServer);
 
             return (
-                <div>
-                    <Drawn {...props} />
+                <div className="landing-near">
+                    <div className="landing-far">
+                        <Drawn {...props} />
+                    </div>
                 </div>
             );
         }
 
-        if (Picture) {
-            return (
-                <div key="live">
-                    <Picture {...props} />
-                </div>
-            );
+        // The new picture goes in before the old one comes out, both in the same place, and is measured in between: Safari counts
+        // only what it has laid out, so without that it sees a shorter page for a moment and scrolls back.
+        function endSwap(box: HTMLDivElement | null) {
+            if (!box)
+                return;
+
+            box.getBoundingClientRect();
+            setIsSwapped(true);
         }
 
-        // Given as raw HTML, the server's markup is never compared or cleared while React takes over the page around it.
-        return <div key="server" ref={boxRef} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: '' }} />;
+        return (
+            <div className="landing-near">
+                {Picture ? (
+                    <div key="live" ref={endSwap}>
+                        <Picture {...props} />
+                    </div>
+                ) : null}
+                {/* Given as raw HTML, the server's markup is never compared or cleared while React takes over the page around it. */}
+                {isSwapped ? null : (
+                    <div key="server" ref={boxRef} className="landing-far" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: '' }} />
+                )}
+            </div>
+        );
     };
 }
