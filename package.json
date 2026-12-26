@@ -29,6 +29,7 @@
         "test": "bun run --cwd backend test && bun run --cwd frontend test && bun run --cwd packages/shared test",
         "test:live": "bun run --cwd backend test:live",
         "fixtures:feeds": "bun run --cwd backend fixtures:feeds",
+        "test:e2e": "bun run --cwd frontend test:e2e",
         "test:watch": "bun run --cwd backend test:watch",
         "seed:guest": "bun run --cwd backend seed:guest",
         "backfill:link-only": "bun run --cwd backend backfill:link-only",
