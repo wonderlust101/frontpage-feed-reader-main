@@ -355,11 +355,19 @@
     }
 
     /* Features: three rows that swap sides, each a heading and a line beside a picture of the shipped part. */
+    /* The six features. Every gap is one of these: between the words and the picture, between cards, inside a card. A */
+    /* card's sticker stands 26px over it, so stacked cards sit 14px apart in the grid and 40px edge to edge. */
     .landing-features {
+        --row-gap: 160px;
+        --column-gap: 64px;
+        --stack-gap: 14px;
+        --side-gap: 16px;
+        --card-room: 24px;
+        --sheet-room: 16px;
         display: grid;
         justify-items: center;
-        gap: 56px;
-        padding: 96px clamp(1rem, 0.4rem + 2.6vw, 4.5rem) 40px;
+        gap: 96px;
+        padding: 56px clamp(1rem, 0.4rem + 2.6vw, 4.5rem) 96px;
     }
 
     .landing-section-title {
@@ -376,72 +384,118 @@
 
     .landing-feature-rows {
         display: grid;
-        gap: 72px;
-        width: min(1080px, 100%);
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--row-gap);
+        width: min(1240px, 100%);
     }
 
     .landing-feature {
         display: grid;
         grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
         align-items: center;
-        gap: 56px;
+        gap: 24px var(--column-gap);
     }
 
-    .landing-feature:nth-child(2) {
+    .landing-feature-cell:nth-child(even) > .landing-feature {
         grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
     }
 
-    .landing-feature:nth-child(2) > .landing-feature-text {
+    .landing-feature-cell:nth-child(even) .landing-feature-text {
         order: 2;
     }
 
     .landing-feature-text {
         display: grid;
         justify-items: start;
-        gap: 14px;
+        gap: 16px;
     }
 
     .landing-feature-text > p {
         max-width: 34ch;
+        font-size: calc(var(--text-ui) * 1.2);
     }
 
     .landing-feature-title {
         margin: 0;
         font-family: var(--font-display);
-        font-size: calc(clamp(1.9rem, 1.2rem + 2.2vw, 3rem) * var(--text-scale));
+        font-size: calc(4rem * var(--text-scale));
         font-weight: 700;
         line-height: 1;
         letter-spacing: -0.02em;
         text-wrap: balance;
     }
 
-    @media (max-width: 760px) {
-        .landing-feature,
-        .landing-feature:nth-child(2) {
-            grid-template-columns: minmax(0, 1fr);
-            gap: 20px;
+    /* On desktops a feature sits in the middle of its own screen. The pictures keep their size; only the space around */
+    /* them grows, and never drops below the 160px between features. The title over them gets about as much space above */
+    /* as below, and the last one keeps 160px to the closing on short screens, which taller ones have already. */
+    @media (min-width: 961px) and (min-aspect-ratio: 1/1) {
+        .landing-features {
+            --row-gap: 0px;
+            gap: 16px;
+            padding-block: clamp(56px, 12svh, 180px) clamp(0px, (1145px - 100svh) / 2, 80px);
         }
 
-        .landing-feature:nth-child(2) > .landing-feature-text {
+        .landing-feature {
+            min-height: 100svh;
+            padding-block: 80px;
+        }
+    }
+
+    /* One column: the words go over the picture, so no picture is squeezed. */
+    @media (max-width: 960px) {
+        .landing-features {
+            --row-gap: 96px;
+            --card-room: 20px;
+            gap: 64px;
+            padding-bottom: 32px;
+        }
+
+        .landing-feature,
+        .landing-feature-cell:nth-child(even) > .landing-feature {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .landing-feature-cell:nth-child(even) .landing-feature-text {
             order: 0;
         }
+    }
 
-        .landing-feature-rows {
-            gap: 56px;
+    @media (max-width: 760px) {
+        .landing-features {
+            --card-room: 16px;
+            --sheet-room: 8px;
+        }
+
+        .landing-feature-title {
+            font-size: calc(clamp(1.9rem, 1.2rem + 2.2vw, 3rem) * var(--text-scale));
+        }
+
+        .landing-feature-text > p {
+            font-size: var(--text-body);
         }
     }
 
     .landing-picture {
+        min-width: 0;
+    }
+
+    /* A card and the sticker standing on its top edge. */
+    .landing-part {
         position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
         min-width: 0;
         padding-top: 26px;
     }
 
-    /* The sticker naming a picture, on its card's top edge (on the stepper's corner for the reading picture). */
+    .landing-part[data-from] {
+        display: none;
+    }
+
     .landing-tag {
         position: absolute;
         top: 0;
-        left: 18px;
+        left: 16px;
         z-index: 1;
         display: inline-flex;
         align-items: center;
@@ -458,107 +512,433 @@
         white-space: nowrap;
     }
 
-    /* Two states of a picture in one cell: the first until the picture has been seen, then the second. The cell is as */
-    /* big as the bigger state, so the change moves nothing. */
-    .landing-states {
+    @media (max-width: 760px) {
+        .landing-tag {
+            top: 4px;
+            height: 30px;
+            padding: 0 9px;
+            font-size: 0.84375rem;
+        }
+    }
+
+    /* A list page's own padding; on phones its rows run to the card's edge, as the reader's do. */
+    .landing-app,
+    .landing-page-picture,
+    .landing-halves > * {
+        padding: var(--sheet-room) var(--sheet-room) 0;
+    }
+
+    .landing-app,
+    .landing-page-picture {
+        overflow: hidden;
+    }
+
+    .landing-page-picture {
+        min-width: 0;
+        border-radius: calc(var(--radius-stage) - 2px);
+        background: var(--color-workspace);
+    }
+
+    .landing-page-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 4px 12px;
+    }
+
+    .landing-toolbar {
         display: grid;
+        gap: 12px;
+        margin-bottom: 10px;
     }
 
-    .landing-states > * {
-        grid-area: 1 / 1;
+    @media (max-width: 760px) {
+        .landing-app,
+        .landing-page-picture,
+        .landing-halves > * {
+            padding-inline: 0;
+        }
+
+        .landing-page-head {
+            padding-inline: 14px;
+        }
+
+        /* The reader has no layout switcher on a phone. */
+        .landing-toolbar {
+            display: none;
+        }
     }
 
-    .landing-states > :last-child,
-    [data-seen] .landing-states > :first-child,
-    [data-seen].landing-states > :first-child {
-        visibility: hidden;
+    /* 1. A category's page beside the sidebar. */
+    .landing-pages {
+        display: grid;
+        gap: var(--stack-gap) var(--side-gap);
     }
 
-    [data-seen] .landing-states > :last-child,
-    [data-seen].landing-states > :last-child {
-        visibility: visible;
+    .landing-library {
+        display: grid;
+        grid-template-columns: 210px minmax(0, 1fr);
+        overflow: hidden;
+        background: var(--color-panel);
     }
 
-    /* The column may shrink below the stepper's one line, so with very large text the stepper wraps, not the page. */
+    .landing-library > .landing-page-picture {
+        border-left: var(--rule-width) solid var(--color-rule-soft);
+        border-radius: 0;
+    }
+
+    .landing-sidebar {
+        padding: var(--sheet-room) 8px;
+    }
+
+    .landing-sidebar-title {
+        padding: 0 12px 4px;
+        font-family: var(--font-display);
+        font-size: var(--text-body);
+        font-weight: 700;
+    }
+
+    @media (max-width: 760px) {
+        .landing-library {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .landing-library > .landing-page-picture {
+            border-top: var(--rule-width) solid var(--color-rule-soft);
+            border-left: 0;
+        }
+    }
+
+    /* 2. Cards run on past the card's edge, as a page does. */
+    .landing-layouts {
+        height: 528px;
+        overflow: hidden;
+    }
+
+    /* Two whole cards stretch to the picture's height, their feet lined up as in the reader. */
+    @media (max-width: 760px) {
+        .landing-layouts {
+            display: grid;
+            height: auto;
+            min-height: 25rem;
+        }
+
+        .landing-layouts :is(.article-list, .day-list) {
+            height: 100%;
+        }
+    }
+
+    /* 3. An article beside its settings. */
     .landing-reading {
         display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 8px;
-        padding-top: 14px;
+        grid-template-columns: minmax(0, 1fr) 322px;
+        align-items: start;
+        gap: var(--stack-gap) var(--side-gap);
+        container: landing-reading / inline-size;
     }
 
-    .landing-stepper {
-        position: relative;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        max-width: 100%;
-        gap: 4px;
-        justify-self: end;
-        margin-right: 14px;
-        padding: 4px 4px 4px 12px;
-        border-radius: 12px;
+    .landing-article,
+    .landing-settings,
+    .landing-step,
+    .landing-spoken {
+        padding: var(--card-room);
+        overflow: hidden;
     }
 
-    .landing-stepper > .landing-tag {
-        top: -33px;
-        left: -12px;
-    }
-
-    .landing-story {
-        padding: 20px 22px;
-    }
-
-    /* The text sits at the top; the room kept for the larger size is below it. */
-    .landing-story > div {
+    .landing-settings {
         display: grid;
         align-content: start;
-        gap: 12px;
+        gap: 16px;
     }
 
-    .landing-story-title {
-        font-family: var(--font-display);
-        font-size: calc(1.35rem * var(--text-scale));
-        font-weight: 700;
-        line-height: 1.15;
-        letter-spacing: -0.01em;
+    @media (max-width: 760px) {
+        .landing-reading {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        /* The settings first: they are what the words above talk about. */
+        .landing-reading > .landing-part:first-child {
+            order: 2;
+        }
     }
 
-    .landing-story-text {
-        max-width: 42ch;
-        color: var(--color-ink-2);
-        font-size: calc(1rem * var(--text-scale));
-        line-height: 1.65;
-    }
-
-    .landing-story-larger > .landing-story-title {
-        font-size: calc(1.6rem * var(--text-scale));
-    }
-
-    .landing-story-larger > .landing-story-text {
-        font-size: calc(1.15rem * var(--text-scale));
-    }
-
-    /* Clips, so a line of the shipped card that can't wrap stays inside the picture at very large text. */
-    .landing-added {
+    /* 4. One page in two themes, over two close-ups. */
+    .landing-eyes,
+    .landing-ways,
+    .landing-adding,
+    .landing-adding-steps {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
-        overflow: hidden;
-        gap: 16px;
-        padding: 18px;
+        gap: var(--stack-gap) var(--side-gap);
     }
 
-    .landing-address {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        min-height: 48px;
-        padding: 0 14px;
+    .landing-halves {
+        display: grid;
+        overflow: hidden;
+    }
+
+    .landing-halves > * {
+        grid-area: 1 / 1;
+        min-width: 0;
+        background: var(--color-workspace);
+        color: var(--color-ink);
+    }
+
+    .landing-halves > :first-child {
+        clip-path: inset(0 50% 0 0);
+    }
+
+    .landing-halves > :last-child {
+        clip-path: inset(0 0 0 50%);
+    }
+
+    .landing-tag + .landing-tag {
+        left: calc(50% + 16px);
+    }
+
+    .landing-close-ups {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--stack-gap) var(--side-gap);
+    }
+
+    /* The story at 2.35 times its size, cut off by its card: a corner of the page under a magnifying glass. */
+    .landing-close-up {
+        position: relative;
+        height: 214px;
+        overflow: hidden;
+    }
+
+    .landing-close-up > * {
+        position: absolute;
+        inset: 0;
+        background: var(--color-workspace);
+        color: var(--color-ink);
+    }
+
+    .landing-close-up .day-group {
+        width: 536px;
+        margin-top: 24px;
+        padding-top: 6px;
+        border-top: 1px solid var(--color-rule-soft);
+        scale: 2.35;
+        transform-origin: 0 0;
+    }
+
+    @media (max-width: 760px) {
+        .landing-close-ups {
+            column-gap: 12px;
+        }
+
+        .landing-close-up {
+            height: 172px;
+        }
+
+        .landing-close-up .day-group {
+            width: 350px;
+            margin-top: 14px;
+            scale: 1.7;
+        }
+
+        .landing-close-ups .landing-tag {
+            padding: 0 8px;
+            font-size: 0.8125rem;
+        }
+
+        .landing-close-ups .landing-tag > svg {
+            display: none;
+        }
+    }
+
+    @media (max-width: 374px) {
+        .landing-close-ups .landing-tag {
+            padding: 0 6px;
+            border-width: 2px;
+            font-size: 0.71875rem;
+        }
+    }
+
+    /* 5. The ring is the reader's own (TITLE_FOCUS in article-row.tsx), on the first article. */
+    .landing-focused .day-list > li:first-child {
+        border-bottom-color: transparent;
+        outline: 2px solid var(--color-focus);
+        outline-offset: -5px;
+        box-shadow: inset 0 0 0 5px var(--color-focus-halo);
+    }
+
+    .landing-spoken > ul {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px 20px;
+    }
+
+    .landing-spoken li {
+        display: grid;
+        align-content: start;
+        gap: 1px;
+    }
+
+    .landing-spoken span {
+        color: var(--color-meta);
+        font-size: var(--text-meta);
+    }
+
+    .landing-spoken b {
+        font-weight: 600;
+        line-height: 1.35;
         overflow-wrap: anywhere;
-        border: 1.5px solid var(--landing-line);
-        border-radius: 10px;
-        background: var(--color-ground);
-        font-size: var(--text-ui);
+    }
+
+    .landing-spoken li:nth-child(-n + 2) {
+        grid-column: 1 / -1;
+    }
+
+    /* The heading is what a reader jumps to, so it is the one set large. */
+    .landing-spoken li:nth-child(2) b {
+        font-family: var(--font-display);
+        font-size: calc(1.3rem * var(--text-scale));
+        font-weight: 700;
+        line-height: 1.25;
+    }
+
+    /* How much of each list there is room for. */
+    .landing-library .day-list > li:nth-child(n + 4),
+    .landing-halves .day-list > li:nth-child(n + 3),
+    .landing-focused .day-list > li:nth-child(n + 3),
+    .landing-spoken li:nth-child(n + 5),
+    .landing-article .article-body > p:nth-child(n + 6) {
+        display: none;
+    }
+
+    @container landing-reading (width < 600px) {
+        .landing-article .article-body > p:nth-child(n + 3) {
+            display: none;
+        }
+    }
+
+    @media (max-width: 760px) {
+        .landing-library .day-list > li:nth-child(n + 3),
+        .landing-layouts .day-list > li:nth-child(n + 3),
+        .landing-article .article-body > p:nth-child(n + 2) {
+            display: none;
+        }
+    }
+
+    /* A second card would be too narrow for its own title. */
+    @media (max-width: 374px) {
+        .landing-layouts .day-list > li:nth-child(n + 2) {
+            display: none;
+        }
+    }
+
+    /* From here the pictures show more of the app, never the same drawn larger. */
+    @media (min-width: 1680px) {
+        .landing-feature-rows {
+            width: 1560px;
+        }
+
+        .landing-feature {
+            grid-template-columns: 476px minmax(0, 1fr);
+        }
+
+        .landing-feature-cell:nth-child(even) > .landing-feature {
+            grid-template-columns: minmax(0, 1fr) 476px;
+        }
+
+        .landing-part[data-from='wide'] {
+            display: grid;
+        }
+
+        .landing-library {
+            grid-template-columns: 248px minmax(0, 1fr);
+        }
+
+        .landing-layouts {
+            height: 612px;
+        }
+
+        .landing-article {
+            padding: 32px 40px;
+        }
+
+        .landing-eyes,
+        .landing-ways {
+            grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+        }
+
+        .landing-close-ups {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: repeat(2, minmax(0, 1fr));
+        }
+
+        .landing-close-up {
+            height: auto;
+        }
+
+        .landing-spoken > ul {
+            grid-template-columns: minmax(0, 1fr);
+            align-content: start;
+            gap: 14px;
+        }
+
+        .landing-adding {
+            grid-template-columns: 440px minmax(0, 1fr);
+        }
+
+        .landing-library .day-list > li:nth-child(4),
+        .landing-halves .day-list > li:nth-child(n),
+        .landing-focused .day-list > li:nth-child(n),
+        .landing-article .article-body > p:nth-child(n) {
+            display: block;
+        }
+
+        .landing-spoken li:nth-child(n) {
+            display: grid;
+        }
+
+        .landing-adding > .landing-part .day-list > li:nth-child(n + 5) {
+            display: none;
+        }
+    }
+
+    @media (min-width: 2200px) {
+        .landing-features {
+            --column-gap: 96px;
+        }
+
+        .landing-feature-rows {
+            width: 2080px;
+        }
+
+        .landing-part[data-from='widest'] {
+            display: grid;
+        }
+
+        .landing-pages {
+            grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        }
+
+        .landing-layouts {
+            height: 648px;
+        }
+
+        .landing-reading {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) 322px;
+            align-items: stretch;
+        }
+
+        .landing-reading > .landing-part:last-child {
+            align-self: start;
+        }
+
+        .landing-library .day-list > li:nth-child(n),
+        .landing-adding > .landing-part .day-list > li:nth-child(n) {
+            display: block;
+        }
+
+        .landing-article .article-body > p:nth-child(n + 6) {
+            display: none;
+        }
     }
 
     /* Closing: the page ends the way a caught-up list does. */
@@ -622,8 +1002,7 @@
 }
 
 /* The landing's pictures of shipped components, adjusted outside the layer so they win over the components' own */
-/* utilities: the day heading held still in the card's colour, row dividers in the card's line colour, and the */
-/* added-feed card without its actions (they belong to the dialog, not to this picture of what was added). */
+/* utilities. The sample's sheets: the day heading held still in the card's colour, row dividers in its line colour. */
 .landing-sheet .day-group h2 {
     position: static;
     background: var(--landing-card);
@@ -634,8 +1013,75 @@
     border-color: var(--landing-line);
 }
 
-.landing-added [data-added-actions] {
-    display: none;
+/* The rows' pictures: the day heading held still in the card, and the reader's text at the picture's size. */
+.landing-picture .day-group h2 {
+    position: static;
+    background: transparent;
+}
+
+@media (max-width: 760px) {
+    .landing-picture .day-group h2 {
+        margin-inline: 12px;
+    }
+}
+
+.landing-article .type-headline {
+    font-size: calc(1.5rem * var(--text-scale));
+    line-height: 1.12;
+}
+
+.landing-article .article-body {
+    font-size: calc(1.05rem * var(--text-scale));
+}
+
+.landing-lexend :is(.type-headline, .article-body) {
+    font-family: var(--font-lexend), sans-serif;
+}
+
+.landing-lexend .article-body {
+    line-height: 1.8;
+}
+
+@media (max-width: 760px) {
+    .landing-article .type-headline {
+        font-size: calc(1.7rem * var(--text-scale));
+    }
+
+    .landing-article .article-body {
+        font-size: calc(1.15rem * var(--text-scale));
+    }
+}
+
+@media (min-width: 1680px) {
+    .landing-article .type-headline {
+        font-size: calc(2.1rem * var(--text-scale));
+    }
+
+    .landing-article .article-body {
+        font-size: calc(1.2rem * var(--text-scale));
+    }
+}
+
+/* The settings beside an article are drawn a little smaller, so all four fit next to it. */
+@media (min-width: 761px) {
+    .landing-settings > * {
+        zoom: 0.88;
+    }
+}
+
+/* The added card's buttons in one line from the left, as its other lines start. */
+.landing-step [data-added-actions] {
+    display: block;
+}
+
+.landing-step [data-added-actions] > button + button {
+    margin-left: 12px;
+}
+
+/* On phones the reader keeps the form's buttons stuck to the screen's edge; in a picture they stay in the form. */
+.landing-step [class*='sticky'] {
+    position: static;
+    background: transparent;
 }
 
 /* On a coloured band, a 3px ink ring with a 2px workspace gap, in both themes. Unlayered, like the global ring it */

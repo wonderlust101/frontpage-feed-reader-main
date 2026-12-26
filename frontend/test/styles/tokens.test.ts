@@ -68,3 +68,12 @@ describe('token contrast', () => {
         expect(contrast('#8a8a8a', token('ground').dark)).toBeGreaterThanOrEqual(3);
     });
 });
+
+// The landing shows high contrast in one box. It has to be the app's own, so the box and the setting share one rule.
+describe('data-contrast-scope', () => {
+    test('uses the same values as the Contrast setting', () => {
+        const sheet = readFileSync(join(import.meta.dir, '../../src/styles/tokens.css'), 'utf8');
+
+        expect(sheet).toMatch(/:root\[data-contrast='more'\],\s*\[data-contrast-scope='more'\] \{/);
+    });
+});

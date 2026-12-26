@@ -225,7 +225,9 @@
     --reading-face: var(--font-onest);
 }
 
-:root[data-contrast='more'] {
+/* [data-contrast-scope='more'] gives one box high contrast (the landing's close-up of it), as data-theme-scope does a theme. */
+:root[data-contrast='more'],
+[data-contrast-scope='more'] {
     --color-rule: var(--color-ink);
     --color-ink-2: var(--color-ink);
     --color-meta: light-dark(#3d3d3d, #c9c9c9);

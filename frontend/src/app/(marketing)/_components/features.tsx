@@ -1,16 +1,20 @@
-// Three features, each beside a picture of the shipped part of the app that does it. The pictures are hidden from
-// assistive tech and can't be reached (the heading and line carry the meaning); each wears one sticker naming it.
+// Six features, each beside a picture made of the shipped parts that do it. The pictures are hidden from assistive tech
+// and can't be reached: the heading and line carry the meaning.
 
 import type { ReactNode } from 'react';
-import { FieldDot, NavRow } from '@/components/app-shell/nav-row';
-import { Icon, type IconName } from '@/components/ui/icon';
-import { READER_HOME } from '@/lib/routes';
-import { SAMPLE_CATEGORY_ROWS } from '../_data/sample-front-page';
-import { AddedCardPicture } from './added-card-picture';
-import { SeenOnce } from './seen-once';
+import { FeedSticker } from '@/components/ui/feed-sticker';
+import { SAMPLE_FIELDS, sampleArticles } from '../_data/sample-front-page';
+import AddFeedPicture from './pictures/add-feed-picture';
+import { CategoryPicture } from './pictures/category-picture';
+import { EyesPicture } from './pictures/eyes-picture';
+import { KeyboardPicture } from './pictures/keyboard-picture';
+import { LayoutsPicture } from './pictures/layouts-picture';
+import { DayPicture, ListPicture } from './pictures/list-picture';
+import { PagePicture } from './pictures/page-picture';
+import ReadingPicture from './pictures/reading-picture';
 
-const STORY_TITLE = 'Why your stock tastes flat, and the one-hour fix';
-const STORY_TEXT = 'Roast the bones first, keep it below a simmer, and salt at the very end. Nothing else on the page.';
+const FOUND_ARTICLES = sampleArticles(['stock', 'pan', 'beans', 'soup', 'knife', 'rice']);
+const FOUND_UNREAD = 3;
 
 export function Features() {
     return (
@@ -20,119 +24,51 @@ export function Features() {
             </h2>
             <div className="landing-feature-rows">
                 <Feature title="Every Feed in Its Place" line="Sort your feeds into color-coded categories, like Cooking or Football, and the number next to each one tells you how much is new. Recipes and match reports never have to share a shelf.">
-                    <Picture tag={{ label: '7 unread', icon: 'empty-inbox', field: 'var(--color-field-sky)', tilt: -4 }}>
-                        <SeenOnce className="landing-card landing-states">
-                            <CategoryRows current="All Items" />
-                            <CategoryRows current="Cooking" />
-                        </SeenOnce>
-                    </Picture>
+                    <CategoryPicture />
+                </Feature>
+                <Feature title="List Person or Card Person?" line="Show any page as a quick list, a list with pictures, or big cards. Each page remembers your pick, so News can stay a tidy list while Cooking shows off its photos.">
+                    <LayoutsPicture />
                 </Feature>
                 <Feature title="Get Comfy and Read" line="Open any story in a calm, clean reader, then fuss with it until it feels like your favorite book. You can change the text size, typeface, line spacing and line length.">
-                    <Picture>
-                        <SeenOnce className="landing-reading">
-                            <span className="landing-stepper landing-card">
-                                <Tag label="Your size" icon="reading-face" field="var(--color-field-lilac)" tilt={-4} />
-                                <span className="text-meta font-semibold text-ink-2">Text size</span>
-                                {/* A text-size stepper, drawn without actions. */}
-                                <span className="tool-button">
-                                    <Icon name="text-smaller" />
-                                </span>
-                                <span className="landing-states w-12 text-center text-ui font-semibold">
-                                    <span>100%</span>
-                                    <span>125%</span>
-                                </span>
-                                <span className="tool-button">
-                                    <Icon name="text-larger" />
-                                </span>
-                            </span>
-                            <div className="landing-card landing-states landing-story">
-                                <Story />
-                                <Story isLarger />
-                            </div>
-                        </SeenOnce>
-                    </Picture>
+                    <ReadingPicture />
+                </Feature>
+                <Feature title="Kind to Your Eyes at 2 AM" line="Frontpage follows your device, so when your phone goes dark for the night, your page does too. It also follows your high contrast and reduced motion settings.">
+                    <EyesPicture />
+                </Feature>
+                <Feature title="Mouse Optional" line="Get around with just your keyboard, or with a screen reader. A clear outline always shows where you are, so it’s hard to get lost.">
+                    <KeyboardPicture />
                 </Feature>
                 <Feature title="Just Toss Us a Link" line="Paste a site’s address and we’ll fetch its feed, which is the list of new stories the site publishes. You’ll never have to hunt for an RSS link yourself. Newsletters work too, as long as they have a feed.">
-                    <Picture tag={{ label: 'Found it', icon: 'mark-read', field: 'var(--color-field-leaf)', tilt: -3 }}>
-                        <div className="landing-card landing-added">
-                            <span className="landing-address">
-                                <Icon name="website" />
-                                slowkitchen.blog
-                            </span>
-                            <AddedCardPicture />
-                        </div>
-                    </Picture>
+                    <AddFeedPicture feedPage={<FoundFeed />} />
                 </Feature>
             </div>
         </section>
     );
 }
 
+// The row sits in a cell of its own, so it can be held in place while the cell scrolls by.
 function Feature({ title, line, children }: { title: string; line: string; children: ReactNode }) {
     return (
-        <div className="landing-feature">
-            <div className="landing-feature-text">
-                <h3 className="landing-feature-title">{title}</h3>
-                <p className="text-body text-ink-2">{line}</p>
+        <div className="landing-feature-cell">
+            <div className="landing-feature">
+                <div className="landing-feature-text">
+                    <h3 className="landing-feature-title">{title}</h3>
+                    <p className="text-ink-2">{line}</p>
+                </div>
+                <div className="landing-picture" aria-hidden="true" inert>
+                    {children}
+                </div>
             </div>
-            {children}
         </div>
     );
 }
 
-interface TagProps {
-    label: string;
-    icon: IconName;
-    field: string;
-    tilt: number;
-}
-
-function Picture({ tag, children }: { tag?: TagProps; children: ReactNode }) {
+function FoundFeed() {
     return (
-        <div className="landing-picture" aria-hidden="true" inert>
-            {tag && <Tag {...tag} />}
-            {children}
-        </div>
-    );
-}
-
-function Tag({ label, icon, field, tilt }: TagProps) {
-    return (
-        <span className="landing-tag" style={{ background: field, rotate: `${tilt}deg` }}>
-            <Icon name={icon} size="inline" />
-            {label}
-        </span>
-    );
-}
-
-// The sidebar's category list as shipped, with one row current. Not a size container: the rows keep their wide layout (the
-// count beside the name), as the sidebar shows them, in a picture narrower than the sidebar. The column may shrink below
-// the rows' content, so very large text shortens the names rather than widening the page.
-function CategoryRows({ current }: { current: string }) {
-    return (
-        <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5 p-2.5">
-            {SAMPLE_CATEGORY_ROWS.map((row) => (
-                <li key={row.name}>
-                    <NavRow
-                        href={READER_HOME}
-                        label={row.name}
-                        lead={row.name === 'All Items' ? <Icon name="all-items" /> : <FieldDot color={row.field} />}
-                        color={row.field}
-                        isCurrent={row.name === current}
-                        count={row.unread}
-                    />
-                </li>
-            ))}
-        </ul>
-    );
-}
-
-// The reader's text at 100%, and at 125% in the same cell: the cell keeps the larger size's room below the text.
-function Story({ isLarger = false }: { isLarger?: boolean }) {
-    return (
-        <div className={isLarger ? 'landing-story-larger' : ''}>
-            <p className="landing-story-title">{STORY_TITLE}</p>
-            <p className="landing-story-text">{STORY_TEXT}</p>
-        </div>
+        <PagePicture sticker={<FeedSticker feedId="Slow Kitchen" title="Slow Kitchen" size="header" />} name="Slow Kitchen" unread={FOUND_UNREAD} total={48}>
+            <DayPicture field={SAMPLE_FIELDS.Cooking} unread={FOUND_UNREAD}>
+                <ListPicture articles={FOUND_ARTICLES} unread={FOUND_UNREAD} byline="none" />
+            </DayPicture>
+        </PagePicture>
     );
 }

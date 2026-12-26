@@ -2394,7 +2394,8 @@
 }
 
 /* Under a date heading, grey text (times, meta) steps up to ink 2 in high contrast; the soft edges already turn ink. */
-:root[data-contrast='more'] .day-group {
+:root[data-contrast='more'] .day-group,
+[data-contrast-scope='more'] .day-group {
     --color-meta: var(--color-ink-2);
 }
 
@@ -3285,7 +3286,9 @@
         .reading-segments[data-fit='short'] {
             flex-direction: column;
 
+            /* As tall as what it holds: a picture over a word needs more than the least height. */
             .reading-segment {
+                flex: none;
                 white-space: normal;
             }
 
@@ -3309,6 +3312,7 @@
             flex-direction: column;
 
             .reading-segment {
+                flex: none;
                 white-space: normal;
             }
 
@@ -3332,6 +3336,7 @@
             flex-direction: column;
 
             .reading-segment {
+                flex: none;
                 white-space: normal;
             }
 

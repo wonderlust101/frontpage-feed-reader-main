@@ -13,7 +13,8 @@ export interface SampleArticle {
     summary: string;
     source: string;
     category: SampleCategory;
-    // As a row says it. Every picture shows an article at the same time, newest first.
+    // As a row says it, newest first and the same in every picture. None is over 8 hours: the lists say "Today", so from
+    // 8 in the morning they are right.
     time: string;
 }
 
@@ -32,6 +33,12 @@ export interface SampleCategoryRow {
     field: string;
     unread: number;
 }
+
+export const SAMPLE_FIELDS: Record<SampleCategory, string> = {
+    Cooking: 'var(--color-field-tangerine)',
+    Football: 'var(--color-field-leaf)',
+    News: 'var(--color-field-coral)',
+};
 
 const ARTICLES = {
     stock: {
@@ -53,119 +60,119 @@ const ARTICLES = {
         summary: 'Rail strikes end, a heatwave moves north, and the long-delayed library finally opens its doors.',
         source: 'Night Desk',
         category: 'News',
-        time: '3h ago',
+        time: '1h ago',
     },
     library: {
         title: 'The library that took twelve years to open',
         summary: 'Delays, a flood and two architects later, the doors are open. We went in on day one.',
         source: 'Night Desk',
         category: 'News',
-        time: '4h ago',
+        time: '2h ago',
     },
     tuesday: {
         title: 'Five things we learned from a wet Tuesday night',
         summary: 'A back three that finally works, a keeper who can pass, and a manager who has stopped apologizing.',
         source: 'Terrace Talk',
         category: 'Football',
-        time: '5h ago',
+        time: '2h ago',
     },
     pan: {
         title: 'The pan you already own is probably fine',
         summary: 'We cooked the same egg in six pans. The cheapest one came second, and here is why.',
         source: 'Slow Kitchen',
         category: 'Cooking',
-        time: '6h ago',
+        time: '3h ago',
     },
     bread: {
         title: 'Bread for people who forget to feed the starter',
         summary: 'A loaf that waits for you: no schedule, no guilt, and a crust that still sings.',
         source: 'Cranky Loaf',
         category: 'Cooking',
-        time: '8h ago',
+        time: '4h ago',
     },
     keeper: {
         title: 'The keeper who learned to pass at thirty',
         summary: 'Two summers, one stubborn coach and about nine thousand short balls against a garage wall.',
         source: 'Terrace Talk',
         category: 'Football',
-        time: '9h ago',
+        time: '4h ago',
     },
     ferry: {
         title: 'The night ferry is back, and it is already full',
         summary: 'Bunks, bad coffee and a sunrise at sea. We booked the slow way across to see who else had.',
         source: 'Night Desk',
         category: 'News',
-        time: '10h ago',
+        time: '5h ago',
     },
     beans: {
         title: 'A pot of beans that tastes like you tried',
         summary: 'One onion, one hour and the water you were about to pour away.',
         source: 'Slow Kitchen',
         category: 'Cooking',
-        time: '11h ago',
+        time: '5h ago',
     },
     clock: {
         title: 'The town that voted to keep its clock wrong',
         summary: 'It has run seven minutes slow for as long as anyone remembers. The repair lost by a landslide.',
         source: 'Night Desk',
         category: 'News',
-        time: '11h ago',
+        time: '6h ago',
     },
     away: {
         title: 'An away end, a long train and one good save',
         summary: 'Four hundred people, five hours each way, and the thirty seconds that made it worth it.',
         source: 'Half Time',
         category: 'Football',
-        time: '12h ago',
+        time: '6h ago',
     },
     soup: {
         title: 'Leftover soup is better on day three',
         summary: 'We tasted the same pot every morning for a week, and wrote down when it stopped improving.',
         source: 'Slow Kitchen',
         category: 'Cooking',
-        time: '13h ago',
+        time: '6h ago',
     },
     driver: {
         title: 'One bus driver, one route, thirty thousand good mornings',
         summary: 'Friday is the last shift. Half the town plans to be on the final bus.',
         source: 'Night Desk',
         category: 'News',
-        time: '13h ago',
+        time: '7h ago',
     },
     boring: {
         title: 'In praise of the boring one-nil',
         summary: 'No drama, no late winner, three points. We watched it twice so you don’t have to.',
         source: 'Half Time',
         category: 'Football',
-        time: '14h ago',
+        time: '7h ago',
     },
     knife: {
         title: 'One sharp knife beats six dull ones',
         summary: 'What to buy, what to skip, and the ten-minute habit that keeps it sharp.',
         source: 'Slow Kitchen',
         category: 'Cooking',
-        time: '15h ago',
+        time: '7h ago',
     },
     bakery: {
         title: 'The bakery that opens when everyone else goes home',
         summary: 'Bread at midnight, gossip until two. We joined the queue.',
         source: 'Night Desk',
         category: 'News',
-        time: '15h ago',
+        time: '8h ago',
     },
     groundskeeper: {
         title: 'The groundskeeper who knows every blade by name',
         summary: 'Forty years, one pitch and a very strong opinion about dogs.',
         source: 'Terrace Talk',
         category: 'Football',
-        time: '16h ago',
+        time: '8h ago',
     },
     rice: {
         title: 'Stop rinsing this kind of rice',
         summary: 'Starch is the point. Three dishes where the cloudy water belongs in the pan.',
         source: 'Slow Kitchen',
         category: 'Cooking',
-        time: '17h ago',
+        time: '8h ago',
     },
 } satisfies Record<string, Omit<SampleArticle, 'id'>>;
 
@@ -184,9 +191,9 @@ export const SAMPLE_VIEWS: SampleView[] = [
 
 export const SAMPLE_CATEGORY_ROWS: SampleCategoryRow[] = [
     { name: 'All Items', field: 'var(--color-field-lemon)', unread: 7 },
-    { name: 'News', field: 'var(--color-field-coral)', unread: 3 },
-    { name: 'Cooking', field: 'var(--color-field-tangerine)', unread: 2 },
-    { name: 'Football', field: 'var(--color-field-leaf)', unread: 2 },
+    { name: 'News', field: SAMPLE_FIELDS.News, unread: 3 },
+    { name: 'Cooking', field: SAMPLE_FIELDS.Cooking, unread: 2 },
+    { name: 'Football', field: SAMPLE_FIELDS.Football, unread: 2 },
 ];
 
 export function sampleArticles(ids: readonly SampleArticleId[]): SampleArticle[] {
