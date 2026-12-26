@@ -2,10 +2,9 @@
 // words are drawn as bars, and no reader data is in them.
 
 import { buttonClassName } from '@/components/ui/button';
-import { LedgerRow } from './ledger-row';
-
-// Forced colours drop the fill, so a bar takes an edge there.
-const BAR = 'inline-block h-[0.8em] max-w-full rounded-full bg-skeleton align-middle forced-colors:border';
+import { DevicesSkeleton } from './devices-skeleton';
+import { LedgerListRow, LedgerRow } from './ledger-row';
+import { BAR } from './skeleton-bar';
 
 const BUTTON = buttonClassName('secondary', 'pointer-events-none border-transparent! bg-skeleton!', 'grow');
 
@@ -34,6 +33,9 @@ export function AccountSkeleton() {
                 {/* The row's own sentence (password-row.tsx): it never changes, so it wraps the same here. */}
                 <p className="text-ui text-ink-2">You’ll need your current one to change it.</p>
             </LedgerRow>
+            <LedgerListRow label="Devices">
+                <DevicesSkeleton />
+            </LedgerListRow>
         </div>
     );
 }

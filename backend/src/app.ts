@@ -13,6 +13,7 @@ import { categoriesRouter } from './modules/categories/categories.routes';
 import { preferencesRouter } from './modules/preferences/preferences.routes';
 import { healthRouter } from './modules/health/health.routes';
 import { imagesRouter } from './modules/images/images.routes';
+import { devicesRouter } from './modules/devices/devices.routes';
 import { feedsRouter } from './modules/feeds/feeds.routes';
 import { itemsRouter } from './modules/items/items.routes';
 import { guestRouter } from './modules/guest/guest.routes';
@@ -79,6 +80,7 @@ export function createApp({ db, auth }: AppDeps): Express {
     app.use('/api/categories', categoriesRouter(db, requireAuth));
     app.use('/api/preferences', preferencesRouter(db, requireAuth));
     app.use('/api/pins', pinsRouter(db, requireAuth));
+    app.use('/api/devices', devicesRouter(db, requireAuth));
     app.use('/api/images', imagesRouter(db));
 
     app.use(notFoundHandler);

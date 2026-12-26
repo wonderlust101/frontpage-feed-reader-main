@@ -2,10 +2,11 @@
 
 import { CODE_LIFETIME_MINUTES } from '@frontpage/shared';
 import { afterAll, afterEach, beforeAll, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test';
-import { DrizzleQueryError } from 'drizzle-orm';
+import { DrizzleQueryError, eq } from 'drizzle-orm';
 import { env } from '../../../src/config/env';
 import { logger } from '../../../src/config/logger';
 import type { Email } from '../../../src/lib/email';
+import { sessions, users } from '../../../src/modules/auth/auth.schema';
 import { createAuth } from '../../../src/modules/auth/auth.service';
 import { recordOutput } from '../../helpers/output';
 import { createTestDb } from '../../helpers/test-db';
@@ -311,6 +312,143 @@ describe('what a user record accepts', () => {
         const after = await readUser(cookie);
 
         expect(after).toEqual({ ...before, name: after.name, updatedAt: after.updatedAt });
+    });
+});
+
+describe('one session per browser', () => {
+    // A browser: it keeps the cookies it is given and sends them back.
+    function newBrowser() {
+        let cookie = '';
+
+        return {
+            get cookie() {
+                return cookie;
+            },
+            set cookie(value: string) {
+                cookie = value;
+            },
+            async post(path: string, body: Record<string, unknown>, origin = 'http://localhost:3000') {
+                const res = await auth.handler(
+                    new Request(`${API}/api/auth/${path}`, { method: 'POST', headers: { 'content-type': 'application/json', origin, cookie }, body: JSON.stringify(body) }),
+                );
+
+                cookie = cookieFrom(res.headers) || cookie;
+
+                return res.status;
+            },
+            async reader() {
+                const session = await auth.api.getSession({ headers: new Headers({ cookie }) });
+
+                return session?.user.email;
+            },
+        };
+    }
+
+    async function sessionCount(email: string) {
+        const rows = await testDb.db.select({ id: sessions.id }).from(sessions).innerJoin(users, eq(users.id, sessions.userId)).where(eq(users.email, email));
+
+        return rows.length;
+    }
+
+    async function signedUp(email: string) {
+        const browser = newBrowser();
+
+        await browser.post('sign-up/email', { email, password: PASSWORD, name: 'Ada' });
+
+        return browser;
+    }
+
+    test('confirming the email where you signed up leaves one, and it works', async () => {
+        const browser = await signedUp('doubled@example.com');
+
+        expect(await browser.post('email-otp/verify-email', { email: 'doubled@example.com', otp: codeFor('doubled@example.com') })).toBe(200);
+        expect(await sessionCount('doubled@example.com')).toBe(1);
+        expect(await browser.reader()).toBe('doubled@example.com');
+    });
+
+    test('signing in again leaves one; signing in from another browser leaves both', async () => {
+        const browser = await signedUp('again@example.com');
+        const phone = newBrowser();
+        const signIn = { email: 'again@example.com', password: PASSWORD };
+
+        await browser.post('sign-in/email', signIn);
+        expect(await sessionCount('again@example.com')).toBe(1);
+
+        await phone.post('sign-in/email', signIn);
+        expect(await sessionCount('again@example.com')).toBe(2);
+        expect([await browser.reader(), await phone.reader()]).toEqual(['again@example.com', 'again@example.com']);
+    });
+
+    test('signing in to another account ends the first one here, and only here', async () => {
+        const browser = await signedUp('first@example.com');
+        const phone = newBrowser();
+
+        await phone.post('sign-in/email', { email: 'first@example.com', password: PASSWORD });
+        await signUp('second@example.com');
+        await browser.post('sign-in/email', { email: 'second@example.com', password: PASSWORD });
+
+        expect(await browser.reader()).toBe('second@example.com');
+        expect(await phone.reader()).toBe('first@example.com');
+        expect(await sessionCount('first@example.com')).toBe(1);
+    });
+
+    test('changing the name keeps it', async () => {
+        const browser = await signedUp('renamed@example.com');
+
+        await browser.post('update-user', { name: 'Ada King' });
+
+        expect(await sessionCount('renamed@example.com')).toBe(1);
+        expect(await browser.reader()).toBe('renamed@example.com');
+    });
+
+    test('a sign-in that fails, or that another site forces, ends nothing', async () => {
+        const browser = await signedUp('kept@example.com');
+
+        expect(await browser.post('sign-in/email', { email: 'kept@example.com', password: 'not my password' })).toBe(401);
+        expect(await browser.post('sign-in/email', { email: 'kept@example.com', password: PASSWORD }, 'https://evil.example')).toBe(403);
+        expect(await sessionCount('kept@example.com')).toBe(1);
+        expect(await browser.reader()).toBe('kept@example.com');
+    });
+
+    test('a made-up old cookie ends nobody’s session and doesn’t get in the way', async () => {
+        const victim = await signedUp('victim@example.com');
+        const [row] = await testDb.db.select({ token: sessions.token }).from(sessions).innerJoin(users, eq(users.id, sessions.userId)).where(eq(users.email, 'victim@example.com'));
+        const browser = newBrowser();
+
+        await signUp('forger@example.com');
+        browser.cookie = `better-auth.session_token=${row!.token}.bm90LWEtcmVhbC1zaWduYXR1cmU%3D`;
+
+        expect(await browser.post('sign-in/email', { email: 'forger@example.com', password: PASSWORD })).toBe(200);
+        expect(await victim.reader()).toBe('victim@example.com');
+    });
+
+    // A dropped connection at just that moment. The sign-in itself has already worked.
+    test('an old one that can’t be ended costs nothing but itself: the reader is in, with a working cookie', async () => {
+        const browser = await signedUp('stuck@example.com');
+        const { internalAdapter } = await auth.$context;
+        const deleteSession = internalAdapter.deleteSession;
+
+        internalAdapter.deleteSession = async () => {
+            throw new Error('connection terminated');
+        };
+
+        try {
+            expect(await browser.post('sign-in/email', { email: 'stuck@example.com', password: PASSWORD })).toBe(200);
+        } finally {
+            internalAdapter.deleteSession = deleteSession;
+        }
+
+        expect(await browser.reader()).toBe('stuck@example.com');
+        expect(await sessionCount('stuck@example.com')).toBe(2);
+    });
+
+    test('confirming twice at once leaves one', async () => {
+        const browser = await signedUp('twice-code@example.com');
+        const body = { email: 'twice-code@example.com', otp: codeFor('twice-code@example.com') };
+        const statuses = await Promise.all([browser.post('email-otp/verify-email', body), browser.post('email-otp/verify-email', body)]);
+
+        expect(statuses.sort()).toEqual([200, 400]);
+        expect(await sessionCount('twice-code@example.com')).toBe(1);
     });
 });
 

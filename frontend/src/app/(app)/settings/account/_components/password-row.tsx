@@ -5,6 +5,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { SessionUser } from '@frontpage/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm, type FieldErrors } from 'react-hook-form';
 import type { z } from 'zod/mini';
@@ -23,19 +24,25 @@ import { endSession } from '@/lib/full-page-load';
 import { useFocusWhenClosed } from '../_hooks/use-focus-when-closed';
 import { useHasLeft } from '../_hooks/use-has-left';
 import { useSayError } from '../_hooks/use-say-error';
+import { markSignedOut } from '../_lib/devices-query';
 import { LedgerForm } from './ledger-form';
 import { LedgerFormRow, LedgerRow, type OpenableRowProps } from './ledger-row';
 import { RowNote } from './row-note';
 
 type PasswordValues = z.infer<typeof changePasswordSchema>;
 
-interface PasswordRowProps extends OpenableRowProps, Pick<SessionUser, 'email'> {}
+type Reader = Pick<SessionUser, 'id' | 'email'>;
 
-interface PasswordFormProps extends Pick<OpenableRowProps, 'onClose' | 'onSaving'>, Pick<SessionUser, 'email'> {
+interface PasswordRowProps extends OpenableRowProps {
+    user: Reader;
+}
+
+interface PasswordFormProps extends Pick<OpenableRowProps, 'onClose' | 'onSaving'> {
+    user: Reader;
     onChanged: (signedOutOthers: boolean) => void;
 }
 
-export function PasswordRow({ email, isOpen, isLocked, onOpen, onClose, onSaving }: PasswordRowProps) {
+export function PasswordRow({ user, isOpen, isLocked, onOpen, onClose, onSaving }: PasswordRowProps) {
     // What the last change did; null until one, and again once the row is opened.
     const [changed, setChanged] = useState<{ signedOutOthers: boolean } | null>(null);
     const openButton = useFocusWhenClosed(isOpen);
@@ -53,7 +60,7 @@ export function PasswordRow({ email, isOpen, isLocked, onOpen, onClose, onSaving
     if (isOpen)
         return (
             <LedgerFormRow label="Password">
-                <PasswordForm email={email} onChanged={showChanged} onClose={onClose} onSaving={onSaving} />
+                <PasswordForm user={user} onChanged={showChanged} onClose={onClose} onSaving={onSaving} />
             </LedgerFormRow>
         );
 
@@ -74,7 +81,8 @@ export function PasswordRow({ email, isOpen, isLocked, onOpen, onClose, onSaving
     );
 }
 
-function PasswordForm({ email, onChanged, onClose, onSaving }: PasswordFormProps) {
+function PasswordForm({ user, onChanged, onClose, onSaving }: PasswordFormProps) {
+    const client = useQueryClient();
     const { announce, show } = useFeedbackActions();
     const hasLeft = useHasLeft();
     const sayError = useSayError();
@@ -89,7 +97,7 @@ function PasswordForm({ email, onChanged, onClose, onSaving }: PasswordFormProps
     async function change(values: PasswordValues) {
         onSaving(true);
 
-        const { failure } = await authRequest((fetchOptions) => authClient.changePassword(values, fetchOptions));
+        const { failure } = await authRequest((fetchOptions) => authClient.changePassword(values, fetchOptions), user.id);
 
         onSaving(false);
 
@@ -119,6 +127,9 @@ function PasswordForm({ email, onChanged, onClose, onSaving }: PasswordFormProps
             return;
         }
 
+        if (values.revokeOtherSessions)
+            markSignedOut(client, 'others');
+
         announce(values.revokeOtherSessions ? 'Password changed. Other devices are signed out.' : 'Password changed.');
         onChanged(values.revokeOtherSessions);
     }
@@ -140,7 +151,7 @@ function PasswordForm({ email, onChanged, onClose, onSaving }: PasswordFormProps
             onClose={onClose}
         >
             {/* So a password manager updates the right login. */}
-            <input hidden readOnly type="text" autoComplete="username" value={email} />
+            <input hidden readOnly type="text" autoComplete="username" value={user.email} />
             {errors.root?.message && <FormAlert lead="Couldn’t change your password." message={errors.root.message} attempt={attempt} />}
             <div className="flex flex-col gap-1">
                 <PasswordField

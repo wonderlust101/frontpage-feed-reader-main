@@ -48,7 +48,7 @@ describe('POST /api/auth/change-password', () => {
         const responses: Response[] = [];
 
         for (let i = 0; i < times; i += 1)
-            responses.push(await reader.send('POST', path, GUESS));
+            responses.push(await reader.send('POST', `${path}${path.includes('?') ? '&' : '?'}reader=${reader.userId}`, GUESS));
 
         return responses;
     }
@@ -86,6 +86,39 @@ describe('POST /api/auth/change-password', () => {
 
             expect([path, [404, 429].includes(res?.status ?? 0)]).toEqual([path, true]);
         }
+    });
+});
+
+// Another account signed in since, in another tab: the page still shows the first reader's name and email.
+describe('a change from a page left open by another reader', () => {
+    const PASSWORDS = { currentPassword: 'correct horse battery staple', newPassword: 'a brand new password', revokeOtherSessions: true };
+
+    const nameOf = async (reader: ApiClient) => ((await (await reader.get('/api/auth/get-session')).json()) as { user: { name: string } } | null)?.user.name;
+
+    test.each([
+        ['update-user', { name: 'Eve' }],
+        ['change-password', PASSWORDS],
+    ])('%s → 401, and nothing of the reader who is signed in changes', async (route, body) => {
+        const reader = await signUp(server.url);
+        const shown = await signUp(server.url);
+
+        for (const query of [`?reader=${shown.userId}`, '', `?reader=${shown.userId}&reader=${reader.userId}`]) {
+            const res = await reader.send('POST', `/api/auth/${route}${query}`, body);
+
+            expect(res.status).toBe(401);
+            expect(res.headers.getSetCookie()).toEqual([]);
+        }
+
+        expect(await nameOf(reader)).toBe('Ada');
+        // The old password still works, and the refusals used up none of the reader's own tries.
+        expect((await reader.send('POST', `/api/auth/change-password?reader=${reader.userId}`, PASSWORDS)).status).toBe(200);
+    });
+
+    test('from the reader’s own page the name is saved', async () => {
+        const reader = await signUp(server.url);
+
+        expect((await reader.send('POST', `/api/auth/update-user?reader=${reader.userId}`, { name: 'Ada King' })).status).toBe(200);
+        expect(await nameOf(reader)).toBe('Ada King');
     });
 });
 

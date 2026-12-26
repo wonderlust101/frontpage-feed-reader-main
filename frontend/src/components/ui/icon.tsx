@@ -54,6 +54,7 @@ import {
     Inbox,
     Info,
     Keyboard,
+    Laptop,
     KeyRound,
     LayoutGrid,
     LayoutList,
@@ -85,6 +86,7 @@ import {
     Settings2,
     Share2,
     SlidersHorizontal,
+    Smartphone,
     Sparkles,
     Sun,
     SunMoon,
@@ -129,6 +131,12 @@ const SoftDiamond = createLucideIcon('soft-diamond', [
             key: 'diamond',
         },
     ],
+]);
+
+// The help icon's "?" without its circle, for a sticker that has an edge of its own.
+const QuestionMark = createLucideIcon('question-mark', [
+    ['path', { d: 'M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3', key: 'hook' }],
+    ['path', { d: 'M12 17h.01', key: 'dot' }],
 ]);
 
 export const ICONS = {
@@ -241,10 +249,13 @@ export const ICONS = {
     'sign-in': LogIn,
     'sign-out': LogOut,
     password: KeyRound,
+    computer: Laptop,
+    phone: Smartphone,
     'show-password': Eye,
     'hide-password': EyeOff,
     shortcuts: Keyboard,
     help: CircleHelp,
+    unknown: QuestionMark,
 
     'empty-inbox': Inbox,
     'folder-plus': FolderPlus,

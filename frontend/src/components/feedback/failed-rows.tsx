@@ -46,6 +46,14 @@ const MENU_ROWS = [
     { pieces: pieceStyles(TWICE, 'menu'), width: '74%', opacity: 0.28 },
 ];
 
+// Both are the whole sticker, cut along one crack; they lean apart from its foot.
+const STICKER_CRACK = [[58, -5], [44, 24], [57, 47], [41, 72], [51, 105]].map(([x, y]) => `${x}% ${y}%`);
+
+const STICKER_HALVES = [
+    { '--piece-tilt': '-3deg', '--piece-drop': '0px', '--piece-shut': '0px', transformOrigin: '30% 100%', clipPath: `polygon(-5% -5%, ${STICKER_CRACK.join(', ')}, -5% 105%)` },
+    { '--piece-tilt': '10deg', '--piece-drop': '2px', '--piece-shut': '0px', transformOrigin: '60% 100%', clipPath: `polygon(${STICKER_CRACK.join(', ')}, 105% 105%, 105% -5%)` },
+] as CSSProperties[];
+
 // Each row a little after the one above it, the gaps shrinking.
 const ROW_DELAYS_MS = [0, 60, 100, 130];
 
@@ -133,6 +141,21 @@ export function FailedParts({ parts, className = '' }: { parts: readonly Part[];
                 </li>
             ))}
         </ul>
+    );
+}
+
+// A device's sticker, snapped down the middle: where the list of signed-in devices would be.
+export function FailedDeviceSticker({ isTrying = false }: { isTrying?: boolean }) {
+    const ref = useArrival<HTMLSpanElement>((sticker) => snap(sticker, false));
+
+    return (
+        <span ref={ref} aria-hidden="true" data-trying={isTrying || undefined} className="failed-rows device-sticker -rotate-6">
+            {STICKER_HALVES.map((style, index) => (
+                <span key={index} className="failed-piece device-sticker-half" style={style}>
+                    <Icon name="computer" className="size-5.5 [stroke-width:2.25]" />
+                </span>
+            ))}
+        </span>
     );
 }
 

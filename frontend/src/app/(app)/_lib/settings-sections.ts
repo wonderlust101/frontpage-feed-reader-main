@@ -18,7 +18,7 @@ export interface SettingsSection {
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     { href: SUBSCRIPTIONS_PAGE, label: 'Subscriptions', icon: 'feed', description: 'Feeds and categories', keywords: ['feeds', 'categories', 'subscriptions', 'unsubscribe', 'manage'] },
     { href: READING_PAGE, label: 'Reading', icon: 'reading', description: 'Text size, typeface, theme', keywords: ['font', 'text size', 'contrast', 'theme', 'dyslexia', 'motion'] },
-    { href: ACCOUNT_PAGE, label: 'Account', icon: 'account', description: 'Name and password', keywords: ['name', 'password', 'email', 'profile', 'security'] },
+    { href: ACCOUNT_PAGE, label: 'Account', icon: 'account', description: 'Name, password, devices', keywords: ['name', 'password', 'email', 'profile', 'security', 'devices', 'sessions'] },
 ];
 
 // The section a path is in (its page or below it), or undefined on the home and off Settings.

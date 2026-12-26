@@ -32,6 +32,7 @@
         "@neon/env": "^2.1.3",
         "@rowanmanning/feed-parser": "^2.1.5",
         "better-auth": "^1.7.26",
+        "bowser": "2.15.1",
         "cors": "^2.8.6",
         "decode-bmp": "^0.2.1",
         "drizzle-orm": "^0.45.4",

@@ -38,6 +38,20 @@ export function LedgerRow({ label, action, hint, children }: LedgerRowProps) {
     );
 }
 
+// A row that holds a list: its label stands by the first entry.
+export function LedgerListRow({ label, children }: LedgerFormRowProps) {
+    const labelId = useId();
+
+    return (
+        <section aria-labelledby={labelId} className="ledger-row" data-list>
+            <h2 id={labelId} className="text-ui font-bold">
+                {label}
+            </h2>
+            <div className="ledger-list">{children}</div>
+        </section>
+    );
+}
+
 export function LedgerFormRow({ label, children }: LedgerFormRowProps) {
     const labelId = useId();
 

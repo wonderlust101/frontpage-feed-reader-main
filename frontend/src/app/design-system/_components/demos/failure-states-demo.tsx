@@ -5,10 +5,11 @@
 
 import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
 import { LoadErrorCard } from '@/components/feedback/load-error-card';
-import { FailedArticleRows } from '@/components/feedback/failed-rows';
+import { FailedArticleRows, FailedDeviceSticker } from '@/components/feedback/failed-rows';
 import { QUIET_ACTION, QuietBar, QuietBarButton } from '@/components/feedback/quiet-bar';
 import { StateArt, type ArtKind } from '@/components/feedback/state-art';
 import { TiltedLabel } from '@/components/feedback/tilted-label';
+import { DeviceSticker } from '@/components/ui/device-sticker';
 
 const KINDS: ArtKind[] = ['article', 'category', 'feed', 'page'];
 
@@ -70,6 +71,18 @@ export function StateArtDemo() {
                     <StateArt kind={kind} tone={index % 2 === 0 ? 'error' : 'missing'} />
                 </div>
             ))}
+        </div>
+    );
+}
+
+export function DeviceStickersDemo() {
+    return (
+        <div className="flex flex-wrap items-center gap-6 py-2">
+            <DeviceSticker kind="computer" />
+            <DeviceSticker kind="phone" order={1} />
+            <DeviceSticker kind="unknown" order={2} />
+            <DeviceSticker kind="phone" order={3} isGone />
+            <FailedDeviceSticker />
         </div>
     );
 }

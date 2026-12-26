@@ -39,3 +39,36 @@ export function currentUser(res: Response): AuthUser {
 
     return user;
 }
+
+/**
+ * The session this request came with, as stored by requireAuth: the device the reader is on.
+ *
+ * @param res - The response whose locals hold the session.
+ * @returns The session's id (not its token).
+ * @throws {Error} A plain Error (a logged 500) when the route has no requireAuth: that's a bug, not a 401.
+ */
+export function currentSessionId(res: Response): string {
+    const id = res.locals.auth?.session.id;
+
+    if (!id)
+        throw new Error('currentSessionId() needs requireAuth on this route');
+
+    return id;
+}
+
+/**
+ * Refuses a request from a page that shows another reader: one left open while somebody else signed in, in another tab. It
+ * would change, or sign out, the wrong reader, and tell the first one that it worked. Goes after requireAuth.
+ *
+ * @remarks Not a security check: whoever holds the session can name its reader. It keeps an honest page from a mistake.
+ * @param req - Its `?reader=` is the id of the reader the page shows.
+ * @param res - The response that requireAuth stored the session on.
+ * @param next - Called when they are the same reader.
+ * @throws {UnauthorizedError} `unauthorized` (401) when they aren't, or none is named: the site then loads the page afresh.
+ */
+export function requireShownReader(...[req, res, next]: Parameters<RequestHandler>): void {
+    if (req.query.reader !== currentUser(res).id)
+        throw new UnauthorizedError('unauthorized', 'Someone else is signed in now');
+
+    next();
+}

@@ -6,7 +6,7 @@ import { mock } from 'bun:test';
 // `wait`: the seconds a 429 asks for, in the header the API sends.
 interface AuthAnswer { data: unknown; error: { status: number; code?: string } | null; wait?: number }
 
-interface FetchOptions { onError: (context: { response: Response }) => void }
+interface FetchOptions { onError: (context: { response: Response }) => void; query?: { reader: string } }
 
 type Answer = AuthAnswer | (() => Promise<AuthAnswer>);
 
@@ -18,6 +18,9 @@ export const authSession: { answer: AuthAnswer } = { answer: { data: null, error
 
 // The account changes sent, in order; a test that reads them empties it first.
 export const authChanges: { route: 'updateUser' | 'changePassword'; body: unknown }[] = [];
+
+// Whose page each of them came from, in the same order.
+export const changedFrom: (string | undefined)[] = [];
 
 mock.module('../../src/features/auth/auth-client', () => ({
     authClient: {
@@ -37,6 +40,7 @@ async function answer(): Promise<AuthAnswer> {
 
 async function change(route: 'updateUser' | 'changePassword', body: unknown, options: FetchOptions): Promise<AuthAnswer> {
     authChanges.push({ route, body });
+    changedFrom.push(options.query?.reader);
 
     const given = await answer();
 
