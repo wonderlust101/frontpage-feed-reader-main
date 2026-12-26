@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 
-export const alt = 'Frontpage: everything you follow, on one page';
+export const alt = 'Frontpage: All the News You Asked For';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -50,14 +50,13 @@ export default function OpengraphImage() {
                 Frontpage
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, fontSize: 124, lineHeight: 1, letterSpacing: '-0.04em' }}>
-                <span style={{ display: 'flex' }}>Everything</span>
-                <span style={{ display: 'flex', alignItems: 'center', marginTop: 18 }}>
-                    you
-                    <Label text="Follow," color="#04acfb" tilt={-3} />
+                <span style={{ display: 'flex', alignItems: 'center' }}>
+                    All the
+                    <Label text="News" color="#04acfb" tilt={-3} />
                 </span>
-                <span style={{ display: 'flex', alignItems: 'center', marginTop: 22 }}>
-                    on
-                    <Label text="One Page." color="#63de44" tilt={2} />
+                <span style={{ display: 'flex', alignItems: 'center', marginTop: 30 }}>
+                    You
+                    <Label text="Asked For." color="#63de44" tilt={2} />
                 </span>
             </div>
         </div>,

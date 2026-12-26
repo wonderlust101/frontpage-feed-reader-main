@@ -16,7 +16,7 @@ export const SIGN_IN_HEADINGS = {
 
 export const SIGN_UP_HEADING = {
     title: 'Create Account',
-    description: 'It takes a minute. Your feeds, categories and saved posts follow you to every device.',
+    description: 'It takes a minute. Your feeds, your categories and what you’ve read will be there on every device you use.',
 } satisfies Heading;
 
 export const FORGOT_PASSWORD_HEADINGS = {
