@@ -186,8 +186,8 @@ export const SAMPLE_ARTICLE_IDS = Object.keys(ARTICLES) as SampleArticleId[];
 const SAMPLE_MOMENT = '2026-12-17T12:00:00Z';
 
 // How many are unread, the same in every picture.
-const UNREAD: Record<SampleCategory, number> = { News: 3, Cooking: 2, Football: 2 };
-const ALL_UNREAD = UNREAD.News + UNREAD.Cooking + UNREAD.Football;
+export const UNREAD: Record<SampleCategory, number> = { News: 3, Cooking: 2, Football: 2 };
+export const ALL_UNREAD = UNREAD.News + UNREAD.Cooking + UNREAD.Football;
 
 export const SAMPLE_VIEWS: SampleView[] = [
     {

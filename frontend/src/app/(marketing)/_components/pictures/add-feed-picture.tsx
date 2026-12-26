@@ -10,7 +10,7 @@ import { DayPicture, ListPicture } from './list-picture';
 import { PagePicture } from './page-picture';
 
 // All unread: the reader starts a new feed with its ten newest articles unread.
-const ARTICLES = sampleArticles(['stock', 'pan', 'beans', 'soup', 'knife', 'rice']);
+const ARTICLES = sampleArticles(['beans', 'soup', 'knife', 'rice']);
 const COOKING = { id: 'cooking', name: 'Cooking', color: SAMPLE_FIELDS.Cooking };
 
 export function AddFeedPicture() {

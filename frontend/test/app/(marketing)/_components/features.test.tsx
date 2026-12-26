@@ -66,23 +66,49 @@ describe('the counts a picture shows', () => {
             shows: String([...page.querySelectorAll('.sr-only')].filter((words) => words.textContent === 'Unread, ').length),
         }));
 
-        expect(pages).toEqual([{ says: '2', shows: '2' }, { says: '2', shows: '2' }, { says: '6', shows: '6' }]);
+        expect(pages).toEqual([{ says: '2', shows: '2' }, { says: '2', shows: '2' }, { says: '4', shows: '4' }]);
+    });
+
+    test('add up: a category’s feeds to the category, and All Items the same everywhere', async () => {
+        const { container } = await renderFeatures();
+        const inSidebar = [...container.querySelectorAll('.landing-sidebar [data-row-link]')].map((row) => [row.getAttribute('title'), Number(row.querySelector('.count-roll')?.textContent)]);
+        const toolbars = [...container.querySelectorAll('.landing-toolbar')].map((toolbar) => toolbar.textContent.match(/Mark (\d+) as Read/)?.[1]);
+
+        expect(inSidebar).toEqual([['All Items', 7], ['News', 3], ['Cooking', 2], ['Sunday Skillet', 1], ['Cranky Loaf', 1], ['Football', 2]]);
+        expect(toolbars).toEqual(['7', '7']);
     });
 });
 
-// Row 5 shows the words a screen reader gets for a list's articles. This reads them off the shipped row.
+describe('what the rows say', () => {
+    test('a feature that needs an account says so', async () => {
+        await renderFeatures();
+
+        const lineUnder = (title: string) => screen.getByRole('heading', { level: 3, name: title }).nextElementSibling?.textContent;
+
+        expect(lineUnder('Every Feed in Its Place')).toStartWith('With an account');
+        expect(lineUnder('Just Toss Us a Link')).toStartWith('With an account');
+    });
+
+    test('each picture leads with its own story', async () => {
+        const { container } = await renderFeatures();
+        const leads = pictures(container).map((picture) => picture.querySelector('.article-row h3, article h3, h3')?.textContent.replace('Unread, ', ''));
+
+        expect(leads).toHaveLength(6);
+        expect(new Set(leads).size).toBe(6);
+    });
+});
+
+// Row 5 says what a screen reader says for a list's first article. This reads it off the shipped row.
 describe('spokenParts', () => {
     test('are what the shipped row gives a screen reader, in its order', () => {
-        const articles = sampleArticles(['stock']);
-        const { container } = render(<ListPicture articles={articles} unread={1} byline="feed-and-category" />);
+        const [article] = sampleArticles(['stock']);
+        const { container } = render(<ListPicture articles={[article!]} unread={1} byline="feed-and-category" />);
         const row = container.querySelector('li')!;
 
         row.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
-        row.querySelectorAll('[aria-label]').forEach((named) => named.replaceChildren(named.getAttribute('aria-label')!));
 
         const heard = row.textContent.replace(/\s+/g, ' ');
-        const said = spokenParts(articles[0]!).map((part) => part.words.replace(/…$/, ''));
-        const places = said.map((words) => heard.indexOf(words));
+        const places = spokenParts(article!).map((part) => heard.indexOf(part.words));
 
         expect(places.filter((place) => place < 0)).toEqual([]);
         expect(places).toEqual(places.toSorted((a, b) => a - b));

@@ -1,52 +1,73 @@
-// Row 5: a list with the app's focus ring on its first article, and the words a screen reader gets for the list.
+// Row 5: a list with the app's focus ring on its first article, a search found with two keys, and what a screen reader
+// says for that article.
 
-import { sampleArticles, type SampleArticle } from '../../_data/sample-front-page';
+import { ResultList } from '@/components/app-shell/search/result-list';
+import type { ResultGroup } from '@/components/app-shell/search/search-results';
+import { Icon } from '@/components/ui/icon';
+import { feedInitial } from '@/components/ui/feed-tile';
+import { READER_HOME } from '@/lib/routes';
+import { ALL_UNREAD, SAMPLE_FIELDS, sampleArticles, type SampleArticle } from '../../_data/sample-front-page';
 import { LabelledCard } from './labelled-card';
 import { DayPicture, ListPicture } from './list-picture';
 import { ListToolbar } from './list-toolbar';
 
 interface SpokenPart {
-    role: 'Text' | 'Heading, link' | 'Link' | 'Button';
     words: string;
+    isLink: boolean;
 }
 
-const UNREAD = 3;
-const ARTICLES = sampleArticles(['stock', 'midfielder', 'library', 'tuesday']);
-// The first article in full, then the start of the next: enough to see it carries on.
-const SPOKEN = ARTICLES.flatMap(spokenParts).slice(0, 10);
+const ARTICLES = sampleArticles(['tuesday', 'beans', 'clock', 'driver']);
+const SPOKEN = spokenParts(ARTICLES[0]!);
+
+const QUERY = 'skil';
+const FOUND: ResultGroup = {
+    label: 'Feeds',
+    options: [{ index: 0, title: 'Sunday Skillet', detail: 'Cooking', href: READER_HOME, lead: { tile: feedInitial('Sunday Skillet'), color: SAMPLE_FIELDS.Cooking } }],
+};
 
 export function KeyboardPicture() {
     return (
         <div className="landing-ways">
             <LabelledCard tag={{ label: 'Keyboard', icon: 'shortcuts', field: 'var(--color-field-sky)', tilt: -3 }} className="landing-app landing-focused">
-                <ListToolbar layout="list" unread={UNREAD} />
-                <DayPicture field="var(--color-field-lemon)" unread={UNREAD}>
-                    <ListPicture articles={ARTICLES} unread={UNREAD} byline="feed-and-category" />
+                <ListToolbar layout="list" unread={ALL_UNREAD} />
+                <DayPicture field="var(--color-field-lemon)" unread={ALL_UNREAD}>
+                    <ListPicture articles={ARTICLES} unread={ALL_UNREAD} byline="feed-and-category" />
                 </DayPicture>
             </LabelledCard>
-            <LabelledCard tag={{ label: 'Screen reader', icon: 'sound', field: 'var(--color-field-rose)', tilt: 2 }} className="landing-spoken">
+            <LabelledCard tag={{ label: 'Ctrl K', icon: 'search', field: 'var(--color-field-leaf)', tilt: 2 }} className="landing-search">
+                <p>
+                    <Icon name="search" />
+                    <span>{QUERY}</span>
+                </p>
                 <ul>
-                    {SPOKEN.map(({ role, words }, index) => (
-                        <li key={index}>
-                            <span>{role}</span>
-                            <b>{words}</b>
-                        </li>
-                    ))}
+                    <ResultList group={FOUND} listId="landing-search" query={QUERY} activeIndex={0} onOpen={doNothing} onActivate={doNothing} />
                 </ul>
+            </LabelledCard>
+            <LabelledCard tag={{ label: 'Screen reader', icon: 'sound', field: 'var(--color-field-rose)', tilt: 2 }} className="landing-spoken">
+                <p>
+                    &ldquo;
+                    {SPOKEN.map(({ words, isLink }, index) => (
+                        <span key={words}>
+                            {words}
+                            {isLink ? <em>, link.</em> : '.'}
+                            {index < SPOKEN.length - 1 ? ' ' : '\u201d'}
+                        </span>
+                    ))}
+                </p>
             </LabelledCard>
         </div>
     );
 }
 
-// What the reader's row gives a screen reader for one unread article, in order. A test reads it off the shipped row.
-export function spokenParts({ title, summary, source, category, time }: SampleArticle): SpokenPart[] {
+// What the reader's row gives a screen reader for one unread article, up to its summary. A test reads it off the shipped row.
+export function spokenParts({ title, source, category, time }: SampleArticle): SpokenPart[] {
     return [
-        { role: 'Text', words: time },
-        { role: 'Heading, link', words: `Unread, ${title}` },
-        { role: 'Link', words: source },
-        { role: 'Link', words: category },
-        // The first sentence stands for the summary, which is read in full.
-        { role: 'Text', words: `${summary.split('. ')[0]}…` },
-        { role: 'Button', words: `Actions for ${title}` },
+        { words: time, isLink: false },
+        { words: `Unread, ${title}`, isLink: true },
+        { words: source, isLink: true },
+        { words: category, isLink: true },
     ];
 }
+
+// The picture is inert, so its search can't be used.
+function doNothing() {}

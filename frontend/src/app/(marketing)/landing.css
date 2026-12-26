@@ -22,10 +22,15 @@
         }
     }
 
-    .landing-page {
+    /* Declared again in a box with a theme of its own, as the tokens are. */
+    .landing-page,
+    .landing-page [data-theme-scope] {
         --landing-card: light-dark(var(--color-workspace), var(--color-ground-2));
         --landing-line: light-dark(var(--color-on-field), var(--color-slab));
         --landing-edge: light-dark(var(--color-on-field), var(--color-paper));
+    }
+
+    .landing-page {
         --landing-bit: clamp(10.4px, 2.8vw, 17px);
     }
 
@@ -773,7 +778,7 @@
         max-width: 16ch;
         margin: 0;
         font-family: var(--font-display);
-        font-size: min(calc(clamp(2rem, 1.2rem + 3vw, 3.6rem) * var(--text-scale)), 19vw);
+        font-size: min(calc(clamp(2.35rem, 1.1rem + 5.2vw, 4.75rem) * var(--text-scale)), 19vw);
         font-weight: 700;
         line-height: 1;
         letter-spacing: -0.03em;
@@ -867,6 +872,10 @@
         .landing-feature-cell:nth-child(even) .landing-feature-text {
             order: 0;
         }
+
+        .landing-feature-title {
+            font-size: calc(3.1rem * var(--text-scale));
+        }
     }
 
     @container landing-row (width < 40em) {
@@ -894,6 +903,27 @@
 
         .landing-feature-text > p {
             font-size: var(--text-body);
+        }
+    }
+
+    /* A row at night (features.tsx): dark from edge to edge. On a dark page it is the page. */
+    .landing-feature-cell[data-theme-scope] {
+        position: relative;
+        color: var(--color-ink);
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0 -50vw;
+            background: var(--color-ground);
+        }
+
+        > * {
+            position: relative;
+        }
+
+        @media (max-width: 960px) {
+            padding-block: 56px;
         }
     }
 
@@ -929,7 +959,7 @@
         }
 
         .landing-feature-cell:nth-child(1) {
-            --picture-guess: 760px;
+            --picture-guess: 850px;
         }
 
         .landing-feature-cell:nth-child(2) {
@@ -937,11 +967,11 @@
         }
 
         .landing-feature-cell:nth-child(3) {
-            --picture-guess: 880px;
+            --picture-guess: 910px;
         }
 
         .landing-feature-cell:nth-child(4) {
-            --picture-guess: 700px;
+            --picture-guess: 690px;
         }
     }
 
@@ -1051,7 +1081,7 @@
 
     .landing-library {
         display: grid;
-        grid-template-columns: 210px minmax(0, 1fr);
+        grid-template-columns: 276px minmax(0, 1fr);
         overflow: hidden;
         background: var(--color-panel);
     }
@@ -1108,7 +1138,6 @@
         grid-template-columns: minmax(0, 1fr) 322px;
         align-items: start;
         gap: var(--stack-gap) var(--side-gap);
-        container: landing-reading / inline-size;
     }
 
     .landing-article,
@@ -1247,54 +1276,47 @@
         box-shadow: inset 0 0 0 5px var(--color-focus-halo);
     }
 
-    .landing-spoken > ul {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px 20px;
-    }
-
-    .landing-spoken li {
-        display: grid;
-        align-content: start;
-        gap: 1px;
-    }
-
-    .landing-spoken span {
-        color: var(--color-meta);
-        font-size: var(--text-meta);
-    }
-
-    .landing-spoken b {
-        font-weight: 600;
-        line-height: 1.35;
-        overflow-wrap: anywhere;
-    }
-
-    .landing-spoken li:nth-child(-n + 2) {
-        grid-column: 1 / -1;
-    }
-
-    /* The heading is what a reader jumps to, so it is the one set large. */
-    .landing-spoken li:nth-child(2) b {
+    /* As it is heard: one line, the words that are only spoken quieter. */
+    .landing-spoken > p {
         font-family: var(--font-display);
-        font-size: calc(1.3rem * var(--text-scale));
-        font-weight: 700;
-        line-height: 1.25;
+        font-size: var(--text-title);
+        font-weight: 600;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+
+        em {
+            color: var(--color-muted);
+            font-weight: 500;
+            font-style: normal;
+        }
+    }
+
+    /* The search's field with a word being typed, over what it found. */
+    .landing-search {
+        padding-bottom: 8px;
+        overflow: hidden;
+
+        > p {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 20px 16px 12px;
+            border-bottom: 1.5px solid var(--color-rule-soft);
+            font-size: var(--text-body);
+
+            > span {
+                border-right: 2px solid currentcolor;
+                line-height: 1.25;
+            }
+        }
     }
 
     /* How much of each list there is room for. */
     .landing-library .day-list > li:nth-child(n + 4),
     .landing-halves .day-list > li:nth-child(n + 3),
-    .landing-focused .day-list > li:nth-child(n + 3),
-    .landing-spoken li:nth-child(n + 5),
-    .landing-article .article-body > p:nth-child(n + 6) {
+    .landing-focused .day-list > li:nth-child(n + 2),
+    .landing-article .article-body > p:nth-child(n + 3) {
         display: none;
-    }
-
-    @container landing-reading (width < 600px) {
-        .landing-article .article-body > p:nth-child(n + 3) {
-            display: none;
-        }
     }
 
     @media (max-width: 760px) {
@@ -1309,6 +1331,47 @@
     @media (max-width: 374px) {
         .landing-layouts .day-list > li:nth-child(n + 2) {
             display: none;
+        }
+    }
+
+    /* A short desktop window: a story or a paragraph less, or two cards side by side, so a whole picture still fits. */
+    /* Nothing is drawn smaller. */
+    @media (min-width: 961px) and (max-height: 880px) {
+        .landing-library .day-list > li:nth-child(n + 3) {
+            display: none;
+        }
+
+        @media (min-width: 1200px) and (max-width: 1679px) {
+            .landing-adding-steps,
+            .landing-ways {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .landing-ways > :first-child {
+                grid-column: 1 / -1;
+            }
+        }
+    }
+
+    @media (min-width: 961px) and (max-height: 820px) {
+        .landing-feature {
+            padding-block: calc(48px + var(--landing-bar-h) / 2) 48px;
+        }
+
+        .landing-article .article-body > p:nth-child(n + 2) {
+            display: none;
+        }
+
+        .landing-layouts {
+            height: 400px;
+        }
+
+        .landing-close-up {
+            height: 140px;
+        }
+
+        .landing-close-up .day-group {
+            margin-top: -28px;
         }
     }
 
@@ -1330,10 +1393,6 @@
 
             .landing-part[data-from='wide'] {
                 display: grid;
-            }
-
-            .landing-library {
-                grid-template-columns: 248px minmax(0, 1fr);
             }
 
             .landing-layouts {
@@ -1358,10 +1417,16 @@
                 height: auto;
             }
 
-            .landing-spoken > ul {
-                grid-template-columns: minmax(0, 1fr);
-                align-content: start;
-                gap: 14px;
+            .landing-ways {
+                grid-template-rows: auto 1fr;
+
+                > :first-child {
+                    grid-row: 1 / -1;
+                }
+
+                > :last-child {
+                    align-self: start;
+                }
             }
 
             .landing-adding {
@@ -1371,12 +1436,8 @@
             .landing-library .day-list > li:nth-child(4),
             .landing-halves .day-list > li:nth-child(n),
             .landing-focused .day-list > li:nth-child(n),
-            .landing-article .article-body > p:nth-child(n) {
+            .landing-article .article-body > p:nth-child(3) {
                 display: block;
-            }
-
-            .landing-spoken li:nth-child(n) {
-                display: grid;
             }
 
             .landing-adding > .landing-part .day-list > li:nth-child(n + 5) {
@@ -1418,10 +1479,6 @@
             .landing-library .day-list > li:nth-child(n),
             .landing-adding > .landing-part .day-list > li:nth-child(n) {
                 display: block;
-            }
-
-            .landing-article .article-body > p:nth-child(n + 6) {
-                display: none;
             }
         }
     }
@@ -1550,6 +1607,12 @@
         gap: 16px 28px;
         padding-block: 28px 40px;
         font-size: var(--text-meta);
+
+        /* Text at four times its size, on a small phone. */
+        > * {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
     }
 }
 
@@ -1582,25 +1645,19 @@
     line-height: 1.12;
 }
 
+/* As large and as loose as the settings beside it say: 125% of the reader's own text, and its Loose line height. */
 .landing-article .article-body {
-    font-size: calc(1.05rem * var(--text-scale));
+    font-size: calc(var(--text-body) * 1.25);
+    line-height: 1.75;
 }
 
 .landing-lexend :is(.type-headline, .article-body) {
     font-family: var(--font-lexend), sans-serif;
 }
 
-.landing-lexend .article-body {
-    line-height: 1.8;
-}
-
 @media (max-width: 760px) {
     .landing-article .type-headline {
         font-size: calc(1.7rem * var(--text-scale));
-    }
-
-    .landing-article .article-body {
-        font-size: calc(1.15rem * var(--text-scale));
     }
 }
 
@@ -1608,9 +1665,43 @@
     .landing-article .type-headline {
         font-size: calc(2.1rem * var(--text-scale));
     }
+}
 
-    .landing-article .article-body {
-        font-size: calc(1.2rem * var(--text-scale));
+/* In the dark a picture's box is the page's ground, as this card is: it takes the shade it has on the reader's page. */
+.landing-app .item-picture {
+    background: light-dark(color-mix(in srgb, var(--picture-field, var(--color-ground-2)) 30%, var(--color-ground-2)), var(--color-workspace));
+}
+
+/* The sidebar's rows measure the whole feature, so a count goes under its name only with large text, as in the reader. */
+@container landing-row (width >= 14em) {
+    .landing-sidebar [data-row-link] > span:last-child {
+        flex-direction: row;
+        gap: 0.75rem;
+
+        > :last-child:not(:first-child) {
+            margin-left: auto;
+        }
+    }
+}
+
+/* Very large text on a small phone: buttons wrap their words, and the size control gives its number less room. */
+@container landing-row (width < 14em) {
+    .landing-step button {
+        max-width: 100%;
+        height: auto;
+        white-space: normal;
+    }
+
+    .landing-settings [role='group']:has(output) > button {
+        flex: none;
+        min-width: 0;
+        padding-inline: 8px;
+    }
+
+    .landing-settings [role='group'] > output {
+        min-width: 0;
+        padding-inline: 2px;
+        font-size: 0.62em;
     }
 }
 

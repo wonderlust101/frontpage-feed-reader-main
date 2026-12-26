@@ -1,4 +1,5 @@
-// Row 3: an open article beside the reader's own Text Settings, and on the widest screens the same article in Lexend.
+// Row 3: an open article beside the reader's own Text Settings, as large and as loose as they say (landing.css), and on
+// the widest screens the same article in Lexend.
 
 import { ArticleView, ArticleViewByline } from '@/features/items/components/article-view';
 import { TextControls } from '@/features/preferences/components/text-controls';
@@ -25,7 +26,7 @@ export function ReadingPicture() {
             </LabelledCard>
             <LabelledCard tag={{ label: 'Your size', icon: 'reading-face', field: 'var(--color-field-lilac)', tilt: -4 }} className="landing-settings">
                 <p className="text-ui font-bold">Text Settings</p>
-                <TextControls values={{ size: '125', face: 'auto', spacing: 'auto', length: 'auto' }} onChange={doNothing} />
+                <TextControls values={{ size: '125', face: 'auto', spacing: 'loose', length: 'auto' }} onChange={doNothing} />
             </LabelledCard>
         </div>
     );
