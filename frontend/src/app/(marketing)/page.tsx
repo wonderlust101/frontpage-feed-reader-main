@@ -5,11 +5,13 @@ import type { Metadata } from 'next';
 import { SkipLink } from '@/components/ui/skip-link';
 import { SITE_NAME } from '@/lib/site';
 import { Closing } from './_components/closing';
+import { Desk } from './_components/desk';
 import { Features } from './_components/features';
 import { Hero } from './_components/hero';
 import { LandingFooter } from './_components/landing-footer';
 import { LandingHeader } from './_components/landing-header';
 import { SampleSlice } from './_components/sample-slice';
+import { StickerStory } from './_components/sticker-story';
 import './landing.css';
 
 const TITLE = `${SITE_NAME}: All the News You Asked For`;
@@ -33,7 +35,9 @@ export default function Home() {
             <LandingHeader />
             <main id="main" tabIndex={-1} className="landing-main flex flex-col outline-none">
                 <Hero />
-                <SampleSlice />
+                <StickerStory desk={<Desk />}>
+                    <SampleSlice />
+                </StickerStory>
                 <Features />
                 <Closing />
             </main>

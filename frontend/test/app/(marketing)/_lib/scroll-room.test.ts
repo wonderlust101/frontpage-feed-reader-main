@@ -1,0 +1,70 @@
+// Extra room a box can be scrolled through while its content stays put, and taking it out without anything moving.
+
+import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { giveRoom, roomIn, takeBackRoom, usedRoom } from '../../../../src/app/(marketing)/_lib/scroll-room';
+import { restoreGlobals, setGlobal } from '../../../helpers/globals';
+
+const scrollTo = mock();
+
+beforeEach(() => {
+    scrollTo.mockClear();
+    setGlobal('scrollTo', scrollTo);
+    setGlobal('scrollY', 5000);
+});
+
+afterEach(restoreGlobals);
+
+// A box at `top` on the screen, its content 800 tall and held `used` px down it.
+function box(used: number, top = -used) {
+    const element = document.createElement('div');
+    const content = document.createElement('div');
+
+    element.append(content);
+    Object.defineProperty(content, 'offsetHeight', { value: 800 });
+    Object.defineProperty(element, 'offsetHeight', { get: () => parseFloat(element.style.height) || 800 });
+    element.getBoundingClientRect = () => ({ top }) as DOMRect;
+    content.getBoundingClientRect = () => ({ top: top + used }) as DOMRect;
+
+    return element;
+}
+
+describe('scroll room', () => {
+    test('makes a box taller than its content by what it is given', () => {
+        const held = box(0);
+
+        giveRoom(held, 2600);
+
+        expect(held.style.height).toBe('3400px');
+        expect(roomIn(held)).toBe(2600);
+    });
+
+    test('knows how much has been scrolled through, never more than there is', () => {
+        const held = box(300);
+
+        giveRoom(held, 200);
+
+        expect(usedRoom(held)).toBe(200);
+        expect(usedRoom(box(0, 400))).toBe(0);
+    });
+
+    test('is taken out of every box at once, and the page put back where it was in one go', () => {
+        const [first, second] = [box(300), box(120)];
+
+        giveRoom(first, 2600);
+        giveRoom(second, 2600);
+        takeBackRoom([first, second]);
+
+        expect([first.style.height, second.style.height]).toEqual(['', '']);
+        expect(scrollTo.mock.calls).toEqual([[{ top: 5000 - 420, behavior: 'instant' }]]);
+    });
+
+    test('never scrolls for room nobody used', () => {
+        const held = box(0);
+
+        giveRoom(held, 2600);
+        takeBackRoom([held]);
+
+        expect(held.style.height).toBe('');
+        expect(scrollTo).not.toHaveBeenCalled();
+    });
+});

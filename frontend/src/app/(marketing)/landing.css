@@ -7,6 +7,11 @@
         --landing-bar-h: 3.875rem;
     }
 
+    /* The page corrects its own scroll (scroll-room.ts); the browser's guess on top of that would move it twice. */
+    html:has(.landing-page) {
+        overflow-anchor: none;
+    }
+
     html:has(.landing-main :focus, .landing-footer :focus) {
         scroll-padding-top: calc(var(--landing-bar-h) + 1rem);
     }
@@ -344,18 +349,124 @@
         }
     }
 
+    /* The box the sample holds still in while the stickers land (sticker-story.ts): taller than the stage in it for as */
+    /* long as that lasts, and otherwise the same. It wears the sample's colour, for the moment it lets go. */
+    .landing-pin {
+        margin-top: 20px;
+        background: var(--color-field-lemon);
+        transition: background-color 450ms var(--ease-out);
+    }
+
+    /* The sample and the stickers move as one, held by the browser itself: put right by script, they would shake. Over */
+    /* the hero's ground and under its words. */
+    .landing-stage {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+    }
+
+    .landing-desk {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        font-size: clamp(9.5px, min(1.12vw, 1.8svh), 26px);
+        pointer-events: none;
+
+        /* Nearly square windows have the least room beside the name, so there the stickers follow the height too. */
+        @media (min-width: 760px) and (max-width: 2199px) and (max-aspect-ratio: 1/1) {
+            font-size: min(1.75vw, 1.25svh);
+        }
+
+        /* The biggest screens spread the stickers out; they don't blow them up. */
+        @media (min-width: 2200px) {
+            font-size: 1.25rem;
+        }
+
+        @media (max-width: 759px) {
+            font-size: var(--landing-bit);
+        }
+    }
+
+    /* The app's die-cut look, sized together in em. */
+    .landing-piece {
+        position: absolute;
+        top: 0;
+        left: 0;
+        color: var(--color-on-field);
+        line-height: 1.2;
+        opacity: 0;
+        will-change: transform;
+
+        > * {
+            box-sizing: border-box;
+        }
+    }
+
+    .landing-story,
+    .landing-letter,
+    .landing-topic {
+        display: grid;
+        border: 0.19em solid var(--color-on-field);
+        box-shadow: 0.25em 0.25em 0 var(--color-slab);
+        background: var(--color-paper);
+    }
+
+    .landing-story {
+        width: 14.6em;
+        padding-bottom: 0.85em;
+        border-radius: 0.95em;
+        overflow: hidden;
+
+        > strong {
+            padding: 0.6em 0.75em 0.3em;
+            font-family: var(--font-display);
+            font-size: 1.16em;
+            font-weight: 700;
+            line-height: 1.12;
+            letter-spacing: -0.01em;
+        }
+
+        > em {
+            padding: 0 0.95em;
+            color: oklch(from var(--color-on-field) 0.41 c h);
+            font-size: 0.88em;
+            font-style: normal;
+        }
+    }
+
+    .landing-letter,
+    .landing-topic {
+        place-items: center;
+    }
+
+    .landing-letter {
+        border-radius: 0.9em;
+
+        > b {
+            font-family: var(--font-display);
+            font-size: 1.9em;
+            font-weight: 700;
+            line-height: 1;
+        }
+    }
+
+    .landing-topic {
+        border-radius: 50%;
+    }
+
     /* The product slice: Lemon, then the colour of the category in front. A whole screen, whatever the sheet's size. */
     .landing-band {
         --landing-card: light-dark(var(--color-workspace), var(--color-ground-2));
         --landing-line: var(--color-on-field);
         --sticker-edge-color: var(--color-on-field);
+        /* Its sheets and tabs stay under the stickers that land on them. */
+        isolation: isolate;
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         align-content: center;
         justify-items: center;
         gap: 18px;
         min-height: 100svh;
-        margin-top: 20px;
         padding: calc(var(--landing-bar-h) + 14px) clamp(1rem, 0.4rem + 2.6vw, 4.5rem) 24px;
         border-top: 3px solid var(--color-on-field);
         background: var(--color-field-lemon);
@@ -364,11 +475,11 @@
         transition: background-color 450ms var(--ease-out);
     }
 
-    .landing-band:has([data-view='football']) {
+    :is(.landing-pin, .landing-band):has([data-view='football']) {
         background: var(--color-field-leaf);
     }
 
-    .landing-band:has([data-view='news']) {
+    :is(.landing-pin, .landing-band):has([data-view='news']) {
         background: var(--color-field-coral);
     }
 
@@ -1990,6 +2101,29 @@
 /* The caught-up sticker scales with its box, without the stickers' 1rem floor, so it fits a page of very large text. */
 .landing-caught-up .sticker[data-shape='pill'] {
     font-size: var(--sticker-size);
+}
+
+/* A story sticker's picture runs to the sticker's edge, and its feed is named under the title. */
+.landing-story > .item-picture {
+    border-bottom: 0.19em solid var(--color-on-field);
+    border-radius: 0;
+    aspect-ratio: 5 / 2;
+
+    > span {
+        display: none;
+    }
+}
+
+.landing-topic > svg {
+    width: 50%;
+    height: 50%;
+}
+
+.landing-tab > svg {
+    width: 1em;
+    height: 1em;
+    margin-left: 0.2em;
+    opacity: 0.65;
 }
 
 /* The hero's buttons grow with the screen (unlayered: they are the app's buttons, whose size utilities beat a layer). With */
