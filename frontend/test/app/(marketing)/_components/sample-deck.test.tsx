@@ -32,7 +32,7 @@ afterEach(() => {
     resetIntersections();
 });
 
-const VIEWS = SAMPLE_VIEWS.map((view) => ({ key: view.key, name: view.name, summary: viewSummary(view) }));
+const VIEWS = SAMPLE_VIEWS.map((view) => ({ key: view.key, name: view.name, field: view.field, icon: null, summary: viewSummary(view) }));
 
 // The row's observer reports one sheet showing that much of itself.
 function report(sheetIndex: number, intersectionRatio: number) {
@@ -57,7 +57,7 @@ describe('SampleDeck', () => {
         const { deck, live } = renderDeck();
 
         expect(deck.dataset.view).toBe('all');
-        expect(live.textContent).toBe('All Items: 2 unread, from Sunday Skillet and Half Time.');
+        expect(live.textContent).toBe('All Items: 7 unread, from Sunday Skillet, Half Time, Nearby Ledger and Tap-In and Tea.');
         expect(screen.getByRole('button', { name: 'Previous: News' })).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Next: Football' })).toBeTruthy();
     });
@@ -73,13 +73,26 @@ describe('SampleDeck', () => {
         expect(screen.getByRole('button', { name: 'Next: News' })).toBeTruthy();
     });
 
+    test('a tab brings its own view up, and says it is the one shown', () => {
+        const { deck, live } = renderDeck();
+        const pressed = () => screen.getAllByRole('button', { pressed: true }).map((tab) => tab.textContent);
+
+        expect(pressed()).toEqual(['All Items']);
+
+        fireEvent.click(screen.getByRole('button', { name: 'News' }));
+
+        expect(deck.dataset.view).toBe('news');
+        expect(live.textContent).toBe('News: 3 unread, from Nearby Ledger.');
+        expect(pressed()).toEqual(['News']);
+    });
+
     test('Previous from the first view wraps around to News', () => {
         const { deck, live } = renderDeck();
 
         fireEvent.click(screen.getByRole('button', { name: 'Previous: News' }));
 
         expect(deck.dataset.view).toBe('news');
-        expect(live.textContent).toBe('News: 2 unread, from Nearby Ledger.');
+        expect(live.textContent).toBe('News: 3 unread, from Nearby Ledger.');
     });
 
     test('puts the current sheet in front and the others behind it', () => {
@@ -123,7 +136,7 @@ describe('SampleDeck', () => {
         report(1, 0.2);
 
         expect(deck.dataset.view).toBe('all');
-        expect(live.textContent).toBe('All Items: 2 unread, from Sunday Skillet and Half Time.');
+        expect(live.textContent).toBe('All Items: 7 unread, from Sunday Skillet, Half Time, Nearby Ledger and Tap-In and Tea.');
     });
 
     test('wide, where the sheets are stacked and the row does not scroll, the observer changes nothing', () => {

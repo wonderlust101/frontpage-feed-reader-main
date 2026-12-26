@@ -1,15 +1,19 @@
 'use client';
 
-// The sample's sheets (drawn on the server) and the buttons between them. Wide, one sheet sits on blank ones; at 760px
-// and below they sit in a scroll-snap row a finger can swipe. The sheets are a picture: buttons and live line carry it.
+// The sample's sheets (drawn on the server) and the ways between them. Wide, one sheet sits on blank ones, under its tabs;
+// up to 760px they are a scroll-snap row a finger swipes, over two buttons. The sheets are a picture: the rest carries it.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { isMotionReduced } from '@/lib/preferences/reduced-motion';
+import { useFitSheet } from '../_hooks/use-fit-sheet';
 
 export interface DeckView {
     key: string;
     name: string;
+    // Its tab's colour and icon.
+    field: string;
+    icon: ReactNode;
     // The live line once this view comes to the front.
     summary: string;
 }
@@ -27,6 +31,7 @@ export function SampleDeck({ views, sheets }: SampleDeckProps) {
     const [index, setIndex] = useState(0);
     // The index for the row's observer, which outlives renders.
     const indexRef = useRef(0);
+    const deckRef = useRef<HTMLDivElement>(null);
     const rowRef = useRef<HTMLDivElement>(null);
     // While a button's scroll is under way, the sheets it passes don't count.
     const scrollTargetRef = useRef<number | null>(null);
@@ -35,6 +40,8 @@ export function SampleDeck({ views, sheets }: SampleDeckProps) {
     const next = (index + 1) % count;
     // Every index is taken modulo the count, so each lookup finds a view.
     const [current, before, after] = [views[index]!, views[previous]!, views[next]!];
+
+    useFitSheet(deckRef);
 
     // Scrolls the narrow row alone (scrollIntoView would scroll the page too, moving the button under the finger) to a
     // sheet's snap point: its start, less the row's scroll padding. Wide, the sheets are stacked and CSS brings the
@@ -120,7 +127,15 @@ export function SampleDeck({ views, sheets }: SampleDeckProps) {
     }, []);
 
     return (
-        <div className="landing-deck" data-view={current.key}>
+        <div ref={deckRef} className="landing-deck" data-view={current.key}>
+            <div role="group" aria-label="Sample pages" className="landing-deck-tabs">
+                {views.map((view, viewIndex) => (
+                    <button key={view.key} type="button" className="landing-deck-tab" aria-pressed={viewIndex === index} style={{ background: view.field }} onClick={() => show(viewIndex)}>
+                        {view.icon}
+                        {view.name}
+                    </button>
+                ))}
+            </div>
             {/* Focusable only by script: browsers would otherwise make a scroller with nothing focusable inside a Tab stop. */}
             <div ref={rowRef} className="landing-deck-row" tabIndex={-1}>
                 <ul aria-hidden="true" inert className="landing-deck-sheets">

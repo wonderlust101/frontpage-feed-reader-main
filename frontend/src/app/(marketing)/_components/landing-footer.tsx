@@ -1,0 +1,47 @@
+// The page's footer: who it is for, and the ways in once more.
+
+import { headers } from 'next/headers';
+import Link from 'next/link';
+import { Suspense } from 'react';
+import { Logo } from '@/components/brand/logo';
+import { hasSessionCookie } from '@/lib/session-cookie';
+import { TEXT_LINK } from '../_lib/text-link';
+import { ReaderLink } from './reader-link';
+import { TryItNowLink } from './try-it-now-link';
+
+export function LandingFooter() {
+    return (
+        <footer className="landing-gutter landing-footer">
+            <span className="flex flex-wrap items-center gap-3">
+                <Link href="/" aria-label="Frontpage, home" className="landing-home">
+                    <Logo size="sm" />
+                </Link>
+                <span className="text-muted">For people who follow too many sites, and plan to follow more. &copy; 2026</span>
+            </span>
+            <nav aria-label="Footer" className="ml-auto flex flex-wrap justify-end gap-5">
+                <Suspense fallback={<FooterLinks isSignedIn={false} />}>
+                    <ResolvedFooterLinks />
+                </Suspense>
+            </nav>
+        </footer>
+    );
+}
+
+async function ResolvedFooterLinks() {
+    return <FooterLinks isSignedIn={hasSessionCookie(await headers())} />;
+}
+
+// The links end at the footer's edge, under the header's, so when they change nothing else moves.
+function FooterLinks({ isSignedIn }: { isSignedIn: boolean }) {
+    if (isSignedIn)
+        return <ReaderLink className={TEXT_LINK}>Your Front Page</ReaderLink>;
+
+    return (
+        <>
+            <TryItNowLink className={TEXT_LINK} />
+            <Link href="/sign-in" className={TEXT_LINK}>
+                Sign In
+            </Link>
+        </>
+    );
+}

@@ -327,7 +327,7 @@ Accounts use [Better Auth](https://www.better-auth.com) on the backend (`backend
 | `/forgot-password`               | Emails a reset link; always answers the same, so it never reveals who has an account                                                                                                  |
 | `/reset-password`                | Opened from the link: choose a new password (the API then signs every session out)                                                                                                    |
 | `/settings/account`              | Signed in: the name, the email and whether it is verified, changing the password, and the devices the reader is signed in on, each signed out one by one or all together              |
-| `/`                              | Placeholder marketing page with the three ways in (sign in, sign up, guest)                                                                                                           |
+| `/`                              | The landing page, with the three ways in (sign in, sign up, guest)                                                                                                                    |
 | `/all`, `/category/…`, `/feed/…` | Readers and guests share these addresses (and `…/<article>`) inside the app shell; a guest, with no session cookie, gets the 97-feed catalogue (see Guest mode)                       |
 | `/signed-out`                    | Where an invalid session goes (`?next=` says where): it ends the session through the API's sign-out, then loads `next` as a guest; a second visit within 10 s goes to sign-in instead |
 

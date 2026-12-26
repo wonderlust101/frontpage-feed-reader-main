@@ -25,7 +25,9 @@ export interface SampleView {
     field: string;
     // The day heading's label: the day on All Items, the category's name on a category.
     heading: string;
+    // Newest first, the unread ones on top. As many as the tallest screen has room for.
     articles: SampleArticle[];
+    unread: number;
 }
 
 export interface SampleCategoryRow {
@@ -183,17 +185,45 @@ export const SAMPLE_ARTICLE_IDS = Object.keys(ARTICLES) as SampleArticleId[];
 // The moment behind every article's `time`, for the item's own date fields: nobody sees or hears it.
 const SAMPLE_MOMENT = '2026-12-17T12:00:00Z';
 
+// How many are unread, the same in every picture.
+const UNREAD: Record<SampleCategory, number> = { News: 3, Cooking: 2, Football: 2 };
+const ALL_UNREAD = UNREAD.News + UNREAD.Cooking + UNREAD.Football;
+
 export const SAMPLE_VIEWS: SampleView[] = [
-    { key: 'all', name: 'All Items', icon: 'all-items', field: 'var(--color-field-lemon)', heading: 'Today', articles: sampleArticles(['stock', 'midfielder']) },
-    { key: 'football', name: 'Football', icon: 'sport', field: 'var(--color-field-leaf)', heading: 'Football', articles: sampleArticles(['midfielder', 'tuesday']) },
-    { key: 'news', name: 'News', icon: 'news', field: 'var(--color-field-coral)', heading: 'News', articles: sampleArticles(['briefing', 'library']) },
+    {
+        key: 'all',
+        name: 'All Items',
+        icon: 'all-items',
+        field: 'var(--color-field-lemon)',
+        heading: 'Today',
+        articles: sampleArticles(['stock', 'midfielder', 'briefing', 'library', 'tuesday', 'pan']),
+        unread: ALL_UNREAD,
+    },
+    {
+        key: 'football',
+        name: 'Football',
+        icon: 'sport',
+        field: 'var(--color-field-leaf)',
+        heading: 'Football',
+        articles: sampleArticles(['midfielder', 'tuesday', 'keeper', 'away', 'boring', 'groundskeeper']),
+        unread: UNREAD.Football,
+    },
+    {
+        key: 'news',
+        name: 'News',
+        icon: 'news',
+        field: 'var(--color-field-coral)',
+        heading: 'News',
+        articles: sampleArticles(['briefing', 'library', 'ferry', 'clock', 'driver', 'bakery']),
+        unread: UNREAD.News,
+    },
 ];
 
 export const SAMPLE_CATEGORY_ROWS: SampleCategoryRow[] = [
-    { name: 'All Items', field: 'var(--color-field-lemon)', unread: 7 },
-    { name: 'News', field: SAMPLE_FIELDS.News, unread: 3 },
-    { name: 'Cooking', field: SAMPLE_FIELDS.Cooking, unread: 2 },
-    { name: 'Football', field: SAMPLE_FIELDS.Football, unread: 2 },
+    { name: 'All Items', field: 'var(--color-field-lemon)', unread: ALL_UNREAD },
+    { name: 'News', field: SAMPLE_FIELDS.News, unread: UNREAD.News },
+    { name: 'Cooking', field: SAMPLE_FIELDS.Cooking, unread: UNREAD.Cooking },
+    { name: 'Football', field: SAMPLE_FIELDS.Football, unread: UNREAD.Football },
 ];
 
 export function sampleArticles(ids: readonly SampleArticleId[]): SampleArticle[] {
@@ -227,7 +257,8 @@ export function sampleRowTime(article: SampleArticle): RowTime {
 
 // What the live line says when a view comes to the front: "Football: 2 unread, from Half Time and Tap-In and Tea."
 export function viewSummary(view: SampleView): string {
-    const sources = [...new Set(view.articles.map((article) => article.source))];
+    const sources = [...new Set(view.articles.slice(0, view.unread).map((article) => article.source))];
+    const last = sources.pop();
 
-    return `${view.name}: ${view.articles.length} unread, from ${sources.join(' and ')}.`;
+    return `${view.name}: ${view.unread} unread, from ${sources.length ? `${sources.join(', ')} and ` : ''}${last}.`;
 }
