@@ -54,9 +54,8 @@ export function AddedCard(props: AddedCardProps) {
             </div>
             {/* What was added comes in line by line, 30ms apart (added-line); Undo and the buttons never move. */}
             <p className="added-line mt-5 text-ui text-ink">
-                Added to your feeds,{' '}
-                <span className="inline-flex items-center whitespace-nowrap">
-                    filed under&nbsp;
+                Added to your feeds, filed under{' '}
+                <span className="inline-flex h-[1lh] items-center align-top whitespace-nowrap">
                     <FieldDot color={category.color} />
                     <strong className="font-semibold">{category.name}</strong>.
                 </span>

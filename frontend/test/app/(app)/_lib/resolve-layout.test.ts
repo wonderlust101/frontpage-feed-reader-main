@@ -1,7 +1,7 @@
 // resolveLayout: which layout a page shows, and what its "Same as …" option points to, for every page in the chain.
 
 import { describe, expect, test } from 'bun:test';
-import { layoutName, layoutSources, possessive, resolveLayout, type LayoutSources } from '../../../../src/app/(app)/_lib/resolve-layout';
+import { layoutSources, possessive, resolveLayout, type LayoutSources } from '../../../../src/app/(app)/_lib/resolve-layout';
 
 const SOURCES: LayoutSources = {
     allItems: 'cards',
@@ -79,11 +79,7 @@ describe('layoutSources', () => {
     });
 });
 
-describe('layoutName and possessive', () => {
-    test('names each layout', () => {
-        expect([layoutName('list'), layoutName('media'), layoutName('cards')]).toEqual(['List', 'Media', 'Cards']);
-    });
-
+describe('possessive', () => {
     test('a name ending in s takes an apostrophe only', () => {
         expect(possessive('All Items')).toBe('All Items’');
         expect(possessive('Photos')).toBe('Photos’');

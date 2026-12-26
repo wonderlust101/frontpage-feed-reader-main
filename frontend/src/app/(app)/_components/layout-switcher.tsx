@@ -9,9 +9,10 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { Icon } from '@/components/ui/icon';
 import type { ItemScope } from '@/features/items/items-query';
 import { usePageLayout } from '../_hooks/use-page-layout';
-import { LAYOUT_ICONS, layoutName, possessive, readLayoutSources, resolveLayout } from '../_lib/resolve-layout';
+import { possessive, readLayoutSources, resolveLayout } from '../_lib/resolve-layout';
 import { SEGMENT, SEGMENT_OFF, SEGMENT_ON, SEGMENTS } from '@/components/ui/segments';
 import { useLayoutActions } from '../_lib/shared-library';
+import { LAYOUT_ICONS, layoutName } from '@/features/items/page-layouts';
 import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { tokenEasing } from '@/lib/token-easing';
 

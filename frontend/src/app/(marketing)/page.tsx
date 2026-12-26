@@ -1,4 +1,4 @@
-// The landing page: what Frontpage is, a sample front page to flip through, three features, and the way on (try it as a
+// The landing page: what Frontpage is, a sample front page to flip through, six features, and the way on (try it as a
 // guest, create an account, or sign in). Prerendered; only the signed-in swaps wait for the request's cookie.
 
 import type { Metadata } from 'next';

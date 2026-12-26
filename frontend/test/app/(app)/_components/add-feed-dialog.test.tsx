@@ -354,7 +354,7 @@ describe('AddFeedDialog', () => {
         await addFeed('nngroup.com');
 
         expect(screen.getByRole('heading', { level: 2, name: 'NN/g latest articles' })).toBeTruthy();
-        expect(screen.getByText(/Added to your feeds,/).textContent).toBe('Added to your feeds, filed under\u00a0Design.');
+        expect(screen.getByText(/Added to your feeds,/).textContent).toBe('Added to your feeds, filed under Design.');
         expect(screen.getByText('UX research and training')).toBeTruthy();
         await waitFor(() => expect(screen.getByText(/20 articles · latest/).textContent).toMatch(/^20 articles · latest [^·]+\u00a0· Undo$/));
         expect(document.activeElement).toBe(button(/Start Reading/));

@@ -4,8 +4,9 @@
 import { PAGE_LAYOUTS, type PageLayout } from '@frontpage/shared';
 import type { ShellCommand } from '@/components/app-shell/search/search-results';
 import type { ItemScope } from '@/features/items/items-query';
+import { LAYOUT_ICONS, layoutName } from '@/features/items/page-layouts';
 import { focusPageHeading } from './focus-page-heading';
-import { LAYOUT_ICONS, layoutName, type ResolvedLayout } from './resolve-layout';
+import type { ResolvedLayout } from './resolve-layout';
 
 type SetPageLayout = (scope: ItemScope, layout: PageLayout | null, refocus: () => void) => Promise<boolean>;
 

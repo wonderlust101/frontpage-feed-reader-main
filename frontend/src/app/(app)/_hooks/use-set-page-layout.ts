@@ -8,13 +8,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import type { ScopeIds } from '@/features/items/items-query';
+import { layoutName } from '@/features/items/page-layouts';
 import { usePreferencesWrite } from '@/features/preferences/hooks/use-preferences-write';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import type { RequestFailure } from '@/lib/api/browser';
 import { failureMessage } from '@/lib/failure-message';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { doneWords } from '../_lib/layout-words';
-import { layoutName, readLayoutSources, resolveLayout } from '../_lib/resolve-layout';
+import { readLayoutSources, resolveLayout } from '../_lib/resolve-layout';
 
 // A list whose rows keep their own layout (categories, subscriptions), by row id.
 interface LayoutList {

@@ -132,10 +132,12 @@ const ICON_GROUPS: IconGroup[] = [
     },
     {
         title: 'Landing Page',
-        description: 'The sample front page’s made-up categories.',
+        description: 'The sample front page’s made-up categories, and what the accessibility rows name.',
         items: [
             ['sport', 'Sport'],
             ['news', 'News'],
+            ['sound', 'Screen reader'],
+            ['contrast', 'High contrast'],
         ],
     },
     {

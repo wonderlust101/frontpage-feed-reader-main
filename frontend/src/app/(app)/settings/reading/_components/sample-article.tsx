@@ -16,7 +16,7 @@ export function SampleArticle({ length }: SampleArticleProps) {
             <figcaption className="mb-2 text-meta font-semibold text-ink-2">Reading Preview</figcaption>
             <div className="reading-preview-panel">
                 <p className="sample-article-title">Why your stock tastes flat, and the one-hour fix</p>
-                <p className="sample-article-byline">Slow Kitchen · 6 min read</p>
+                <p className="sample-article-byline">Sunday Skillet · 6 min read</p>
                 <div className="sample-article-body">
                     <p>
                         Roast the bones until they are properly brown, keep the pot just below a simmer, and hold the salt until the very end. We tried four

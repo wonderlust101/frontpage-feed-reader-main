@@ -10,6 +10,7 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { PopoverMenu } from './popover-menu';
 import { ITEM_CLASSES, RowActionItem } from './row-action-item';
+import { ROW_MENU_TRIGGER } from './row-menu-trigger';
 
 // `lead` draws something other than an icon before the label (a category's dot).
 interface ActionBase { key: string; label: string; icon?: IconName; lead?: ReactNode }
@@ -77,10 +78,6 @@ interface RowActionsProps {
     // the menu's close, for its link to call as the menu's own links do.
     footer?: (close: () => void) => ReactNode;
 }
-
-// On touch "⋯" is always shown, down every row, so it steps back to the meta tone and the counts lead.
-const TRIGGER_CLASSES =
-    'row-menu-trigger grid size-11 place-items-center rounded-control text-ink-2 hover:bg-ink/8 hover:text-ink lg:size-8 pointer-coarse:size-11 pointer-coarse:text-muted [&:has(+:popover-open)]:text-ink [&:has(+:popover-open)]:shadow-[inset_0_0_0_1.5px_var(--color-ink)]';
 
 export function RowActions({ label, groups, triggerTabIndex, triggerTitle, startOn, trigger: customTrigger, showsLabel, sheetTitle, footer }: RowActionsProps) {
     const isTouch = useMediaQuery('(pointer: coarse)', false);
@@ -303,7 +300,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
             <span className="sr-only">{label}</span>
         </>
     );
-    const triggerClassName = customTrigger?.className ?? TRIGGER_CLASSES;
+    const triggerClassName = customTrigger?.className ?? ROW_MENU_TRIGGER;
 
     const body = (
         // A list of items keeps the menu's width; a panel (the colour grid) takes its own, which the popover holds to the

@@ -7,7 +7,7 @@ import { PAGE_LAYOUTS, type PageLayout } from '@frontpage/shared';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { RowActions, type RowAction } from '@/components/ui/row-actions';
 import { Icon } from '@/components/ui/icon';
-import { LAYOUT_ICONS, layoutName } from '../../../_lib/resolve-layout';
+import { LAYOUT_ICONS, layoutName } from '@/features/items/page-layouts';
 import type { FeedDestination } from '@/features/subscriptions/reader-subscriptions';
 import { plural } from '../../_lib/plural';
 import { batchLimitHint, feedCounts, selectionLabel, type SelectionSummary } from '../_lib/manager-view';
