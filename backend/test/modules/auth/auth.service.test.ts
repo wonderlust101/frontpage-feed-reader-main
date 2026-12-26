@@ -150,6 +150,19 @@ describe('production cookies and rate limits', () => {
         expect(Number(responses.at(-1)?.headers.get('X-Retry-After'))).toBeGreaterThan(290);
     });
 
+    test('the current password can’t be checked any other way, which would get around that limit', async () => {
+        const cookie = await signUp('guessed@example.com');
+        const res = await auth.handler(
+            new Request(`${API}/api/auth/verify-password`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', origin: 'http://localhost:3000', cookie },
+                body: JSON.stringify({ password: PASSWORD }),
+            }),
+        );
+
+        expect(res.status).toBe(404);
+    });
+
     test('session checks are never rate-limited, even from one IP (the site servers)', async () => {
         const prodAuth = createInProduction();
         const SESSION_CHECKS = 150;
@@ -215,11 +228,11 @@ describe('what a user record accepts', () => {
     const BAD_NAMES = ['', '   ', 'x'.repeat(101), 'a\nb', 'a\u0000b', '\u200b\u200b'];
 
     // A request from the site, signed in when there is a cookie; answers with the status and Better Auth's error code.
-    async function post(path: string, body: Record<string, unknown>, cookie = '') {
+    async function post(path: string, body: Record<string, unknown>, cookie = '', headers: Record<string, string> = { origin: 'http://localhost:3000' }) {
         const res = await auth.handler(
             new Request(`${API}/api/auth/${path}`, {
                 method: 'POST',
-                headers: { 'content-type': 'application/json', origin: 'http://localhost:3000', cookie },
+                headers: { 'content-type': 'application/json', cookie, ...headers },
                 body: JSON.stringify(body),
             }),
         );
@@ -271,6 +284,17 @@ describe('what a user record accepts', () => {
         expect(await post('sign-up/email', { email: 'picture@example.com', password: PASSWORD, name: 'Ada', image })).toEqual(refused);
         expect(await post('update-user', { image }, cookie)).toEqual(refused);
         expect((await readUser(cookie)).image).toBeNull();
+    });
+
+    test.each([
+        ['another site', { origin: 'https://evil.example' }, 403],
+        ['a request that hides where it comes from', {}, 403],
+        ['a plain form, which a browser sends without asking first', { origin: 'http://localhost:3000', 'content-type': 'text/plain' }, 415],
+    ])('%s can’t change the name, even with the reader’s cookie', async (_, headers, status) => {
+        const cookie = await signUpAnyone();
+
+        expect((await post('update-user', { name: 'Eve' }, cookie, headers)).status).toBe(status);
+        expect((await readUser(cookie)).name).toBe('Ada');
     });
 
     test.each([
@@ -589,5 +613,16 @@ describe("Better Auth's log lines", () => {
         const printed = await printedDuring(() => auth.api.signUpEmail({ body: { email: 'twice-secret@example.com', password: PASSWORD, name: 'Ada' } }).catch(() => null));
 
         expect(printed).not.toContain('twice-secret@example.com');
+    });
+
+    test('a refused name and a wrong password are never printed', async () => {
+        const cookie = await signUp('quiet@example.com');
+        const headers = new Headers({ cookie });
+        const printed = await printedDuring(async () => {
+            await auth.api.updateUser({ body: { name: 'Secret\nName' }, headers }).catch(() => null);
+            await auth.api.changePassword({ body: { currentPassword: 'secret guess', newPassword: NEW_PASSWORD }, headers }).catch(() => null);
+        });
+
+        expect(printed).not.toMatch(/secret/i);
     });
 });

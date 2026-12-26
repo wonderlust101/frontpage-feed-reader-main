@@ -32,10 +32,12 @@ const SESSION_DAYS = 30;
 const SECONDS_PER_DAY = 60 * 60 * 24;
 const DEV_RATE_LIMIT_DIVISOR = 10;
 
-// Someone at a reader's open session could guess the current password: this allows 2,880 tries a day, not 25,920.
+// Someone at a reader's open session could guess the current password here: 2,880 tries a day from one address, not 25,920.
 const CHANGE_PASSWORD_LIMIT: RateLimitRule = { window: 5 * 60, max: 10 };
 
-const UNUSED_CODE_PATHS = [
+const UNUSED_PATHS = [
+    // Also says whether a password is the current one, at 100 tries every 10 seconds: a way around CHANGE_PASSWORD_LIMIT.
+    '/verify-password',
     '/sign-in/email-otp',
     '/email-otp/check-verification-otp',
     '/email-otp/request-password-reset',
@@ -113,7 +115,7 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
                 },
             }),
         ],
-        disabledPaths: UNUSED_CODE_PATHS,
+        disabledPaths: UNUSED_PATHS,
         // On the record, not the routes, so every path that writes a user is checked.
         databaseHooks: {
             user: {
