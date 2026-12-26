@@ -21,6 +21,7 @@ import { nameSchema } from '@/features/auth/schemas';
 import { endSession } from '@/lib/full-page-load';
 import { SESSION_USER_KEY } from '@/lib/query/keys';
 import { useFocusWhenClosed } from '../_hooks/use-focus-when-closed';
+import { useHasLeft } from '../_hooks/use-has-left';
 import { useSayError } from '../_hooks/use-say-error';
 import { LedgerForm } from './ledger-form';
 import { LedgerFormRow, LedgerRow, type OpenableRowProps } from './ledger-row';
@@ -80,7 +81,8 @@ export function NameRow({ user, isOpen, isLocked, onOpen, onClose, onSaving }: N
 
 function NameForm({ user, onSaved, onClose, onSaving }: NameFormProps) {
     const client = useQueryClient();
-    const { announce } = useFeedbackActions();
+    const { announce, show } = useFeedbackActions();
+    const hasLeft = useHasLeft();
     const sayError = useSayError();
     const [isUnchanged, setIsUnchanged] = useState(false);
     const { register, handleSubmit, setError, control, formState } = useForm<z.infer<typeof nameSchema>>({
@@ -115,6 +117,12 @@ function NameForm({ user, onSaved, onClose, onSaving }: NameFormProps) {
 
         if (failure) {
             const message = authErrorMessage(failure);
+
+            if (hasLeft()) {
+                show({ tone: 'error', lead: 'Couldn’t save your name', message });
+
+                return;
+            }
 
             sayError('name', message);
             setError('name', { message }, { shouldFocus: true });

@@ -1,5 +1,5 @@
-// The Account page's rows in a reader's session, with the header's menu beside them and what was announced readable.
-// `leave` hides the page the way Next keeps a left one alive.
+// The Account page's rows in a reader's session, with the header's menu beside them; what was announced and the toast shown
+// can be read back. `leave` hides the page the way Next keeps a left one alive.
 
 import './auth-client';
 import './navigation';
@@ -19,9 +19,13 @@ export const ADA: SessionUser = { id: 'user-1', name: 'Ada Lovelace', email: 'ad
 export function renderAccountPage() {
     const client = createQueryClient();
     const said: string[] = [];
+    const toast: { shown: string | null } = { shown: null };
 
     function Said() {
         const { message, count } = useFeedback((state) => state.said);
+        const shown = useFeedback((state) => state.queue.shown);
+
+        toast.shown = shown && `${shown.tone}: ${shown.lead}. ${shown.message}`;
 
         if (count > said.length)
             said.push(message);
@@ -45,7 +49,7 @@ export function renderAccountPage() {
 
     const view = render(page(true));
 
-    return { said, leave: () => view.rerender(page(false)), comeBack: () => view.rerender(page(true)) };
+    return { said, toast, leave: () => view.rerender(page(false)), comeBack: () => view.rerender(page(true)) };
 }
 
 export function row(name: string) {

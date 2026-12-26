@@ -121,7 +121,7 @@ describe('changing it', () => {
         expect(authChanges).toHaveLength(0);
     });
 
-    test('Cancel and Escape wait while it is being changed', async () => {
+    test('Cancel, Escape and the checkbox wait while it is being changed', async () => {
         const { promise, resolve } = Promise.withResolvers<{ data: unknown; error: null }>();
 
         authServer.answer = () => promise;
@@ -133,6 +133,8 @@ describe('changing it', () => {
         fireEvent.keyDown(next(), { key: 'Escape' });
 
         expect(current().readOnly && next().readOnly).toBe(true);
+        fireEvent.click(otherDevices());
+        expect(otherDevices().checked).toBe(true);
         resolve({ data: { token: null }, error: null });
         expect(await screen.findByText('Changed just now')).toBeTruthy();
     });
@@ -150,13 +152,27 @@ describe('changing it', () => {
         expect(said).toEqual(['That’s not your current password. Try again.']);
     });
 
+    test('a wrong password answered after the page was left is told in a toast, so nobody thinks it changed', async () => {
+        const { promise, resolve } = Promise.withResolvers<{ data: null; error: { status: number; code: string } }>();
+        const page = renderAccountPage();
+
+        authServer.answer = () => promise;
+        openWith('not it', 'a new password');
+        submit();
+        await waitFor(() => expect(authChanges).toHaveLength(1));
+        page.leave();
+        resolve({ data: null, error: { status: 400, code: 'INVALID_PASSWORD' } });
+
+        await waitFor(() => expect(page.toast.shown).toBe('error: Couldn’t change your password. That’s not your current password. Try again.'));
+    });
+
     test('too many guesses says how long to wait, above the form', async () => {
-        authServer.answer = { data: null, error: { status: 429 } };
+        authServer.answer = { data: null, error: { status: 429 }, wait: 287 };
         renderAccountPage();
         openWith('not it', 'a new password');
         submit();
 
-        expect(await screen.findByText(/That’s a lot of tries in a row/)).toBeTruthy();
+        expect(await screen.findByText('That’s a lot of tries in a row. Try again in 5 minutes.')).toBeTruthy();
         expect(screen.getByText('Couldn’t change your password.')).toBeTruthy();
     });
 

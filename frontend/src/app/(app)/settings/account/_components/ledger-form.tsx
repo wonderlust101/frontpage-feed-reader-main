@@ -1,9 +1,10 @@
 'use client';
 
-// An open row's form and its two buttons: its first field takes the focus and Escape closes it. While it saves nothing
-// can close it or send it twice, so a failure always has its form to show in.
+// An open row's form and its two buttons: its first field takes the focus and Escape closes it. While it saves, nothing on
+// the page can close it or send it twice, so a failure has its form to show in.
 
-import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type SubmitEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type SubmitEvent } from 'react';
+import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { Button } from '@/components/ui/button';
 
 interface LedgerFormProps {
@@ -18,8 +19,12 @@ interface LedgerFormProps {
     children: ReactNode;
 }
 
+// A save longer than this is said aloud: "Saving…" is only on the button, and focus may be in a field.
+const SLOW_SAVE_MS = 1000;
+
 export function LedgerForm({ isBusy, submitLabel, closeLabel, note, className, onSubmit, onClose, children }: LedgerFormProps) {
     const form = useRef<HTMLFormElement>(null);
+    const { announce } = useFeedbackActions();
 
     // Not the form library's setFocus: it waits a tick, and useFocusWhenClosed would take the focus in between.
     useLayoutEffect(() => {
@@ -28,6 +33,15 @@ export function LedgerForm({ isBusy, submitLabel, closeLabel, note, className, o
         field?.focus();
         field?.select();
     }, []);
+
+    useEffect(() => {
+        if (!isBusy)
+            return;
+
+        const timer = setTimeout(() => announce('Saving…'), SLOW_SAVE_MS);
+
+        return () => clearTimeout(timer);
+    }, [isBusy, announce]);
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         if (isBusy)
@@ -60,7 +74,7 @@ export function LedgerForm({ isBusy, submitLabel, closeLabel, note, className, o
                         {isBusy && <span className="col-start-1 row-start-1">Saving…</span>}
                     </span>
                 </Button>
-                <Button variant="quiet" aria-disabled={isBusy || undefined} onClick={close} className="aria-disabled:cursor-progress">
+                <Button variant="quiet" aria-disabled={isBusy || undefined} onClick={close}>
                     {closeLabel}
                 </Button>
                 {note}

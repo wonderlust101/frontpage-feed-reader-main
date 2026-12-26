@@ -21,6 +21,7 @@ import { useFormErrors } from '@/features/auth/hooks/use-form-errors';
 import { changePasswordSchema, NEW_PASSWORD_HINT } from '@/features/auth/schemas';
 import { endSession } from '@/lib/full-page-load';
 import { useFocusWhenClosed } from '../_hooks/use-focus-when-closed';
+import { useHasLeft } from '../_hooks/use-has-left';
 import { useSayError } from '../_hooks/use-say-error';
 import { LedgerForm } from './ledger-form';
 import { LedgerFormRow, LedgerRow, type OpenableRowProps } from './ledger-row';
@@ -70,7 +71,8 @@ export function PasswordRow({ email, isOpen, isLocked, onOpen, onClose, onSaving
 }
 
 function PasswordForm({ email, onChanged, onClose, onSaving }: PasswordFormProps) {
-    const { announce } = useFeedbackActions();
+    const { announce, show } = useFeedbackActions();
+    const hasLeft = useHasLeft();
     const sayError = useSayError();
     const { register, handleSubmit, setError, resetField, formState } = useForm<PasswordValues>({
         resolver: zodResolver(changePasswordSchema),
@@ -96,6 +98,12 @@ function PasswordForm({ email, onChanged, onClose, onSaving }: PasswordFormProps
         if (failure) {
             const field = failure.code === 'INVALID_PASSWORD' ? 'currentPassword' : 'root';
             const message = authErrorMessage(failure);
+
+            if (hasLeft()) {
+                show({ tone: 'error', lead: 'Couldn’t change your password', message });
+
+                return;
+            }
 
             resetField('currentPassword');
             resetField('newPassword');
@@ -159,6 +167,9 @@ function PasswordForm({ email, onChanged, onClose, onSaving }: PasswordFormProps
                 label="Sign out other devices"
                 hint="A good idea if someone else might know your old one."
                 {...register('revokeOtherSessions')}
+                // Its value has been sent, so it waits like the fields; a checkbox can't be read-only.
+                aria-disabled={isSubmitting || undefined}
+                onClick={(event) => isSubmitting && event.preventDefault()}
             />
         </LedgerForm>
     );

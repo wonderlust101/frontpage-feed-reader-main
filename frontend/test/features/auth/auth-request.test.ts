@@ -21,6 +21,26 @@ describe('authRequest', () => {
         expect(result.failure).toEqual({ code: 'INVALID_EMAIL_OR_PASSWORD', status: 401, retryAfterSeconds: undefined });
     });
 
+    test('gives up after 10 seconds, as the other requests do', async () => {
+        const realTimeout = AbortSignal.timeout;
+        const asked: number[] = [];
+
+        AbortSignal.timeout = (ms) => {
+            asked.push(ms);
+
+            return AbortSignal.abort();
+        };
+
+        try {
+            const result = await authRequest(({ signal }) => (signal.aborted ? Promise.reject(new DOMException('Timed out', 'TimeoutError')) : Promise.resolve({ data: 'late', error: null })));
+
+            expect(asked).toEqual([10_000]);
+            expect(result.failure).toMatchObject({ status: 0, offline: false });
+        } finally {
+            AbortSignal.timeout = realTimeout;
+        }
+    });
+
     test('reads the wait from X-Retry-After on a 429', async () => {
         const result = await authRequest(async ({ onError }) => {
             onError({ response: responseWithRetryAfter('7') });

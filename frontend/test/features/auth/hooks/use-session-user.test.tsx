@@ -1,7 +1,7 @@
 // The signed-in reader, shared: the server's copy at first, then every place shows what one of them saved.
 
 import { withDom } from '../../../helpers/dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import type { SessionUser } from '@frontpage/shared';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -28,8 +28,10 @@ function Session({ children }: { children: ReactNode }) {
     return <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>{children}</ReaderSession>;
 }
 
-function Name({ place }: { place: string }) {
-    return <p aria-label={place}>{useSessionUser(ADA).name}</p>;
+function Name({ place, user = ADA }: { place: string; user?: SessionUser }) {
+    const { name, emailVerified } = useSessionUser(user);
+
+    return <p aria-label={place}>{`${name}${emailVerified ? '' : ', not verified'}`}</p>;
 }
 
 function Rename() {
@@ -55,5 +57,28 @@ describe('useSessionUser', () => {
         expect(screen.getByLabelText('header').textContent).toBe('Ada King');
         expect(screen.getByLabelText('settings').textContent).toBe('Ada King');
         expect(api.requests).toHaveLength(0);
+    });
+
+    test('an email verified in another tab counts as soon as the server says so', () => {
+        const unverified = { ...ADA, emailVerified: false };
+        const { rerender } = render(<Name place="header" user={unverified} />, { wrapper: Session });
+
+        expect(screen.getByLabelText('header').textContent).toBe('Ada Lovelace, not verified');
+        rerender(<><Name place="header" user={unverified} /><Name place="account" /></>);
+
+        expect(screen.getByLabelText('account').textContent).toBe('Ada Lovelace');
+    });
+
+    test('a saved name is kept while nothing on screen shows it (the shell hidden behind another page)', async () => {
+        const client = new QueryClient({ defaultOptions: { queries: { gcTime: 1 } } });
+        const page = (isShown: boolean) => <QueryClientProvider client={client}><Rename />{isShown && <Name place="header" />}</QueryClientProvider>;
+        const { rerender } = render(page(true));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+        rerender(page(false));
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        rerender(page(true));
+
+        expect(screen.getByLabelText('header').textContent).toBe('Ada King');
     });
 });

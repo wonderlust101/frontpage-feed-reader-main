@@ -193,6 +193,33 @@ describe('saving', () => {
         expect(authChanges).toEqual([{ route: 'updateUser', body: { name: 'Ada King' } }]);
     });
 
+    test('a slow one is said aloud after a second, as the words are only on the button', async () => {
+        const { promise, resolve } = Promise.withResolvers<{ data: unknown; error: null }>();
+        const { said } = renderAccountPage();
+
+        authServer.answer = () => promise;
+        openWith('Ada King');
+        fireEvent.submit(field().form!);
+
+        await waitFor(() => expect(said).toEqual(['Saving…']), { timeout: 1500 });
+        resolve({ data: { status: true }, error: null });
+        await waitFor(() => expect(said).toEqual(['Saving…', 'Name saved. You’re now Ada King.']));
+    });
+
+    test('one that fails after the page was left is told in a toast', async () => {
+        const { promise, resolve } = Promise.withResolvers<{ data: null; error: { status: number } }>();
+        const page = renderAccountPage();
+
+        authServer.answer = () => promise;
+        openWith('Ada King');
+        fireEvent.click(saveButton());
+        await waitFor(() => expect(authChanges).toHaveLength(1));
+        page.leave();
+        resolve({ data: null, error: { status: 500 } });
+
+        await waitFor(() => expect(page.toast.shown).toBe('error: Couldn’t save your name. Accounts are taking a short break. Try again in a few minutes.'));
+    });
+
     test('then the row, its sticker and the header show the new name, said once, with focus back on Edit Name', async () => {
         const { said } = renderAccountPage();
 

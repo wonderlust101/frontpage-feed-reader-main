@@ -1139,6 +1139,18 @@
         padding-top: 1.3rem;
     }
 
+    /* Waiting for a save to end: dimmed only once it is slow, so a quick one doesn't flicker. */
+    .ledger-row button[aria-disabled='true'] {
+        cursor: not-allowed;
+        animation: ledger-wait 150ms 400ms var(--ease-out) forwards;
+    }
+
+    @keyframes ledger-wait {
+        to {
+            opacity: 0.4;
+        }
+    }
+
     .ledger-value {
         min-width: 0;
         overflow-wrap: anywhere;

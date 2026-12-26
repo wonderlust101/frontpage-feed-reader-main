@@ -3,7 +3,10 @@
 
 import { mock } from 'bun:test';
 
-interface AuthAnswer { data: unknown; error: { status: number; code?: string } | null }
+// `wait`: the seconds a 429 asks for, in the header the API sends.
+interface AuthAnswer { data: unknown; error: { status: number; code?: string } | null; wait?: number }
+
+interface FetchOptions { onError: (context: { response: Response }) => void }
 
 type Answer = AuthAnswer | (() => Promise<AuthAnswer>);
 
@@ -21,8 +24,8 @@ mock.module('../../src/features/auth/auth-client', () => ({
         signIn: { email: answer },
         signOut: answer,
         getSession: async () => authSession.answer,
-        updateUser: (body: unknown) => change('updateUser', body),
-        changePassword: (body: unknown) => change('changePassword', body),
+        updateUser: (body: unknown, options: FetchOptions) => change('updateUser', body, options),
+        changePassword: (body: unknown, options: FetchOptions) => change('changePassword', body, options),
     },
     sendVerificationCode: async () => ({ data: null, failure: null }),
 }));
@@ -31,8 +34,13 @@ async function answer(): Promise<AuthAnswer> {
     return typeof authServer.answer === 'function' ? authServer.answer() : authServer.answer;
 }
 
-function change(route: 'updateUser' | 'changePassword', body: unknown): Promise<AuthAnswer> {
+async function change(route: 'updateUser' | 'changePassword', body: unknown, options: FetchOptions): Promise<AuthAnswer> {
     authChanges.push({ route, body });
 
-    return answer();
+    const given = await answer();
+
+    if (given.error)
+        options.onError({ response: new Response(null, { status: given.error.status, headers: given.wait ? { 'X-Retry-After': String(given.wait) } : {} }) });
+
+    return given;
 }
