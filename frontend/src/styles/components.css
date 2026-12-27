@@ -1101,13 +1101,43 @@
 
     /* Settings › Account's ledger: one row per fact, under a strong rule. The label, the value and its action; the row
        lays itself out by its own width in em, so large text stacks it as a small screen does. */
+    .ledger-page {
+        /* Named, so the rows' own queries keep measuring .ledger-box; the font size makes the em below follow text size. */
+        container: ledger-page / inline-size;
+        font-size: var(--text-ui);
+    }
+
+    .ledger-columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+
+        > * {
+            min-width: 0;
+        }
+    }
+
+    /* Two columns once each has room for a whole row, else the two read as one list. */
+    @container ledger-page (width >= 72em) {
+        .ledger-columns {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: start;
+            column-gap: 3.5rem;
+        }
+    }
+
+    @container ledger-page (width < 72em) {
+        .ledger-columns > :last-child > .ledger {
+            margin-top: 0;
+            border-top: 1px solid var(--color-rule-soft);
+        }
+    }
+
     .ledger-box {
         container-type: inline-size;
         font-size: var(--text-ui);
     }
 
     .ledger {
-        max-width: 51em;
         margin-top: 2rem;
         border-top: var(--rule-width) solid var(--color-rule);
     }

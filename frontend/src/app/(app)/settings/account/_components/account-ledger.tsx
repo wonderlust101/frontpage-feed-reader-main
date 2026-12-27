@@ -10,6 +10,7 @@ import { useSessionUser } from '@/features/auth/hooks/use-session-user';
 import { ACCOUNT_PAGE } from '@/lib/routes';
 import { DevicesRow } from './devices-row';
 import { EmailRow } from './email-row';
+import { LedgerColumns } from './ledger-columns';
 import type { OpenableRowProps } from './ledger-row';
 import { NameRow } from './name-row';
 import { PasswordRow } from './password-row';
@@ -56,11 +57,15 @@ function Rows({ user }: { user: SessionUser }) {
     }
 
     return (
-        <>
-            <NameRow user={reader} {...rowProps('name')} />
-            <EmailRow email={reader.email} emailVerified={reader.emailVerified} />
-            <PasswordRow user={reader} {...rowProps('password')} />
-            <DevicesRow readerId={reader.id} isLocked={isSaving} />
-        </>
+        <LedgerColumns
+            first={(
+                <>
+                    <NameRow user={reader} {...rowProps('name')} />
+                    <EmailRow email={reader.email} emailVerified={reader.emailVerified} />
+                    <PasswordRow user={reader} {...rowProps('password')} />
+                </>
+            )}
+            second={<DevicesRow readerId={reader.id} isLocked={isSaving} />}
+        />
     );
 }
