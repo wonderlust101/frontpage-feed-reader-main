@@ -155,26 +155,21 @@
     /* A page arriving (app/(app)/template.tsx): a list fades in and rises 8px (240ms); an article slides in 24px from the
        right, a list after an article from the left (260ms). Both are past the Quiet tier's 4px, owner-approved, so a
        change of page reads as one. Only the arrival moves, so a click is never held up. Reduced motion: a fade. */
-    /* A gentler ease-out than --ease-out, which covers two-thirds of the way in its first frames and so hid the move. */
-    .page-arrival {
-        --arrive-ease: cubic-bezier(0.33, 1, 0.68, 1);
-    }
-
     /* Unseen for the page's first frame, which lays it out; the arrival starts on the next. */
     .page-arrival[data-arrival='hold'] {
         opacity: 0;
     }
 
     .page-arrival[data-arrival='rise'] {
-        animation: page-rise 240ms var(--arrive-ease) backwards;
+        animation: page-rise 240ms var(--ease-arrive) backwards;
     }
 
     .page-arrival[data-arrival='forward'] {
-        animation: page-from-right 260ms var(--arrive-ease) backwards;
+        animation: page-from-right 260ms var(--ease-arrive) backwards;
     }
 
     .page-arrival[data-arrival='back'] {
-        animation: page-from-left 260ms var(--arrive-ease) backwards;
+        animation: page-from-left 260ms var(--ease-arrive) backwards;
     }
 
     /* Content landing in its skeleton's place after the page arrived fades in and rises 4px (200ms, the Quiet tier). */
@@ -2236,6 +2231,11 @@
     }
 
     .new-articles-frame {
+        /* Where it comes from and goes to: the line it stands on. */
+        --away-scale: 0.96;
+        --away-translate: 0 0;
+        --away-opacity: 0;
+
         position: relative;
         display: flex;
         gap: 0.5rem;
@@ -2248,6 +2248,7 @@
         color: var(--color-on-field);
         cursor: default;
         pointer-events: auto;
+        transform-origin: 50% 77%;
         transition:
             background-color 150ms var(--ease-out),
             scale 150ms var(--ease-out);
@@ -2255,6 +2256,35 @@
 
     .new-articles-frame:has(button:active) {
         scale: 0.97;
+    }
+
+    .new-articles-frame[data-moving='in'] {
+        animation: new-articles-in 200ms var(--ease-arrive) backwards;
+    }
+
+    .new-articles-frame[data-moving='out'] {
+        animation: new-articles-out 150ms var(--ease-arrive) forwards;
+    }
+
+    /* A higher count, and the arrow with it: the old one rolls up out of the cell as the new one comes into it. */
+    .new-articles-roll {
+        display: inline-grid;
+        overflow: clip;
+        overflow-clip-margin: 1px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .new-articles-roll > * {
+        grid-area: 1 / 1;
+        justify-self: center;
+    }
+
+    .new-articles-roll > [data-rolling='in'] {
+        animation: new-articles-roll-in 220ms var(--ease-arrive) backwards;
+    }
+
+    .new-articles-roll > [data-rolling='out'] {
+        animation: new-articles-roll-out 220ms var(--ease-arrive) forwards;
     }
 
     .new-articles-show,
@@ -2361,8 +2391,17 @@
             inset-inline: 1rem;
         }
 
+        /* It comes up from under the screen. */
         .new-articles-frame {
+            --away-scale: 1;
+            --away-translate: 0 calc(100% + 1.25rem + env(safe-area-inset-bottom));
+            --away-opacity: 1;
+
             margin-top: 0;
+        }
+
+        .new-articles-frame[data-moving='in'] {
+            animation-duration: 250ms;
         }
 
         .new-articles-show {
@@ -2386,6 +2425,45 @@
         body:has(.toast-anchor :is(.toast, [data-page-bar])) .new-articles {
             visibility: hidden;
         }
+    }
+
+    /* Reduced motion: all of it fades instead. */
+    @media (prefers-reduced-motion: reduce) {
+        .new-articles-frame {
+            --away-scale: 1;
+            --away-translate: 0 0;
+            --away-opacity: 0;
+        }
+
+        .new-articles-frame[data-moving='out'] {
+            animation-duration: 150ms !important;
+        }
+
+        :is(.new-articles-frame[data-moving='in'], .new-articles-roll > [data-rolling='in']) {
+            animation: fade-in 150ms var(--ease-out) backwards !important;
+        }
+
+        .new-articles-roll > [data-rolling='out'] {
+            animation: fade-in 150ms var(--ease-out) reverse forwards !important;
+        }
+    }
+
+    :where(:root[data-motion='reduce']) .new-articles-frame {
+        --away-scale: 1;
+        --away-translate: 0 0;
+        --away-opacity: 0;
+    }
+
+    :where(:root[data-motion='reduce']) .new-articles-frame[data-moving='out'] {
+        animation-duration: 150ms !important;
+    }
+
+    :where(:root[data-motion='reduce']) :is(.new-articles-frame[data-moving='in'], .new-articles-roll > [data-rolling='in']) {
+        animation: fade-in 150ms var(--ease-out) backwards !important;
+    }
+
+    :where(:root[data-motion='reduce']) .new-articles-roll > [data-rolling='out'] {
+        animation: fade-in 150ms var(--ease-out) reverse forwards !important;
     }
 
     /* While a toast shows, the workspace gets room under its content, so whatever the toast covers (an article's end, the
@@ -2505,6 +2583,38 @@
     :where(:root[data-motion='reduce']) .toast-timer {
         animation-name: toast-timer-still;
         animation-duration: var(--toast-window) !important;
+    }
+}
+
+@keyframes new-articles-in {
+    from {
+        scale: var(--away-scale);
+        translate: var(--away-translate);
+        opacity: var(--away-opacity);
+    }
+
+    40% {
+        opacity: 1;
+    }
+}
+
+@keyframes new-articles-out {
+    to {
+        scale: var(--away-scale);
+        translate: var(--away-translate);
+        opacity: var(--away-opacity);
+    }
+}
+
+@keyframes new-articles-roll-in {
+    from {
+        translate: 0 100%;
+    }
+}
+
+@keyframes new-articles-roll-out {
+    to {
+        translate: 0 -100%;
     }
 }
 

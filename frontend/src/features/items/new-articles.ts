@@ -33,14 +33,10 @@ export function withNewArticles(list: ListData, look: ItemListResponse): ListDat
     return { pages: [{ ...look, items }], pageParams: [null] };
 }
 
-export function newArticlesLabel(news: NewArticles): string {
-    return `Show ${countOf(news)} New ${news.count === 1 ? 'Article' : 'Articles'}`;
+export function newArticlesCount({ count, hasMore }: NewArticles): string {
+    return `${count.toLocaleString()}${hasMore ? '+' : ''}`;
 }
 
 export function newArticlesSpoken(news: NewArticles): string {
-    return `${countOf(news)} new ${news.count === 1 ? 'article' : 'articles'}`;
-}
-
-function countOf({ count, hasMore }: NewArticles): string {
-    return `${count.toLocaleString()}${hasMore ? '+' : ''}`;
+    return `${newArticlesCount(news)} new ${news.count === 1 ? 'article' : 'articles'}`;
 }

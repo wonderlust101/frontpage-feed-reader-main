@@ -2,7 +2,7 @@
 
 import type { ItemListResponse, ItemSummary } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
-import { newArticles, newArticlesLabel, newArticlesSpoken, withNewArticles } from '../../../src/features/items/new-articles';
+import { newArticles, newArticlesSpoken, withNewArticles } from '../../../src/features/items/new-articles';
 
 const AS_OF = '2026-12-27T14:00:00.000Z';
 const BEFORE = '2026-12-27T13:00:00.000Z';
@@ -93,11 +93,10 @@ describe('withNewArticles', () => {
     });
 });
 
-test('labels and spoken words: 1, 5 and 30+', () => {
+test('what a screen reader hears: 1, 5 and 30+', () => {
     const one = { count: 1, hasMore: false };
     const five = { count: 5, hasMore: false };
     const many = { count: 30, hasMore: true };
 
-    expect([one, five, many].map(newArticlesLabel)).toEqual(['Show 1 New Article', 'Show 5 New Articles', 'Show 30+ New Articles']);
     expect([one, five, many].map(newArticlesSpoken)).toEqual(['1 new article', '5 new articles', '30+ new articles']);
 });
