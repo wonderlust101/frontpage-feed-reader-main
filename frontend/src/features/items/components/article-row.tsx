@@ -100,7 +100,7 @@ export function ArticleRowTime({ time, status, className = '' }: { time: RowTime
             <time dateTime={time.dateTime} title={time.full} className="text-meta whitespace-nowrap text-muted @max-[34em]:whitespace-normal">
                 {time.label}
             </time>
-            {time.isNew && <NewMark inColumn />}
+            {time.isNew && <NewMark drops="column" />}
         </span>
     );
 }

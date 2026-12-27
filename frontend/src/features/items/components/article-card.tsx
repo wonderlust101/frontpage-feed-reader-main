@@ -66,7 +66,7 @@ export function ArticleCard({ item, time, target, hasOriginal, onOpen, variant, 
                         <time dateTime={time.dateTime} title={time.full} className="text-muted">
                             {time.label}
                         </time>
-                        {time.isNew && <NewMark />}
+                        {time.isNew && <NewMark drops="card" />}
                     </span>
                     {/* Its glyph, not its box, ends at the card's edge, as the read dot starts at it: the box overhangs into the gap. */}
                     {actions && <span className="relative z-10 ms-auto -me-3 flex lg:-me-1.5 pointer-coarse:-me-3">{actions}</span>}
