@@ -71,6 +71,17 @@ describe('scroll room', () => {
         expect(scrollTo.mock.calls).toEqual([[{ top: 5000 - 420, behavior: 'instant' }]]);
     });
 
+    test('is scrolled out of before it goes, so the page is never too short for where someone is', () => {
+        const held = box(300);
+        const heights: string[] = [];
+
+        scrollTo.mockImplementation(() => heights.push(held.style.height));
+        giveRoom(held, 2600);
+        takeBackRoom([held]);
+
+        expect(heights).toEqual(['3400px']);
+    });
+
     test('doesn’t pass its own correction off as someone turning back', () => {
         const held = box(300);
 

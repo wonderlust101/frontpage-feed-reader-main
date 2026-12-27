@@ -43,12 +43,11 @@ export function usedRoom(box: HTMLElement): number {
 export function takeBackRoom(boxes: HTMLElement[]) {
     const used = boxes.reduce((sum, box) => sum + usedRoom(box), 0);
 
-    const top = scrollY;
+    // The scroll first: a page too short for where it is scrolled to, even for a moment, and Firefox may go to the top.
+    if (used > 0)
+        goTo(scrollY - used);
 
     dropRoom(boxes);
-
-    if (used > 0)
-        goTo(top - used, top);
 }
 
 // The same without the scroll, for a page on its way out: that belongs to the one after it.
@@ -67,11 +66,12 @@ export function dropRoom(boxes: HTMLElement[]) {
 
 // Back to where the content began to stay put, with the room still there.
 export function rewindRoom(box: HTMLElement) {
-    goTo(scrollY - usedRoom(box), scrollY);
+    goTo(scrollY - usedRoom(box));
 }
 
-// `from`: where the page was before its height changed, which can move it too.
-function goTo(top: number, from: number) {
+function goTo(top: number) {
+    const from = scrollY;
+
     scrollTo({ top, behavior: 'instant' });
     corrected += from - scrollY;
 }

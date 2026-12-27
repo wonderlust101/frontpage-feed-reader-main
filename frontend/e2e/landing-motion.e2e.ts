@@ -121,7 +121,12 @@ test('turning back halfway shows the hero at once, with its stickers', async ({ 
     await spin(page, 900);
     expect(await isWritten(page)).toBe(false);
 
-    await spin(page, 200, -100);
+    // By the step, not the clock: the first only lets go, and a busy Safari may manage no second one in time.
+    for (let step = 0; step < 5; step += 1) {
+        await page.mouse.wheel(0, -100);
+        await page.waitForTimeout(30);
+    }
+
     await expect.poll(() => sampleTop(page)).toBeGreaterThan(10);
     await page.mouse.wheel(0, -3000);
     await expect.poll(() => stickersInSight(page)).toBeGreaterThan(3);
@@ -494,10 +499,12 @@ function extraRoom(page: Page) {
     );
 }
 
-// Notes every frame in which something in sight goes down while someone scrolls down.
+// Notes every frame in which something in sight goes down while someone scrolls down. What the bar covers is out of sight:
+// the end of the row before comes up behind it when a held row's room goes.
 function watchForJumps(page: Page) {
     return page.evaluate(() => {
         const parts = [...document.querySelectorAll('.landing-stage, .landing-section-title, .landing-feature, .landing-closing')];
+        const bar = document.querySelector('.landing-sticky')!;
         const found: string[] = [];
         let before = parts.map((part) => part.getBoundingClientRect());
         let lastTop = scrollY;
@@ -510,7 +517,7 @@ function watchForJumps(page: Page) {
             for (const [index, box] of now.entries()) {
                 const down = box.top - (before[index]?.top ?? 0);
 
-                if (down > 1.5 && box.top < innerHeight && box.bottom > 0)
+                if (down > 1.5 && box.top < innerHeight && box.bottom > bar.getBoundingClientRect().bottom)
                     found.push(`${parts[index]?.className} ${index} by ${Math.round(down)}px, to ${Math.round(box.top)}, the page at ${Math.round(scrollY)} of ${document.documentElement.scrollHeight}, before ${Math.round(lastTop)}`);
             }
 
