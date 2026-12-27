@@ -90,7 +90,16 @@ function PageArrival({ pathname, children }: { pathname: string; children: React
     }, [arrival]);
 
     return (
-        <div ref={pageRef} data-arrival="none" className="page-arrival">
+        <div
+            ref={pageRef}
+            data-arrival="none"
+            onAnimationEnd={(event) => {
+                // Over with the page's own move, not one inside it: what shows on the page later isn't part of it.
+                if (event.target === event.currentTarget)
+                    event.currentTarget.dataset.arrival = 'none';
+            }}
+            className="page-arrival"
+        >
             {children}
         </div>
     );

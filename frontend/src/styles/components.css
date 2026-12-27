@@ -183,6 +183,13 @@
         animation: hold-hidden 260ms;
     }
 
+    /* So does a phone's new articles button, there from before on a list gone back to. */
+    @media (width < 40rem) {
+        .page-arrival:not([data-arrival='none'], [data-arrival='hold']) .new-articles {
+            animation: hold-hidden 260ms;
+        }
+    }
+
     @media (prefers-reduced-motion: reduce) {
         .page-arrival:not([data-arrival='none'], [data-arrival='hold']),
         .page-arrival [data-lands] {
@@ -2412,13 +2419,14 @@
             width: 3rem;
         }
 
-        body:has(.new-articles) #main {
+        /* On the list, not the page: Next keeps a list left behind hidden, its button too, beside the page on screen. */
+        .new-articles ~ .article-list {
             padding-bottom: 4rem;
-        }
 
-        /* Focus scrolled into view stops above it. */
-        html:has(.new-articles) {
-            scroll-padding-bottom: 5rem;
+            /* Focus scrolled into view stops above the button. */
+            & :is(a, button) {
+                scroll-margin-bottom: 5rem;
+            }
         }
 
         /* A toast or the page bar has the same place, and goes first. */
