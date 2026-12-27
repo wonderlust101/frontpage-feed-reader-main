@@ -7,7 +7,7 @@ import { withDom } from '../../../helpers/dom';
 import type { ItemCountsResponse, ItemListResponse, SubscriptionListResponse } from '@frontpage/shared';
 import { onlineManager, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import { Activity, useEffect } from 'react';
 import { renderToString } from 'react-dom/server';
 import { AddFeedContext, type AddFeedOptions } from '../../../../src/app/(app)/_components/add-feed';
@@ -18,6 +18,7 @@ import { ReaderNavStoreProvider } from '../../../../src/app/(app)/_lib/reader-na
 import { SidebarStoreProvider, useSidebarStore } from '../../../../src/app/(app)/_lib/sidebar-store';
 import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
 import { itemCountsQuery } from '../../../../src/features/items/items-query';
+import { ARTICLE_CHECK_MS } from '../../../../src/app/(app)/_hooks/use-article-check';
 import { CATEGORIES_KEY } from '../../../../src/lib/query/keys';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
@@ -58,6 +59,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    jest.useRealTimers();
     api.restore();
     client.clear();
     document.cookie = 'frontpage-unread-only=; max-age=0; path=/';
@@ -129,6 +131,15 @@ function answerRetryWorks(held = false) {
 }
 
 describe('ReaderListPage', () => {
+    test('while it is open, asks for the sidebar\'s counts every 15 minutes', async () => {
+        jest.useFakeTimers();
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+        renderPage({ kind: 'all' }, 'All Items');
+        await act(async () => jest.advanceTimersByTime(ARTICLE_CHECK_MS));
+
+        expect(api.requests.map((request) => request.path)).toEqual(['/api/categories']);
+    });
+
     test('a category renamed while its page is open: the address follows its new slug', async () => {
         trackNavigations();
         path.name = '/category/design';

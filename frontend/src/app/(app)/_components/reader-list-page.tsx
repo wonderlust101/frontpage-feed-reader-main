@@ -7,6 +7,7 @@ import type { Subscription } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
 import { use, useEffect, useRef, useState } from 'react';
 import { isWebUrl } from '@/lib/web-url';
+import { useArticleCheck } from '../_hooks/use-article-check';
 import { useCanonicalAddress } from '../_hooks/use-canonical-address';
 import { useRetryFeed } from '../_hooks/use-retry-feed';
 import { feedStatus, type FeedStatus } from '../_lib/feed-status';
@@ -27,6 +28,7 @@ export function ReaderListPage(props: ListPageProps) {
     const openAddFeed = use(AddFeedContext);
 
     useCanonicalAddress(scope, null);
+    useArticleCheck();
 
     const { data: subscriptions } = useQuery(source.subscriptions);
     const subscription = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
