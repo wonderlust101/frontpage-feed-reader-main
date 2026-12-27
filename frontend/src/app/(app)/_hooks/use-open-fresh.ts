@@ -24,8 +24,11 @@ export function useOpenFresh(lookups: Parameters<typeof resolvePathScope>[1]): O
         const path = articleFromPath(pathname) === null ? scopeFromPath(pathname) : null;
         const scope = path && resolvePathScope(path, lookups);
 
-        // Back has said where it returns to by now: its own click handler runs before the click gets here.
-        if (!scope || readerNav.getState().returnTo !== null)
+        const open = articleFromPath(window.location.pathname);
+
+        // Back: its own click handler has run by now, and asked for the open article's row. (Any other article's is a leftover:
+        // an article asks however it is left, and only a list with its row takes that back.)
+        if (!scope || (open !== null && readerNav.getState().returnTo === open))
             return;
 
         // Only this list: marking the others would lose the reader's place in them. On screen it is read now; off it,
@@ -39,7 +42,8 @@ export function useOpenFresh(lookups: Parameters<typeof resolvePathScope>[1]): O
     function onLinkClick(event: MouseEvent<HTMLElement>) {
         const link = event.target instanceof Element ? event.target.closest('a') : null;
 
-        if (link && isPlainClick(event) && link.origin === window.location.origin)
+        // A hash is a place on a page, as the skip links' are, not a list to open.
+        if (link && isPlainClick(event) && link.origin === window.location.origin && !link.hash)
             openFresh(link.href);
     }
 

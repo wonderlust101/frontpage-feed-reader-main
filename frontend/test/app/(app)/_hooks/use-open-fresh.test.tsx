@@ -26,6 +26,7 @@ const LINKS = [
     ['An article', '/feed/f-css/x7Kp2mQa'],
     ['Gone', '/category/gone'],
     ['Elsewhere', 'https://example.test/feed/f-css'],
+    ['Skip to Content', '#main'],
 ] as const;
 const PAGE: ItemListResponse = { items: [], nextCursor: null, asOf: '2026-12-27T14:00:00.000Z', hasPictures: null };
 
@@ -33,6 +34,7 @@ let api: ApiStub;
 let client: QueryClient;
 let scrollTo: Mock<typeof window.scrollTo>;
 let jump: (href: string) => void;
+let nav: ReturnType<typeof useReaderNavStore>;
 
 beforeEach(() => {
     api = stubApi();
@@ -59,6 +61,7 @@ function Shell() {
     useInfiniteQuery(itemsQuery(DESIGN, null));
     useEffect(() => {
         jump = openFresh;
+        nav = readerNav;
     });
 
     return (
@@ -111,19 +114,30 @@ describe('useOpenFresh', () => {
         expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
     });
 
-    test.each(['An article', 'Gone', 'Elsewhere', 'Not a link'])('%s marks nothing', async (name) => {
+    test.each(['An article', 'Gone', 'Elsewhere', 'Skip to Content', 'Not a link'])('%s marks nothing', async (name) => {
         renderShell();
         await press(name);
 
         expect(marked()).toEqual([]);
         expect(api.requests).toHaveLength(0);
+        expect(scrollTo).not.toHaveBeenCalled();
     });
 
     test('Back marks nothing: its list keeps the place it was left at', async () => {
+        window.history.replaceState(null, '', '/feed/f-css/x7Kp2mQa');
         renderShell();
         await press('Back');
 
         expect(marked()).toEqual([]);
+    });
+
+    // The article page asks for its row back however it is left, and only a list with that row takes the request away.
+    test('an article left by the sidebar holds no later link back', async () => {
+        renderShell();
+        act(() => nav.getState().setReturnTo('x7Kp2mQa'));
+        await press('CSS-Tricks');
+
+        expect(marked()).toEqual([CSS]);
     });
 
     test('a Ctrl-click, which opens a new tab, marks nothing', async () => {
