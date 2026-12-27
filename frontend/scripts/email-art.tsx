@@ -3,7 +3,7 @@
 // new sticker wording gets a new file name (band-reset-2.png), and the backend's EmailArt names it.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { BookmarkCheck, CircleDot, Hash, KeyRound, type LucideIcon, Rss, ShieldCheck } from 'lucide-react';
+import { BookmarkCheck, CircleDot, Hand, Hash, KeyRound, type LucideIcon, Rss, ShieldCheck } from 'lucide-react';
 import { ImageResponse } from 'next/og';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -20,13 +20,14 @@ const BAND_SCALE = 1.25;
 const BAND = { width: BAND_GRID.width * BAND_SCALE, height: BAND_GRID.height * BAND_SCALE };
 const MARK = { width: 96, height: 96 };
 
-// A notice that may be bad news (the password changed) gets a calm band: no run-off shapes, a neutral disc, so the
+// A notice that may be bad news (the password changed, the account deleted) gets a calm band: no run-off shapes, a neutral disc, so the
 // Lemon never cheers beside a possible break-in (the app's auth panels follow the same rule).
 // The disc carries an icon, like the app's pill stickers.
 const BANDS = [
     { file: 'band-code.png', sticker: 'Your code', field: '#63de44', icon: Hash, calm: false },
     { file: 'band-reset.png', sticker: 'Reset link', field: '#04acfb', icon: KeyRound, calm: false },
     { file: 'band-changed.png', sticker: 'Heads-up', field: '#e2e2e2', icon: ShieldCheck, calm: true },
+    { file: 'band-deleted.png', sticker: 'Goodbye', field: '#e2e2e2', icon: Hand, calm: true },
 ];
 
 interface ShapeProps {

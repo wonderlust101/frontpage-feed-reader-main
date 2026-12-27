@@ -1,7 +1,7 @@
 import { escapeHtml, type Email } from './email';
 
 /** The sticker band image at the top of an email, one per email (frontend/public/brand/email/<art>.png). */
-export type EmailArt = 'band-code' | 'band-reset' | 'band-changed';
+export type EmailArt = 'band-code' | 'band-reset' | 'band-changed' | 'band-deleted';
 
 /** One piece of an email's content, in reading order. */
 export type EmailBlock =

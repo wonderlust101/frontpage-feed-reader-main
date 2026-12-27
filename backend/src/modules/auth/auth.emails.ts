@@ -114,6 +114,43 @@ export function passwordChangedEmail(user: EmailUser, siteUrl: string, changedAt
 }
 
 /**
+ * The goodbye email for a deleted account: what is gone, thanks, and what to do if it wasn't the reader. No button or
+ * address: there is no account to open and nobody to write to.
+ *
+ * @param user - The deleted reader's email, name and whether the email was verified (callers only send to verified readers).
+ * @param siteUrl - The website the email's images and footer link come from.
+ * @param deletedAt - When it was deleted, shown in UTC.
+ * @returns The email to send.
+ */
+export function accountDeletedEmail(user: EmailUser, siteUrl: string, deletedAt: Date): Email {
+    const name = displayName(user);
+    const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(deletedAt);
+    const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: 'UTC' }).format(deletedAt);
+
+    return renderEmail(
+        {
+            to: user.email,
+            recipientName: name,
+            subject: 'Your Frontpage account was deleted',
+            preheader: 'Your feeds and categories are gone too. Thanks for reading with us.',
+            heading: 'Your account was deleted',
+            art: 'band-deleted',
+            blocks: [
+                {
+                    kind: 'text',
+                    text: `${name ? `Hi ${name}. ` : ''}Your Frontpage account was deleted just before we sent this email, at ${time} UTC on ${date}. Your name, email, feeds and categories are gone, and we've forgotten what you read. We can't bring any of it back.`,
+                },
+                { kind: 'text', text: 'Thanks for reading with us. If you ever want to come back, you can sign up with the same email address and start a fresh front page.' },
+                { kind: 'question', text: "Wasn't you?" },
+                { kind: 'text', text: 'Then someone else has your password. If you use it anywhere else, change it there now.' },
+            ],
+            addressNote: 'the address on the account that was deleted',
+        },
+        siteUrl,
+    );
+}
+
+/**
  * A link to a page of the site that fills in the reader's address. The address goes in the #fragment, which browsers
  * never send to a server or another site, so it stays out of logs (the app's rule: an email never goes in a URL the
  * server sees).
