@@ -265,9 +265,8 @@ describe('ArticleRow', () => {
         const link = screen.getByRole('link', { name: /Styling scrollbars/ });
 
         expect([...link.classList].filter((name) => name.startsWith('group-hover:'))).toEqual([]);
-        // Gated on hover-capable devices: on touch, :hover sticks after a tap.
-        expect([...link.classList].filter((name) => name.startsWith('group-has-[h3_a:hover]:'))).toEqual([]);
-        expect([...link.classList].some((name) => name.startsWith('[@media(hover:hover)]:group-has-[h3_a:hover]:'))).toBe(true);
+        // Tailwind's own hover is only for a pointer that can hover: on touch, :hover sticks after a tap.
+        expect([...link.classList]).toContain('hover:underline');
     });
 
     // Every density puts the time on its own line above the title (wide rows: in its column), so there is one time.

@@ -67,7 +67,7 @@ const FOCUS_SCROLL_MARGIN =
 
 // A title link stretched over its whole row.
 export const TITLE_LINK =
-    "decoration-ink decoration-[3px]! underline-offset-4! [@media(hover:hover)]:group-has-[h3_a:hover]:underline after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:shadow-none! focus-visible:outline-none!";
+    "decoration-ink decoration-[3px]! underline-offset-4! hover:underline after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:shadow-none! focus-visible:outline-none!";
 
 export function ArticleRow({ item, time, target, hasOriginal, onOpen, status, actions, children }: ArticleRowProps) {
     return (

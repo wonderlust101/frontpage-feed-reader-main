@@ -31,7 +31,7 @@ const SIZES: Record<LabelSize, string> = {
 
 export function TiltedLabel({ tone = 'error', size = 'regular', icon = 'error', children, className = '' }: TiltedLabelProps) {
     return (
-        <span className={`inline-flex -rotate-4 items-center rounded-full border-2 whitespace-nowrap ${TONES[tone]} ${SIZES[size]} ${className}`}>
+        <span className={`inline-flex -rotate-4 items-center rounded-full border-2 text-center ${TONES[tone]} ${SIZES[size]} ${className}`}>
             <Icon name={icon} className="size-[1.2em]" />
             {children}
         </span>

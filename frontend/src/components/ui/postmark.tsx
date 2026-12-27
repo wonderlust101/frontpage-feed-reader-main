@@ -11,7 +11,7 @@ interface PostmarkProps {
 // Keyboard focus only (:focus-visible): a click leaves focus on the link while the original opens in a new tab, and
 // :focus-within would keep the stamp showing after the reader comes back.
 const ROW_REVEAL =
-    'opacity-0 transition-opacity group-hover/row:opacity-100 group-has-focus-visible/row:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100';
+    'opacity-0 transition-opacity group-hover/row:opacity-100 row-focus:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100';
 
 // Ink is always the on-field (dark) ink, since the face is always paper, in both themes.
 export function Postmark({ href, reveal = 'always', onOpen }: PostmarkProps) {
