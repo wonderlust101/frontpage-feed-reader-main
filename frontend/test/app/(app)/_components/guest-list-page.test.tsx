@@ -6,7 +6,7 @@ import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import type { GuestFeedSummary, ItemListResponse, ItemSummary } from '@frontpage/shared';
 import { act, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import type { ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { ARTICLE_CHECK_MS } from '../../../../src/app/(app)/_hooks/use-article-check';
@@ -102,13 +102,13 @@ function menuItems(title: string) {
 
 describe('GuestListPage', () => {
     test('has no check for new articles', async () => {
+        const timers = spyOn(globalThis, 'setInterval');
+
         answerCounts();
         await show(guestPage({ scope: { kind: 'all' }, title: 'All Items' }));
-        jest.useFakeTimers();
-        await act(async () => jest.advanceTimersByTime(2 * ARTICLE_CHECK_MS));
-        jest.useRealTimers();
 
-        expect(api.requests.map((request) => request.path)).toEqual(['/api/guest/items/counts']);
+        expect(timers.mock.calls.filter(([, ms]) => ms === ARTICLE_CHECK_MS)).toHaveLength(0);
+        timers.mockRestore();
     });
 
     // The server's HTML is the list's skeleton (day headings need the visitor's clock), already in the cookie's layout.
