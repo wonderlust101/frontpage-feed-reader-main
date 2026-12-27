@@ -104,6 +104,8 @@ export function ListHeader(props: ListHeaderProps) {
     const counted = counts && categories && (isQuietFeed ? 'No articles in the last 30 days' : countsLine(unread, totalFor(scope, counts), { filtered }));
     // The line's text stays countsLine's; only its "N unread" start is set in bold ink.
     const unreadLead = `${unread.toLocaleString()} unread`;
+    // "All caught up" and its total, which a narrow header leaves out: on two lines it would push the list down.
+    const [caughtUp, caughtUpTotal] = counted?.split(' · ') ?? [];
     const afterUnread = unread > 0 && counted?.startsWith(unreadLead) ? counted.slice(unreadLead.length) : null;
 
     if (isLost && !wasLost)
@@ -228,7 +230,8 @@ export function ListHeader(props: ListHeaderProps) {
                                     </>
                                 ) : (
                                     <span ref={caughtUpRef} className="inline-block origin-left">
-                                        {counted}
+                                        {caughtUp}
+                                        {caughtUpTotal && <span className="@max-[20em]:hidden"> · {caughtUpTotal}</span>}
                                     </span>
                                 )}
                                 {staleEnding && (
