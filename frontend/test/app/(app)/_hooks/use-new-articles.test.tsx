@@ -419,7 +419,7 @@ describe('useNewArticles', () => {
     });
 
     test('a look older than the list has nothing to add', async () => {
-        seedList(30_000, true, [A]);
+        seedList(5_000, true, [A]);
         api.answer('GET', '/api/items', { body: page([item('n1'), A]) });
 
         const { news } = renderNews(true);

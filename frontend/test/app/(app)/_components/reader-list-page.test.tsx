@@ -122,8 +122,9 @@ function itemPage(...titles: string[]): ItemListResponse {
     };
 }
 
+// Read a second before the test's other pages, which are later reads.
 function firstPage(): Promise<ItemListResponse> {
-    const value = itemPage('Styling scrollbars');
+    const value = { ...itemPage('Styling scrollbars'), asOf: new Date(Date.now() - 1000).toISOString() };
 
     return Object.assign(Promise.resolve(value), { status: 'fulfilled', value });
 }
