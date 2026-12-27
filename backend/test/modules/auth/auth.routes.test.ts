@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, tes
 import { createApp } from '../../../src/app';
 import { createAuth } from '../../../src/modules/auth/auth.service';
 import { recordOutput, type RecordedOutput } from '../../helpers/output';
-import { signUp, SITE_ORIGIN, startTestApp, type ApiClient, type TestApp } from '../../helpers/test-app';
+import { signIn, signUp, SITE_ORIGIN, startTestApp, type ApiClient, type TestApp } from '../../helpers/test-app';
 import { createTestDb } from '../../helpers/test-db';
 import { startTestServer } from '../../helpers/test-server';
 
@@ -40,19 +40,36 @@ describe('/api/auth', () => {
     });
 });
 
+const TRIES = 10;
+const GUESS = { currentPassword: 'not the password', newPassword: 'a brand new password' };
+
+// Password tries from the reader's own page, one after another.
+async function guess(reader: ApiClient, times: number, path = '/api/auth/change-password', body: object = GUESS) {
+    const responses: Response[] = [];
+
+    for (let i = 0; i < times; i += 1)
+        responses.push(await reader.send('POST', `${path}${path.includes('?') ? '&' : '?'}reader=${reader.userId}`, body));
+
+    return responses;
+}
+
+// Other ways to write an /api/auth address, none of which may slip past the limit on it.
+function otherSpellings(route: string) {
+    const endings = ['/', '?x=1', '//', '/.', '%2F', ';x', '%00'].map((end) => `/api/auth/${route}${end}`);
+    const encoded = `%${route.charCodeAt(0).toString(16)}${route.slice(1)}`;
+
+    return [
+        ...endings,
+        `/API/AUTH/${route.toUpperCase()}`,
+        `/api/auth/${encoded}`,
+        `/api//auth/${route}`,
+        `/api/auth//${route}`,
+        `/api/auth/./${route}`,
+        `/api/auth/x/../${route}`,
+    ];
+}
+
 describe('POST /api/auth/change-password', () => {
-    const TRIES = 10;
-    const GUESS = { currentPassword: 'not the password', newPassword: 'a brand new password' };
-
-    async function guess(reader: ApiClient, times: number, path = '/api/auth/change-password') {
-        const responses: Response[] = [];
-
-        for (let i = 0; i < times; i += 1)
-            responses.push(await reader.send('POST', `${path}${path.includes('?') ? '&' : '?'}reader=${reader.userId}`, GUESS));
-
-        return responses;
-    }
-
     test('a reader gets 10 tries at the current password in 5 minutes, then a 429 with the wait; others keep theirs', async () => {
         const reader = await signUp(server.url);
         const other = await signUp(server.url);
@@ -78,14 +95,98 @@ describe('POST /api/auth/change-password', () => {
 
         await guess(reader, TRIES);
 
-        const spellings = ['/', '?x=1', '//', '/.', '%2F', ';x', '%00'].map((end) => `/api/auth/change-password${end}`);
-        const others = ['/API/AUTH/CHANGE-PASSWORD', '/api/auth/%63hange-password', '/api//auth/change-password', '/api/auth//change-password', '/api/auth/./change-password', '/api/auth/x/../change-password'];
-
-        for (const path of [...spellings, ...others]) {
+        for (const path of otherSpellings('change-password')) {
             const [res] = await guess(reader, 1, path);
 
             expect([path, [404, 429].includes(res?.status ?? 0)]).toEqual([path, true]);
         }
+    });
+});
+
+describe('POST /api/auth/delete-user', () => {
+    const PASSWORD = 'correct horse battery staple';
+    const WRONG = { password: 'not the password' };
+    const DELETE_PATH = '/api/auth/delete-user';
+
+    const emailOf = async (reader: ApiClient) => ((await (await reader.get('/api/auth/get-session')).json()) as { user: { email: string } }).user.email;
+
+    const deleteAccount = (reader: ApiClient, body: object = { password: PASSWORD }) => reader.send('POST', `${DELETE_PATH}?reader=${reader.userId}`, body);
+
+    test('without the right password it deletes nothing, however recent the sign-in', async () => {
+        const reader = await signUp(server.url);
+
+        // Better Auth on its own takes no password from a sign-in under a day old, as this one is.
+        for (const body of [{}, { password: '' }, WRONG, { token: 'x' }]) {
+            const res = await deleteAccount(reader, body);
+
+            expect([body, res.status, ((await res.json()) as { code?: string }).code]).toEqual([body, 400, 'INVALID_PASSWORD']);
+        }
+
+        expect((await reader.get('/api/categories')).status).toBe(200);
+    });
+
+    test('the right password deletes the account and clears the cookie', async () => {
+        const reader = await signUp(server.url);
+        const email = await emailOf(reader);
+        const secondDevice = await signIn(server.url, email, 'Second device');
+        const res = await deleteAccount(reader);
+
+        expect(res.status).toBe(200);
+        expect(res.headers.getSetCookie().find((cookie) => cookie.includes('session_token='))).toContain('Max-Age=0');
+        await expect(signIn(server.url, email, 'After')).rejects.toThrow('sign-in answered 401');
+        expect((await secondDevice.get('/api/categories')).status).toBe(401);
+    });
+
+    test('the same address can start again, empty', async () => {
+        const reader = await signUp(server.url);
+        const email = await emailOf(reader);
+
+        expect((await reader.send('POST', '/api/categories', { name: 'News' })).status).toBe(201);
+        expect((await deleteAccount(reader)).status).toBe(200);
+
+        const again = await signUp(server.url, email);
+
+        expect(await (await again.get('/api/categories')).json()).toMatchObject({ categories: [] });
+    });
+
+    test('shares its 10 tries with changing the password', async () => {
+        const reader = await signUp(server.url);
+        const other = await signUp(server.url);
+        const changes = await guess(reader, 6);
+        const deletes = await guess(reader, TRIES - 6, DELETE_PATH, WRONG);
+
+        expect([...changes, ...deletes].map((res) => res.status)).toEqual(Array<number>(TRIES).fill(400));
+
+        for (const res of [await deleteAccount(reader), ...(await guess(reader, 1))]) {
+            expect(res.status).toBe(429);
+            expect(Number(res.headers.get('X-Retry-After'))).toBeGreaterThan(290);
+        }
+
+        expect((await deleteAccount(other, WRONG)).status).toBe(400);
+    });
+
+    test('no other spelling of the address gets past the limit', async () => {
+        const reader = await signUp(server.url);
+
+        expect((await guess(reader, TRIES, DELETE_PATH, WRONG)).map((res) => res.status)).toEqual(Array<number>(TRIES).fill(400));
+
+        for (const path of otherSpellings('delete-user')) {
+            const [res] = await guess(reader, 1, path, { password: PASSWORD });
+
+            expect([path, [404, 429].includes(res?.status ?? 0)]).toEqual([path, true]);
+        }
+    });
+
+    test('another site can’t delete it', async () => {
+        const reader = await signUp(server.url);
+        const res = await fetch(`${server.url}${DELETE_PATH}?reader=${reader.userId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain', Origin: 'https://evil.example' },
+            body: JSON.stringify({ password: PASSWORD }),
+        });
+
+        expect(res.status).toBe(401);
+        expect((await reader.get('/api/categories')).status).toBe(200);
     });
 });
 
@@ -98,6 +199,7 @@ describe('a change from a page left open by another reader', () => {
     test.each([
         ['update-user', { name: 'Eve' }],
         ['change-password', PASSWORDS],
+        ['delete-user', { password: PASSWORDS.currentPassword }],
     ])('%s → 401, and nothing of the reader who is signed in changes', async (route, body) => {
         const reader = await signUp(server.url);
         const shown = await signUp(server.url);
