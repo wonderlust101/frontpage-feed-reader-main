@@ -1,6 +1,7 @@
 // /api/auth/* over HTTP: Better Auth answers on the full path, before the app-wide JSON parser, and a crash (database
 // down) reaches our error handler. What it does (codes, resets, cookies, rate limits) is in auth.service.test.ts.
 
+import { connect } from 'node:net';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { createApp } from '../../../src/app';
 import { createAuth } from '../../../src/modules/auth/auth.service';
@@ -64,9 +65,45 @@ function otherSpellings(route: string) {
         `/api/auth/${encoded}`,
         `/api//auth/${route}`,
         `/api/auth//${route}`,
-        `/api/auth/./${route}`,
-        `/api/auth/x/../${route}`,
     ];
+}
+
+// A request written byte by byte: fetch would tidy these addresses before sending them. Answers with the status.
+function rawStatus(method: 'GET' | 'POST', target: string, headers: Record<string, string> = {}, body = '') {
+    const { hostname, port } = new URL(server.url);
+    const lines = Object.entries({ Host: `${hostname}:${port}`, Connection: 'close', 'Content-Length': String(Buffer.byteLength(body)), ...headers });
+    const request = `${method} ${target} HTTP/1.1\r\n${lines.map(([name, value]) => `${name}: ${value}\r\n`).join('')}\r\n${body}`;
+
+    return new Promise<number>((resolve, reject) => {
+        let response = '';
+        const socket = connect(Number(port), hostname, () => socket.write(request));
+
+        socket.on('data', (chunk) => (response += chunk));
+        socket.on('end', () => resolve(Number(response.split(' ')[1])));
+        socket.on('error', reject);
+    });
+}
+
+// Every way found to make Better Auth read `route` where Express saw another path, past the sign-in check and the limit.
+async function expectRewrittenAddressesRefused(reader: ApiClient, route: string, body: object) {
+    const { host } = new URL(server.url);
+    const attempts: [string, Record<string, string>?][] = [
+        [`/api/auth/./${route}`],
+        [`/api/auth/x/../${route}`],
+        [`/api/auth/%2e/${route}`],
+        [`/api/auth/x/%2e%2e/${route}`],
+        [`/api/auth/.\\${route}`],
+        [`/api/auth/x\\..\\${route}`],
+        // The library builds the address from these two headers as well.
+        ['/api/auth/ok', { Host: `${host}/api/auth/${route}?` }],
+        ['/api/auth/ok', { 'X-Forwarded-Proto': `http://${host}/api/auth/${route}?` }],
+    ];
+
+    for (const [target, extra] of attempts) {
+        const status = await rawStatus('POST', target, { Cookie: reader.cookie, Origin: SITE_ORIGIN, 'Content-Type': 'application/json', ...extra }, JSON.stringify(body));
+
+        expect([target, extra, status]).toEqual([target, extra, 404]);
+    }
 }
 
 describe('POST /api/auth/change-password', () => {
@@ -91,7 +128,8 @@ describe('POST /api/auth/change-password', () => {
     });
 
     test('no other spelling of the address gets past the limit', async () => {
-        const reader = await signUp(server.url);
+        const email = `${crypto.randomUUID()}@example.com`;
+        const reader = await signUp(server.url, email);
 
         await guess(reader, TRIES);
 
@@ -100,6 +138,10 @@ describe('POST /api/auth/change-password', () => {
 
             expect([path, [404, 429].includes(res?.status ?? 0)]).toEqual([path, true]);
         }
+
+        await expectRewrittenAddressesRefused(reader, 'change-password', { currentPassword: 'correct horse battery staple', newPassword: 'a brand new password' });
+        // The password is still the old one.
+        await signIn(server.url, email, 'After');
     });
 });
 
@@ -167,6 +209,7 @@ describe('POST /api/auth/delete-user', () => {
 
     test('no other spelling of the address gets past the limit', async () => {
         const reader = await signUp(server.url);
+        const email = await emailOf(reader);
 
         expect((await guess(reader, TRIES, DELETE_PATH, WRONG)).map((res) => res.status)).toEqual(Array<number>(TRIES).fill(400));
 
@@ -175,6 +218,21 @@ describe('POST /api/auth/delete-user', () => {
 
             expect([path, [404, 429].includes(res?.status ?? 0)]).toEqual([path, true]);
         }
+
+        // No ?reader= on these: they would skip that check too.
+        await expectRewrittenAddressesRefused(reader, 'delete-user', { password: PASSWORD });
+        // The account is still there, and so is its password.
+        await signIn(server.url, email, 'After');
+    });
+
+    test('an address the library cannot read is a 404, not a crash', async () => {
+        expect(await rawStatus('GET', `${server.url}/api/auth/get-session`)).toBe(404);
+    });
+
+    test('deleting by emailed link is switched off', async () => {
+        const reader = await signUp(server.url);
+
+        expect((await reader.get('/api/auth/delete-user/callback?token=x')).status).toBe(404);
     });
 
     test('another site can’t delete it', async () => {
@@ -186,6 +244,18 @@ describe('POST /api/auth/delete-user', () => {
         });
 
         expect(res.status).toBe(401);
+        expect((await reader.get('/api/categories')).status).toBe(200);
+    });
+
+    test('another site can’t delete it even with the cookie and the password', async () => {
+        const reader = await signUp(server.url);
+        const res = await fetch(`${server.url}${DELETE_PATH}?reader=${reader.userId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Cookie: reader.cookie, Origin: 'https://evil.example' },
+            body: JSON.stringify({ password: PASSWORD }),
+        });
+
+        expect(res.status).toBe(403);
         expect((await reader.get('/api/categories')).status).toBe(200);
     });
 });
