@@ -18,9 +18,11 @@ import { TextLink } from '@/components/ui/text-link';
 import { authClient } from '@/features/auth/auth-client';
 import { authErrorMessage } from '@/features/auth/auth-errors';
 import { authRequest } from '@/features/auth/auth-request';
+import { forgetPendingEmail, takeSignInEmail } from '@/features/auth/email-storage';
 import { useFormErrors } from '@/features/auth/hooks/use-form-errors';
 import { initialsOf } from '@/features/auth/initials';
 import { deleteAccountSchema } from '@/features/auth/schemas';
+import { forgetVerifyDismissed } from '@/features/auth/verify-dismissed';
 import { endSession, loadPage } from '@/lib/full-page-load';
 import { holdEndingSession } from '@/lib/query/client';
 import { EmailText } from '../../_components/email-text';
@@ -106,6 +108,11 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
         const { failure } = await authRequest((fetchOptions) => authClient.deleteUser(values, fetchOptions), user.id);
 
         if (!failure) {
+            // On a shared computer, the next person would find this reader's email filled in at sign-in.
+            takeSignInEmail();
+            forgetPendingEmail();
+            forgetVerifyDismissed(user.id);
+
             if (hasLeft())
                 loadPage('/');
             else
@@ -124,8 +131,8 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
 
         const isWrongPassword = failure.code === 'INVALID_PASSWORD' || failure.code === 'PASSWORD_TOO_LONG';
         const message = isWrongPassword ? WRONG_PASSWORD : authErrorMessage(failure);
-        // With no answer the account may be gone, so nothing is promised.
-        const isKept = !isWrongPassword && failure.status !== 0;
+        // With no answer, or a proxy's 502 or 504 in its place, the account may be gone, so nothing is promised.
+        const isKept = !isWrongPassword && ![0, 502, 504].includes(failure.status);
 
         if (hasLeft()) {
             show({ tone: 'error', lead: 'Couldn’t delete your account', message: isKept ? `${NOTHING_DELETED} ${message}` : message });

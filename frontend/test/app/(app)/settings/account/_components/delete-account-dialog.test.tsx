@@ -8,6 +8,8 @@ import { stubApi } from '../../../../../helpers/api';
 import { fullLoads, trackNavigations } from '../../../../../helpers/navigation';
 import { act, fireEvent, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { readPendingEmail, readSignInEmail, rememberPendingEmail, rememberSignInEmail } from '../../../../../../src/features/auth/email-storage';
+import { isVerifyDismissedInBrowser, verifyDismissedCookie } from '../../../../../../src/features/auth/verify-dismissed';
 import { apiQuery } from '../../../../../../src/lib/api/browser';
 import { CATEGORIES_KEY } from '../../../../../../src/lib/query/keys';
 
@@ -26,6 +28,8 @@ const noAnswer = () => Promise.reject(new TypeError('Failed to fetch'));
 
 const TYPED = 'analytical-engine';
 const HICCUP = 'Nothing was deleted. That’s a hiccup on our side. Try again in a moment.';
+// After a 502 or 504 nobody knows.
+const HICCUP_ONLY = 'That’s a hiccup on our side. Try again in a moment.';
 const NOT_YOURS = 'That’s not your password. Try again.';
 const UNREACHABLE = 'Frontpage isn’t answering right now. Try again in a few minutes.';
 
@@ -43,6 +47,9 @@ beforeEach(() => {
 afterEach(() => {
     HTMLElement.prototype.getAnimations = originalGetAnimations;
     delete (navigator as { onLine?: boolean }).onLine;
+    localStorage.clear();
+    sessionStorage.clear();
+    document.cookie = 'frontpage-verify-dismissed=; max-age=0; path=/';
 });
 
 const dialog = () => document.querySelector<HTMLDialogElement>('dialog.delete-account')!;
@@ -74,6 +81,16 @@ function hold() {
 
     return (answer: Answer) => act(async () => resolve(answer));
 }
+
+// What the browser holds of the reader after a reset link, a code and a dismissed reminder.
+function leaveTraces() {
+    rememberSignInEmail('ada@example.com');
+    rememberPendingEmail('ada@example.com');
+    document.cookie = verifyDismissedCookie('user-1');
+}
+
+// A cookie that is over still shows in happy-dom until the next millisecond, so a test waits for it to go.
+const traces = () => [readSignInEmail(), readPendingEmail(), isVerifyDismissedInBrowser('user-1')];
 
 // What a browser fires for Escape, before it closes the dialog itself. Whether it still would.
 function pressEscape(): boolean {
@@ -224,6 +241,8 @@ describe('failing', () => {
     test.each<[string, Answer | typeof noAnswer, string]>([
         ['too many tries', { data: null, error: { status: 429 }, wait: 240 }, 'Nothing was deleted. That’s a lot of tries in a row. Try again in 4 minutes.'],
         ['a server error', BROKEN, HICCUP],
+        ['a proxy’s 502', { data: null, error: { status: 502 } }, HICCUP_ONLY],
+        ['a proxy’s 504', { data: null, error: { status: 504 } }, HICCUP_ONLY],
         ['no answer', noAnswer, UNREACHABLE],
     ])('%s says so in the sentence’s place, and the password stays', async (_, answer, message) => {
         authServer.answer = answer;
@@ -293,6 +312,19 @@ describe('failing', () => {
         expect(fullLoads).toEqual(['/signed-out?next=%2Fall']);
     });
 
+    test.each([
+        ['a wrong password', WRONG, NOT_YOURS],
+        ['a server error', BROKEN, HICCUP],
+    ])('after %s, the browser still remembers the reader', async (_, answer, message) => {
+        leaveTraces();
+        authServer.answer = answer;
+        openDialog();
+        submit();
+        await waitFor(() => expect(alerts()).toEqual([message]));
+
+        expect(traces()).toEqual(['ada@example.com', 'ada@example.com', true]);
+    });
+
     test('an ended session leaves for the guest page', async () => {
         authServer.answer = { data: null, error: { status: 401 } };
         openDialog();
@@ -330,6 +362,13 @@ describe('deleted', () => {
         expect(inside().getByText('Ada Lovelace').closest('[inert]') !== null).toBe(true);
         expect(inside().getByRole('button', { name: 'Go to Homepage' }).closest('[inert]')).toBeNull();
         expect(fullLoads).toEqual([]);
+    });
+
+    test('leaves neither their email nor their id in the browser', async () => {
+        leaveTraces();
+        await deleteIt();
+
+        await waitFor(() => expect(traces()).toEqual([null, null, false]));
     });
 
     test('the password goes, and the spinner stops, only once the question is out of sight', async () => {
@@ -400,6 +439,17 @@ describe('the page left while deleting', () => {
 
         await waitFor(() => expect(fullLoads).toEqual(['/']));
         expect(page.toast.shown).toBeNull();
+    });
+
+    test('a success leaves neither their email nor their id in the browser', async () => {
+        leaveTraces();
+
+        const { answer } = await leaveWhileDeleting();
+
+        await answer(GONE);
+        await waitFor(() => expect(fullLoads).toEqual(['/']));
+
+        await waitFor(() => expect(traces()).toEqual([null, null, false]));
     });
 
     test.each([

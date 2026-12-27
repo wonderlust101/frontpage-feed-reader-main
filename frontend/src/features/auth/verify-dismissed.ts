@@ -10,13 +10,19 @@ export function parseVerifyDismissed(value: string | undefined, userId: string):
     return value === userId;
 }
 
-export function verifyDismissedCookie(userId: string): string {
-    return `${cookiePair(userId)}; path=/; max-age=${A_YEAR_IN_SECONDS}; samesite=lax`;
+export function verifyDismissedCookie(userId: string, maxAge = A_YEAR_IN_SECONDS): string {
+    return `${cookiePair(userId)}; path=/; max-age=${maxAge}; samesite=lax`;
 }
 
 // The browser's own answer, which a page cached before Dismiss can't know; false on the server.
 export function isVerifyDismissedInBrowser(userId: string): boolean {
     return typeof document !== 'undefined' && document.cookie.split('; ').includes(cookiePair(userId));
+}
+
+// Another reader's dismissal stays.
+export function forgetVerifyDismissed(userId: string): void {
+    if (isVerifyDismissedInBrowser(userId))
+        document.cookie = verifyDismissedCookie(userId, 0);
 }
 
 function cookiePair(userId: string): string {

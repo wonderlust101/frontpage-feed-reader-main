@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, test } from 'bun:test';
 import { RequestCookies } from 'next/dist/compiled/@edge-runtime/cookies';
-import { isVerifyDismissedInBrowser, parseVerifyDismissed, VERIFY_DISMISSED_COOKIE, verifyDismissedCookie } from '../../../src/features/auth/verify-dismissed';
+import { forgetVerifyDismissed, isVerifyDismissedInBrowser, parseVerifyDismissed, VERIFY_DISMISSED_COOKIE, verifyDismissedCookie } from '../../../src/features/auth/verify-dismissed';
 
 afterEach(() => {
     document.cookie = 'frontpage-verify-dismissed=; max-age=0; path=/';
@@ -31,6 +31,17 @@ describe('the dismissed verify-email reminder', () => {
 
         document.cookie = verifyDismissedCookie('reader-b');
         expect(isVerifyDismissedInBrowser('reader-a')).toBe(false);
+    });
+
+    test('is forgotten for that reader, and another reader’s stays', async () => {
+        document.cookie = verifyDismissedCookie('reader-a');
+        forgetVerifyDismissed('reader-b');
+        expect(isVerifyDismissedInBrowser('reader-a')).toBe(true);
+
+        forgetVerifyDismissed('reader-a');
+        // happy-dom drops a cookie that is over only from the next millisecond.
+        await Bun.sleep(2);
+        expect(document.cookie).not.toContain(VERIFY_DISMISSED_COOKIE);
     });
 
     test('an id cannot add cookie attributes, and is kept a year for the whole site', () => {
