@@ -35,6 +35,11 @@ describe('the privacy page', () => {
         expect(await partOf('Delete It All')).toContain('Settings, then Account');
     });
 
+    test('says a feed’s address outlives the account, and which emails need a confirmed address', async () => {
+        expect(await partOf('The Feeds You Add')).toContain('even if you unsubscribe or delete your account.');
+        expect(await partOf('Emails From Us')).toContain('Those last two only go to an address you’ve confirmed.');
+    });
+
     test('has one title, and a heading over every part', async () => {
         const page = await renderPage(<Privacy />);
 

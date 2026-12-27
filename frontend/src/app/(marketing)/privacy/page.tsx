@@ -116,8 +116,8 @@ export default function Privacy() {
                 <Part title="The Feeds You Add">
                     <p>Our server picks up your feeds for you, so the sites you follow see us, not you.</p>
                     <p>
-                        We keep one copy of each feed for everyone who follows it, and we hold on to its address even if you unsubscribe. So if a
-                        newsletter gave you a private feed address, treat it like a password and don’t add it here.
+                        We keep one copy of each feed for everyone who follows it, and we hold on to its address even if you unsubscribe or delete
+                        your account. So if a newsletter gave you a private feed address, treat it like a password and don’t add it here.
                     </p>
                 </Part>
                 <Part title="Pictures, Videos and Links">
@@ -136,7 +136,8 @@ export default function Privacy() {
                 <Part title="Emails From Us">
                     <p>
                         We’ll email you a code to confirm your address, a link if you forget your password, a heads-up when your password changes, and
-                        a goodbye if you delete your account. There’s no newsletter, which is a little odd for a feed reader.
+                        a goodbye if you delete your account. Those last two only go to an address you’ve confirmed. There’s no newsletter, which is a
+                        little odd for a feed reader.
                     </p>
                 </Part>
                 <Part title="Who Helps Us Run It">
