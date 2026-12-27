@@ -90,18 +90,48 @@ describe('newArticles', () => {
 describe('withNewArticles', () => {
     test('keeps a mark made here since the look, either way', () => {
         const shown = list(page([item('a', BEFORE, true), item('b', BEFORE)]));
-        const look = page([item('n1', AFTER), item('a', BEFORE), item('b', BEFORE, true)]);
+        const later = look([item('n1', AFTER), item('a', BEFORE), item('b', BEFORE, true)]);
 
-        expect(withNewArticles(shown, look).pages[0]?.items.map(({ id, isRead }) => [id, isRead])).toEqual([['n1', false], ['a', true], ['b', false]]);
+        expect(withNewArticles(shown, later).pages[0]?.items.map(({ id, isRead }) => [id, isRead])).toEqual([['n1', false], ['a', true], ['b', false]]);
     });
 
-    test('is one page, with the look\'s cursor and asOf', () => {
-        const shown = list(page([item('a', BEFORE)], 'c1'), page([item('b', BEFORE)]));
-        const next = withNewArticles(shown, page([item('n1', AFTER)], 'c9', AFTER));
+    // Newest first, as the server sorts them.
+    const at = (id: string, hour: number, isRead = false) => item(id, `2026-12-27T${String(hour).padStart(2, '0')}:00:00.000Z`, isRead);
+    const ids = (data: ReturnType<typeof withNewArticles>) => data.pages.map((entry) => entry.items.map(({ id }) => id));
 
+    test('every page loaded stays, with the new ones in their places', () => {
+        const shown = list(page([at('d', 12), at('c', 10)], 'c1'), page([at('b', 8), at('a', 6)], 'c2'));
+        // One was published before the list's newest, and one between the pages.
+        const next = withNewArticles(shown, look([at('n3', 14), at('d', 12), at('n2', 11), at('c', 10), at('n1', 7), at('b', 8)], 'c9'));
+
+        expect(ids(next)).toEqual([['n3', 'd', 'n2', 'c'], ['b', 'n1', 'a']]);
+        expect(next.pageParams).toEqual(shown.pageParams);
+        expect(next.pages.map((entry) => entry.nextCursor)).toEqual(['c1', 'c2']);
+        expect(next.pages[0]?.asOf).toBe('2026-12-27T14:15:00.000Z');
+    });
+
+    test('one older than everything loaded waits for Load more, or ends a list with no more to load', () => {
+        const old = look([at('b', 12), at('n1', 3)]);
+
+        expect(ids(withNewArticles(list(page([at('b', 12), at('a', 6)], 'c1')), old))).toEqual([['b', 'a']]);
+        expect(ids(withNewArticles(list(page([at('b', 12), at('a', 6)])), old))).toEqual([['b', 'a', 'n1']]);
+    });
+
+    test('rows that changed nothing keep their objects, so they are not drawn again', () => {
+        const shown = list(page([at('b', 12)], 'c1'), page([at('a', 6)]));
+        const next = withNewArticles(shown, look([at('n1', 14), at('b', 12)]));
+
+        expect(next.pages[0]?.items[1] === shown.pages[0]?.items[0]).toBe(true);
+        expect(next.pages[1] === shown.pages[1]).toBe(true);
+    });
+
+    // A whole page of new ones, and more behind it: what lies between them and the list isn't known.
+    test('a look that shares no article with the list, and goes on, takes its place', () => {
+        const next = withNewArticles(list(page([at('b', 8)], 'c1'), page([at('a', 6)])), look([at('n2', 14), at('n1', 13)], 'c9'));
+
+        expect(ids(next)).toEqual([['n2', 'n1']]);
         expect(next.pageParams).toEqual([null]);
-        expect(next.pages).toHaveLength(1);
-        expect(next.pages[0]).toMatchObject({ nextCursor: 'c9', asOf: AFTER });
+        expect(next.pages[0]).toMatchObject({ nextCursor: 'c9' });
     });
 });
 

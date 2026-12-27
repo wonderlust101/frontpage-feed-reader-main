@@ -7,6 +7,7 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
 import { Activity, type ReactNode } from 'react';
 import { useNewArticles } from '../../../../src/app/(app)/_hooks/use-new-articles';
+import { ReaderNavStoreProvider, useReaderNavStore } from '../../../../src/app/(app)/_lib/reader-nav-store';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { categoriesQuery } from '../../../../src/features/categories/categories-query';
 import { itemsKey, itemsQuery, type ItemScope } from '../../../../src/features/items/items-query';
@@ -26,9 +27,12 @@ let title: HTMLHeadingElement;
 let scrollTo: Mock<typeof window.scrollTo>;
 // Next keeps a page left behind hidden, to show it again.
 let isHidden = false;
+// An article opened from the list takes its page away; Back makes it anew.
+let isAway = false;
 
 beforeEach(() => {
     isHidden = false;
+    isAway = false;
     api = stubApi();
     client = createQueryClient();
     scrollTo = spyOn(window, 'scrollTo').mockImplementation(() => {});
@@ -101,7 +105,11 @@ async function arrive(itemTotal: number, unread: number) {
 function Shell({ children }: { children: ReactNode }) {
     return (
         <QueryClientProvider client={client}>
-            <FeedbackProvider><Activity mode={isHidden ? 'hidden' : 'visible'}>{children}</Activity></FeedbackProvider>
+            <FeedbackProvider>
+                <ReaderNavStoreProvider>
+                    <Activity mode={isHidden ? 'hidden' : 'visible'}>{!isAway && children}</Activity>
+                </ReaderNavStoreProvider>
+            </FeedbackProvider>
         </QueryClientProvider>
     );
 }
@@ -116,14 +124,24 @@ function renderNews(unreadOnly = false) {
 
             seen.push(control.news?.count ?? null);
 
-            return { ...control, said: useFeedbackStore().getState };
+            return { ...control, said: useFeedbackStore().getState, nav: useReaderNavStore().getState };
         },
         { wrapper: Shell },
     );
 
     const spoken = () => rendered.result.current.said().said;
 
-    return { ...rendered, seen, news: () => rendered.result.current.news, said: () => spoken().message, timesSaid: () => spoken().count };
+    // An article and Back.
+    const readOne = async () => {
+        isAway = true;
+        rendered.rerender();
+        isAway = false;
+        seen.length = 0;
+        rendered.rerender();
+        await settle();
+    };
+
+    return { ...rendered, readOne, seen, news: () => rendered.result.current.news, said: () => spoken().message, timesSaid: () => spoken().count };
 }
 
 function rows(unreadOnly = false) {
@@ -263,6 +281,26 @@ describe('useNewArticles', () => {
         expect(said()).toBe('5 new articles loaded.');
     });
 
+    test('what Show put in is marked new, there still after an article and Back, until the list is read again', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([...FIVE, A, B]) });
+
+        const { result, readOne } = renderNews();
+        const marked = () => Object.values(result.current.nav().listNews)[0]?.newIds;
+
+        await arrive(237, 6);
+        expect(marked()).toEqual([]);
+        await act(async () => result.current.show());
+        await settle();
+        expect(marked()).toEqual(['n5', 'n4', 'n3', 'n2', 'n1']);
+
+        await readOne();
+        expect(marked()).toHaveLength(5);
+        await act(async () => seedList(-1000));
+        await settle();
+        expect(marked()).toEqual([]);
+    });
+
     test('dismissed: more arrive, and there is no look, nothing to show and nothing said', async () => {
         seedList();
         api.answer('GET', '/api/items', { body: page([item('n1'), A, B]) });
@@ -278,7 +316,38 @@ describe('useNewArticles', () => {
         await arrive(240, 9);
         expect(news()).toBeNull();
         expect(api.requests).toHaveLength(1);
-        expect(said()).toBe('Dismissed.');
+        expect(said()).toBe('Dismissed until you open this list again.');
+    });
+
+    test('dismissed, an article read and Back: it stays away, and so do later arrivals', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([item('n1'), A, B]) });
+
+        const { result, readOne, seen, said } = renderNews();
+
+        await arrive(233, 2);
+        await act(async () => result.current.dismiss());
+        await readOne();
+        await arrive(240, 9);
+
+        expect(seen.every((entry) => entry === null)).toBe(true);
+        expect(api.requests).toHaveLength(1);
+        expect(said()).toBe('Dismissed until you open this list again.');
+    });
+
+    test('an article read and Back: still there, not said again nor coming in again', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([item('n1'), A, B]) });
+
+        const { news, readOne, result, timesSaid } = renderNews();
+
+        await arrive(233, 2);
+        expect(result.current.isBack).toBe(true);
+        await readOne();
+
+        expect(news()?.count).toBe(1);
+        expect(timesSaid()).toBe(1);
+        expect(api.requests).toHaveLength(1);
     });
 
     test('dismissed, then the list is read again: the next arrivals show', async () => {
@@ -360,12 +429,13 @@ describe('useNewArticles', () => {
         seedList();
         api.answer('GET', '/api/items', { body: page([...FIVE, A, B]) });
 
-        const { news, result } = renderNews();
+        const { news, result, timesSaid } = renderNews();
 
         await arrive(237, 6);
         await act(async () => markCachedItems(client, ['n1', 'n2'], true));
         await arrive(237, 4);
         expect(news()?.count).toBe(3);
+        expect(timesSaid()).toBe(1);
 
         await act(async () => result.current.show());
         expect(rows()).toEqual(['n5', 'n4', 'n3', 'n2 read', 'n1 read', 'a', 'b read']);

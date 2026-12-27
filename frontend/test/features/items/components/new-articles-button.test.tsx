@@ -51,7 +51,7 @@ describe('NewArticlesButton', () => {
     ])('%p is called %p', (news, name) => {
         show(news);
 
-        expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent)).toEqual([name, 'Dismiss']);
+        expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent)).toEqual([name, 'Dismiss new articles']);
     });
 
     test('each button does its own thing, once', async () => {
@@ -59,7 +59,7 @@ describe('NewArticlesButton', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Show 5 New Articles' }));
         expect(pressed).toEqual(['show']);
 
-        await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Dismiss' })));
+        await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Dismiss new articles' })));
         expect(pressed).toEqual(['show', 'dismiss']);
     });
 
@@ -97,7 +97,7 @@ describe('NewArticlesButton', () => {
         wayOut = Promise.withResolvers();
         show();
 
-        const dismiss = screen.getByRole('button', { name: 'Dismiss' });
+        const dismiss = screen.getByRole('button', { name: 'Dismiss new articles' });
 
         await act(async () => fireEvent.click(dismiss));
         await act(async () => fireEvent.click(dismiss));
@@ -112,11 +112,17 @@ describe('NewArticlesButton', () => {
 
         const { unmount } = render(button());
 
-        await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Dismiss' })));
+        await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Dismiss new articles' })));
         unmount();
         await act(async () => wayOut?.resolve({} as Animation));
 
         expect(pressed).toEqual([]);
+    });
+
+    test('there before the reader left the list, it is just there on Back', () => {
+        const { container } = render(<NewArticlesButton news={count(5)} isBack onShow={() => {}} onDismiss={() => {}} />);
+
+        expect(container.querySelector('.new-articles-frame')?.hasAttribute('data-moving')).toBe(false);
     });
 
     // Next keeps a page left behind hidden: the browser plays an animation again as it shows it.

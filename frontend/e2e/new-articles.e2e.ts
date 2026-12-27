@@ -109,7 +109,7 @@ test('Tab reaches Show, then Dismiss, each with a ring', EVERY_BROWSER, async ({
     // Safari's Tab skips buttons unless its owner says otherwise; Option with it doesn't.
     const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
 
-    for (const name of [SHOW, 'Dismiss']) {
+    for (const name of [SHOW, 'Dismiss new articles']) {
         const button = page.locator('.new-articles').getByRole('button', { name });
 
         await page.keyboard.press(tab);
@@ -124,7 +124,7 @@ test.describe('under a finger', () => {
     test('each half presses only itself', EVERY_BROWSER, async ({ page }) => {
         await openButton(page);
 
-        for (const half of [SHOW, 'Dismiss']) {
+        for (const half of [SHOW, 'Dismiss new articles']) {
             const button = page.locator('.new-articles').getByRole('button', { name: half });
 
             await button.tap();

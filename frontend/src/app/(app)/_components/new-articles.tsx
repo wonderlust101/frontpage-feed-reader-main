@@ -5,7 +5,7 @@ import { useNewArticles } from '../_hooks/use-new-articles';
 import type { ListTopProps } from './list-frame';
 
 export function NewArticles({ scope, unreadOnly, titleRef }: ListTopProps) {
-    const { news, show, dismiss } = useNewArticles(scope, unreadOnly, titleRef);
+    const { news, isBack, show, dismiss } = useNewArticles(scope, unreadOnly, titleRef);
 
-    return news && <NewArticlesButton news={news} onShow={show} onDismiss={dismiss} />;
+    return news && <NewArticlesButton news={news} isBack={isBack} onShow={show} onDismiss={dismiss} />;
 }

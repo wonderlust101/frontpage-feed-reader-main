@@ -124,7 +124,9 @@ function itemPage(...titles: string[]): ItemListResponse {
 
 // Read a second before the test's other pages, which are later reads.
 function firstPage(): Promise<ItemListResponse> {
-    const value = { ...itemPage('Styling scrollbars'), asOf: new Date(Date.now() - 1000).toISOString() };
+    const before = new Date(Date.now() - 1000).toISOString();
+    const page = itemPage('Styling scrollbars');
+    const value = { ...page, items: page.items.map((item) => ({ ...item, sortAt: before })), asOf: before };
 
     return Object.assign(Promise.resolve(value), { status: 'fulfilled', value });
 }
@@ -191,7 +193,7 @@ describe('ReaderListPage', () => {
         api.answer('GET', '/api/items', { body: itemPage('New 1', 'Styling scrollbars') }, { body: itemPage('New 3', 'New 2', 'New 1', 'Styling scrollbars') });
         renderPage({ kind: 'all' }, 'All Items');
         await arrive(1);
-        fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Dismiss new articles' }));
         await arrive(3);
 
         expect(screen.queryByRole('button', { name: /New Article/ })).toBeNull();

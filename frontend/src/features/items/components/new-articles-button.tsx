@@ -7,14 +7,16 @@ import { newArticlesCount, type NewArticles } from '../new-articles';
 
 interface NewArticlesButtonProps {
     news: NewArticles;
+    // Up already before the reader left the list: it doesn't come in again.
+    isBack?: boolean;
     onShow: () => void;
     onDismiss: () => void;
 }
 
-export function NewArticlesButton({ news, onShow, onDismiss }: NewArticlesButtonProps) {
+export function NewArticlesButton({ news, isBack = false, onShow, onDismiss }: NewArticlesButtonProps) {
     const frameRef = useRef<HTMLDivElement>(null);
     // In as it mounts, and only then: left to CSS, it would come in again whenever Next shows its page again.
-    const [moving, setMoving] = useState<'in' | 'out' | null>('in');
+    const [moving, setMoving] = useState<'in' | 'out' | null>(isBack ? null : 'in');
     // `from`: the lower count it is rolling up from.
     const [roll, setRoll] = useState<{ from: NewArticles | null; to: NewArticles }>({ from: null, to: news });
 
@@ -66,7 +68,7 @@ export function NewArticlesButton({ news, onShow, onDismiss }: NewArticlesButton
                 </button>
                 <button
                     type="button"
-                    aria-label="Dismiss"
+                    aria-label="Dismiss new articles"
                     title="Dismiss. It stays away until you open this list again."
                     onClick={() => setMoving('out')}
                     className="new-articles-dismiss"
