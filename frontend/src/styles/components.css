@@ -2231,10 +2231,21 @@
         z-index: 17;
         top: var(--shell-header-h);
         display: flex;
-        align-items: flex-start;
-        justify-content: center;
+        align-items: flex-end;
         height: 0;
         pointer-events: none;
+    }
+
+    /* In the middle of the line, with room at its start for the longest day ("Yesterday Wednesday, Dec 30 · 12 unread"): */
+    /* where both don't fit, what's after it gives way first, so it moves toward the end instead of covering the day. */
+    .new-articles::before,
+    .new-articles::after {
+        flex: 1 1 calc(var(--text-ui) * 21.2);
+        content: '';
+    }
+
+    .new-articles::after {
+        flex-shrink: 9999;
     }
 
     .new-articles-frame {
@@ -2245,23 +2256,28 @@
 
         position: relative;
         display: flex;
+        flex: none;
         gap: 0.5rem;
         max-width: 100%;
-        margin-top: calc(var(--date-heading-h) - 2.125rem);
+        /* Its foot 10px under the line, however tall large text makes it: the first article's ⋯ starts at 16px. */
+        margin-bottom: calc(-0.625rem - var(--date-heading-h));
         border: 2px solid var(--color-on-field);
         border-radius: var(--radius-control);
         background: var(--color-field-lemon);
-        box-shadow: 2px 2px 0 var(--color-slab);
+        box-shadow: var(--shadow-slab);
         color: var(--color-on-field);
         cursor: default;
         pointer-events: auto;
         transform-origin: 50% 77%;
         transition:
             background-color 150ms var(--ease-out),
+            box-shadow 150ms var(--ease-out),
             scale 150ms var(--ease-out);
     }
 
+    /* As every button presses (button.tsx). */
     .new-articles-frame:has(button:active) {
+        box-shadow: none;
         scale: 0.97;
     }
 
@@ -2309,7 +2325,7 @@
     .new-articles-show::before,
     .new-articles-dismiss::before {
         position: absolute;
-        border-radius: 5px;
+        border-radius: var(--radius-tag);
         content: '';
         inset: 5px;
         transition: background-color 150ms var(--ease-out);
@@ -2342,10 +2358,15 @@
         overflow-wrap: anywhere;
     }
 
+    /* By its capitals, level with the arrow and the ×: by its line it sits 1px high. (Firefox keeps the pixel.) */
+    .new-articles-show > span:last-child {
+        text-box: trim-both cap alphabetic;
+    }
+
+    /* 44px across, and more with large text. */
     .new-articles-dismiss {
         flex: none;
-        justify-content: center;
-        width: 2.75rem;
+        padding-inline: 0.75rem;
     }
 
     /* Under the buttons, and takes what they don't: 8px between them does nothing, so a thumb after × can't press Show. */
@@ -2394,8 +2415,14 @@
             position: fixed;
             top: auto;
             bottom: calc(1rem + env(safe-area-inset-bottom));
+            justify-content: center;
             height: auto;
             inset-inline: 1rem;
+        }
+
+        .new-articles::before,
+        .new-articles::after {
+            content: none;
         }
 
         /* It comes up from under the screen. */
@@ -2404,7 +2431,7 @@
             --away-translate: 0 calc(100% + 1.25rem + env(safe-area-inset-bottom));
             --away-opacity: 1;
 
-            margin-top: 0;
+            margin-bottom: 0;
         }
 
         .new-articles-frame[data-moving='in'] {
@@ -2416,7 +2443,7 @@
         }
 
         .new-articles-dismiss {
-            width: 3rem;
+            padding-inline: 0.875rem;
         }
 
         /* On the list, not the page: Next keeps a list left behind hidden, its button too, beside the page on screen. */
@@ -2443,6 +2470,10 @@
             --away-opacity: 0;
         }
 
+        .new-articles-frame:has(button:active) {
+            scale: none;
+        }
+
         .new-articles-frame[data-moving='out'] {
             animation-duration: 150ms !important;
         }
@@ -2460,6 +2491,10 @@
         --away-scale: 1;
         --away-translate: 0 0;
         --away-opacity: 0;
+    }
+
+    :where(:root[data-motion='reduce']) .new-articles-frame:has(button:active) {
+        scale: none;
     }
 
     :where(:root[data-motion='reduce']) .new-articles-frame[data-moving='out'] {

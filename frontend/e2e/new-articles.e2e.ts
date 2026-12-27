@@ -38,6 +38,70 @@ for (const size of ['100', '200']) {
     });
 }
 
+test('makes way for the day beside it on a narrow list, and keeps to the middle of a wide one', async ({ page }) => {
+    await openButton(page);
+
+    // Each window with the list its sidebar leaves, under the longest day that fits there.
+    for (const [viewport, list, day] of [[1024, 606, 'Today'], [1180, 754, 'Yesterday'], [1280, 849, 'Yesterday'], [1440, 1000, 'Yesterday']] as const) {
+        await page.setViewportSize({ width: viewport, height: 900 });
+
+        const { clear, offCentre } = await page.locator('.contain-layout').evaluate((box, { width, name }) => {
+            const heading = box.querySelector('h2')!;
+            const [label, rest] = heading.querySelectorAll(':scope > span');
+
+            box.setAttribute('style', `width: ${width + 34}px`);
+            label!.textContent = name;
+            rest!.innerHTML = '<span>Wednesday, Dec 30</span><b> · 12 unread</b>';
+
+            const [frame, text, line] = [box.querySelector('.new-articles-frame')!, rest!.lastElementChild!, heading].map((part) => part.getBoundingClientRect());
+
+            return { clear: frame!.left - text!.right, offCentre: Math.abs((frame!.left + frame!.right) / 2 - (line!.left + line!.right) / 2) };
+        }, { width: list, name: day });
+
+        expect(clear, `room beside the day at ${viewport}px`).toBeGreaterThan(0);
+
+        if (list === 1000)
+            expect(offCentre, 'off the middle of a wide list').toBeLessThan(1);
+    }
+});
+
+// The first article's ⋯ starts 16px under the line.
+for (const size of ['100', '200']) {
+    test(`hangs 10px under the day's line at ${size}% text`, async ({ page }) => {
+        await openButton(page);
+        await page.evaluate((textSize) => document.documentElement.setAttribute('data-text-size', textSize), size);
+
+        const [frame, line] = await page.locator('.contain-layout').evaluate((box) => ['.new-articles-frame', 'h2'].map((part) => box.querySelector(part)!.getBoundingClientRect().bottom));
+
+        expect(frame! - line!).toBeCloseTo(10, 0);
+    });
+}
+
+test('the × keeps its room at 200% text', async ({ page }) => {
+    await openButton(page);
+    await page.evaluate(() => document.documentElement.setAttribute('data-text-size', '200'));
+
+    const [button, icon] = await page.locator('.new-articles-dismiss').evaluate((dismiss) => [dismiss, dismiss.querySelector('svg')!].map((part) => part.getBoundingClientRect().width));
+
+    expect((button! - icon!) / 2).toBeGreaterThanOrEqual(10);
+});
+
+test.describe('pressed', () => {
+    for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+        test(`it drops its shadow, as every button does (${reducedMotion})`, async ({ page }) => {
+            await page.emulateMedia({ reducedMotion });
+            await openButton(page);
+            await page.locator('.new-articles-show').hover();
+            await page.mouse.down();
+
+            const frame = page.locator('.new-articles-frame');
+
+            await expect(frame).toHaveCSS('box-shadow', 'none');
+            await expect(frame).toHaveCSS('scale', reducedMotion === 'reduce' ? 'none' : '0.97');
+        });
+    }
+});
+
 test('Tab reaches Show, then Dismiss, each with a ring', EVERY_BROWSER, async ({ page, browserName }) => {
     await openButton(page);
     await page.getByRole('button', { name: '2 More Arrive' }).focus();
