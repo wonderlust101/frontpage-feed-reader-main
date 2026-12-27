@@ -260,7 +260,8 @@ describe('ReaderListPage', () => {
     });
 
     test('while it is open, asks for the sidebar\'s counts every 15 minutes', async () => {
-        jest.useFakeTimers();
+        // At noon: past midnight the rows move under another day, and one of them reads the feeds again.
+        jest.useFakeTimers({ now: new Date('2026-12-27T12:00:00.000Z') });
         api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
         renderPage({ kind: 'all' }, 'All Items');
         await act(async () => jest.advanceTimersByTime(ARTICLE_CHECK_MS));
