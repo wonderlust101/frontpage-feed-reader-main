@@ -19,6 +19,8 @@ const READ = { queryKey: CATEGORIES_KEY, queryFn: () => apiQuery<typeof LIST>('/
 
 const UNAVAILABLE = { status: 503, body: { error: { code: 'internal_error', message: '', retryable: true } } };
 
+const SIGNED_OUT = { status: 401, body: { error: { code: 'unauthorized', message: '', retryable: false } } };
+
 withDom();
 
 let api: ApiStub;
@@ -82,7 +84,7 @@ describe('reads that fail', () => {
     });
 
     test('a 401 ends the session, back to this page as a guest', async () => {
-        api.answer('GET', '/api/categories', { status: 401, body: { error: { code: 'unauthorized', message: '', retryable: false } } });
+        api.answer('GET', '/api/categories', SIGNED_OUT);
 
         await client.fetchQuery(READ).catch(() => null);
 
@@ -90,9 +92,7 @@ describe('reads that fail', () => {
     });
 
     test('held, a 401 leaves the reader where they are; put back, it ends the session again', async () => {
-        const signedOut = { status: 401, body: { error: { code: 'unauthorized', message: '', retryable: false } } };
-
-        api.answer('GET', '/api/categories', signedOut, signedOut);
+        api.answer('GET', '/api/categories', SIGNED_OUT, SIGNED_OUT);
 
         const putBack = holdEndingSession(client);
         const error = await client.fetchQuery(READ).catch((caught: unknown) => caught);
@@ -103,6 +103,37 @@ describe('reads that fail', () => {
         putBack();
         await client.fetchQuery(READ).catch(() => null);
         expect(navigations).toEqual(['/signed-out?next=%2Fall']);
+    });
+
+    // A reader who leaves while a delete hangs can come back and try again.
+    test('held twice, a 401 ends the session only once both are put back', async () => {
+        api.answer('GET', '/api/categories', SIGNED_OUT, SIGNED_OUT, SIGNED_OUT);
+
+        const putBackFirst = holdEndingSession(client);
+        const putBackSecond = holdEndingSession(client);
+
+        putBackFirst();
+        // A second call must not take the other hold away.
+        putBackFirst();
+        await client.fetchQuery(READ).catch(() => null);
+        expect(navigations).toEqual([]);
+
+        putBackSecond();
+        await client.fetchQuery(READ).catch(() => null);
+        expect(navigations).toEqual(['/signed-out?next=%2Fall']);
+    });
+
+    test('one delete that worked keeps the rule off, whatever another does later', async () => {
+        api.answer('GET', '/api/categories', SIGNED_OUT);
+
+        const putBackFailed = holdEndingSession(client);
+
+        // The one that worked is never put back.
+        holdEndingSession(client);
+        putBackFailed();
+        await client.fetchQuery(READ).catch(() => null);
+
+        expect(navigations).toEqual([]);
     });
 });
 

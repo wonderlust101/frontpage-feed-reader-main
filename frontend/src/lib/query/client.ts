@@ -13,13 +13,16 @@ const STALE_MS = 30_000;
 // fails at once, so the reader sees why without waiting out the retries.
 const READ_RETRIES = 2;
 
+// How many deletes of the account hold back the 401 rule, per cache. A count, because two can overlap.
+const holds = new WeakMap<QueryClient, number>();
+
 // One per browser tab and visitor, made where their pages start (ReaderSession, GuestShell), never at module level: on
 // the server, a module-level cache would be shared by every request. A guest has no session, so a 401 ends none.
 export function createQueryClient({ isGuest = false }: { isGuest?: boolean } = {}): QueryClient {
     const client: QueryClient = new QueryClient({
         queryCache: new QueryCache({
             onError: (error) => {
-                if (!isGuest && error instanceof RequestError && error.failure.status === 401)
+                if (!isGuest && !holds.get(client) && error instanceof RequestError && error.failure.status === 401)
                     endSession();
             },
         }),
@@ -45,15 +48,17 @@ export function createQueryClient({ isGuest = false }: { isGuest?: boolean } = {
 }
 
 // While the account is being deleted, and for good once it is: a list's 401 would leave before the reader is told. Returns
-// what puts the rule back, for a delete that failed.
+// what takes this hold back, for a delete that failed.
 export function holdEndingSession(client: QueryClient): () => void {
-    const { config } = client.getQueryCache();
-    const { onError } = config;
+    let held = true;
 
-    config.onError = undefined;
+    holds.set(client, (holds.get(client) ?? 0) + 1);
 
     return () => {
-        config.onError = onError;
+        if (held)
+            holds.set(client, holds.get(client)! - 1);
+
+        held = false;
     };
 }
 
