@@ -1414,8 +1414,9 @@
         max-width: none;
         max-height: calc(100dvh - 2rem);
         overflow: auto;
-        /* The focused button is scrolled into view whole, its ring too. */
-        scroll-padding-block: 1rem;
+        /* On a short screen Chromium scrolls just enough to show the focused button: this adds room for its ring. More would
+           cut the title off. */
+        scroll-padding-block: 0.5rem;
         /* The em of the narrow layout below follows the reader's text size. */
         font-size: var(--text-ui);
     }
