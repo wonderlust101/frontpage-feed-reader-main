@@ -39,6 +39,12 @@ export function itemsKey(scope: ScopeIds, unreadOnly = false) {
     return unreadOnly ? [...key, 'unread'] : key;
 }
 
+// A later read of a list's first page, to tell what the list is missing. Apart from the lists, so what walks them never
+// meets it: mark all would take its newer `asOf`, and mark read articles no one has seen. One per total of articles.
+export function newItemsKey(scope: ScopeIds, unreadOnly: boolean, itemTotal: number) {
+    return ['new-items', itemsKey(scope, unreadOnly), itemTotal] as const;
+}
+
 export function itemKey(scope: ScopeIds, shortId: string) {
     return [...ITEM_KEY, scope.kind, scope.kind === 'all' ? null : scope.id, shortId] as const;
 }

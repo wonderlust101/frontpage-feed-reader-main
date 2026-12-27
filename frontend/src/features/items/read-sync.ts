@@ -1,19 +1,17 @@
 // A read change as the reader's other tabs hear it (ids and scopes, never content), and how any tab lays one, its own
 // or another's, over its cached lists and articles.
 
-import type { FeedItemCount, ItemListResponse, ItemResponse } from '@frontpage/shared';
-import type { InfiniteData, QueryClient } from '@tanstack/react-query';
+import type { FeedItemCount, ItemResponse } from '@frontpage/shared';
+import type { QueryClient } from '@tanstack/react-query';
 import { ITEM_KEY, ITEMS_KEY } from '@/lib/query/keys';
 import type { ScopeIds } from './items-query';
-import { isInScope, withItemRead, withReadMarks, withScopeRead } from './read-state';
+import { isInScope, withItemRead, withReadMarks, withScopeRead, type ListData } from './read-state';
 
 // `feeds`: the server's counts for the feeds it changed. `reload`: what changed can't be told (an Undo of mark all).
 export type ReadChange =
     | { kind: 'marked'; itemIds: string[]; isRead: boolean; feeds: FeedItemCount[] }
     | { kind: 'scope'; scope: ScopeIds; feeds: FeedItemCount[] }
     | { kind: 'reload' };
-
-type ListData = InfiniteData<ItemListResponse, string | null>;
 
 export function markCachedItems(client: QueryClient, itemIds: Iterable<string>, isRead: boolean): void {
     const ids = new Set(itemIds);
