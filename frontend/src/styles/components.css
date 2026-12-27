@@ -1547,12 +1547,12 @@
         .lib-where a::after {
             content: '';
             position: absolute;
-            inset: -0.75rem -0.5rem;
+            inset: -0.75rem -0.5rem var(--lib-where-reach, -0.75rem);
         }
 
         /* An attention link on the next line reaches 0.625rem up toward it, so "2 feeds" stops just short of that. */
-        .lib-where:has(+ .lib-status a) a::after {
-            bottom: 0.25rem;
+        .lib-where:has(+ .lib-status a) {
+            --lib-where-reach: 0.25rem;
         }
     }
 
@@ -2514,7 +2514,7 @@
     }
 
     /* At the largest text the two would fill the screen, so the page bar keeps to its title; the rest is still read out. */
-    :root[data-text-size='200'] body:has([data-bottom-bar]) [data-page-bar] p > span {
+    :root[data-text-size='200'] body:has([data-bottom-bar]) .page-bar-rest {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -2742,7 +2742,7 @@
 
     /* A footnote jump lands 8rem down, clear of the header and the bar under it, by one offset only: the 8rem scroll */
     /* padding applies while focus is in the page (a clicked link), this margin when nothing there holds it (a hash load). */
-    html:not(:has(main :focus)) .article-body [id] {
+    :is(main:not(:focus-within), main:focus) .article-body [id] {
         scroll-margin-top: 8rem;
     }
 
@@ -2860,7 +2860,7 @@
         padding: 24px;
     }
 
-    .article-body figure[data-media='video']:not(:has(> img:not([hidden]))) > a {
+    .article-body figure[data-media='video'] > a:not(img:not([hidden]) ~ a) {
         position: static;
         inline-size: min(100%, 420px);
     }
