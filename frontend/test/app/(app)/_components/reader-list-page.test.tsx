@@ -8,7 +8,7 @@ import type { ItemCountsResponse, ItemListResponse, SubscriptionListResponse } f
 import { onlineManager, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
-import { Activity, useEffect } from 'react';
+import { Activity, createElement, useEffect } from 'react';
 import { renderToString } from 'react-dom/server';
 import { AddFeedContext, type AddFeedOptions } from '../../../../src/app/(app)/_components/add-feed';
 import { BACK_WORKING_MS } from '../../../../src/app/(app)/_components/feed-problem-box';
@@ -19,6 +19,7 @@ import { SidebarStoreProvider, useSidebarStore } from '../../../../src/app/(app)
 import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
 import { itemCountsQuery } from '../../../../src/features/items/items-query';
 import { ARTICLE_CHECK_MS } from '../../../../src/app/(app)/_hooks/use-article-check';
+import { useOpenFresh } from '../../../../src/app/(app)/_hooks/use-open-fresh';
 import { CATEGORIES_KEY } from '../../../../src/lib/query/keys';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
@@ -38,6 +39,22 @@ let api: ApiStub;
 let sidebar: ReturnType<typeof useSidebarStore> | undefined;
 // What the shell's add-feed dialog was opened with.
 let addFeedOpened: (AddFeedOptions | undefined)[];
+
+// The sidebar's link to this list, as the shell hears it.
+function SidebarLink() {
+    const { onLinkClick } = useOpenFresh({ categories: CATEGORY_LIST.categories, feeds: SUBSCRIPTION_LIST.subscriptions });
+
+    return (
+        <div onClick={(event) => {
+            onLinkClick(event);
+            // The page stays: happy-dom would follow the link.
+            event.preventDefault();
+        }}
+        >
+            {createElement('a', { href: '/all' }, 'All Items in the sidebar')}
+        </div>
+    );
+}
 
 function SidebarProbe() {
     const store = useSidebarStore();
@@ -77,6 +94,7 @@ function page(scope: Parameters<typeof ReaderListPage>[0]['scope'], title: strin
                         <AddFeedContext value={(options) => addFeedOpened.push(options)}>
                             <ReadActionsContext value={readActions.actions}>
                                 <SidebarProbe />
+                                <SidebarLink />
                                 <SharedLibrary>
                                     <Activity mode={shown ? 'visible' : 'hidden'}>
                                         <ReaderListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} unreadOnly={false} />
@@ -95,16 +113,30 @@ function renderPage(scope: Parameters<typeof ReaderListPage>[0]['scope'], title:
     return render(page(scope, title, first));
 }
 
-function firstPage(): Promise<ItemListResponse> {
-    const value: ItemListResponse = {
-        items: [{ id: 'a1', shortId: 'a1', feed: { id: 'f-css', title: 'CSS-Tricks', slug: 'f-css', iconUrl: null, categoryId: 'design', health: 'active' }, title: 'Styling scrollbars', url: null, author: null, summary: '', imageUrl: null, publishedAt: null, sortAt: new Date().toISOString(), firstSeenAt: new Date().toISOString(), hasFullContent: false, isLinkOnly: false, discussionUrl: null, isRead: false }],
+function itemPage(...titles: string[]): ItemListResponse {
+    return {
+        items: titles.map((title) => ({ id: title, shortId: title.replaceAll(' ', '-'), feed: { id: 'f-css', title: 'CSS-Tricks', slug: 'f-css', iconUrl: null, categoryId: 'design', health: 'active' }, title, url: null, author: null, summary: '', imageUrl: null, publishedAt: null, sortAt: new Date().toISOString(), firstSeenAt: new Date().toISOString(), hasFullContent: false, isLinkOnly: false, discussionUrl: null, isRead: false })),
         nextCursor: null,
         asOf: new Date().toISOString(),
         hasPictures: null,
     };
+}
+
+function firstPage(): Promise<ItemListResponse> {
+    const value = itemPage('Styling scrollbars');
 
     return Object.assign(Promise.resolve(value), { status: 'fulfilled', value });
 }
+
+// The sidebar's counts, read again: `more` articles since.
+async function arrive(more: number) {
+    await act(async () => {
+        client.setQueryData(CATEGORIES_KEY, { ...CATEGORY_LIST, unreadTotal: CATEGORY_LIST.unreadTotal + more, itemTotal: CATEGORY_LIST.itemTotal + more });
+    });
+}
+
+// The rows, by the last part of their links.
+const rows = () => screen.getAllByRole('article').map((row) => row.querySelector('h3 a')?.getAttribute('href')?.split('/').at(-1));
 
 function brokenFeed(health: 'error' | 'dead' = 'error', siteUrl: string | null = null): SubscriptionListResponse {
     return {
@@ -126,11 +158,51 @@ function goOffline() {
 // Retry for f-css answers that it works; the reload that follows reads the list and its counts again.
 function answerRetryWorks(held = false) {
     api.answer('POST', '/api/subscriptions/s-css/retry', { held, body: { subscription: SUBSCRIPTION_LIST.subscriptions[0] } });
-    api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
+    answerEmpty();
     api.answer('GET', '/api/items/counts', { body: COUNTS });
 }
 
+// The sidebar's counts here say otherwise, so an empty list asks again, and again if it's shown again.
+function answerEmpty() {
+    const empty = { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } };
+
+    api.answer('GET', '/api/items', empty, empty, empty);
+}
+
 describe('ReaderListPage', () => {
+    test('2 arrive while the list is open: Show puts them first, and asks for nothing more', async () => {
+        api.answer('GET', '/api/items', { body: itemPage('New 2', 'New 1', 'Styling scrollbars') });
+        renderPage({ kind: 'all' }, 'All Items');
+        await arrive(2);
+
+        const show = await screen.findByRole('button', { name: 'Show 2 New Articles' });
+
+        expect(rows()).toEqual(['Styling-scrollbars']);
+        await act(async () => fireEvent.click(show));
+
+        await waitFor(() => expect(rows()).toEqual(['New-2', 'New-1', 'Styling-scrollbars']));
+        expect(screen.queryByRole('button', { name: /New Article/ })).toBeNull();
+        expect(api.requests).toHaveLength(1);
+        expect(document.activeElement === screen.getByRole('heading', { level: 1 })).toBe(true);
+    });
+
+    test('dismissed, it stays away as more arrive, and pressing the list in the sidebar loads them', async () => {
+        api.answer('GET', '/api/items', { body: itemPage('New 1', 'Styling scrollbars') }, { body: itemPage('New 3', 'New 2', 'New 1', 'Styling scrollbars') });
+        renderPage({ kind: 'all' }, 'All Items');
+        await arrive(1);
+        fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+        await arrive(3);
+
+        expect(screen.queryByRole('button', { name: /New Article/ })).toBeNull();
+        expect(api.requests).toHaveLength(1);
+
+        await act(async () => fireEvent.click(screen.getByRole('link', { name: 'All Items in the sidebar' })));
+
+        await waitFor(() => expect(rows()).toHaveLength(4));
+        expect(api.requests).toHaveLength(2);
+        expect(screen.queryByRole('button', { name: /New Article/ })).toBeNull();
+    });
+
     test('while it is open, asks for the sidebar\'s counts every 15 minutes', async () => {
         jest.useFakeTimers();
         api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
@@ -206,6 +278,9 @@ describe('ReaderListPage', () => {
 
         const empty: ItemListResponse = { items: [], nextCursor: null, asOf: new Date().toISOString(), hasPictures: null };
 
+        // The sidebar's counts here say otherwise, so it asks again.
+        api.answer('GET', '/api/items', { body: empty });
+
         renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks', Object.assign(Promise.resolve(empty), { status: 'fulfilled', value: empty }));
 
         await waitFor(() => expect(screen.queryByRole('heading', { name: 'No Articles Yet' }) !== null).toBeTrue());
@@ -261,7 +336,7 @@ describe('ReaderListPage', () => {
     test('a feed that a retry brought back quiet shows the box, not the quiet note', async () => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
         api.answer('POST', '/api/subscriptions/s-css/retry', { body: { subscription: { ...SUBSCRIPTION_LIST.subscriptions[0], health: 'stale' } } });
-        api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
+        answerEmpty();
         api.answer('GET', '/api/items/counts', { body: COUNTS });
         renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
         await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Check Again' })));

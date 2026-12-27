@@ -4,7 +4,7 @@
 // articles. It holds the title's ref, which can't cross from the server page, so Back to top can focus the title.
 
 import type { ItemListResponse } from '@frontpage/shared';
-import { Suspense, useId, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { Suspense, useId, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { Capsule } from '@/components/ui/capsule';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { dayStripe } from '@/features/items/components/date-heading';
@@ -26,6 +26,13 @@ export interface ListPageProps {
     unreadOnly: boolean;
 }
 
+// The page's own part over its list, with what the frame knows.
+export interface ListTopProps {
+    scope: ItemScope;
+    unreadOnly: boolean;
+    titleRef: RefObject<HTMLHeadingElement | null>;
+}
+
 interface ListFrameProps extends ListPageProps {
     // The page's ⋯ menu, drawn by the page that knows what its visitor may do.
     menu: (menu: HeaderMenu) => ReactNode;
@@ -35,6 +42,8 @@ interface ListFrameProps extends ListPageProps {
     status?: FeedStatus | null;
     // Between the header and the articles: the page's own boxes and notes.
     notices?: ReactNode;
+    // Over the first day of the list (see ArticleList), anew for each side of the filter.
+    ListTop?: ComponentType<ListTopProps>;
     // After the list's end.
     end?: ReactNode;
 }
@@ -49,7 +58,7 @@ const FILTER_NOTE = 'Shows only unread articles. Remembered on this device.';
 const NO_FIRST_PAGE: Promise<null> = Object.assign(Promise.resolve(null), { status: 'fulfilled', value: null });
 
 export function ListFrame(props: ListFrameProps) {
-    const { scope, title, color, firstPage, unreadOnly: serverUnreadOnly, menu, RenameField, status, notices, end } = props;
+    const { scope, title, color, firstPage, unreadOnly: serverUnreadOnly, menu, RenameField, status, notices, ListTop, end } = props;
     const titleRef = useRef<HTMLHeadingElement>(null);
     // The browser's cookie wins over a page cached before the filter last changed.
     const [unreadOnly, setUnreadOnly] = useState(() => readUnreadOnlyCookie() ?? serverUnreadOnly);
@@ -106,6 +115,7 @@ export function ListFrame(props: ListFrameProps) {
                     firstPage={unreadOnly === serverUnreadOnly ? firstPage : NO_FIRST_PAGE}
                     titleRef={titleRef}
                     onShowAll={toggleUnreadOnly}
+                    top={ListTop && <ListTop key={String(unreadOnly)} scope={scope} unreadOnly={unreadOnly} titleRef={titleRef} />}
                     end={end}
                 />
             </Suspense>

@@ -46,6 +46,8 @@ interface ArticleListProps {
     titleRef: RefObject<HTMLHeadingElement | null>;
     // Turns the filter off, from the caught-up state.
     onShowAll?: () => void;
+    // Over the first day, while there are rows: what the page adds there. It must take no room.
+    top?: ReactNode;
     // Under "That's everything", once every article is loaded: what the page adds below them.
     end?: ReactNode;
 }
@@ -54,7 +56,7 @@ const EMPTY_PAGES_READ = 5;
 
 const ITEM_VIEW = { list: ArticleListRow, media: MediaListRow, cards: CardListItem } satisfies Record<PageLayout, ComponentType<ItemViewProps>>;
 
-export function ArticleList({ scope, layout, unreadOnly = false, name, color, firstPage, titleRef, onShowAll, end }: ArticleListProps) {
+export function ArticleList({ scope, layout, unreadOnly = false, name, color, firstPage, titleRef, onShowAll, top, end }: ArticleListProps) {
     const source = useLibrarySource();
     const client = useQueryClient();
     // A revisit draws from the cache at once and never waits for the server's copy; use() may sit in a condition.
@@ -240,7 +242,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     }, [isLookingFurther, pagesRead]);
 
     // The list keeps still, but nothing is on screen to move: articles counted since it was read are asked for, once a count.
-    const isBehind = unreadOnly && isEmptySoFar && !query.hasNextPage && (unreadNow ?? 0) > 0;
+    const isBehind = isEmptySoFar && !query.hasNextPage && (unreadNow ?? 0) > 0;
     const catchUp = useEffectEvent(() => void query.refetch({ cancelRefetch: false }));
 
     useEffect(() => {
@@ -309,52 +311,56 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     const endState = listEndState(query, items.length, total);
 
     return (
-        <div ref={listRef} data-layout={layout} className="article-list">
-            <div>
-                {groups.map((group, index) => {
-                    const count = group.items.length;
-                    const unread = group.items.filter((item) => !item.isRead).length;
-                    // Newest first, so only the last day can be cut off by Load more (D4).
-                    const isCut = index === groups.length - 1 && query.hasNextPage;
-                    const size = isCut ? `${count} shown so far` : `${count} ${count === 1 ? 'article' : 'articles'}`;
-                    // The ink pill means unread, as in the sidebar: empty when the day is read (its box stays).
-                    const spoken = unread > 0 ? `${unread} unread of ${size}` : size;
+        <div>
+            {/* Outside the list's box: in Cards it is a container, which some browsers would pin a phone's fixed button to. */}
+            {top}
+            <div ref={listRef} data-layout={layout} className="article-list">
+                <div>
+                    {groups.map((group, index) => {
+                        const count = group.items.length;
+                        const unread = group.items.filter((item) => !item.isRead).length;
+                        // Newest first, so only the last day can be cut off by Load more (D4).
+                        const isCut = index === groups.length - 1 && query.hasNextPage;
+                        const size = isCut ? `${count} shown so far` : `${count} ${count === 1 ? 'article' : 'articles'}`;
+                        // The ink pill means unread, as in the sidebar: empty when the day is read (its box stays).
+                        const spoken = unread > 0 ? `${unread} unread of ${size}` : size;
 
-                    return (
-                        <section key={group.key} className="day-group">
-                            <DateHeading group={group} stripe={dayStripe(scope, color)} unread={unread} spokenCount={spoken} />
-                            <ul className="day-list @container">
-                                {group.items.map((item) => {
-                                    const { label, dateTime, full } = rowTime(item.sortAt, group.kind, now, options);
+                        return (
+                            <section key={group.key} className="day-group">
+                                <DateHeading group={group} stripe={dayStripe(scope, color)} unread={unread} spokenCount={spoken} />
+                                <ul className="day-list @container">
+                                    {group.items.map((item) => {
+                                        const { label, dateTime, full } = rowTime(item.sortAt, group.kind, now, options);
 
-                                    return (
-                                        <ItemView
-                                            key={item.id}
-                                            item={item}
-                                            scope={scope}
-                                            timeLabel={label}
-                                            dateTime={dateTime}
-                                            fullTime={full}
-                                            variant={variant}
-                                            priority={item.id === firstPicture}
-                                        />
-                                    );
-                                })}
-                            </ul>
-                        </section>
-                    );
-                })}
+                                        return (
+                                            <ItemView
+                                                key={item.id}
+                                                item={item}
+                                                scope={scope}
+                                                timeLabel={label}
+                                                dateTime={dateTime}
+                                                fullTime={full}
+                                                variant={variant}
+                                                priority={item.id === firstPicture}
+                                            />
+                                        );
+                                    })}
+                                </ul>
+                            </section>
+                        );
+                    })}
+                </div>
+                <ListEnd
+                    state={endState}
+                    shown={items.length}
+                    total={total}
+                    countText={endCount}
+                    onLoadMore={() => loadMore({ moveFocus: true })}
+                    onAutoLoad={() => void loadMore({ moveFocus: false })}
+                    onBackToTop={backToTop}
+                />
+                {endState.kind === 'end' && end}
             </div>
-            <ListEnd
-                state={endState}
-                shown={items.length}
-                total={total}
-                countText={endCount}
-                onLoadMore={() => loadMore({ moveFocus: true })}
-                onAutoLoad={() => void loadMore({ moveFocus: false })}
-                onBackToTop={backToTop}
-            />
-            {endState.kind === 'end' && end}
         </div>
     );
 }

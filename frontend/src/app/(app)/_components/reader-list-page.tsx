@@ -16,6 +16,7 @@ import { useSidebarStore } from '../_lib/sidebar-store';
 import { AddFeedContext } from './add-feed';
 import { FeedProblemBox } from './feed-problem-box';
 import { ListFrame, type ListPageProps } from './list-frame';
+import { NewArticles } from './new-articles';
 import { PageMenu } from './page-menu';
 import { PageRename } from './page-rename';
 import { QuietNote } from './quiet-note';
@@ -114,6 +115,7 @@ export function ReaderListPage(props: ListPageProps) {
             RenameField={PageRename}
             status={status}
             notices={notices}
+            ListTop={NewArticles}
         />
     );
 }
