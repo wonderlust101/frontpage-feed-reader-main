@@ -1152,8 +1152,15 @@
         border-bottom: 1px solid var(--color-rule-soft);
     }
 
-    .ledger-row:last-child {
+    .ledger-row:last-child,
+    .ledger-row:has(+ .ledger-apart) {
         border-bottom: 0;
+    }
+
+    /* The last row, kept apart from the facts above it. */
+    .ledger-apart {
+        margin-top: 3rem;
+        border-top: var(--rule-width) solid var(--color-rule);
     }
 
     .ledger-row[data-open] {
@@ -1186,7 +1193,7 @@
     }
 
     /* Waiting for a save to end: dimmed only once it is slow, so a quick one doesn't flicker. */
-    .ledger-row button[aria-disabled='true'] {
+    :is(.ledger-row, .delete-account) button[aria-disabled='true'] {
         cursor: not-allowed;
         animation: ledger-wait 150ms 400ms var(--ease-out) forwards;
     }
@@ -1386,7 +1393,7 @@
         rotate: -4deg;
     }
 
-    .name-sticker-face > svg {
+    :is(.name-sticker-face, .delete-account-shade, .delete-account-face) > svg {
         display: block;
         width: 100%;
         overflow: visible;
@@ -1398,31 +1405,255 @@
         transform-origin: 0 100%;
     }
 
-    /* Settings › Account's delete dialog: whose account, then the question, which each answer replaces in its place. */
-    .delete-account-who,
-    .delete-account-say {
-        padding: 1.5rem;
+    /* Settings › Account's delete dialog: whose account on one side; on the other the question, which each answer replaces
+       in its place. Only the sticker moves, and the dialog keeps its size. Its Lemon and its spring are owner-approved. */
+    .delete-account {
+        container-type: inline-size;
+        width: min(47rem, calc(100vw - 2rem));
+        max-height: calc(100dvh - 2rem);
+        overflow: auto;
+        /* The em of the narrow layout below follows the reader's text size. */
+        font-size: var(--text-ui);
     }
 
+    .delete-account-body {
+        display: grid;
+        grid-template-columns: 15rem minmax(0, 1fr);
+    }
+
+    .delete-account-who {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.25rem;
+        padding: 2rem 1.5rem;
+        border-right: 1px solid var(--color-edge);
+        background: var(--color-ground-2);
+        text-align: center;
+    }
+
+    .delete-account-name {
+        overflow-wrap: anywhere;
+    }
+
+    .delete-account-say {
+        padding: 2rem;
+    }
+
+    /* It moves by parts of its own size, so the phone's small one makes the same gesture. */
     .delete-account-sticker {
         --sheet-edge: light-dark(var(--color-on-field), var(--color-paper));
+        --peel-rise: -42%;
 
         position: relative;
-        display: block;
-        width: 4rem;
+        flex: none;
+        width: 8.5rem;
         aspect-ratio: 1;
+        rotate: -5deg;
+    }
+
+    .delete-account-slot {
+        position: absolute;
+        inset: 5%;
+        border: 2px dashed color-mix(in oklab, var(--color-ink) 40%, transparent);
+        border-radius: 50%;
     }
 
     .delete-account-shade,
     .delete-account-face {
         position: absolute;
         inset: 0;
+        transform-origin: 15% 85%;
+        /* Pressed back on. A transition, so a new try lifts it from wherever it is. */
+        transition: transform 420ms var(--ease-spring);
     }
 
-    /* Unseen, not gone, so the dialog keeps its size. */
+    /* The sheet's shadow, the same drawing in one colour: it falls further behind as the sheet lifts. */
+    .delete-account-shade {
+        --sheet-edge: var(--color-slab);
+        --color-field-lemon: var(--color-slab);
+        --color-paper: var(--color-slab);
+        --color-on-field: var(--color-slab);
+        --lifted: translate(calc(4% + 4px), calc(-7% + 4px)) rotate(9deg) scale(1.06);
+        --peeled: translate(calc(26% + 12px), calc(var(--peel-rise) + 16px)) rotate(24deg) scale(0.98);
+
+        transform: translate(2px, 2px);
+    }
+
+    .delete-account-face {
+        --lifted: translate(4%, -7%) rotate(9deg) scale(1.06);
+        --peeled: translate(26%, var(--peel-rise)) rotate(26deg) scale(1.04);
+    }
+
+    .delete-account[data-phase='deleting'] :is(.delete-account-shade, .delete-account-face) {
+        transform: var(--lifted);
+        transition: transform 200ms var(--ease-out);
+    }
+
+    /* The shadow goes first: it would show through the fading sheet. */
+    .delete-account[data-phase='deleted'] :is(.delete-account-shade, .delete-account-face) {
+        opacity: 0;
+        animation: delete-account-peel 300ms cubic-bezier(0.33, 1, 0.68, 1) forwards;
+        transition: opacity 60ms linear;
+    }
+
+    .delete-account[data-phase='deleted'] .delete-account-face {
+        transition: opacity 240ms 60ms linear;
+    }
+
+    @keyframes delete-account-peel {
+        from {
+            transform: var(--lifted);
+        }
+
+        to {
+            transform: var(--peeled);
+        }
+    }
+
+    #delete-password {
+        transition:
+            border-color 150ms,
+            background-color 150ms;
+    }
+
+    /* Words that swap in one place (the field's own hint and error too, from text-field.tsx): the old ones leave first,
+       then the new ones rise into the gap. Hidden, not gone, so the dialog keeps its size. */
+    .delete-account :is(.delete-account-name, .delete-account-ask, .delete-account-why, #delete-password-hint) {
+        transition:
+            opacity 100ms linear,
+            visibility 100ms;
+    }
+
+    .delete-account[data-phase='deleted'] :is(.delete-account-name, .delete-account-ask),
     .delete-account[data-failed] .delete-account-why,
-    .delete-account[data-phase='deleted'] :is(.delete-account-shade, .delete-account-face, .delete-account-name, .delete-account-ask) {
+    #delete-password-hint:has(+ #delete-password-error) {
+        opacity: 0;
         visibility: hidden;
+    }
+
+    .delete-account-failed,
+    #delete-password-error > * {
+        animation: line-in 180ms 100ms var(--ease-out) backwards;
+    }
+
+    /* The answer line by line, its title in place before the sticker has gone. */
+    .delete-account-done > * {
+        --line-rise: 8px;
+
+        animation: line-in 220ms 110ms var(--ease-out) backwards;
+    }
+
+    .delete-account-done > p {
+        --line-rise: 6px;
+
+        animation-delay: 145ms;
+    }
+
+    .delete-account-done > :last-child {
+        --line-rise: 0px;
+
+        animation-delay: 170ms;
+    }
+
+    /* By the dialog's own width: at large text a wide screen takes this shape too, where a long name has room. */
+    @container (width < 39em) {
+        .delete-account-body {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .delete-account-who {
+            flex-direction: row;
+            justify-content: start;
+            gap: 1rem;
+            padding: 1.25rem 1.5rem;
+            border-right: 0;
+            border-bottom: 1px solid var(--color-edge);
+            text-align: left;
+        }
+
+        .delete-account-sticker {
+            --peel-rise: -26%;
+
+            width: 4rem;
+        }
+
+        .delete-account-say {
+            padding: 1.5rem;
+        }
+    }
+
+    /* Reduced motion: the same moments as short fades, and nothing travels (an !important here beats the global rule). The
+       sheet and its shadow fade as one, so the shadow never shows through. */
+    @media (prefers-reduced-motion: reduce) {
+        .delete-account-face {
+            --lifted: none;
+        }
+
+        .delete-account-shade {
+            --lifted: translate(2px, 2px);
+        }
+
+        .delete-account :is(.delete-account-decal, .delete-account-name, .delete-account-ask, .delete-account-why, #delete-password-hint) {
+            transition:
+                opacity 100ms linear,
+                visibility 100ms !important;
+        }
+
+        .delete-account button[aria-disabled='true'] {
+            animation-duration: 150ms !important;
+        }
+
+        .delete-account[data-phase='deleted'] .delete-account-decal {
+            opacity: 0;
+        }
+
+        .delete-account[data-phase='deleted'] :is(.delete-account-shade, .delete-account-face) {
+            opacity: 1;
+            animation: none;
+        }
+
+        .delete-account-failed,
+        #delete-password-error > *,
+        .delete-account-done > * {
+            animation: fade-in 100ms 100ms linear backwards !important;
+        }
+    }
+
+    :where(:root[data-motion='reduce']) .delete-account-face {
+        --lifted: none;
+    }
+
+    :where(:root[data-motion='reduce']) .delete-account-shade {
+        --lifted: translate(2px, 2px);
+    }
+
+    :where(:root[data-motion='reduce'])
+        .delete-account
+        :is(.delete-account-decal, .delete-account-name, .delete-account-ask, .delete-account-why, #delete-password-hint) {
+        transition:
+            opacity 100ms linear,
+            visibility 100ms !important;
+    }
+
+    :where(:root[data-motion='reduce']) .delete-account button[aria-disabled='true'] {
+        animation-duration: 150ms !important;
+    }
+
+    :where(:root[data-motion='reduce']) .delete-account[data-phase='deleted'] .delete-account-decal {
+        opacity: 0;
+    }
+
+    :where(:root[data-motion='reduce']) .delete-account[data-phase='deleted'] :is(.delete-account-shade, .delete-account-face) {
+        opacity: 1;
+        animation: none;
+    }
+
+    :where(:root[data-motion='reduce']) .delete-account-failed,
+    :where(:root[data-motion='reduce']) #delete-password-error > *,
+    :where(:root[data-motion='reduce']) .delete-account-done > * {
+        animation: fade-in 100ms 100ms linear backwards !important;
     }
 
     /* Settings › Subscriptions' rows, one shape in All, Categories and Feeds (FRR-98): the box (select mode only), the
@@ -2232,7 +2463,7 @@
 @keyframes line-in {
     from {
         opacity: 0;
-        translate: 0 4px;
+        translate: 0 var(--line-rise, 4px);
     }
 }
 

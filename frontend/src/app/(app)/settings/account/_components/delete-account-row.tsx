@@ -48,7 +48,7 @@ export function DeleteAccountBlock({ action }: { action: ReactNode }) {
         <div className="ledger-apart">
             <LedgerRow label="Delete account" action={action}>
                 <p className="text-ui text-pretty text-ink-2">
-                    We’ll delete your feeds and categories too, and forget what you’ve read. <span className="whitespace-nowrap">You can’t undo this.</span>
+                    We’ll delete your feeds and categories too, and forget what you’ve read. <span className="inline-block">You can’t undo this.</span>
                 </p>
             </LedgerRow>
         </div>

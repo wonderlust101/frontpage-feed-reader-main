@@ -134,6 +134,20 @@ describe('asking', () => {
 });
 
 describe('deleting', () => {
+    test('its icon spins only while it works', async () => {
+        const spinning = () => dialog().querySelectorAll('[class*="animate-spin"]').length;
+        const answer = hold();
+
+        openDialog();
+        expect(spinning()).toBe(0);
+        submit();
+        await deleting();
+        expect(spinning()).toBe(1);
+
+        await answer(BROKEN);
+        await waitFor(() => expect(spinning()).toBe(0));
+    });
+
     test('submitted twice it is sent once, with the password and whose page it came from', async () => {
         openDialog();
         submit();
@@ -309,6 +323,18 @@ describe('deleted', () => {
         expect(inside().getByText('Ada Lovelace').closest('[inert]') !== null).toBe(true);
         expect(inside().getByRole('button', { name: 'Go to Homepage' }).closest('[inert]')).toBeNull();
         expect(fullLoads).toEqual([]);
+    });
+
+    test('the password goes, and the spinner stops, only once the question is out of sight', async () => {
+        const { promise, resolve } = Promise.withResolvers<Animation>();
+        let stopped = 0;
+
+        HTMLElement.prototype.getAnimations = () => [{ finished: promise, cancel: () => (stopped += 1) } as unknown as Animation];
+        await deleteIt();
+        expect([field().value, stopped]).toEqual([TYPED, 0]);
+
+        await act(async () => resolve({} as Animation));
+        expect([field().value, stopped]).toEqual(['', 1]);
     });
 
     test('Go to Homepage loads the homepage afresh', async () => {
