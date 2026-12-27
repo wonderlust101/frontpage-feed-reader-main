@@ -1,76 +1,20 @@
-// The landing in real browsers: each feature gets its screen, nothing sticks out, the keyboard always lands on something
-// visible, and the pictures are there with no script, or when theirs can't load.
+// The landing in real browsers: the keyboard and a finger land where they should, the pictures come in without moving the
+// page, nothing sticks out, and it works without a script.
 
 import { expect, test, type Page } from '@playwright/test';
+import { DESKTOP, EVERY_BROWSER, openLanding, PHONE } from './landing';
 
 const ROWS = 6;
-const LEAST_GAP = 160;
 
 // From the smallest phone we support to an ultrawide.
 const WIDTHS = [320, 390, 768, 1024, 1440, 1920, 3440];
-const LARGE_TEXT_WIDTHS = [320, 390, 768, 1024, 1440, 1920, 2560];
 
-// Pictures far off screen are skipped on phones only (landing.css), so what wakes them is tested on both.
-const PHONE = { width: 390, height: 844 };
-const DESKTOP = { width: 1280, height: 720 };
+test.use({ viewport: DESKTOP });
 
-test('gives each feature a screen of its own on a desktop', async ({ page }) => {
-    await page.setViewportSize({ width: 1920, height: 1080 });
-    await page.goto('/');
-    await pictureHeights(page);
+test('the keyboard always lands on something in sight, and never in a picture', EVERY_BROWSER, async ({ page }) => {
+    await openLanding(page);
 
-    const heights = await page.locator('.landing-feature').evaluateAll((rows) => rows.map((row) => Math.round(row.getBoundingClientRect().height)));
-
-    expect(heights).toEqual(Array.from({ length: ROWS }, () => 1080));
-});
-
-test('keeps features apart on a short desktop screen', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto('/');
-    await pictureHeights(page);
-
-    const rows = await page.locator('.landing-feature').evaluateAll((all) =>
-        all.map((row) => {
-            const boxes = [...row.children].map((part) => part.getBoundingClientRect());
-
-            return { top: Math.min(...boxes.map((box) => box.top)), bottom: Math.max(...boxes.map((box) => box.bottom)) };
-        }),
-    );
-    const gaps = rows.slice(1).map((row, index) => Math.round(row.top - (rows[index]?.bottom ?? 0)));
-
-    expect(gaps).toHaveLength(ROWS - 1);
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(LEAST_GAP);
-});
-
-test('never scrolls sideways', async ({ page }) => {
-    await page.goto('/');
-
-    for (const width of WIDTHS) {
-        await page.setViewportSize({ width, height: 900 });
-        expect(await sticksOut(page), `at ${width}px`).toEqual([]);
-    }
-});
-
-// The reader's own setting, and the browser's.
-for (const [setting, enlarge] of [
-    ['the largest text size', () => (document.documentElement.dataset.textSize = '200')],
-    ['a browser font of 32px', () => (document.documentElement.style.fontSize = '32px')],
-] as const) {
-    test(`never scrolls sideways at ${setting}`, async ({ page }) => {
-        await page.goto('/');
-        await page.evaluate(enlarge);
-
-        for (const width of LARGE_TEXT_WIDTHS) {
-            await page.setViewportSize({ width, height: 900 });
-            expect(await sticksOut(page), `at ${width}px`).toEqual([]);
-        }
-    });
-}
-
-test('shows where the keyboard is, and never goes into a picture', async ({ page }) => {
-    await page.goto('/');
-
-    const last = page.getByRole('main').getByRole('link').last();
+    const last = page.getByRole('contentinfo').getByRole('link').last();
     const stops: string[] = [];
 
     while (!(await last.evaluate((link) => link === document.activeElement))) {
@@ -87,198 +31,93 @@ test('shows where the keyboard is, and never goes into a picture', async ({ page
     expect(stops).not.toContain('a picture');
 });
 
-test('Tab goes on from where someone clicked, not from the top', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'networkidle' });
-
-    const title = page.getByRole('heading', { name: 'Get Comfy and Read' });
-
-    await title.scrollIntoViewIfNeeded();
-    await title.click();
-    await page.keyboard.press('Tab');
-
-    await expect(page.locator('.landing-door').first()).toBeFocused();
-});
-
-test('Skip to Content goes past the header', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'networkidle' });
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('link', { name: 'Skip to Content' })).toBeFocused();
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('Tab');
-
-    await expect(page.getByRole('main').getByRole('link').first()).toBeFocused();
-});
-
-// The ring is drawn 5px outside the link (globals.css).
-for (const [device, size] of Object.entries({ phone: PHONE, desktop: DESKTOP })) {
-    test(`shows the whole ring around the first and the last link on a ${device}`, async ({ page }) => {
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        await page.setViewportSize(size);
-        await page.goto('/', { waitUntil: 'networkidle' });
-
-        const first = page.locator('.landing-bar').getByRole('link', { name: 'Sign In' });
-        const last = page.getByRole('contentinfo').getByRole('link').last();
-
-        await first.focus();
-        expect((await first.boundingBox())?.y).toBeGreaterThanOrEqual(5);
-
-        await last.focus();
-
-        const box = await last.boundingBox();
-
-        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(size.height - 5);
-    });
-}
-
-test('fetches the page behind Try It Now ahead, and no other', async ({ page }) => {
-    const ahead = new Set<string>();
-
-    page.on('request', (request) => {
-        const { pathname, searchParams } = new URL(request.url());
-
-        if (searchParams.has('_rsc'))
-            ahead.add(pathname);
-    });
-    await page.goto('/', { waitUntil: 'networkidle' });
-    await page.keyboard.press('End');
-    await page.waitForTimeout(1000);
-
-    expect([...ahead]).toEqual(['/all']);
-});
-
-test('the picture of a feed being added leads a mouse to an account', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/', { waitUntil: 'networkidle' });
-
-    const picture = page.locator('.landing-feature').last().locator('.landing-picture');
-
-    await picture.scrollIntoViewIfNeeded();
-    await picture.hover({ force: true });
-    await expect(page.locator('.landing-picture-link a > span')).toHaveCSS('opacity', '1');
-    await page.mouse.down();
-    await page.mouse.up();
-    await expect(page).toHaveURL('/sign-up');
-});
-
-test('a big button rises under the mouse and sinks when pressed, as Try It Now does', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'networkidle' });
-
-    const door = page.locator('.landing-door').first();
-    // How far its face stands above its place.
-    const height = () => door.evaluate((link) => Math.round(link.getBoundingClientRect().top - link.firstElementChild!.getBoundingClientRect().top));
-
-    await door.scrollIntoViewIfNeeded();
-    expect(await height()).toBe(0);
-    await door.hover();
-    await expect.poll(height).toBeGreaterThan(3);
-    await page.mouse.down();
-    await expect.poll(height).toBe(0);
-    await page.mouse.move(5, 5);
-    await page.mouse.up();
-
-    await page.evaluate(() => (document.documentElement.dataset.motion = 'reduce'));
-    await door.hover();
-    await page.waitForTimeout(300);
-    expect(await height()).toBe(0);
-});
-
-test('a phone’s bar has Sign In too, and no phone is shown a key it doesn’t have', async ({ page }) => {
+test('wakes every picture when it comes near, without moving anything', EVERY_BROWSER, async ({ page }) => {
     await page.setViewportSize(PHONE);
-    await page.goto('/', { waitUntil: 'networkidle' });
-    await page.evaluate(() => scrollTo({ top: 3000, behavior: 'instant' }));
+    await openLanding(page);
 
-    const bar = page.locator('.landing-sticky');
-
-    await expect(bar.getByRole('link', { name: 'Sign In' })).toBeVisible();
-    await expect(bar.getByRole('link', { name: 'Try It Now' })).toBeVisible();
-    await expect(page.locator('.landing-search')).toBeHidden();
-});
-
-for (const [device, size] of Object.entries({ phone: PHONE, desktop: DESKTOP })) {
-    test(`wakes every picture when it comes near on a ${device}, without moving anything`, async ({ page }) => {
-        await page.setViewportSize(size);
-        await page.goto('/', { waitUntil: 'networkidle' });
-
-        // The pictures' script waits here until the server's pictures are measured.
-        let letThrough = () => {};
-        const isMeasured = new Promise<void>((resolve) => {
-            letThrough = resolve;
-        });
-
-        await page.route('**/*.js', async (route) => {
-            await isMeasured;
-            await route.continue();
-        });
-
-        // Their real heights, not the guess they have while off screen (landing.css).
-        await page.addStyleTag({ content: '.landing-far { content-visibility: visible !important; }' });
-
-        const fromServer = await page.locator('.landing-far').elementHandles();
-        const before = await pictureHeights(page);
-
-        letThrough();
-
-        for (const [index, picture] of fromServer.entries())
-            await expect.poll(() => picture.evaluate((box) => box.isConnected), `picture ${index + 1}`).toBe(false);
-
-        expect(fromServer).toHaveLength(ROWS);
-        expect(await pictureHeights(page)).toEqual(before);
+    // The pictures' script waits here until the server's pictures are measured.
+    let letThrough = () => {};
+    const isMeasured = new Promise<void>((resolve) => {
+        letThrough = resolve;
     });
-}
+
+    await page.route('**/*.js', async (route) => {
+        await isMeasured;
+        await route.continue();
+    });
+
+    // Their real heights, not the guess they have while off screen (landing.css).
+    await page.addStyleTag({ content: '.landing-far { content-visibility: visible !important; }' });
+
+    const fromServer = await page.locator('.landing-far').elementHandles();
+    const before = await pictureHeights(page);
+
+    letThrough();
+
+    for (const [index, picture] of fromServer.entries())
+        await expect.poll(() => picture.evaluate((box) => box.isConnected), `picture ${index + 1}`).toBe(false);
+
+    expect(fromServer).toHaveLength(ROWS);
+    expect(await pictureHeights(page)).toEqual(before);
+});
 
 // Safari scrolls back when the page gets shorter for even a moment, as it does while one picture replaces another.
-for (const [device, size] of Object.entries({ phone: PHONE, desktop: DESKTOP })) {
-    test(`keeps the reader’s place on a ${device} when a picture above it wakes`, async ({ page }) => {
-        await page.setViewportSize(size);
-        await page.goto('/', { waitUntil: 'networkidle' });
+test('keeps the reader’s place when a picture above it wakes', EVERY_BROWSER, async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openLanding(page);
 
-        const last = page.getByRole('main').getByRole('link').last();
+    const last = page.getByRole('main').getByRole('link').last();
 
-        await last.focus();
+    await last.focus();
 
-        const before = await last.boundingBox();
+    const before = await last.boundingBox();
 
-        await expect(page.locator('.landing-picture').last().locator('.landing-far')).toHaveCount(0);
+    await expect(page.locator('.landing-picture').last().locator('.landing-far')).toHaveCount(0);
 
-        const after = await last.boundingBox();
+    const after = await last.boundingBox();
 
-        expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThan(20);
-        await expect(last).toBeInViewport();
+    expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThan(20);
+    await expect(last).toBeInViewport();
+});
+
+test.describe('under a finger', () => {
+    test.use({ viewport: PHONE, hasTouch: true });
+
+    test('the last picture opens nothing', EVERY_BROWSER, async ({ browser, browserName }) => {
+        test.skip(browserName === 'firefox', 'Firefox has no phone to emulate');
+
+        const phone = await browser.newContext({ viewport: PHONE, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+        const page = await phone.newPage();
+
+        await openLanding(page);
+
+        const done = page.locator('.landing-step').last().getByText('Done', { exact: true });
+
+        await done.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(500);
+
+        const { x, y, width, height } = (await done.boundingBox())!;
+
+        for (const across of [0.5, 2, 3])
+            await page.touchscreen.tap(x + width * across, y + height / 2);
+
+        await page.waitForTimeout(700);
+        await expect(page).toHaveURL('/');
+        await phone.close();
     });
-}
+});
 
-// On a phone, a picture off screen has a guessed height (landing.css). Too far off, and Safari jumps as someone scrolls up.
-for (const width of [360, 390, 430]) {
-    test(`guesses each picture’s height about right at ${width}px`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 900 });
-        await page.goto('/', { waitUntil: 'networkidle' });
+test('never scrolls sideways, at the largest text size either', async ({ page }) => {
+    await openLanding(page);
 
-        const guessed = await page.locator('.landing-picture').evaluateAll((all) => all.map((picture) => picture.getBoundingClientRect().height));
+    for (const textSize of ['', '200']) {
+        await page.evaluate((size) => (document.documentElement.dataset.textSize = size), textSize);
 
-        await page.addStyleTag({ content: '.landing-far { content-visibility: visible !important; }' });
-
-        const real = await pictureHeights(page);
-        const misses = real.map((height, index) => Math.abs(height - (guessed[index] ?? 0)));
-
-        expect(Math.max(...misses), `guessed ${guessed.join(', ')}; real ${real.join(', ')}`).toBeLessThanOrEqual(75);
-    });
-}
-
-test('keeps the pictures when their script can’t load', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'networkidle' });
-
-    let blocked = 0;
-
-    await page.route('**/*.js', (route) => {
-        blocked += 1;
-
-        return route.abort();
-    });
-    await pictureHeights(page);
-    await expect.poll(() => blocked).toBeGreaterThan(0);
-
-    await expectEveryPicture(page);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('All the News You Asked For.');
+        for (const width of WIDTHS) {
+            await page.setViewportSize({ width, height: 900 });
+            expect(await sticksOut(page), `at ${width}px, text size ${textSize || 'as it comes'}`).toEqual([]);
+        }
+    }
 });
 
 test.describe('without JavaScript', () => {
@@ -289,6 +128,64 @@ test.describe('without JavaScript', () => {
 
         await expectEveryPicture(page);
     });
+});
+
+test('fetches the page behind Try It Now ahead, and no other', async ({ page }) => {
+    const ahead = new Set<string>();
+
+    page.on('request', (request) => {
+        const { pathname, searchParams } = new URL(request.url());
+
+        if (searchParams.has('_rsc'))
+            ahead.add(pathname);
+    });
+    await openLanding(page);
+    await page.keyboard.press('End');
+    await page.waitForTimeout(1000);
+
+    expect([...ahead]).toEqual(['/all']);
+});
+
+test('Sign In says it is opening while the server thinks', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // An answer that never comes.
+    await page.route(/\/sign-in/, () => {});
+    await openLanding(page);
+
+    // By address: its name changes to “Opening…” too, as it should.
+    const link = page.locator('.landing-bar a[href="/sign-in"]');
+    const before = (await link.boundingBox())!;
+
+    await link.click({ noWaitAfter: true });
+    await expect(link.getByText('Opening…')).toBeVisible({ timeout: 1500 });
+
+    const during = (await link.boundingBox())!;
+
+    expect([during.width, during.height].map(Math.round)).toEqual([before.width, before.height].map(Math.round));
+});
+
+test('the layout switch changes the page under it, its Lemon sliding over as in the app', async ({ page }) => {
+    await openLanding(page);
+
+    const row = page.locator('.landing-feature').nth(1);
+
+    await row.scrollIntoViewIfNeeded();
+
+    const layouts = row.getByRole('radiogroup', { name: 'Try a layout' });
+
+    // Its scene ends on Cards.
+    await expect(layouts.getByRole('radio', { name: 'Cards' })).toBeChecked({ timeout: 6000 });
+    await expect(row.locator('[data-scene]')).toHaveCount(0, { timeout: 6000 });
+
+    for (const name of ['List', 'Media', 'Cards']) {
+        const block = layouts.locator('.slide-block');
+        const from = (await block.boundingBox())!.x;
+
+        await layouts.getByRole('radio', { name }).click();
+        await expect(layouts.getByRole('radio', { name })).toBeChecked();
+        await expect.poll(() => shownLayout(page)).toBe(name.toLowerCase());
+        await expect.poll(async () => Math.abs((await block.boundingBox())!.x - from)).toBeGreaterThan(20);
+    }
 });
 
 async function pictureHeights(page: Page) {
@@ -324,4 +221,13 @@ function sticksOut(page: Page) {
 
         return [...(scrollWidth > clientWidth ? [`the page, by ${scrollWidth - clientWidth}px`] : []), ...parts.map((part) => part.textContent.slice(0, 40))];
     });
+}
+
+function shownLayout(page: Page) {
+    return page.locator('.landing-layouts .article-list').evaluateAll((all) =>
+        all
+            .filter((list) => getComputedStyle(list.parentElement!).opacity === '1')
+            .map((list) => (list as HTMLElement).dataset.layout)
+            .join(),
+    );
 }

@@ -17,8 +17,9 @@ export default defineConfig({
     use: { baseURL: SITE },
     projects: [
         { name: 'chromium', use: devices['Desktop Chrome'] },
-        { name: 'firefox', use: devices['Desktop Firefox'] },
-        { name: 'webkit', use: devices['Desktop Safari'] },
+        // Only the tests tagged for them (e2e/landing.ts): most would say the same three times.
+        { name: 'firefox', use: devices['Desktop Firefox'], grep: /@every-browser/ },
+        { name: 'webkit', use: devices['Desktop Safari'], grep: /@every-browser/ },
     ],
     // The landing needs no API, so neither do these.
     webServer: { command: 'bun run build && bun run start --port 3219', url: SITE, timeout: 180_000, reuseExistingServer: !isCi },
