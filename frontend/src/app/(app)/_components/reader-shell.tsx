@@ -45,6 +45,7 @@ import { SETTINGS_PLACES, SETTINGS_RAIL } from '../_lib/settings-places';
 import { SETTINGS_SECTIONS, settingsSectionAt } from '../_lib/settings-sections';
 import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
 import { useKeepsUncategorized } from '../_hooks/use-keeps-uncategorized';
+import { useOpenFresh } from '../_hooks/use-open-fresh';
 import { usePageLayout } from '../_hooks/use-page-layout';
 import { useReaderLibrary } from '../_hooks/use-reader-library';
 import { LibrarySourceContext } from '../_lib/library-source';
@@ -173,7 +174,9 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     }
 
     // The password form takes the focus itself, as it opens.
-    function focusAfterJump(href: string) {
+    function afterJump(href: string) {
+        openFresh(href);
+
         if (href !== CHANGE_PASSWORD_HREF)
             focusPageHeading({ href });
     }
@@ -193,6 +196,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
 
     const keepsUncategorized = useKeepsUncategorized(state.uncategorized !== null, pathname === readerCategoryHref(UNCATEGORIZED));
     const feeds = library.subscriptions.state.subscriptions;
+    const { openFresh, onLinkClick } = useOpenFresh({ categories: state.categories, feeds });
     const articleTitle = (scope: ItemScope, shortId: string) => client.getQueryData(READER_SOURCE.item(scope, shortId).queryKey)?.item.title;
     const back = backTarget(readerPath, { categories: state.categories, feeds, articleTitle }, readerScope);
     const backPlace: RailPlace = { href: back.href, name: `Back to ${back.label}`, color: 'var(--color-field-lemon)', icon: 'back' };
@@ -298,54 +302,57 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
             <ArrangeKitContext value={DRAG_KIT}>
                 <AddFeedContext value={openAddFeed}>
                     <SettingsBackContext value={back}>
-                        <AppShell
-                            homeHref={READER_HOME}
-                            sections={SHELL_SECTIONS}
-                            categories={shellCategories}
-                            pinned={shellPinned}
-                            account={account}
-                            headerEnd={<HeaderAccount account={account} />}
-                            sidebarAction={isSettings ? undefined : SIDEBAR_ADD_FEED}
-                            nav={
-                                isSettings ? (
-                                    <SettingsNav back={back} homeHref={SETTINGS_HOME} pages={SETTINGS_SECTIONS} />
-                                ) : (
-                                    <>
-                                        {DRAWER_ADD_FEED}
-                                        <ShellCategoryList
-                                            heading="Reading"
-                                            isHeadingHidden
-                                            rowMenu={rowMenu}
-                                            action={newCategoryButton('icon')}
-                                            form={form}
-                                            notice={panelNotice()}
-                                            alert={isFeedsAlone && <FeedsLoadError library={library} />}
-                                            missingFeeds={isFeedsAlone && <FailedMenuRows count={2} className="pr-3 pl-11.5" />}
-                                            rename={rename}
-                                            homeCount={state.unreadTotal}
-                                            expansion={expansion}
-                                            sort={<SortMenu sort={sort} onChange={changeSort} />}
-                                            labelNote={isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />}
-                                            arrange={arrange}
-                                        />
-                                    </>
-                                )
-                            }
-                            foot={
-                                isSettings ? undefined : (
-                                    <NavRow href={SETTINGS_HOME} label="Settings" lead={<Icon name="manage" />} color="var(--color-field-lemon)" isCurrent={false} />
-                                )
-                            }
-                            rail={isSettings ? settingsRail : undefined}
-                            places={SETTINGS_PLACES}
-                            sources={feedSearchSources(feeds, state.categories)}
-                            searchNotice={notSearched(library)}
-                            commands={commands}
-                            onJump={focusAfterJump}
-                            feedback={<ShellFeedback />}
-                        >
-                            {children}
-                        </AppShell>
+                        {/* No control of its own: it hears its links' clicks, Enter's included. */}
+                        <div className="contents" onClick={onLinkClick}>
+                            <AppShell
+                                homeHref={READER_HOME}
+                                sections={SHELL_SECTIONS}
+                                categories={shellCategories}
+                                pinned={shellPinned}
+                                account={account}
+                                headerEnd={<HeaderAccount account={account} />}
+                                sidebarAction={isSettings ? undefined : SIDEBAR_ADD_FEED}
+                                nav={
+                                    isSettings ? (
+                                        <SettingsNav back={back} homeHref={SETTINGS_HOME} pages={SETTINGS_SECTIONS} />
+                                    ) : (
+                                        <>
+                                            {DRAWER_ADD_FEED}
+                                            <ShellCategoryList
+                                                heading="Reading"
+                                                isHeadingHidden
+                                                rowMenu={rowMenu}
+                                                action={newCategoryButton('icon')}
+                                                form={form}
+                                                notice={panelNotice()}
+                                                alert={isFeedsAlone && <FeedsLoadError library={library} />}
+                                                missingFeeds={isFeedsAlone && <FailedMenuRows count={2} className="pr-3 pl-11.5" />}
+                                                rename={rename}
+                                                homeCount={state.unreadTotal}
+                                                expansion={expansion}
+                                                sort={<SortMenu sort={sort} onChange={changeSort} />}
+                                                labelNote={isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />}
+                                                arrange={arrange}
+                                            />
+                                        </>
+                                    )
+                                }
+                                foot={
+                                    isSettings ? undefined : (
+                                        <NavRow href={SETTINGS_HOME} label="Settings" lead={<Icon name="manage" />} color="var(--color-field-lemon)" isCurrent={false} />
+                                    )
+                                }
+                                rail={isSettings ? settingsRail : undefined}
+                                places={SETTINGS_PLACES}
+                                sources={feedSearchSources(feeds, state.categories)}
+                                searchNotice={notSearched(library)}
+                                commands={commands}
+                                onJump={afterJump}
+                                feedback={<ShellFeedback />}
+                            >
+                                {children}
+                            </AppShell>
+                        </div>
                     </SettingsBackContext>
                     {addFeed && (
                         <AddFeedDialog
