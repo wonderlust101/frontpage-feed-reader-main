@@ -24,16 +24,16 @@ const CONTACT = 'privacy@readfrontpage.com';
 const HISTORY = 'https://github.com/wonderlust101/frontpage-feed-reader-main/commits/development/frontend/src/app/(marketing)/privacy/page.tsx';
 
 const SHORT_VERSION = [
-    'No ads, no trackers and no analytics.',
-    'We don’t sell your data.',
-    'You can read without an account.',
-    'Ask, and we’ll delete your account.',
+    'No ads, trackers or analytics.',
+    'Your data isn’t for sale.',
+    'You don’t need an account to read.',
+    'We’ll delete your account if you ask.',
 ];
 
 const HELPERS = [
-    { name: 'Vercel', job: 'Shows you the website' },
-    { name: 'Railway', job: 'Runs our server' },
-    { name: 'Neon', job: 'Stores the database' },
+    { name: 'Vercel', job: 'Hosts the website' },
+    { name: 'Railway', job: 'Hosts our server' },
+    { name: 'Neon', job: 'Stores our database' },
     { name: 'Resend', job: 'Sends our emails' },
 ];
 
@@ -46,7 +46,7 @@ const LINK = 'font-semibold wrap-anywhere underline decoration-1 underline-offse
 
 export const metadata: Metadata = {
     title: 'Privacy',
-    description: 'What Frontpage keeps about you, who else gets to see it, and how to have it deleted.',
+    description: 'What Frontpage keeps about you, who else sees it, and how to get it deleted.',
     alternates: { canonical: '/privacy' },
 };
 
@@ -72,9 +72,8 @@ export default function Privacy() {
                     <div>
                         <h1 className="type-display text-balance wrap-anywhere">Privacy in Plain Words</h1>
                         <p className="mt-5 max-w-measure type-body text-ink-2">
-                            Frontpage remembers your feeds and where you left off. This page says what we keep to do that, who else gets to see it,
-                            and how to have it
-                            deleted.
+                            Frontpage has to remember a few things about you, like which feeds you follow and where you left off. Here’s what we keep,
+                            who else sees it, and how to get it deleted.
                         </p>
                         <p className="mt-4 text-meta text-muted">
                             Last updated <time dateTime={UPDATED.date}>{UPDATED.label}</time>
@@ -99,56 +98,51 @@ export default function Privacy() {
                 </section>
                 <Part title="Reading Without an Account">
                     <p>
-                        What you’ve read, your colors and your layouts stay in your browser. We don’t save them. Clear this site’s data in your
-                        browser and they’re gone.
+                        What you’ve read stays in your browser, and so do the colors and layouts you pick. We don’t save any of it. If you clear this
+                        site’s data, it’s gone.
                     </p>
                 </Part>
                 <Part title="When You Make an Account">
-                    <p>We keep what the app needs to work:</p>
+                    <p>Then we need to keep a bit more:</p>
                     <ul className="grid list-[square] gap-2.5 pl-5">
-                        <li>Your name, your email address and your password. The password is scrambled before we save it, so we can’t read it.</li>
+                        <li>Your name, email address and password. We scramble the password before saving it, so even we can’t read it.</li>
                         <li>The feeds you follow, how you’ve sorted them, and which articles you’ve read.</li>
-                        <li>Where you’re signed in: the browser and device, the IP address, and when you last used it.</li>
+                        <li>Where you’re signed in: which browser and device, its IP address, and roughly when you last used it.</li>
                     </ul>
                     {/* The 30 days are SESSION_DAYS in the backend's auth.service.ts. Nothing clears out an ended one. */}
                     <p>
-                        You can see your sign-ins in Settings, under Account, and end any of them. One you haven’t used for 30 days stops working, but
-                        its record stays
-                        until your account is deleted.
+                        You can see where you’re signed in under Settings, then Account, and sign out your other devices there. One you don’t use for
+                        30 days gets signed out by itself, but we keep a record of it until your account is deleted.
                     </p>
                 </Part>
                 <Part title="The Feeds You Add">
-                    <p>Our server collects your feeds, so the sites you follow see us and not you.</p>
+                    <p>Our server picks up your feeds for you, so the sites you follow see us, not you.</p>
                     <p>
-                        Everyone who follows a feed shares one copy of it, and its address stays on our list after you unsubscribe. If a newsletter
-                        gave you a private
-                        address, treat it like a password and don’t add it here.
+                        We keep one copy of each feed for everyone who follows it, and we hold on to its address even if you unsubscribe. So if a
+                        newsletter gave you a private feed address, treat it like a password and don’t add it here.
                     </p>
                 </Part>
                 <Part title="Pictures, Videos and Links">
                     <p>
-                        Pictures in articles come through our server too. Videos and code demos are different. They load straight from YouTube, Vimeo,
-                        CodePen or
-                        CodeSandbox, so that site can see your IP address when you read an article with one in it.
+                        Pictures in articles come through our server too. Videos and code demos don’t. They load straight from YouTube, Vimeo, CodePen
+                        or CodeSandbox, so if you open an article with one in it, that site can see your IP address.
                     </p>
-                    <p>Once you follow a link out of Frontpage, the other site’s rules apply.</p>
+                    <p>If you click through to another site, its own privacy rules apply.</p>
                 </Part>
                 <Part title="Cookies">
                     <p>
-                        One cookie keeps you signed in. A few more remember small choices, like showing only unread articles. None of them are for
-                        ads, and none of them
-                        follow you to other sites.
+                        One keeps you signed in, and a few others remember small choices, like showing only unread articles. We don’t use any for ads,
+                        or to follow you around the web.
                     </p>
                 </Part>
                 <Part title="Emails From Us">
                     <p>
-                        We write to confirm your address, to help when you forget your password, and to tell you when your password has changed. We
-                        don’t have a
-                        newsletter, which is an odd thing for a feed reader to admit.
+                        We’ll email you a code to confirm your address, a link if you forget your password, and a heads-up when your password changes.
+                        There’s no newsletter, which is a little odd for a feed reader.
                     </p>
                 </Part>
                 <Part title="Who Helps Us Run It">
-                    <p>Four companies handle some of your data to do their job for us:</p>
+                    <p>These four companies each handle some of your data for us:</p>
                     <dl>
                         {HELPERS.map(({ name, job }) => (
                             <div key={name} className="flex flex-wrap gap-x-4 border-b border-edge py-2.5">
@@ -158,29 +152,28 @@ export default function Privacy() {
                         ))}
                     </dl>
                     <p>
-                        Our server also keeps a log of what it was asked for and when, with your account’s ID if you’re signed in. Your email and
-                        password never go in it.
+                        Our server also keeps a log of the requests it gets, with the time and, if you’re signed in, your account ID. Your email and
+                        password are never in it.
                     </p>
                 </Part>
                 <Part title="Get a Copy, or Delete It All">
                     <p>
-                        Write to{' '}
+                        Email{' '}
                         <a href={`mailto:${CONTACT}`} className={LINK}>
                             {CONTACT}
                         </a>{' '}
-                        from the email on your account. We’ll send you a copy of what we have, or delete your account and everything in it: your name,
-                        email, feeds,
-                        categories, read marks and sign-ins. Deleting can’t be undone.
+                        from the address on your account, and we’ll send you a copy of your data or delete your account, whichever you want.
+                        Deleting it removes your name, email, feeds, categories, read marks and sign-ins, and we can’t bring them back.
                     </p>
-                    <p>Got a question instead? The same address works.</p>
+                    <p>Questions can go there too.</p>
                 </Part>
                 <Part title="If This Page Changes">
                     <p>
-                        We’ll update the date at the top. The page’s whole history is public in our{' '}
+                        We’ll change the date at the top. Our code is public, so you can also see{' '}
                         <a href={HISTORY} className={LINK}>
-                            source code
+                            every edit we’ve made to this page
                         </a>
-                        , so you can see exactly what changed.
+                        .
                     </p>
                 </Part>
             </main>
