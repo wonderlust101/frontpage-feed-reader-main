@@ -42,7 +42,7 @@ describe('Postmark', () => {
         expect(classes).toContain('opacity-0');
         expect(classes).toContain('group-hover/row:opacity-100');
         // Keyboard focus in the row reveals it; a mouse click's focus doesn't, so it hides after a trip to the original.
-        expect(classes).toContain('group-has-focus-visible/row:opacity-100');
+        expect(classes).toContain('row-focus:opacity-100');
         expect(classes).not.toContain('group-focus-within/row:opacity-100');
         expect(classes).toContain('pointer-coarse:opacity-100');
         expect(classes).not.toContain('invisible');

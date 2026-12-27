@@ -154,6 +154,16 @@ describe('motion', () => {
     });
 });
 
+describe('speed', () => {
+    // Tailwind writes them as "anything in a group that has …", so after each small change the browser checks every element
+    // on the page again: 50ms beside a long list on a slow phone. globals.css has the variants to use instead.
+    test('no class is a group-has or a peer-has', () => {
+        const slow = SOURCES.filter((file) => /\b(group|peer)-has-/.test(readFileSync(join(SRC, file), 'utf8')));
+
+        expect(slow).toEqual([]);
+    });
+});
+
 // The clamp(…) inside a text role's `calc(clamp(…) * var(--text-scale))`, or undefined if it isn't written that way.
 function textClamp(role: string): string | undefined {
     return TOKENS_CSS.match(new RegExp(`--text-${role}:\\s*calc\\(clamp\\((.+)\\) \\* var\\(--text-scale\\)\\);`))?.[1];
