@@ -1,4 +1,4 @@
-// The privacy page: what it says about the app has to stay true, and people must be able to write to us.
+// The privacy page: what it says about the app has to stay true, and it has to say how to delete an account.
 
 import '../../../helpers/request-headers';
 import { renderPage } from '../../../helpers/server-page';
@@ -28,13 +28,11 @@ describe('the privacy page', () => {
             expect(section, host).toContain(EMBEDS[host] ?? `a name for ${host}`);
     });
 
-    test('has an address to write to, for a copy or to delete an account', async () => {
+    test('says how to delete an account, and promises no reply', async () => {
         const page = await renderPage(<Privacy />);
 
-        expect([...page.querySelectorAll('a[href^="mailto:"]')].map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-            ['privacy@readfrontpage.com', 'mailto:privacy@readfrontpage.com'],
-        ]);
-        expect(await partOf('Get a Copy, or Delete It All')).toContain('privacy@readfrontpage.com');
+        expect(page.querySelectorAll('a[href^="mailto:"]').length).toBe(0);
+        expect(await partOf('Delete It All')).toContain('Settings, then Account');
     });
 
     test('has one title, and a heading over every part', async () => {
@@ -50,7 +48,7 @@ describe('the privacy page', () => {
             'Cookies',
             'Emails From Us',
             'Who Helps Us Run It',
-            'Get a Copy, or Delete It All',
+            'Delete It All',
             'If This Page Changes',
         ]);
         expect(metadata.title).toBe('Privacy');
