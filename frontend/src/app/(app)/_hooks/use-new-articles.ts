@@ -7,7 +7,7 @@ import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { categoriesQuery } from '@/features/categories/categories-query';
 import { unreadFor } from '@/features/items/item-counts';
 import { itemsKey, itemsQuery, newItemsQuery, type ItemScope } from '@/features/items/items-query';
-import { newArticleIds, newArticles, newArticlesSpoken, withNewArticles, type NewArticles } from '@/features/items/new-articles';
+import { newArticleIds, newArticles, newArticlesSpoken, waitingArticles, withNewArticles, type NewArticles } from '@/features/items/new-articles';
 import type { ListData } from '@/features/items/read-state';
 import { STALE_MS } from '@/lib/query/client';
 import { useReaderNav, useReaderNavStore } from '../_lib/reader-nav-store';
@@ -25,7 +25,7 @@ export function useNewArticles(scope: ItemScope, unreadOnly: boolean, titleRef: 
     const client = useQueryClient();
     const readerNav = useReaderNavStore();
     const { announce } = useFeedbackActions();
-    const { key, list, asOf, note, itemTotal, hasUnread, isBehind, latest, look, news: found } = useListNews(scope, unreadOnly);
+    const { key, list, asOf, note, itemTotal, hasUnread, isBehind, isRefetching, latest, look, news: found } = useListNews(scope, unreadOnly);
     const news = note?.isDismissed ? null : found;
     const count = news?.count ?? 0;
 
@@ -46,15 +46,16 @@ export function useNewArticles(scope: ItemScope, unreadOnly: boolean, titleRef: 
             setListNews(key, { ...note, total: null });
         else if (latest && note.lookTotal !== itemTotal)
             setListNews(key, { ...note, lookTotal: itemTotal });
-        else if (news && count !== note.told) {
-            if (count > note.told)
+        else if (look && !isRefetching && count !== note.told) {
+            // Down to none too (all read elsewhere), so that the next ones are told, and come in, as the first were.
+            if (news && count > note.told)
                 announce(`${newArticlesSpoken(news)}.`);
 
             setListNews(key, { ...note, told: count });
         }
     });
 
-    useEffect(() => keepNote(), [key, asOf, itemTotal, note, latest, count]);
+    useEffect(() => keepNote(), [key, asOf, itemTotal, note, latest, count, isRefetching]);
 
     function show() {
         if (!news || !list || !look)
@@ -71,7 +72,7 @@ export function useNewArticles(scope: ItemScope, unreadOnly: boolean, titleRef: 
             lookTotal: null,
             isDismissed: false,
             told: 0,
-            newIds: newArticleIds(list, look),
+            newIds: [...newArticleIds(list, look), ...(note?.newIds ?? [])],
         });
         window.scrollTo({ top: 0 });
         titleRef.current?.focus({ preventScroll: true });
@@ -91,11 +92,13 @@ export function useNewArticles(scope: ItemScope, unreadOnly: boolean, titleRef: 
 
 // How many unread articles of a list it doesn't have yet: marking it read leaves them unread. null: some, how many isn't known.
 export function useWaitingArticles(scope: ItemScope, unreadOnly: boolean): number | null {
-    const { note, isBehind, latest, news } = useListNews(scope, unreadOnly);
-    // Dismissed, nothing looks for the ones that came later.
-    const isUnsure = news?.hasMore || (note?.isDismissed && isBehind && !latest);
+    const { list, note, isBehind, hasFailed, latest, look, news } = useListNews(scope, unreadOnly);
 
-    return isUnsure ? null : (news?.count ?? 0);
+    // Dismissed, nothing looks for the ones that came later; and a look can fail.
+    if (isBehind && !latest && (note?.isDismissed || hasFailed))
+        return null;
+
+    return news && list && look ? waitingArticles(list, look) : 0;
 }
 
 // What is known of the articles a list is missing, asking for nothing.
@@ -110,14 +113,14 @@ function useListNews(scope: ItemScope, unreadOnly: boolean) {
     const itemTotal = categories?.itemTotal;
     const hasUnread = categories !== undefined && unreadFor(scope, categories) > 0;
     const isBehind = note !== undefined && itemTotal !== undefined && (note.total === null || itemTotal > note.total);
-    const { data: latest } = useQuery({ ...newItemsQuery(scope, unreadOnly, itemTotal ?? 0), enabled: false });
+    const { data: latest, isError: hasFailed } = useQuery({ ...newItemsQuery(scope, unreadOnly, itemTotal ?? 0), enabled: false });
     // The last look that worked stays while the next is on its way, or if it fails: the count goes from one to the other.
     const { data: last } = useQuery({ ...newItemsQuery(scope, unreadOnly, note?.lookTotal ?? itemTotal ?? 0), enabled: false });
     const look = latest ?? last;
     // Not while the list is being read again itself, as when a link opened it: it is about to have them.
     const news = list && look && hasUnread && !isRefetching ? newArticles(list, look) : null;
 
-    return { key, list, asOf, note, itemTotal, hasUnread, isBehind, latest, look, news };
+    return { key, list, asOf, note, itemTotal, hasUnread, isBehind, isRefetching, hasFailed, latest, look, news };
 }
 
 function isOld(asOf: string): boolean {

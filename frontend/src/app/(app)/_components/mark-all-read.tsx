@@ -33,6 +33,8 @@ export function MarkAllRead({ scope, name, waiting = 0 }: MarkAllReadProps) {
     const isLive = useIsHydrated();
     // A guest's unread counts are worked out in the browser (the server drew 0), and may land before this page hydrates.
     const unread = source.isGuest && !isLive ? 0 : cachedUnread;
+    const marking = unread - (waiting ?? 0);
+    const { isLost } = use(UnreadCountContext);
 
     // Once marked, the button goes (nothing left to mark): focus goes to the page's title rather than falling to the body,
     // only when it was here or nowhere (a reader who has moved on keeps their place). Undo pressed in the toast lands
@@ -44,7 +46,7 @@ export function MarkAllRead({ scope, name, waiting = 0 }: MarkAllReadProps) {
     async function mark() {
         cascadeReadDots();
 
-        const marked = await markAllRead(scope, name, focusTitle);
+        const marked = await markAllRead(scope, name, focusTitle, isLost || waiting === null ? null : marking);
         const active = document.activeElement;
 
         if (marked && (active === null || active === document.body || active.hasAttribute('data-mark-all-read')))
@@ -56,10 +58,8 @@ export function MarkAllRead({ scope, name, waiting = 0 }: MarkAllReadProps) {
         void mark();
     }
 
-    const { isLost } = use(UnreadCountContext);
     // Not for articles that never came: the reader would clear what they haven't seen.
     const haveArticlesFailed = useArticlesFailed();
-    const marking = unread - (waiting ?? 0);
     const isIdle = haveArticlesFailed || (marking <= 0 && !isLost);
     // '': some, how many isn't known.
     const count = isLost ? 'All ' : waiting === null ? '' : `${Math.max(marking, 1).toLocaleString()} `;

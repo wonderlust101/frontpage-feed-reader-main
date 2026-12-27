@@ -6,12 +6,12 @@ import { QueryClientProvider, useInfiniteQuery, type InfiniteData, type QueryCli
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
 import { Activity, type ReactNode } from 'react';
-import { useNewArticles } from '../../../../src/app/(app)/_hooks/use-new-articles';
+import { useNewArticles, useWaitingArticles } from '../../../../src/app/(app)/_hooks/use-new-articles';
 import { ReaderNavStoreProvider, useReaderNavStore } from '../../../../src/app/(app)/_lib/reader-nav-store';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { categoriesQuery } from '../../../../src/features/categories/categories-query';
 import { itemsKey, itemsQuery, type ItemScope } from '../../../../src/features/items/items-query';
-import { markCachedItems, markCachedScope } from '../../../../src/features/items/read-sync';
+import { markCachedItems, markCachedLooks, markCachedScope } from '../../../../src/features/items/read-sync';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { CATEGORY_LIST } from '../../../helpers/reader';
@@ -124,7 +124,7 @@ function renderNews(unreadOnly = false) {
 
             seen.push(control.news?.count ?? null);
 
-            return { ...control, said: useFeedbackStore().getState, nav: useReaderNavStore().getState };
+            return { ...control, waiting: useWaitingArticles(DESIGN, unreadOnly), said: useFeedbackStore().getState, nav: useReaderNavStore().getState };
         },
         { wrapper: Shell },
     );
@@ -162,7 +162,7 @@ describe('useNewArticles', () => {
 
         await arrive(237, 6);
         expect(news()).toEqual({ count: 5, hasMore: false });
-        expect(api.queries).toEqual(['category=design']);
+        expect(api.queries).toEqual(['category=design&limit=100']);
         expect(said()).toBe('5 new articles.');
     });
 
@@ -342,9 +342,9 @@ describe('useNewArticles', () => {
         const { news, readOne, result, timesSaid } = renderNews();
 
         await arrive(233, 2);
-        expect(result.current.isBack).toBe(true);
         await readOne();
 
+        expect(result.current.isBack).toBe(true);
         expect(news()?.count).toBe(1);
         expect(timesSaid()).toBe(1);
         expect(api.requests).toHaveLength(1);
@@ -373,7 +373,7 @@ describe('useNewArticles', () => {
         const { news, result } = renderNews(true);
 
         await arrive(233, 2);
-        expect(api.queries).toEqual(['category=design&unread=true']);
+        expect(api.queries).toEqual(['category=design&unread=true&limit=100']);
         await act(async () => result.current.show());
         await settle();
 
@@ -439,6 +439,66 @@ describe('useNewArticles', () => {
 
         await act(async () => result.current.show());
         expect(rows()).toEqual(['n5', 'n4', 'n3', 'n2 read', 'n1 read', 'a', 'b read']);
+    });
+
+    test('all of them read elsewhere, then as many more arrive: these are said, and come in, as the first were', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([item('n1'), A, B]) }, { body: page([item('n2'), item('n1', { isRead: true }), A, B]) });
+
+        const { news, result, timesSaid } = renderNews();
+
+        await arrive(233, 2);
+        await act(async () => markCachedItems(client, ['n1'], true));
+        await arrive(233, 1);
+        expect(news()).toBeNull();
+        expect(result.current.isBack).toBe(false);
+
+        await arrive(234, 2);
+        expect(news()?.count).toBe(1);
+        expect(timesSaid()).toBe(2);
+    });
+
+    // From a sidebar menu: the server marks all it has, the new ones too.
+    test('their list marked read by the server: those it had are news no more', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([item('later', { seen: ago(-60_000) }), ...FIVE, A, B]) });
+
+        const { news, result } = renderNews();
+
+        await arrive(238, 7);
+        expect(news()?.count).toBe(6);
+        await act(async () => markCachedLooks(client, { kind: 'feed', id: 'f-css' }, ago(-30_000)));
+        await settle();
+
+        expect(news()?.count).toBe(1);
+        expect(result.current.waiting).toBe(1);
+    });
+
+    test('a look that failed: how many wait is not known', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { status: 400, body: { error: { code: 'bad_request', message: 'No', retryable: false } } });
+
+        const { result } = renderNews();
+
+        expect(result.current.waiting).toBe(0);
+        await arrive(237, 6);
+        expect(result.current.waiting).toBeNull();
+    });
+
+    test('shown twice, both lots are new until read', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([item('n1'), A, B]) }, { body: page([item('n2', { seen: ago(-2000) }), item('n1'), A, B], ago(-3000)) });
+
+        const { result } = renderNews();
+
+        await arrive(233, 2);
+        await act(async () => result.current.show());
+        await settle();
+        await arrive(234, 3);
+        await act(async () => result.current.show());
+        await settle();
+
+        expect(Object.values(result.current.nav().listNews)[0]?.newIds).toEqual(['n2', 'n1']);
     });
 
     test('everything marked read elsewhere: nothing to show', async () => {

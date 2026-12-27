@@ -2,7 +2,7 @@
 
 import type { ItemListResponse, ItemSummary } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
-import { newArticles, newArticlesSpoken, withNewArticles } from '../../../src/features/items/new-articles';
+import { newArticles, newArticlesSpoken, waitingArticles, withNewArticles } from '../../../src/features/items/new-articles';
 
 const AS_OF = '2026-12-27T14:00:00.000Z';
 const BEFORE = '2026-12-27T13:00:00.000Z';
@@ -79,6 +79,23 @@ describe('newArticles', () => {
         expect(newArticles(shown, look([item('n1', AFTER), item('a', BEFORE)], 'c1'))).toEqual({ count: 1, hasMore: false });
     });
 
+    // The look reads further than a page, so that a late article doesn't fall between it and what the list has loaded.
+    test('past a page of them, the count is a page and more', () => {
+        const many = Array.from({ length: 41 }, (_, index) => item(`n${index}`, AFTER));
+
+        expect(newArticles(list(page([item('a', BEFORE)])), look([...many, item('a', BEFORE)], 'c1'))).toEqual({ count: 30, hasMore: true });
+        expect(newArticles(list(page([item('a', BEFORE)])), look([...many.slice(11), item('a', BEFORE)], 'c1'))).toEqual({ count: 30, hasMore: false });
+    });
+
+    test('how many wait is exact past a page, and not known when the look is all new and goes on', () => {
+        const many = Array.from({ length: 41 }, (_, index) => item(`n${index}`, AFTER));
+        const shown = list(page([item('a', BEFORE)]));
+
+        expect(waitingArticles(shown, look([...many, item('a', BEFORE)], 'c1'))).toBe(41);
+        expect(waitingArticles(shown, look(many))).toBe(41);
+        expect(waitingArticles(shown, look(many, 'c1'))).toBeNull();
+    });
+
     test('a look from before the list was read has nothing to add', () => {
         const shown = list(page([item('a', BEFORE)]));
 
@@ -102,7 +119,7 @@ describe('withNewArticles', () => {
     test('every page loaded stays, with the new ones in their places', () => {
         const shown = list(page([at('d', 12), at('c', 10)], 'c1'), page([at('b', 8), at('a', 6)], 'c2'));
         // One was published before the list's newest, and one between the pages.
-        const next = withNewArticles(shown, look([at('n3', 14), at('d', 12), at('n2', 11), at('c', 10), at('n1', 7), at('b', 8)], 'c9'));
+        const next = withNewArticles(shown, look([at('n3', 14), at('d', 12), at('n2', 11), at('c', 10), at('b', 8), at('n1', 7), at('a', 6), at('old', 5)], 'c9'));
 
         expect(ids(next)).toEqual([['n3', 'd', 'n2', 'c'], ['b', 'n1', 'a']]);
         expect(next.pageParams).toEqual(shown.pageParams);
@@ -125,7 +142,32 @@ describe('withNewArticles', () => {
         expect(next.pages[1] === shown.pages[1]).toBe(true);
     });
 
-    // A whole page of new ones, and more behind it: what lies between them and the list isn't known.
+    // Another late one may lie past it, uncounted: marked read with the list, and never seen, had the list kept its own rows there.
+    test('a list loaded further than the look ends with it, and Load more goes on from there', () => {
+        const shown = list(page([at('d', 12), at('c', 10)], 'c1'), page([at('b', 8), at('a', 6)], 'c2'), page([at('z', 4)], 'c3'));
+        const next = withNewArticles(shown, look([at('n1', 14), at('d', 12), at('c', 10), at('b', 8)], 'c9'));
+
+        expect(ids(next)).toEqual([['n1', 'd', 'c'], ['b']]);
+        expect(next.pages.map((entry) => entry.nextCursor)).toEqual(['c1', 'c9']);
+        expect(next.pageParams).toEqual([null, 'c1']);
+    });
+
+    // The server orders by finer times than it sends, so two in one millisecond can come in either order.
+    test('one in the same millisecond as where a list or the look ends is never lost', () => {
+        const shown = list(page([at('d', 12), at('a', 8), at('b', 8)], 'c1'));
+
+        expect(ids(withNewArticles(shown, look([at('d', 12), at('a', 8)], 'c9')))).toEqual([['d', 'a', 'b']]);
+        expect(ids(withNewArticles(shown, look([at('d', 12), at('0', 8), at('a', 8), at('b', 8)], 'c9')))[0]?.toSorted()).toEqual(['0', 'a', 'b', 'd']);
+    });
+
+    test('a list with no more to load has more once the look goes on', () => {
+        const next = withNewArticles(list(page([at('b', 12)])), look([at('b', 12), at('n1', 3)], 'c9'));
+
+        expect(ids(next)).toEqual([['b', 'n1']]);
+        expect(next.pages[0]?.nextCursor).toBe('c9');
+    });
+
+    // A whole look of new ones, and more behind it: what lies between them and the list isn't known.
     test('a look that shares no article with the list, and goes on, takes its place', () => {
         const next = withNewArticles(list(page([at('b', 8)], 'c1'), page([at('a', 6)])), look([at('n2', 14), at('n1', 13)], 'c9'));
 

@@ -42,16 +42,19 @@ test('makes way for the day beside it on a narrow list, and keeps to the middle 
     await openButton(page);
 
     // Each window with the list its sidebar leaves, under the longest day that fits there.
-    for (const [viewport, list, day] of [[1024, 606, 'Today'], [1180, 754, 'Yesterday'], [1280, 849, 'Yesterday'], [1440, 1000, 'Yesterday']] as const) {
+    for (const [viewport, list, day] of [[1024, 606, 'Today'], [1180, 754, 'Yesterday'], [1280, 849, 'Yesterday'], [1440, 1000, 'Today'], [1536, 1096, 'Yesterday']] as const) {
         await page.setViewportSize({ width: viewport, height: 900 });
 
-        const { clear, offCentre } = await page.locator('.contain-layout').evaluate((box, { width, name }) => {
+        const { clear, offCentre } = await page.locator('.contain-layout').evaluate(async (box, { width, name }) => {
             const heading = box.querySelector('h2')!;
             const [label, rest] = heading.querySelectorAll(':scope > span');
 
             box.setAttribute('style', `width: ${width + 34}px`);
             label!.textContent = name;
-            rest!.innerHTML = '<span>Wednesday, Dec 30</span><b> · 12 unread</b>';
+            rest!.innerHTML = '<span>Wednesday, Dec 30</span><span style="flex: none; font-weight: 700; white-space: pre"> · 12 unread</span>';
+
+            // It hears of its new room as the next frame is drawn.
+            await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
             const [frame, text, line] = [box.querySelector('.new-articles-frame')!, rest!.lastElementChild!, heading].map((part) => part.getBoundingClientRect());
 
@@ -81,24 +84,26 @@ for (const size of ['100', '200']) {
 }
 
 // At large text the button and the day don't fit side by side: it goes to the foot of the screen (here, of its box).
-for (const [viewport, list, size, place] of [
+for (const [viewport, list, size, place, name = 'Today'] of [
     [1024, 606, '125', 'foot'], [1024, 606, '150', 'foot'], [1440, 1000, '200', 'foot'],
     [1024, 606, '100', 'line'], [1180, 754, '125', 'line'], [1280, 849, '150', 'line'],
+    // The longest day needs more room.
+    [1100, 675, '125', 'foot', 'Yesterday'], [1280, 849, '150', 'foot', 'Yesterday'], [1920, 1200, '150', 'line', 'Yesterday'],
 ] as const) {
-    test(`stands ${place === 'foot' ? 'at the foot' : 'on the line'} of a ${list}px list at ${size}% text`, async ({ page }) => {
+    test(`stands ${place === 'foot' ? 'at the foot' : 'on the line'} of a ${list}px list at ${size}% text, beside ${name}`, async ({ page }) => {
         await page.setViewportSize({ width: viewport, height: 900 });
         await openButton(page);
         await page.evaluate((textSize) => document.documentElement.setAttribute('data-text-size', textSize), size);
-        await page.locator('.contain-layout').evaluate((box, width) => {
+        await page.locator('.contain-layout').evaluate((box, { width, day }) => {
             const [label, rest] = box.querySelectorAll('h2 > span');
 
             box.setAttribute('style', `width: ${width + 34}px; height: 30rem`);
-            label!.textContent = 'Today';
-            rest!.innerHTML = '<span>Sunday, Dec 27</span><b> · 12 unread</b>';
-        }, list);
+            label!.textContent = day;
+            rest!.innerHTML = '<span>Wednesday, Dec 30</span><span style="flex: none; font-weight: 700; white-space: pre"> · 12 unread</span>';
+        }, { width: list, day: name });
 
         const measure = () => page.locator('.contain-layout').evaluate((box) => {
-            const [frame, day, line] = ['.new-articles-frame', 'h2 b', 'h2'].map((part) => box.querySelector(part)!.getBoundingClientRect());
+            const [frame, day, line] = ['.new-articles-frame', 'h2 > span > :last-child', 'h2'].map((part) => box.querySelector(part)!.getBoundingClientRect());
             const overlaps = frame!.left < day!.right && frame!.top < day!.bottom;
 
             return {

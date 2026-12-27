@@ -7,6 +7,7 @@ import { QueryObserver, type InfiniteData } from '@tanstack/react-query';
 import { act, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { itemsKey } from '../../../../src/features/items/items-query';
+import { newItemsKey } from '../../../../src/lib/query/keys';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { MESSAGE_WINDOW_MS } from '../../../../src/components/feedback/toast-queue';
 import { renderReaderLibrary, shownToast } from '../../../helpers/reader';
@@ -148,21 +149,37 @@ describe('setRead', () => {
 });
 
 describe('markAllRead', () => {
-    // What arrived since the list was read stays unread, and so may an article marked unread meanwhile elsewhere.
+    // What arrived since the list was read stays unread. How many were marked is what the button said, not what the counts
+    // make of it: more may have arrived since they were read.
     test.each([
-        [2, '1 article in Design'],
-        [1, '2 articles in Design'],
-        [0, 'Everything in Design'],
-        [5, 'Articles in Design'],
-    ])('with %i still unread, the toast says what was marked: %s', async (left, name) => {
+        [0, 3, 'Everything in Design'],
+        [5, 1, '1 article in Design'],
+        [5, 2, '2 articles in Design'],
+        [5, null, 'Articles shown in Design'],
+        [5, undefined, 'Articles shown in Design'],
+    ])('with %i still unread, and %p to mark, the toast says %s', async (left, marking, name) => {
         api.answer('POST', '/api/items/mark-all-read', { body: { ...MARKED, counts: { feeds: [count('f-css', 'design', left)] } } });
 
         const { result, client } = renderReaderLibrary();
 
         seedList(client);
-        await act(async () => void (await result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design')));
+        await act(async () => void (await result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design', undefined, marking)));
 
         expect(shownToast()).toMatchObject({ lead: 'Marked as read', name });
+    });
+
+    test('the articles waiting behind another list\'s button are marked too, those the server had', async () => {
+        const looks = newItemsKey({ kind: 'all' }, false, 232);
+
+        api.answer('POST', '/api/items/mark-all-read', { body: { ...MARKED, asOf: '2026-12-03T10:00:00.000Z' } });
+
+        const { result, client } = renderReaderLibrary();
+        const late = { ...TWO, firstSeenAt: '2026-12-03T10:00:01.000Z' };
+
+        client.setQueryData<ItemListResponse>(looks, { items: [ONE, late, article('3', 'f-misc', null)], nextCursor: null, asOf: '2026-12-03T10:01:00.000Z', hasPictures: null });
+        await act(async () => void (await result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design')));
+
+        expect(client.getQueryData<ItemListResponse>(looks)?.items.map((item) => item.isRead)).toEqual([true, false, false]);
     });
 
     // The other side of the Unread filter stays cached for a while, read at another time.

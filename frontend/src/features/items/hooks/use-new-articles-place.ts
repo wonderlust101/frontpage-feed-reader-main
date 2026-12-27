@@ -3,8 +3,8 @@
 
 import { useLayoutEffect, type RefObject } from 'react';
 
-// A usual day beside it ("Today Sunday, Dec 27 · 30 unread"), in the button's own text size.
-const DAY_EMS = 17.2;
+// Kept between a day's words and the button, in its own text size.
+const GAP_EMS = 0.5;
 
 // Tailwind's sm, as the button's phone sizes in components.css.
 const PHONE = '(width < 40rem)';
@@ -22,9 +22,13 @@ export function useNewArticlesPlace(ref: RefObject<HTMLElement | null>): void {
 
         // The browser tells of a size before it paints it, the first one too, so it never shows in the wrong place.
         const observer = new ResizeObserver(() => {
-            const room = list.clientWidth - frame.offsetWidth;
+            const { left } = list.getBoundingClientRect();
+            // The widest day of all, since the button stands over each one's line in its turn.
+            const words = Array.from(list.querySelectorAll('h2 span:not(:has(span))'), (part) => part.getBoundingClientRect().right - left);
+            const day = Math.max(0, ...words) + GAP_EMS * parseFloat(getComputedStyle(show).fontSize);
 
-            place.toggleAttribute('data-at-foot', window.matchMedia(PHONE).matches || room < DAY_EMS * parseFloat(getComputedStyle(show).fontSize));
+            place.toggleAttribute('data-at-foot', window.matchMedia(PHONE).matches || list.clientWidth - frame.offsetWidth < day);
+            place.style.setProperty('--day-width', `${day}px`);
             place.style.setProperty('--list-width', `${list.clientWidth}px`);
         });
 

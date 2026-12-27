@@ -8,7 +8,7 @@ import type { LibraryFocus, ReaderLibrary, SharedLibrary } from '../_hooks/use-r
 
 export interface ReadActions {
     setRead: (items: ItemSummary[], isRead: boolean) => Promise<boolean>;
-    markAllRead: (scope: ScopeIds, name: string, refocus?: () => void) => Promise<boolean>;
+    markAllRead: (scope: ScopeIds, name: string, refocus?: () => void, marking?: number | null) => Promise<boolean>;
 }
 
 // For a screen that places focus itself (a header's rename, a layout's refocus): the library's changes move none.

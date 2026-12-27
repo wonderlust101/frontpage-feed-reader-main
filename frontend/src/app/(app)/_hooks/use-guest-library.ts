@@ -116,7 +116,7 @@ export function useGuestLibrary(): { readActions: ReadActions; layoutActions: La
     const latest = useRef({ setRead, markAllRead });
     const [readActions] = useState<ReadActions>(() => ({
         setRead: (...args) => latest.current.setRead(...args),
-        markAllRead: (...args) => latest.current.markAllRead(...args),
+        markAllRead: (scope, name, refocus) => latest.current.markAllRead(scope, name, refocus),
     }));
 
     useLayoutEffect(() => {

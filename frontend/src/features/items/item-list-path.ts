@@ -3,11 +3,12 @@
 
 import type { ScopeIds } from './items-query';
 
-export function itemListPath(scope: ScopeIds, cursor: string | null, unreadOnly = false): string {
+export function itemListPath(scope: ScopeIds, cursor: string | null, unreadOnly = false, limit?: number): string {
     const params = [
         scope.kind === 'all' ? null : `${scope.kind}=${encodeURIComponent(scope.id)}`,
         unreadOnly ? 'unread=true' : null,
         cursor === null ? null : `cursor=${encodeURIComponent(cursor)}`,
+        limit === undefined ? null : `limit=${limit}`,
     ].filter(Boolean);
 
     return params.length > 0 ? `/api/items?${params.join('&')}` : '/api/items';

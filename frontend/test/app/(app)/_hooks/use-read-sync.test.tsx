@@ -7,6 +7,7 @@ import type { InfiniteData } from '@tanstack/react-query';
 import { act, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { itemsKey } from '../../../../src/features/items/items-query';
+import { newItemsKey } from '../../../../src/lib/query/keys';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { renderReaderLibrary } from '../../../helpers/reader';
 
@@ -67,6 +68,17 @@ describe('useReadSync', () => {
         act(() => otherTab('reader-1').postMessage({ kind: 'marked', itemIds: ['a'], isRead: true, feeds: [] }));
 
         await waitFor(() => expect(isRead(library)).toBe(true));
+    });
+
+    test("another tab's marked list takes the new articles the server had off the news", async () => {
+        const library = rendered();
+        const looks = newItemsKey({ kind: 'all' }, false, 232);
+        const row = library.client.getQueryData<InfiniteData<ItemListResponse>>(LIST_KEY)!.pages[0]!.items[0]!;
+
+        library.client.setQueryData<ItemListResponse>(looks, { items: [row, { ...row, id: 'late', firstSeenAt: '2026-12-02T00:00:00.000Z' }], nextCursor: null, asOf: '2026-12-02T00:01:00.000Z', hasPictures: null });
+        act(() => otherTab('reader-1').postMessage({ kind: 'scope', scope: { kind: 'feed', id: 'f-css' }, feeds: [], asOf: '2026-12-01T12:00:00.000Z' }));
+
+        await waitFor(() => expect(library.client.getQueryData<ItemListResponse>(looks)?.items.map((item) => item.isRead)).toEqual([true, false]));
     });
 
     test("a message that isn't a read change changes nothing", async () => {

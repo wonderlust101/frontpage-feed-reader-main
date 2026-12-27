@@ -3,20 +3,19 @@
 // Read and unread: one or more articles, or everything in a list (with Undo). Every change shows at once in every
 // cached list and article and in the counts, then the server's answer settles the counts; a failure puts it back.
 
-import { MAX_READ_BATCH, type CategoryListResponse, type FeedItemCount, type ItemListResponse, type ItemSummary, type MarkAllReadRequest, type MarkAllReadResponse, type MarkItemsReadResponse, type ReadUndo, type UndoMarkAllReadResponse } from '@frontpage/shared';
+import { MAX_READ_BATCH, type FeedItemCount, type ItemListResponse, type ItemSummary, type MarkAllReadRequest, type MarkAllReadResponse, type MarkItemsReadResponse, type ReadUndo, type UndoMarkAllReadResponse } from '@frontpage/shared';
 import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import type { Method, RequestFailure, RequestResult } from '@/lib/api/browser';
 import { failureMessage } from '@/lib/failure-message';
 import { reloadList } from '@/lib/query/client';
-import { CATEGORIES_KEY, CATEGORIES_ONLY, ITEMS_KEY } from '@/lib/query/keys';
+import { CATEGORIES_ONLY, ITEMS_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/hooks/use-list-write';
-import { unreadFor } from '../item-counts';
 import { itemsKey, type ScopeIds } from '../items-query';
 import { isFocusLostToToast, MARKED_GROUP, markedToast, whatWasMarked } from '../marked-toast';
 import { unreadShifts, type UnreadShift } from '../read-state';
-import { markCachedItems, markCachedScope, type ReadChange } from '../read-sync';
+import { markCachedItems, markCachedLooks, markCachedScope, type ReadChange } from '../read-sync';
 
 interface ReadStateOptions {
     // The counts moved: by a guess at once, then by the server's count of each feed it changed.
@@ -115,12 +114,10 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
     };
 
     // Everything in `scope` the server had when the list was read, so articles that arrived since stay unread. Resolves
-    // true once saved. `refocus`: where focus goes after Undo, which takes the toast away from under it.
-    const markAllRead = async (scope: ScopeIds, name: string, refocus?: () => void): Promise<boolean> => {
+    // true once saved. `refocus`: where focus goes after Undo, which takes the toast away from under it. `marking`: how many
+    // the button said (null: it didn't know).
+    const markAllRead = async (scope: ScopeIds, name: string, refocus?: () => void, marking?: number | null): Promise<boolean> => {
         const body = { ...scopeRequest(scope), ...(firstPageAsOf(scope) && { asOf: firstPageAsOf(scope) }) } satisfies MarkAllReadRequest;
-
-        const categories = client.getQueryData<CategoryListResponse>(CATEGORIES_KEY);
-        const unread = categories ? unreadFor(scope, categories) : 0;
 
         markCachedScope(client, scope);
 
@@ -129,18 +126,19 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         if (failure) {
             // Which rows were unread before isn't kept: the lists are read again.
             void reloadList(client, ITEMS_KEY);
-            showFailure('Couldn’t mark as read', `Everything in ${name}`, failure, () => void markAllRead(scope, name, refocus));
+            showFailure('Couldn’t mark as read', `Everything in ${name}`, failure, () => void markAllRead(scope, name, refocus, marking));
 
             return false;
         }
 
         onUnreadCounted(data.counts.feeds);
-        onSaved?.({ kind: 'scope', scope, feeds: data.counts.feeds });
+        markCachedLooks(client, scope, data.asOf);
+        onSaved?.({ kind: 'scope', scope, feeds: data.counts.feeds, asOf: data.asOf });
 
         const { undo } = data;
         const left = data.counts.feeds.reduce((sum, feed) => sum + feed.unread, 0);
 
-        toasts.show(markedToast(whatWasMarked(name, unread, left), undo && (() => void unmark(undo, name, refocus)), refocus));
+        toasts.show(markedToast(whatWasMarked(name, left, marking), undo && (() => void unmark(undo, name, refocus)), refocus));
 
         return true;
     };

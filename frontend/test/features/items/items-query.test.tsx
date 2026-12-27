@@ -240,6 +240,6 @@ describe('newItemsQuery', () => {
         await settle();
 
         expect(api.requests).toHaveLength(1);
-        expect(api.queries).toEqual(['category=design&unread=true']);
+        expect(api.queries).toEqual(['category=design&unread=true&limit=100']);
     });
 });

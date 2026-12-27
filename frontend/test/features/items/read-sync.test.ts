@@ -10,6 +10,7 @@ describe('isReadChange', () => {
         expect(isReadChange({ kind: 'marked', itemIds: ['a'], isRead: true, feeds: [FEED] })).toBe(true);
         expect(isReadChange({ kind: 'scope', scope: { kind: 'category', id: 'c1' }, feeds: [] })).toBe(true);
         expect(isReadChange({ kind: 'scope', scope: { kind: 'all' }, feeds: [FEED] })).toBe(true);
+        expect(isReadChange({ kind: 'scope', scope: { kind: 'all' }, feeds: [], asOf: '2026-12-27T14:00:00.000Z' })).toBe(true);
         expect(isReadChange({ kind: 'reload' })).toBe(true);
     });
 
@@ -22,5 +23,6 @@ describe('isReadChange', () => {
         expect(isReadChange({ kind: 'marked', itemIds: ['a'], isRead: true })).toBe(false);
         expect(isReadChange({ kind: 'marked', itemIds: ['a'], isRead: true, feeds: [{ feedId: 'f1' }] })).toBe(false);
         expect(isReadChange({ kind: 'scope', scope: { kind: 'feed' }, feeds: [] })).toBe(false);
+        expect(isReadChange({ kind: 'scope', scope: { kind: 'all' }, feeds: [], asOf: 5 })).toBe(false);
     });
 });

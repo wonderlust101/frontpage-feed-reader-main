@@ -6,7 +6,7 @@
 import type { FeedItemCount } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useRef } from 'react';
-import { isReadChange, markCachedItems, markCachedScope, type ReadChange } from '@/features/items/read-sync';
+import { isReadChange, markCachedItems, markCachedLooks, markCachedScope, type ReadChange } from '@/features/items/read-sync';
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_KEY, ITEMS_KEY } from '@/lib/query/keys';
 
@@ -26,10 +26,14 @@ export function useReadSync(readerKey: string | undefined, countUnread: (feeds: 
             return;
         }
 
-        if (change.kind === 'marked')
+        if (change.kind === 'marked') {
             markCachedItems(client, change.itemIds, change.isRead);
-        else
+        } else {
             markCachedScope(client, change.scope);
+
+            if (change.asOf)
+                markCachedLooks(client, change.scope, change.asOf);
+        }
 
         countUnread(change.feeds);
     });

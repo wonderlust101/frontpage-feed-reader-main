@@ -2239,11 +2239,11 @@
         pointer-events: none;
     }
 
-    /* In the middle of the line, with room at its start for the longest day ("Yesterday Wednesday, Dec 30 · 12 unread"): */
+    /* In the middle of the line, with room at its start for a long day ("Yesterday Wednesday, Dec 30") or the widest there is: */
     /* where both don't fit, what's after it gives way first, so it moves toward the end instead of covering the day. */
     .new-articles::before,
     .new-articles::after {
-        flex: 1 1 calc(var(--text-ui) * 21.2);
+        flex: 1 1 max(var(--text-ui) * 21.2, var(--day-width, 0px));
         content: '';
     }
 
@@ -2444,11 +2444,12 @@
 
     /* On the list, not the page: Next keeps a list left behind hidden, its button too, beside the page on screen. */
     .new-articles[data-at-foot] ~ .article-list {
-        padding-bottom: 4rem;
+        /* At large text its words wrap, so it is taller. */
+        padding-bottom: max(4rem, var(--text-ui) * 3.75);
 
         /* Focus scrolled into view stops above the button. */
         & :is(a, button) {
-            scroll-margin-bottom: 5rem;
+            scroll-margin-bottom: max(5rem, var(--text-ui) * 5);
         }
     }
 

@@ -5,14 +5,13 @@ import type { NewToast } from '@/components/feedback/toast-queue';
 // Withdrawn as one when Undo runs.
 export const MARKED_GROUP = 'marked-read';
 
-// What was marked in the list called `name`: `unread` before, `left` after. What arrived since the list was read is left.
-export function whatWasMarked(name: string, unread: number, left: number): string {
-    const marked = unread - left;
-
+// What was marked in the list called `name`. `left`: still unread, having arrived since the list was read. `marking`: how
+// many the button said, where it did; the counts can't tell, as more may have arrived since they were read.
+export function whatWasMarked(name: string, left: number, marking?: number | null): string {
     if (left === 0)
         return `Everything in ${name}`;
 
-    return marked > 0 ? `${marked.toLocaleString()} ${marked === 1 ? 'article' : 'articles'} in ${name}` : `Articles in ${name}`;
+    return marking ? `${marking.toLocaleString()} ${marking === 1 ? 'article' : 'articles'} in ${name}` : `Articles shown in ${name}`;
 }
 
 // `what`: what was marked. `onUndo`: null when the change was too big to undo.

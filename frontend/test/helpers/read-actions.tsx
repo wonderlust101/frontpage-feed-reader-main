@@ -6,7 +6,7 @@ import type { ReadActions } from '../../src/app/(app)/_lib/shared-library';
 export interface ReadActionsStub {
     actions: ReadActions;
     marks: { ids: string[]; isRead: boolean }[];
-    markedAll: { scope: ScopeIds; name: string }[];
+    markedAll: { scope: ScopeIds; name: string; marking?: number | null }[];
 }
 
 export function stubReadActions(): ReadActionsStub {
@@ -22,8 +22,8 @@ export function stubReadActions(): ReadActionsStub {
 
                 return true;
             },
-            markAllRead: async (scope, name) => {
-                markedAll.push({ scope, name });
+            markAllRead: async (scope, name, _refocus, marking) => {
+                markedAll.push({ scope, name, marking });
 
                 return true;
             },
