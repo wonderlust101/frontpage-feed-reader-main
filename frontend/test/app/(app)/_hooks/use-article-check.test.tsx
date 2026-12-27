@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import { Activity } from 'react';
 import { ARTICLE_CHECK_MS, useArticleCheck } from '../../../../src/app/(app)/_hooks/use-article-check';
 import { categoriesQuery } from '../../../../src/features/categories/categories-query';
-import { itemCountsQuery } from '../../../../src/features/items/items-query';
+import { itemCountsQuery, newItemsQuery } from '../../../../src/features/items/items-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { CATEGORY_LIST } from '../../../helpers/reader';
@@ -111,6 +111,27 @@ describe('useArticleCheck', () => {
         await pass(ARTICLE_CHECK_MS);
 
         expect(asked()).toEqual([]);
+    });
+
+    test('a look for new articles that failed is tried again, though no more arrived', async () => {
+        const looks = newItemsQuery({ kind: 'all' }, false, CATEGORY_LIST.itemTotal);
+
+        function Button() {
+            useQuery(looks);
+
+            return null;
+        }
+
+        api.answer('GET', '/api/items', { status: 400, body: { error: { code: 'bad_request', message: 'No', retryable: false } } }, { body: { items: [], nextCursor: null, asOf: '2026-12-27T14:00:00.000Z', hasPictures: null } });
+        api.answer('GET', '/api/categories', SAME, SAME);
+        render(<>{app()}<QueryClientProvider client={client}><Button /></QueryClientProvider></>);
+        await pass(0);
+        await pass(ARTICLE_CHECK_MS);
+        expect(asked()).toEqual(['/api/items', '/api/categories', '/api/items']);
+
+        // Answered, it is left alone.
+        await pass(ARTICLE_CHECK_MS);
+        expect(asked()).toHaveLength(4);
     });
 
     test('a failed check changes nothing, and the next one still runs', async () => {

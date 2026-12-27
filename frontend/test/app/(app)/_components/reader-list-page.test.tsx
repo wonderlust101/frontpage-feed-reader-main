@@ -14,7 +14,7 @@ import { AddFeedContext, type AddFeedOptions } from '../../../../src/app/(app)/_
 import { BACK_WORKING_MS } from '../../../../src/app/(app)/_components/feed-problem-box';
 import { ReaderListPage } from '../../../../src/app/(app)/_components/reader-list-page';
 import { seedReaderCache } from '../../../../src/app/(app)/_components/reader-session';
-import { ReaderNavStoreProvider } from '../../../../src/app/(app)/_lib/reader-nav-store';
+import { ReaderNavStoreProvider, useReaderNav } from '../../../../src/app/(app)/_lib/reader-nav-store';
 import { SidebarStoreProvider, useSidebarStore } from '../../../../src/app/(app)/_lib/sidebar-store';
 import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
 import { itemCountsQuery } from '../../../../src/features/items/items-query';
@@ -23,6 +23,7 @@ import { ARTICLE_CHECK_MS } from '../../../../src/app/(app)/_hooks/use-article-c
 import { useOpenFresh } from '../../../../src/app/(app)/_hooks/use-open-fresh';
 import { CATEGORIES_KEY } from '../../../../src/lib/query/keys';
 import { createQueryClient } from '../../../../src/lib/query/client';
+import type { ShellCommand } from '../../../../src/components/app-shell/search/search-results';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST, PREFERENCES, ReaderQueries } from '../../../helpers/reader';
 
@@ -38,6 +39,8 @@ const COUNTS: ItemCountsResponse = { total: { items: 1, unread: 4 }, categories:
 let client: QueryClient;
 let api: ApiStub;
 let sidebar: ReturnType<typeof useSidebarStore> | undefined;
+// What the shell offers in Ctrl K while the button is up.
+let command: ShellCommand | null;
 // What the shell's add-feed dialog was opened with.
 let addFeedOpened: (AddFeedOptions | undefined)[];
 
@@ -62,6 +65,17 @@ function SidebarProbe() {
 
     useEffect(() => {
         sidebar = store;
+    });
+
+    return null;
+}
+
+// Inside SharedLibrary, whose store the list uses.
+function CommandProbe() {
+    const showNews = useReaderNav((state) => state.showNews);
+
+    useEffect(() => {
+        command = showNews;
     });
 
     return null;
@@ -97,6 +111,7 @@ function page(scope: Parameters<typeof ReaderListPage>[0]['scope'], title: strin
                                 <SidebarProbe />
                                 <SidebarLink />
                                 <SharedLibrary>
+                                    <CommandProbe />
                                     <Activity mode={shown ? 'visible' : 'hidden'}>
                                         <ReaderListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} unreadOnly={false} />
                                     </Activity>
@@ -195,6 +210,19 @@ describe('ReaderListPage', () => {
         expect(marks()).toEqual([true, true, false]);
         await act(async () => markCachedItems(client, ['New 2'], true));
         await waitFor(() => expect(marks()).toEqual([false, true, false]));
+    });
+
+    test('while the button is up, Ctrl K has it too, and it does the same', async () => {
+        api.answer('GET', '/api/items', { body: itemPage('New 2', 'New 1', 'Styling scrollbars') });
+        renderPage({ kind: 'all' }, 'All Items');
+        expect(command).toBeNull();
+        await arrive(2);
+        await waitFor(() => expect(command?.label).toBe('Show 2 New Articles'));
+        await act(async () => command?.run());
+
+        await waitFor(() => expect(rows()).toEqual(['New-2', 'New-1', 'Styling-scrollbars']));
+        expect(document.activeElement === screen.getByRole('heading', { level: 1 })).toBe(true);
+        await waitFor(() => expect(command).toBeNull());
     });
 
     test('Mark as Read counts out the articles waiting behind the button, dismissed or not', async () => {

@@ -53,7 +53,7 @@ import { READER_SOURCE } from '../_lib/reader-source';
 import { useSidebarRename } from '../_hooks/use-sidebar-rename';
 import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
 import { usePathScope } from '../_hooks/use-reader-list';
-import { ReaderNavStoreProvider } from '../_lib/reader-nav-store';
+import { ReaderNavStoreProvider, useReaderNav } from '../_lib/reader-nav-store';
 import { SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 
 interface ReaderShellLists extends ReaderLists {
@@ -131,7 +131,12 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     // Ctrl K sets the layout of the list on screen, or of the list an open article is in.
     const listScope = usePathScope(pathname);
     const { pageName: listName, ...listLayout } = usePageLayout(listScope ?? { kind: 'all' });
-    const commands = [addFeedCommand(openAddFeed), ...(listScope && listName ? layoutCommands(listScope, listName, listLayout, library.setPageLayout) : [])];
+    const showNews = useReaderNav((state) => state.showNews);
+    const commands = [
+        ...(showNews ? [showNews] : []),
+        addFeedCommand(openAddFeed),
+        ...(listScope && listName ? layoutCommands(listScope, listName, listLayout, library.setPageLayout) : []),
+    ];
 
     // A view of the whole list: drawn as a transition, in slices the browser can answer input between, so a long list
     // (a category of hundreds unfolded) never holds the page in one long task; the menu closes at once.

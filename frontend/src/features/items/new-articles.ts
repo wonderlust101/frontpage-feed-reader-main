@@ -61,6 +61,10 @@ export function newArticlesCount({ count, hasMore }: NewArticles): string {
     return `${count.toLocaleString()}${hasMore ? '+' : ''}`;
 }
 
+export function newArticlesLabel(news: NewArticles): string {
+    return `Show ${newArticlesCount(news)} New ${news.count === 1 ? 'Article' : 'Articles'}`;
+}
+
 export function newArticlesSpoken(news: NewArticles): string {
     return `${newArticlesCount(news)} new ${news.count === 1 ? 'article' : 'articles'}`;
 }

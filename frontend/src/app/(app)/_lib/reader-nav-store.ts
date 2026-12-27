@@ -2,6 +2,7 @@
 // list knows of the articles it is missing. One store per reader, made by the shell: opening an article takes its list's page away.
 
 import { createStore } from 'zustand/vanilla';
+import type { ShellCommand } from '@/components/app-shell/search/search-results';
 import { createStoreContext } from '@/lib/store-context';
 
 // The list's href and the article its row opened (by short id, as every article here); each step moves `shortId`
@@ -50,6 +51,9 @@ export interface ReaderNavState {
     // By the list's query key, hashed.
     listNews: Readonly<Record<string, ListNews>>;
     setListNews: (list: string, news: ListNews) => void;
+    // The new articles button on screen, for Ctrl K. null: it isn't up.
+    showNews: ShellCommand | null;
+    setShowNews: (command: ShellCommand | null) => void;
 }
 
 export const { Provider: ReaderNavStoreProvider, useSelect: useReaderNav, useStoreApi: useReaderNavStore } = createStoreContext(createReaderNavStore, 'useReaderNav');
@@ -83,6 +87,8 @@ export function createReaderNavStore() {
         },
         listNews: {},
         setListNews: (list, news) => set((state) => ({ listNews: { ...state.listNews, [list]: news } })),
+        showNews: null,
+        setShowNews: (command) => set({ showNews: command }),
     }));
 }
 
