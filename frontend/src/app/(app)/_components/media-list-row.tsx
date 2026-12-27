@@ -16,8 +16,8 @@ import { ArticleMenu } from './article-menu';
 const MEDIA_PICTURE_SIZES = '(min-width: 1280px) 150px, 100vw';
 
 // memo: as ArticleListRow's, so the minute tick redraws only the rows whose time label changed.
-export const MediaListRow = memo(function MediaListRow({ item, scope, timeLabel, dateTime, fullTime, priority }: ItemViewProps) {
-    const time = { label: timeLabel, dateTime, full: fullTime };
+export const MediaListRow = memo(function MediaListRow({ item, scope, timeLabel, dateTime, fullTime, isNew, priority }: ItemViewProps) {
+    const time = { label: timeLabel, dateTime, full: fullTime, isNew };
     const { target, hasOriginal, onOpen, onToggleRead } = useArticleRowActions(item, scope);
     const { title, field } = useItemFeed(item);
     const sticker = { feedId: item.feed.id, title, iconUrl: item.feed.iconUrl };

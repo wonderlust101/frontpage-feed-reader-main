@@ -18,6 +18,7 @@ import { ReaderNavStoreProvider } from '../../../../src/app/(app)/_lib/reader-na
 import { SidebarStoreProvider, useSidebarStore } from '../../../../src/app/(app)/_lib/sidebar-store';
 import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
 import { itemCountsQuery } from '../../../../src/features/items/items-query';
+import { markCachedItems } from '../../../../src/features/items/read-sync';
 import { ARTICLE_CHECK_MS } from '../../../../src/app/(app)/_hooks/use-article-check';
 import { useOpenFresh } from '../../../../src/app/(app)/_hooks/use-open-fresh';
 import { CATEGORIES_KEY } from '../../../../src/lib/query/keys';
@@ -187,6 +188,13 @@ describe('ReaderListPage', () => {
         expect(screen.queryByRole('button', { name: /New Article/ })).toBeNull();
         expect(api.requests).toHaveLength(1);
         expect(document.activeElement === screen.getByRole('heading', { level: 1 })).toBe(true);
+
+        // Marked, each until it is read.
+        const marks = () => screen.getAllByRole('article').map((row) => row.querySelector('time')?.parentElement?.textContent?.includes('New'));
+
+        expect(marks()).toEqual([true, true, false]);
+        await act(async () => markCachedItems(client, ['New 2'], true));
+        await waitFor(() => expect(marks()).toEqual([false, true, false]));
     });
 
     test('dismissed, it stays away as more arrive, and pressing the list in the sidebar loads them', async () => {

@@ -1,6 +1,5 @@
-// Where the reader came from (so Back can go back in history), the article a step went to (its page takes focus), the
-// article Back left (its list row takes focus), the row a layout change keeps in place, and what each list knows of the
-// articles it is missing. One store per reader, made by the shell, so it outlives the pages: opening an article takes its list's away.
+// The reader's place across steps (where Back goes, the row that takes focus, the row a layout change holds) and what each
+// list knows of the articles it is missing. One store per reader, made by the shell: opening an article takes its list's page away.
 
 import { createStore } from 'zustand/vanilla';
 import { createStoreContext } from '@/lib/store-context';

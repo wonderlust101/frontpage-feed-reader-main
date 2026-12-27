@@ -4,7 +4,7 @@
 // has none), with Load more at its foot. Dates draw only in the browser, so the server sends the skeleton.
 
 import { UNCATEGORIZED, type ItemListResponse, type PageLayout } from '@frontpage/shared';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { hashKey, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
@@ -24,7 +24,7 @@ import { focusHeadingIfLost } from '../_lib/focus-page-heading';
 import type { ItemViewProps } from '../_lib/item-view';
 import { listEndState } from '../_lib/list-end-state';
 import { nextUnread } from '../_lib/next-unread';
-import { useReaderNavStore } from '../_lib/reader-nav-store';
+import { useReaderNav, useReaderNavStore } from '../_lib/reader-nav-store';
 import { AddFeedButton } from './add-feed';
 import { ArticleListRow } from './article-list-row';
 import { CardListItem } from './card-list-item';
@@ -54,6 +54,8 @@ interface ArticleListProps {
 
 const EMPTY_PAGES_READ = 5;
 
+const NO_IDS: readonly string[] = [];
+
 const ITEM_VIEW = { list: ArticleListRow, media: MediaListRow, cards: CardListItem } satisfies Record<PageLayout, ComponentType<ItemViewProps>>;
 
 export function ArticleList({ scope, layout, unreadOnly = false, name, color, firstPage, titleRef, onShowAll, top, end }: ArticleListProps) {
@@ -81,6 +83,8 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     const now = useNow();
     const { announce } = useFeedbackActions();
     const readerNav = useReaderNavStore();
+    // What Show put in this list since it was read.
+    const newIds = useReaderNav((state) => state.listNews[hashKey(source.items(scope, null, unreadOnly).queryKey)]?.newIds) ?? NO_IDS;
     const listRef = useRef<HTMLDivElement>(null);
     // The failure on screen while Try Again reads the list again.
     const [retrying, setRetrying] = useState<RequestFailure | null>(null);
@@ -340,6 +344,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
                                                 timeLabel={label}
                                                 dateTime={dateTime}
                                                 fullTime={full}
+                                                isNew={!item.isRead && newIds.includes(item.id)}
                                                 variant={variant}
                                                 priority={item.id === firstPicture}
                                             />

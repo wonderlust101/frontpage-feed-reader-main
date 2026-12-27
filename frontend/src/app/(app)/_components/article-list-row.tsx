@@ -10,8 +10,8 @@ import { ArticleByline } from './article-byline';
 import { ArticleMenu } from './article-menu';
 
 // memo: a measured redraw: the minute tick at 356 rows took 15 ms of script on the dev server without it, 11 with; AGENTS.md allows it for measured slowdowns.
-export const ArticleListRow = memo(function ArticleListRow({ item, scope, timeLabel, dateTime, fullTime }: ItemViewProps) {
-    const time = { label: timeLabel, dateTime, full: fullTime };
+export const ArticleListRow = memo(function ArticleListRow({ item, scope, timeLabel, dateTime, fullTime, isNew }: ItemViewProps) {
+    const time = { label: timeLabel, dateTime, full: fullTime, isNew };
     const { target, hasOriginal, onOpen, onToggleRead } = useArticleRowActions(item, scope);
 
     return (

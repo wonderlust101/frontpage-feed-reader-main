@@ -74,7 +74,7 @@ function renderCards(scope: ItemScope, articles: ItemSummary[]) {
     return render(
         <>
             {articles.map((article) => (
-                <CardListItem key={article.id} item={article} scope={scope} timeLabel="2h ago" dateTime={SORT_AT} fullTime="December 4" variant="picture" priority={false} />
+                <CardListItem key={article.id} item={article} scope={scope} timeLabel="2h ago" dateTime={SORT_AT} fullTime="December 4" isNew={false} variant="picture" priority={false} />
             ))}
         </>,
         { wrapper: Session },
