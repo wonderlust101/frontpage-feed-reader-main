@@ -22,7 +22,7 @@ import { useFormErrors } from '@/features/auth/hooks/use-form-errors';
 import { initialsOf } from '@/features/auth/initials';
 import { deleteAccountSchema } from '@/features/auth/schemas';
 import { endSession, loadPage } from '@/lib/full-page-load';
-import { stopEndingSession } from '@/lib/query/client';
+import { holdEndingSession } from '@/lib/query/client';
 import { EmailText } from '../../_components/email-text';
 import { InitialsDecal } from '../../_components/initials-decal';
 import { useHasLeft } from '../_hooks/use-has-left';
@@ -86,11 +86,11 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
     }, [isDeleted]);
 
     async function deleteAccount(values: DeleteAccountValues) {
+        // From here, not from the answer: the account can be gone, and the lists signed out, before that arrives.
+        const letSessionEnd = holdEndingSession(client);
         const { failure } = await authRequest((fetchOptions) => authClient.deleteUser(values, fetchOptions), user.id);
 
         if (!failure) {
-            stopEndingSession(client);
-
             if (hasLeft()) {
                 loadPage('/');
             } else {
@@ -100,6 +100,8 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
 
             return;
         }
+
+        letSessionEnd();
 
         if (failure.status === 401) {
             endSession();

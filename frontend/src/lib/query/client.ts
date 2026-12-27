@@ -44,9 +44,17 @@ export function createQueryClient({ isGuest = false }: { isGuest?: boolean } = {
     return client;
 }
 
-// The account is gone and the page says so: a list's 401 must no longer leave it.
-export function stopEndingSession(client: QueryClient): void {
-    client.getQueryCache().config.onError = undefined;
+// While the account is being deleted, and for good once it is: a list's 401 would leave before the reader is told. Returns
+// what puts the rule back, for a delete that failed.
+export function holdEndingSession(client: QueryClient): () => void {
+    const { config } = client.getQueryCache();
+    const { onError } = config;
+
+    config.onError = undefined;
+
+    return () => {
+        config.onError = onError;
+    };
 }
 
 // Asks for a list again (the article lists bring the cached articles along). During a write it is only marked stale,

@@ -80,6 +80,16 @@ function pressEscape(): boolean {
     return fireEvent(dialog(), new Event('cancel', { cancelable: true }));
 }
 
+// A list read once the session is over, as a return to the tab does.
+async function readSignedOut({ client }: ReturnType<typeof renderAccountPage>) {
+    const api = stubApi();
+
+    api.answer('GET', '/api/categories', { status: 401, body: { error: { code: 'unauthorized', message: '', retryable: false } } });
+    await client.fetchQuery({ queryKey: CATEGORIES_KEY, queryFn: () => apiQuery('/api/categories') }).catch(() => null);
+    api.restore();
+    expect(api.requests).toHaveLength(1);
+}
+
 const deleting = () => waitFor(() => expect(dialog().dataset.phase).toBe('deleting'));
 
 describe('asking', () => {
@@ -160,6 +170,21 @@ describe('deleting', () => {
         expect(pressEscape()).toBe(true);
         expect(field().readOnly).toBe(false);
     });
+
+    // The account can be gone before its answer is here.
+    test('a list that answers 401 meanwhile doesn’t take the page away, and the success then shows', async () => {
+        const answer = hold();
+        const page = openDialog();
+
+        submit();
+        await deleting();
+        await readSignedOut(page);
+        expect(fullLoads).toEqual([]);
+
+        await answer(GONE);
+        expect(await doneTitle()).toBeTruthy();
+        expect(fullLoads).toEqual([]);
+    });
 });
 
 describe('failing', () => {
@@ -231,6 +256,22 @@ describe('failing', () => {
         expect(dialog().dataset.failed).toBeUndefined();
     });
 
+    test.each<[string, Answer | typeof noAnswer, string]>([
+        ['a wrong password', WRONG, NOT_YOURS],
+        ['a server error', BROKEN, HICCUP],
+        ['no answer', noAnswer, UNREACHABLE],
+    ])('after %s, a list that answers 401 leaves the page again', async (_, answer, message) => {
+        authServer.answer = answer;
+
+        const page = openDialog();
+
+        submit();
+        await waitFor(() => expect(alerts()).toEqual([message]));
+        await readSignedOut(page);
+
+        expect(fullLoads).toEqual(['/signed-out?next=%2Fall']);
+    });
+
     test('an ended session leaves for the guest page', async () => {
         authServer.answer = { data: null, error: { status: 401 } };
         openDialog();
@@ -286,14 +327,8 @@ describe('deleted', () => {
     });
 
     test('a list that now answers 401 doesn’t take the page away', async () => {
-        const api = stubApi();
-        const { client } = await deleteIt();
+        await readSignedOut(await deleteIt());
 
-        api.answer('GET', '/api/categories', { status: 401, body: { error: { code: 'unauthorized', message: '', retryable: false } } });
-        await client.fetchQuery({ queryKey: CATEGORIES_KEY, queryFn: () => apiQuery('/api/categories') }).catch(() => null);
-        api.restore();
-
-        expect(api.requests).toHaveLength(1);
         expect(fullLoads).toEqual([]);
         expect(dialog().dataset.phase).toBe('deleted');
     });

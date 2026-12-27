@@ -7,7 +7,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { apiQuery, RequestError } from '../../../src/lib/api/browser';
-import { createQueryClient, reloadList, stopEndingSession } from '../../../src/lib/query/client';
+import { createQueryClient, holdEndingSession, reloadList } from '../../../src/lib/query/client';
 import { CATEGORIES_KEY } from '../../../src/lib/query/keys';
 import { useListWrite } from '../../../src/lib/hooks/use-list-write';
 import { stubApi, type ApiStub } from '../../helpers/api';
@@ -89,14 +89,20 @@ describe('reads that fail', () => {
         expect(navigations).toEqual(['/signed-out?next=%2Fall']);
     });
 
-    test('once the account is deleted, a 401 leaves the reader where they are', async () => {
-        api.answer('GET', '/api/categories', { status: 401, body: { error: { code: 'unauthorized', message: '', retryable: false } } });
-        stopEndingSession(client);
+    test('held, a 401 leaves the reader where they are; put back, it ends the session again', async () => {
+        const signedOut = { status: 401, body: { error: { code: 'unauthorized', message: '', retryable: false } } };
 
+        api.answer('GET', '/api/categories', signedOut, signedOut);
+
+        const putBack = holdEndingSession(client);
         const error = await client.fetchQuery(READ).catch((caught: unknown) => caught);
 
         expect(error instanceof RequestError && error.failure.status).toBe(401);
         expect(navigations).toEqual([]);
+
+        putBack();
+        await client.fetchQuery(READ).catch(() => null);
+        expect(navigations).toEqual(['/signed-out?next=%2Fall']);
     });
 });
 
