@@ -3,7 +3,7 @@
 
 import { withDom } from '../../../helpers/dom';
 import type { FeedItemCount, ItemListResponse, ItemSummary, MarkAllReadResponse, ReadUndo } from '@frontpage/shared';
-import type { InfiniteData } from '@tanstack/react-query';
+import { QueryObserver, type InfiniteData } from '@tanstack/react-query';
 import { act, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { itemsKey } from '../../../../src/features/items/items-query';
@@ -148,6 +148,25 @@ describe('setRead', () => {
 });
 
 describe('markAllRead', () => {
+    // The other side of the Unread filter stays cached for a while, read at another time.
+    test("sends the time of the list on screen, not another one's", async () => {
+        const design = { kind: 'category', id: 'design' } as const;
+
+        api.answer('POST', '/api/items/mark-all-read', { body: MARKED });
+
+        const { result, client } = renderReaderLibrary();
+
+        seedList(client, '2026-12-01T09:00:00.000Z');
+        client.setQueryData<InfiniteData<ItemListResponse, string | null>>(itemsKey(design, true), { pages: [{ items: [ONE, TWO], nextCursor: null, asOf: '2026-12-01T09:04:00.000Z', hasPictures: null }], pageParams: [null] });
+
+        const leave = new QueryObserver(client, { queryKey: itemsKey(design, true), queryFn: () => null, staleTime: Infinity }).subscribe(() => {});
+
+        await act(async () => void (await result.current.markAllRead(design, 'Design')));
+        leave();
+
+        expect(api.requests.at(-1)?.body).toEqual({ category: 'design', asOf: '2026-12-01T09:04:00.000Z' });
+    });
+
     test("marks the list's rows, sends the first page's time, takes the answer's counts and offers Undo", async () => {
         api.answer('POST', '/api/items/mark-all-read', { body: { ...MARKED, counts: { feeds: [count('f-css', 'design', 0)] } } });
 

@@ -140,10 +140,14 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         return true;
     };
 
+    // The list on screen, if this one is: the other side of its Unread filter may still be cached, read at another time.
     function firstPageAsOf(scope: ScopeIds): string | undefined {
-        const lists = client.getQueriesData<InfiniteData<ItemListResponse>>({ queryKey: itemsKey(scope) });
+        const cache = client.getQueryCache();
+        const key = { queryKey: itemsKey(scope) };
+        const asOfs = [...cache.findAll({ ...key, type: 'active' }), ...cache.findAll(key)]
+            .map((query) => (query.state.data as InfiniteData<ItemListResponse> | undefined)?.pages[0]?.asOf);
 
-        return lists.find(([, data]) => data?.pages[0])?.[1]?.pages[0]?.asOf;
+        return asOfs.find((asOf) => asOf !== undefined);
     }
 
     function showFailure(lead: string, name: string, failure: RequestFailure, retry: () => void) {
