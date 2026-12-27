@@ -32,6 +32,7 @@ afterEach(() => api.restore());
 
 const devices = () => within(row('Devices'));
 const items = () => devices().getAllByRole('listitem');
+const isLoading = () => row('Devices').querySelector('[data-loading]') !== null;
 // What each shows: a signed-out row keeps its old words and button unseen, for their height.
 const texts = () => items().map((item) => shownText(item));
 const signOut = (name: string) => devices().getByRole('button', { name: `Sign Out ${name}` });
@@ -350,9 +351,12 @@ describe('reading the list', () => {
         await waitFor(() => expect(api.requests).toHaveLength(1));
 
         expect(row('Devices').textContent).toBe('DevicesLoading your devices…');
+        // components.css keeps what is below unseen by this mark: how far down it goes isn't known yet.
+        expect(isLoading()).toBe(true);
 
         act(() => api.release());
         await waitFor(() => expect(items()).toHaveLength(3));
+        expect(isLoading()).toBe(false);
     });
 
     test('one that didn’t show up is a row like the others, with Try Again; the rest of the page still works', async () => {
@@ -362,6 +366,7 @@ describe('reading the list', () => {
         const alert = await devices().findByRole('alert');
 
         expect(alert.textContent).toBe('Your devicesDidn’t show up');
+        expect(isLoading()).toBe(false);
 
         const tryAgain = devices().getByRole('button', { name: 'Try Again' });
 

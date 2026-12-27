@@ -1163,6 +1163,11 @@
         border-top: var(--rule-width) solid var(--color-rule);
     }
 
+    /* Unseen until the devices above it are known: it would show up here, then jump down as they arrive. */
+    .ledger-row:has([data-loading]) + .ledger-apart {
+        visibility: hidden;
+    }
+
     .ledger-row[data-open] {
         align-items: start;
     }
