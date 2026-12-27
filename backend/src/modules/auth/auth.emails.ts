@@ -5,19 +5,6 @@ import { displayName, renderEmail } from '../../lib/email-template';
 interface EmailUser { email: string; name: string; emailVerified: boolean }
 
 /**
- * A notice's time, in UTC so it reads the same whatever zone the server is in.
- *
- * @param at - The moment.
- * @returns For example "17:32 UTC on 27 Dec 2026".
- */
-function utcStamp(at: Date): string {
-    const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(at);
-    const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: 'UTC' }).format(at);
-
-    return `${time} UTC on ${date}`;
-}
-
-/**
  * The password-reset email. The reader's name shows only when their email is verified.
  *
  * @param user - The reader's email, name and whether the email is verified.
@@ -175,4 +162,17 @@ function linkWithEmail(path: string, email: string, siteUrl: string): string {
     link.hash = new URLSearchParams({ email }).toString();
 
     return link.href;
+}
+
+/**
+ * A notice's time, in UTC so it reads the same whatever zone the server is in.
+ *
+ * @param at - The moment.
+ * @returns For example "17:32 UTC on 27 Dec 2026".
+ */
+function utcStamp(at: Date): string {
+    const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(at);
+    const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: 'UTC' }).format(at);
+
+    return `${time} UTC on ${date}`;
 }

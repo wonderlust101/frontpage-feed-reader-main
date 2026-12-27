@@ -11,7 +11,7 @@ import type { Auth } from './auth.service';
  * @remarks Better Auth matches on the full URL, so the route keeps the whole path and createApp mounts this router
  * without a prefix (a prefix would be stripped). Changing the name or the password, and deleting the account, first check
  * that the page shows the reader who is signed in ({@link requireShownReader}). The last two also share a limit of 10
- * tries at the password in 5 minutes per reader, so someone at an open session can't guess it. Better Auth's own limits
+ * tries at the password in 5 minutes per reader, so these two routes can't be used to guess it. Better Auth's own limits
  * count by address: a second address would start over, and another site could use up a reader's tries. These checks
  * match the address as sent, so one that Better Auth would read differently never reaches it ({@link requireSameAddress}).
  * @param auth - The Better Auth instance.

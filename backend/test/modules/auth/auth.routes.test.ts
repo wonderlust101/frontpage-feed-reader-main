@@ -235,7 +235,7 @@ describe('POST /api/auth/delete-user', () => {
         expect((await reader.get('/api/auth/delete-user/callback?token=x')).status).toBe(404);
     });
 
-    test('another site can’t delete it', async () => {
+    test('signed out, it answers 401 and deletes nothing', async () => {
         const reader = await signUp(server.url);
         const res = await fetch(`${server.url}${DELETE_PATH}?reader=${reader.userId}`, {
             method: 'POST',
