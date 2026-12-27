@@ -7,7 +7,7 @@ import { FakeIntersectionObserver, resetIntersections } from '../../../helpers/i
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { SampleDeck } from '../../../../src/app/(marketing)/_components/sample-deck';
-import { SAMPLE_VIEWS, viewSummary } from '../../../../src/app/(marketing)/_data/sample-front-page';
+import { otherViewOf, SAMPLE_VIEWS, viewSummary } from '../../../../src/app/(marketing)/_data/sample-front-page';
 
 withDom();
 
@@ -32,7 +32,14 @@ afterEach(() => {
     resetIntersections();
 });
 
-const VIEWS = SAMPLE_VIEWS.map((view) => ({ key: view.key, name: view.name, summary: viewSummary(view) }));
+const VIEWS = SAMPLE_VIEWS.map((view) => ({
+    key: view.key,
+    name: view.name,
+    field: view.field,
+    icon: null,
+    summary: viewSummary(view),
+    opens: view.articles.map((article) => otherViewOf(article, view)),
+}));
 
 // The row's observer reports one sheet showing that much of itself.
 function report(sheetIndex: number, intersectionRatio: number) {
@@ -57,39 +64,92 @@ describe('SampleDeck', () => {
         const { deck, live } = renderDeck();
 
         expect(deck.dataset.view).toBe('all');
-        expect(live.textContent).toBe('All Items: 2 unread, from Sunday Skillet and Half Time.');
-        expect(screen.getByRole('button', { name: 'Previous: News' })).toBeTruthy();
+        expect(live.textContent).toBe('All Items: 7 unread, from Sunday Skillet, Half Time, Nearby Ledger, Tap-In and Tea and Cranky Loaf.');
+        expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Previous: Football' }).disabled).toBe(true);
+        expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Next: Cooking' }).disabled).toBe(false);
+    });
+
+    test('Next brings Cooking up, says what it shows, and renames the buttons', () => {
+        const { deck, live } = renderDeck();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Next: Cooking' }));
+
+        expect(deck.dataset.view).toBe('cooking');
+        expect(live.textContent).toBe('Cooking: 2 unread, from Sunday Skillet and Cranky Loaf.');
+        expect(screen.getByRole('button', { name: 'Previous: All Items' })).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Next: Football' })).toBeTruthy();
     });
 
-    test('Next brings Football up, says what it shows, and renames the buttons', () => {
+    test('a tab brings its own view up, and says it is the one shown', () => {
         const { deck, live } = renderDeck();
+        const pressed = () => screen.getAllByRole('button', { pressed: true }).map((tab) => tab.textContent);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Next: Football' }));
+        expect(pressed()).toEqual(['All Items']);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Football' }));
 
         expect(deck.dataset.view).toBe('football');
         expect(live.textContent).toBe('Football: 2 unread, from Half Time and Tap-In and Tea.');
-        expect(screen.getByRole('button', { name: 'Previous: All Items' })).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'Next: News' })).toBeTruthy();
+        expect(pressed()).toEqual(['Football']);
     });
 
-    test('Previous from the first view wraps around to News', () => {
-        const { deck, live } = renderDeck();
+    test('at the last sheet only the way back is left, and it has the focus', () => {
+        const { deck } = renderDeck();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Previous: News' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Next: Cooking' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Next: Football' }));
 
-        expect(deck.dataset.view).toBe('news');
-        expect(live.textContent).toBe('News: 2 unread, from Nearby Ledger.');
+        const back = screen.getByRole<HTMLButtonElement>('button', { name: 'Previous: Cooking' });
+
+        expect(deck.dataset.view).toBe('football');
+        expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Next: All Items' }).disabled).toBe(true);
+        expect(back.disabled).toBe(false);
+        expect(document.activeElement === back).toBe(true);
     });
 
     test('puts the current sheet in front and the others behind it', () => {
         const { deck } = renderDeck();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Next: Football' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Next: Cooking' }));
 
         const places = [...deck.querySelectorAll('li')].map((sheet) => sheet.dataset.place);
 
         expect(places).toEqual(['2', '0', '1']);
+    });
+
+    test('a click anywhere on the sheets flips to the next one, and round again', () => {
+        const { deck, row } = renderDeck();
+        const views = [1, 2, 3].map(() => {
+            fireEvent.click(row);
+
+            return deck.dataset.view;
+        });
+
+        expect(views).toEqual(['cooking', 'football', 'all']);
+    });
+
+    test('a click on a story opens another page that has it, and a story with no page of its own turns the sheet', () => {
+        const { deck, row } = renderDeck();
+
+        // Each story of the front sheet is 100px tall, one under the other.
+        for (const sheet of row.querySelectorAll('li')) {
+            for (const place of [0, 1, 2]) {
+                const story = document.createElement('div');
+
+                story.className = 'article-row';
+                story.getBoundingClientRect = () => ({ left: 0, right: 500, top: place * 100, bottom: place * 100 + 100 }) as DOMRect;
+                sheet.append(story);
+            }
+        }
+
+        const opened = [150, 50, 50, 50, 250].map((clientY) => {
+            fireEvent.click(row, { clientX: 20, clientY });
+
+            return deck.dataset.view;
+        });
+
+        // The midfielder, back, the stock, back, and the news.
+        expect(opened).toEqual(['football', 'all', 'cooking', 'all', 'cooking']);
     });
 
     test('the sheets are hidden from assistive tech and inert, and the row is never a Tab stop', () => {
@@ -110,8 +170,8 @@ describe('SampleDeck', () => {
         report(1, 0.9);
 
         expect(FakeIntersectionObserver.made[0]?.options?.root === row).toBe(true);
-        expect(deck.dataset.view).toBe('football');
-        expect(live.textContent).toBe('Football: 2 unread, from Half Time and Tap-In and Tea.');
+        expect(deck.dataset.view).toBe('cooking');
+        expect(live.textContent).toBe('Cooking: 2 unread, from Sunday Skillet and Cranky Loaf.');
     });
 
     test('a sheet barely in view in the narrow row changes nothing', () => {
@@ -123,7 +183,7 @@ describe('SampleDeck', () => {
         report(1, 0.2);
 
         expect(deck.dataset.view).toBe('all');
-        expect(live.textContent).toBe('All Items: 2 unread, from Sunday Skillet and Half Time.');
+        expect(live.textContent).toBe('All Items: 7 unread, from Sunday Skillet, Half Time, Nearby Ledger, Tap-In and Tea and Cranky Loaf.');
     });
 
     test('wide, where the sheets are stacked and the row does not scroll, the observer changes nothing', () => {
@@ -146,7 +206,7 @@ describe('SampleDeck', () => {
         const scrollTo = mock();
 
         row.scrollTo = scrollTo as unknown as typeof row.scrollTo;
-        fireEvent.click(screen.getByRole('button', { name: 'Next: Football' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Next: Cooking' }));
 
         expect(scrollTo.mock.calls).toEqual([[{ left: 335, behavior: 'smooth' }]]);
     });
@@ -164,7 +224,7 @@ describe('SampleDeck', () => {
         const scrollTo = mock();
 
         row.scrollTo = scrollTo as unknown as typeof row.scrollTo;
-        fireEvent.click(screen.getByRole('button', { name: 'Next: Football' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Next: Cooking' }));
 
         expect(scrollTo.mock.calls).toEqual([[{ left: 351, behavior: 'auto' }]]);
     });
@@ -177,31 +237,31 @@ describe('SampleDeck', () => {
         row.querySelectorAll('li')[2]!.getBoundingClientRect = () => ({ left: 650 }) as DOMRect;
         row.scrollTo = mock() as unknown as typeof row.scrollTo;
 
-        fireEvent.click(screen.getByRole('button', { name: 'Previous: News' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Football' }));
         report(1, 0.9);
 
-        expect(deck.dataset.view).toBe('news');
+        expect(deck.dataset.view).toBe('football');
 
         fireEvent.touchStart(row);
         report(1, 0.9);
 
-        expect(deck.dataset.view).toBe('football');
+        expect(deck.dataset.view).toBe('cooking');
     });
 
     test('each button keeps every view name in its box, showing only the one it goes to', () => {
         renderDeck();
 
-        const next = screen.getByRole('button', { name: 'Next: Football' });
+        const next = screen.getByRole('button', { name: 'Next: Cooking' });
         const shown = [...next.querySelectorAll('span > span')].filter((name) => !name.className.includes('invisible')).map((name) => name.textContent);
 
         expect(next.querySelectorAll('span > span')).toHaveLength(3);
-        expect(shown).toEqual(['Football']);
+        expect(shown).toEqual(['Cooking']);
     });
 
     test('when the row turns into a scroller, it is brought at once to the sheet the deck is on', () => {
         const { row } = renderDeck();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Previous: News' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Football' }));
         Object.defineProperty(row, 'scrollWidth', { value: 1000 });
         Object.defineProperty(row, 'clientWidth', { value: 375 });
         row.style.scrollPaddingInlineStart = '16px';

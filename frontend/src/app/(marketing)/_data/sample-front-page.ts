@@ -19,17 +19,19 @@ export interface SampleArticle {
 }
 
 export interface SampleView {
-    key: 'all' | 'football' | 'news';
+    key: 'all' | 'cooking' | 'football';
     name: string;
     icon: IconName;
     field: string;
     // The day heading's label: the day on All Items, the category's name on a category.
     heading: string;
+    // Newest first, the unread ones on top. As many as the tallest screen has room for.
     articles: SampleArticle[];
+    unread: number;
 }
 
 export interface SampleCategoryRow {
-    name: string;
+    name: SampleCategory | 'All Items';
     field: string;
     unread: number;
 }
@@ -76,17 +78,17 @@ const ARTICLES = {
         category: 'Football',
         time: '2h ago',
     },
-    pan: {
-        title: 'The pan you already own is probably fine',
-        summary: 'We cooked the same egg in six pans. The cheapest one came second, and here is why.',
-        source: 'Sunday Skillet',
-        category: 'Cooking',
-        time: '3h ago',
-    },
     bread: {
         title: 'Bread for people who forget to feed the starter',
         summary: 'A loaf that waits for you: no schedule, no guilt, and a crust that still sings.',
         source: 'Cranky Loaf',
+        category: 'Cooking',
+        time: '3h ago',
+    },
+    pan: {
+        title: 'The pan you already own is probably fine',
+        summary: 'We cooked the same egg in six pans. The cheapest one came second, and here is why.',
+        source: 'Sunday Skillet',
         category: 'Cooking',
         time: '4h ago',
     },
@@ -153,13 +155,6 @@ const ARTICLES = {
         category: 'Cooking',
         time: '7h ago',
     },
-    bakery: {
-        title: 'The bakery that opens when everyone else goes home',
-        summary: 'Bread at midnight, gossip until two. We joined the queue.',
-        source: 'Nearby Ledger',
-        category: 'News',
-        time: '8h ago',
-    },
     groundskeeper: {
         title: 'The groundskeeper who knows every blade by name',
         summary: 'Forty years, one pitch and a very strong opinion about dogs.',
@@ -183,17 +178,45 @@ export const SAMPLE_ARTICLE_IDS = Object.keys(ARTICLES) as SampleArticleId[];
 // The moment behind every article's `time`, for the item's own date fields: nobody sees or hears it.
 const SAMPLE_MOMENT = '2026-12-17T12:00:00Z';
 
+// How many are unread, the same in every picture.
+export const UNREAD: Record<SampleCategory, number> = { News: 3, Cooking: 2, Football: 2 };
+export const ALL_UNREAD = UNREAD.News + UNREAD.Cooking + UNREAD.Football;
+
 export const SAMPLE_VIEWS: SampleView[] = [
-    { key: 'all', name: 'All Items', icon: 'all-items', field: 'var(--color-field-lemon)', heading: 'Today', articles: sampleArticles(['stock', 'midfielder']) },
-    { key: 'football', name: 'Football', icon: 'sport', field: 'var(--color-field-leaf)', heading: 'Football', articles: sampleArticles(['midfielder', 'tuesday']) },
-    { key: 'news', name: 'News', icon: 'news', field: 'var(--color-field-coral)', heading: 'News', articles: sampleArticles(['briefing', 'library']) },
+    {
+        key: 'all',
+        name: 'All Items',
+        icon: 'all-items',
+        field: 'var(--color-field-lemon)',
+        heading: 'Today',
+        articles: sampleArticles(['stock', 'midfielder', 'briefing', 'library', 'tuesday', 'bread']),
+        unread: ALL_UNREAD,
+    },
+    {
+        key: 'cooking',
+        name: 'Cooking',
+        icon: 'food',
+        field: SAMPLE_FIELDS.Cooking,
+        heading: 'Cooking',
+        articles: sampleArticles(['stock', 'bread', 'pan', 'beans', 'soup', 'knife']),
+        unread: UNREAD.Cooking,
+    },
+    {
+        key: 'football',
+        name: 'Football',
+        icon: 'sport',
+        field: SAMPLE_FIELDS.Football,
+        heading: 'Football',
+        articles: sampleArticles(['midfielder', 'tuesday', 'keeper', 'away', 'boring', 'groundskeeper']),
+        unread: UNREAD.Football,
+    },
 ];
 
 export const SAMPLE_CATEGORY_ROWS: SampleCategoryRow[] = [
-    { name: 'All Items', field: 'var(--color-field-lemon)', unread: 7 },
-    { name: 'News', field: SAMPLE_FIELDS.News, unread: 3 },
-    { name: 'Cooking', field: SAMPLE_FIELDS.Cooking, unread: 2 },
-    { name: 'Football', field: SAMPLE_FIELDS.Football, unread: 2 },
+    { name: 'All Items', field: 'var(--color-field-lemon)', unread: ALL_UNREAD },
+    { name: 'News', field: SAMPLE_FIELDS.News, unread: UNREAD.News },
+    { name: 'Cooking', field: SAMPLE_FIELDS.Cooking, unread: UNREAD.Cooking },
+    { name: 'Football', field: SAMPLE_FIELDS.Football, unread: UNREAD.Football },
 ];
 
 export function sampleArticles(ids: readonly SampleArticleId[]): SampleArticle[] {
@@ -225,9 +248,18 @@ export function sampleRowTime(article: SampleArticle): RowTime {
     return { label: article.time, dateTime: SAMPLE_MOMENT, full: article.time };
 }
 
+// Another view that has the story: its category's, or from there All Items. News has none.
+export function otherViewOf(article: SampleArticle, view: SampleView): SampleView['key'] | null {
+    if (view.key !== 'all')
+        return 'all';
+
+    return SAMPLE_VIEWS.find(({ name }) => name === article.category)?.key ?? null;
+}
+
 // What the live line says when a view comes to the front: "Football: 2 unread, from Half Time and Tap-In and Tea."
 export function viewSummary(view: SampleView): string {
-    const sources = [...new Set(view.articles.map((article) => article.source))];
+    const sources = [...new Set(view.articles.slice(0, view.unread).map((article) => article.source))];
+    const last = sources.pop();
 
-    return `${view.name}: ${view.articles.length} unread, from ${sources.join(' and ')}.`;
+    return `${view.name}: ${view.unread} unread, from ${sources.length ? `${sources.join(', ')} and ` : ''}${last}.`;
 }

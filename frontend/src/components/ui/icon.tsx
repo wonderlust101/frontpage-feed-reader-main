@@ -100,6 +100,7 @@ import {
     Undo2,
     User,
     UserRoundPlus,
+    Utensils,
     Volume2,
     Plug,
     Unlink,
@@ -264,6 +265,7 @@ export const ICONS = {
     'caught-up': Coffee,
 
     // The landing page's sample categories, and what its accessibility rows name.
+    food: Utensils,
     sport: Trophy,
     news: Newspaper,
     sound: Volume2,

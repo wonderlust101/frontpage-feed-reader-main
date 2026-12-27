@@ -1,5 +1,5 @@
-// The share card for /: the logo and the labelled headline on the page ground, drawn once at build. next/og reads
-// neither Tailwind nor the light-dark tokens, so its colours are the light theme's hex values.
+// The share card for /: the top of the page (hero.tsx) without its date, drawn once at build. next/og reads neither
+// Tailwind nor the light-dark tokens, so its colours are the light theme's hex values.
 
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -15,30 +15,24 @@ const INK = '#0a0a0a';
 // build rather than drawing the card in a fallback face.
 const font = await readFile(join(process.cwd(), 'src/app/(marketing)/_assets/bricolage-grotesque-bold.ttf'));
 
-function Label({ text, color, tilt }: { text: string; color: string; tilt: number }) {
-    return (
-        <span
-            style={{
-                display: 'flex',
-                margin: '0 0 0 28px',
-                padding: '0 20px 10px',
-                border: `6px solid ${INK}`,
-                borderRadius: 26,
-                background: color,
-                boxShadow: `8px 8px 0 ${INK}`,
-                transform: `rotate(${tilt}deg)`,
-            }}
-        >
-            {text}
-        </span>
-    );
-}
-
 export default function OpengraphImage() {
     return new ImageResponse(
-        <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', padding: '56px 72px', background: '#efefef', color: INK, fontFamily: 'Bricolage' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 44, letterSpacing: '-0.03em' }}>
-                <svg width="56" height="56" viewBox="0 0 32 32">
+        <div
+            style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '100%',
+                height: '100%',
+                padding: '0 64px',
+                background: '#efefef',
+                color: INK,
+                fontFamily: 'Bricolage',
+            }}
+        >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 27, fontSize: 184, lineHeight: 1, letterSpacing: '-0.045em' }}>
+                <svg width="158" height="158" viewBox="0 0 32 32">
                     <rect width="32" height="32" rx="7" fill="#ffd000" />
                     <g fill={INK}>
                         <rect x="8" y="7" width="5" height="18" rx="1" />
@@ -49,16 +43,10 @@ export default function OpengraphImage() {
                 </svg>
                 Frontpage
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, fontSize: 124, lineHeight: 1, letterSpacing: '-0.04em' }}>
-                <span style={{ display: 'flex', alignItems: 'center' }}>
-                    All the
-                    <Label text="News" color="#04acfb" tilt={-3} />
-                </span>
-                <span style={{ display: 'flex', alignItems: 'center', marginTop: 30 }}>
-                    You
-                    <Label text="Asked For." color="#63de44" tilt={2} />
-                </span>
+            <div style={{ display: 'flex', justifyContent: 'center', width: '100%', marginTop: 44, padding: '14px 0', borderTop: `10px solid ${INK}`, borderBottom: `4px solid ${INK}`, fontSize: 34 }}>
+                Your Blogs, Newsletters and News Sites
             </div>
+            <div style={{ display: 'flex', marginTop: 44, fontSize: 80, lineHeight: 1.05, letterSpacing: '-0.03em' }}>All the News You Asked For.</div>
         </div>,
         { ...size, fonts: [{ name: 'Bricolage', data: font, weight: 700, style: 'normal' }] },
     );

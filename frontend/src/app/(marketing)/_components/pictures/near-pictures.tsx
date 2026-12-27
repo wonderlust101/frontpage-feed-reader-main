@@ -8,7 +8,8 @@ import { whenNear } from '../when-near';
 const load = () => import('./all-pictures');
 
 export const CategoryPicture = whenNear(async () => (await load()).CategoryPicture);
-export const LayoutsPicture = whenNear(async () => (await load()).LayoutsPicture);
+// The one with something to use in it.
+export const LayoutsPicture = whenNear(async () => (await load()).LayoutsPicture, { wakesOnTab: true });
 export const ReadingPicture = whenNear(async () => (await load()).ReadingPicture);
 export const EyesPicture = whenNear(async () => (await load()).EyesPicture);
 export const KeyboardPicture = whenNear(async () => (await load()).KeyboardPicture);

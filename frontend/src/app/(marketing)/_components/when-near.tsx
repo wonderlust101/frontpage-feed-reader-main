@@ -1,13 +1,18 @@
 'use client';
 
 // A picture the server draws and the browser leaves alone until someone is within a screen of it: only then does its script
-// load and React take it over. So the page carries it once, as HTML, and it stays if the script can't load or there is none.
+// load and React take it over. So the page carries it once, as HTML nobody can use, and it stays if the script can't load.
 
 import { use, useEffect, useRef, useState, type ComponentType } from 'react';
 
 type Load<Props> = () => Promise<ComponentType<Props>>;
 
-export function whenNear<Props extends object>(load: Load<Props>): ComponentType<Props> {
+interface WhenNearOptions {
+    // For a picture with something to use in it: whoever goes by keyboard finds it awake, however far down it is.
+    wakesOnTab?: boolean;
+}
+
+export function whenNear<Props extends object>(load: Load<Props>, { wakesOnTab = false }: WhenNearOptions = {}): ComponentType<Props> {
     // The server's copy, loaded once. A Suspense boundary would put the picture at the page's end, for a script to move in.
     let onServer: ReturnType<Load<Props>> | undefined;
 
@@ -22,9 +27,13 @@ export function whenNear<Props extends object>(load: Load<Props>): ComponentType
             if (!box)
                 return;
 
+            const abort = new AbortController();
             let isGone = false;
 
             async function wake() {
+                observer.disconnect();
+                abort.abort();
+
                 try {
                     const Loaded = await load();
 
@@ -40,7 +49,6 @@ export function whenNear<Props extends object>(load: Load<Props>): ComponentType
                     if (!entries.some((entry) => entry.isIntersecting))
                         return;
 
-                    observer.disconnect();
                     void wake();
                 },
                 { rootMargin: '100% 0px' },
@@ -52,9 +60,13 @@ export function whenNear<Props extends object>(load: Load<Props>): ComponentType
             else
                 void wake();
 
+            if (wakesOnTab)
+                window.addEventListener('keydown', ({ key }) => key === 'Tab' && void wake(), { signal: abort.signal });
+
             return () => {
                 isGone = true;
                 observer.disconnect();
+                abort.abort();
             };
         }, []);
 
@@ -65,7 +77,7 @@ export function whenNear<Props extends object>(load: Load<Props>): ComponentType
 
             return (
                 <div className="landing-near">
-                    <div className="landing-far">
+                    <div className="landing-far" aria-hidden="true" inert>
                         <Drawn {...props} />
                     </div>
                 </div>
@@ -91,7 +103,7 @@ export function whenNear<Props extends object>(load: Load<Props>): ComponentType
                 ) : null}
                 {/* Given as raw HTML, the server's markup is never compared or cleared while React takes over the page around it. */}
                 {isSwapped ? null : (
-                    <div key="server" ref={boxRef} className="landing-far" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: '' }} />
+                    <div key="server" ref={boxRef} className="landing-far" aria-hidden="true" inert suppressHydrationWarning dangerouslySetInnerHTML={{ __html: '' }} />
                 )}
             </div>
         );

@@ -1,84 +1,247 @@
 /* Landing page (app/(marketing)). Cards on the page ground: a black edge and slab in light; in dark a lighter black */
 /* surface with the grey slab colour. On a coloured band they keep black edges in both themes (--landing-line). */
 @layer components {
-    .landing-page {
+    /* The room the bar takes at the top of the screen (landing-header.tsx): what fills a screen keeps clear of it, and so */
+    /* does focus scrolled into view (WCAG 2.4.11), except the bar's own, which is always there. */
+    html:has(.landing-page) {
+        --landing-bar-h: 3.875rem;
+    }
+
+    html:has(.landing-main :focus, .landing-footer :focus) {
+        scroll-padding-block: calc(var(--landing-bar-h) + 1rem) 1rem;
+    }
+
+    /* Too little screen to give any away: very large text, a short window, a phone on its side. */
+    @media (width < 20rem), (max-height: 26rem) {
+        html:has(.landing-page) {
+            --landing-bar-h: 0px;
+        }
+
+        .landing-page .landing-sticky {
+            display: none;
+        }
+    }
+
+    /* Declared again in a box with a theme of its own, as the tokens are. */
+    .landing-page,
+    .landing-page [data-theme-scope] {
         --landing-card: light-dark(var(--color-workspace), var(--color-ground-2));
         --landing-line: light-dark(var(--color-on-field), var(--color-slab));
         --landing-edge: light-dark(var(--color-on-field), var(--color-paper));
+    }
+
+    .landing-page {
+        --landing-bit: clamp(10.4px, 2.8vw, 17px);
     }
 
     .landing-gutter {
         padding-inline: clamp(1rem, 0.4rem + 2.6vw, 4.5rem);
     }
 
-    .landing-bar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px 16px;
-        padding-block: 14px;
+    /* The header lies on the hero, and the hero's words lie on its stickers (z-index 5). */
+    .landing-page,
+    .landing-main {
+        position: relative;
     }
 
-    /* The logo link's hit area reaches 44px+ without moving the bar. */
-    .landing-home {
-        display: inline-flex;
-        padding-block: 9px;
-        margin-block: -9px;
-    }
-
-    .landing-hero {
-        display: grid;
-        justify-items: center;
-        gap: 14px;
-        padding-top: clamp(4px, 1.5vw, 16px);
-        text-align: center;
+    /* Clips a sticker past the page's edge, without becoming a scroller. */
+    .landing-main {
         overflow-x: clip;
     }
 
-    /* Big enough to carry the first screen, capped by the viewport's height so the buttons stay above the fold. */
+    .landing-bar {
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: 30;
+        display: flex;
+        justify-content: flex-end;
+        /* Room for the whole focus ring under the screen's edge. */
+        padding-block: 22px 14px;
+    }
+
+    /* Slides in from above. Hidden it can't be reached, but it never goes while something in it has focus. */
+    .landing-sticky {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        height: var(--landing-bar-h);
+        border-bottom: 2px solid var(--color-ink);
+        background: var(--color-ground);
+        font-size: var(--text-ui);
+        container: landing-sticky / inline-size;
+
+        &:not([data-shown], :focus-within) {
+            translate: 0 -100%;
+            visibility: hidden;
+        }
+
+        @media print {
+            display: none;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        :where(:root:not([data-motion='reduce'])) .landing-sticky {
+            transition: translate 250ms var(--ease-out);
+
+            &:not([data-shown], :focus-within) {
+                transition:
+                    translate 200ms var(--ease-out),
+                    visibility 0s 200ms;
+            }
+        }
+    }
+
+    /* As wide as a finger, also when the logo is its mark alone. */
+    .landing-sticky .landing-home {
+        padding-inline: 8px;
+        margin-inline: -8px;
+    }
+
+    .landing-sticky-ways {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        white-space: nowrap;
+    }
+
+    /* On a phone the logo is its mark alone (the name is still the link's), so both ways in fit. With very large text only */
+    /* Try It Now does; Sign In is at the top and the end of the page too. */
+    @container landing-sticky (width < 17em) {
+        .landing-sticky-sign-in {
+            display: none;
+        }
+    }
+
+    @container landing-sticky (width < 27em) {
+        .landing-sticky .landing-home > span > span {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+    }
+
+    /* The logo link's hit area reaches 44px+ without moving its line. */
+    .landing-home {
+        display: inline-flex;
+        padding-block: 12px;
+        margin-block: -12px;
+    }
+
+    /* The hero is one screen, and only the name is large: sizes follow the width, held by the height, so the buttons are */
+    /* always on the first screen. svh: a phone's bars sliding away don't resize it. */
+    .landing-hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: center;
+        justify-items: center;
+        gap: clamp(10px, 2svh, 32px);
+        min-height: 100svh;
+        padding-block: clamp(50px, 6.6svh, 84px) clamp(18px, 3svh, 48px);
+        text-align: center;
+
+        > * {
+            position: relative;
+            z-index: 6;
+        }
+    }
+
+    .landing-name {
+        padding-bottom: 0.06em;
+        font-size: min(11.2vw, 24svh, 21.5rem);
+        line-height: 0.86;
+        white-space: nowrap;
+
+        > a {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.16em;
+        }
+
+        /* !important: the mark writes its own size inline. Its last row of pixels can fall outside its box. */
+        svg {
+            overflow: visible;
+            width: 0.86em !important;
+            height: 0.86em !important;
+        }
+
+        span {
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-variation-settings: 'opsz' 96;
+            line-height: 1;
+            letter-spacing: -0.045em;
+        }
+    }
+
+    .landing-dateline {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 6px 32px;
+        width: min(64vw, 147svh);
+        padding: 0.55em 0.15em;
+        border-block: solid var(--color-ink);
+        border-block-width: 6px 2px;
+        font-size: calc(clamp(0.9375rem, 0.72rem + 0.42vw, 1.4rem) * var(--text-scale));
+        font-weight: 600;
+        text-align: start;
+
+        > :last-child {
+            text-align: end;
+        }
+    }
+
+    .landing-pitch {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        gap: clamp(12px, 2.3svh, 36px);
+        padding-top: clamp(6px, 2.2svh, 38px);
+    }
+
+    /* As large as the features' titles, and still well under the name, which leads. */
     .landing-headline {
-        max-width: 12ch;
         margin: 0;
         font-family: var(--font-display);
-        font-size: min(calc(clamp(3rem, 0.6rem + 7vw, 9.6rem) * var(--text-scale)), 13.2vw, 10vh);
+        font-size: min(calc(max(4.45vw, 3.05rem) * var(--text-scale)), 11.5svh, 7.5rem);
         font-weight: 700;
         font-variation-settings: 'opsz' 96;
-        line-height: 0.95;
-        letter-spacing: -0.04em;
+        line-height: 1;
+        letter-spacing: -0.03em;
         text-wrap: balance;
     }
 
-    @media (max-width: 900px) {
-        .landing-headline {
-            font-size: min(calc(3rem * var(--text-scale)), 13.2vw);
+    .landing-intro {
+        max-width: min(40em, 64vw);
+        color: var(--color-ink-2);
+        font-size: calc(clamp(1.0625rem, 0.76rem + 0.56vw, 1.75rem) * var(--text-scale));
+        line-height: 1.5;
+        text-wrap: balance;
+    }
+
+    /* Room for a line more, so the lines can be shorter. */
+    @media (min-width: 1440px) and (min-height: 800px) {
+        .landing-intro {
+            max-width: min(36em, 64vw);
         }
     }
 
-    @media (max-height: 520px) {
-        .landing-headline {
-            font-size: min(calc(3rem * var(--text-scale)), 13.2vw, 11.5vh);
-        }
-
-        .landing-hero {
-            padding-top: 0;
-        }
-
-        .landing-bar {
-            padding-block: 12px;
-        }
+    .landing-account-line {
+        max-width: min(46em, 60vw);
+        color: var(--color-muted);
+        font-size: calc(clamp(0.9375rem, 0.78rem + 0.3vw, 1.25rem) * var(--text-scale));
+        text-wrap: balance;
     }
 
-    /* A word on a field label: never wraps; its edge is ink in light and paper in dark, like a sticker on that ground. */
-    .landing-label {
-        display: inline-block;
-        margin-block: 0.05em;
-        padding: 0.02em 0.16em 0.1em;
-        border: max(3px, 0.04em) solid var(--landing-edge);
-        border-radius: 0.22em;
-        box-shadow: 4px 4px 0 var(--color-slab);
-        color: var(--color-on-field);
-        white-space: nowrap;
+    .landing-ways-in {
+        width: 100%;
     }
 
     .landing-buttons {
@@ -86,26 +249,246 @@
         flex-wrap: wrap;
         align-items: center;
         justify-content: center;
-        gap: 12px;
-        max-width: 100%;
+        gap: clamp(12px, 1.1vw, 24px);
     }
 
-    .landing-account-line {
-        max-width: 30rem;
-        color: var(--color-muted);
-        font-size: var(--text-meta);
+    @media (max-width: 759px) {
+        /* The room under the words is the stickers' (--landing-bit is a sticker's em). */
+        .landing-hero {
+            padding-block: 4rem calc(var(--landing-bit) * 9.6);
+        }
+
+        .landing-name {
+            font-size: 15.8vw;
+        }
+
+        .landing-dateline {
+            justify-content: center;
+            width: 100%;
+            border-top-width: 4px;
+
+            > :first-child {
+                display: none;
+            }
+
+            > :last-child {
+                text-align: center;
+            }
+
+            /* Without a script there is no date to show, so the line says what the page is for instead. */
+            @media (scripting: none) {
+                > :first-child {
+                    display: block;
+                    text-align: center;
+                }
+
+                > :last-child {
+                    display: none;
+                }
+            }
+        }
+
+        .landing-headline {
+            font-size: min(calc(2.1rem * var(--text-scale)), 13vw);
+        }
+
+        /* Past six lines "balance" gives up; "pretty" still leaves no word alone. */
+        .landing-intro {
+            max-width: 100%;
+            text-wrap: pretty;
+        }
+
+        .landing-account-line {
+            max-width: 100%;
+        }
+
+        .landing-buttons {
+            flex-direction: column;
+            align-items: stretch;
+            width: min(100%, 20rem);
+            margin-inline: auto;
+        }
     }
 
-    /* The product slice: Lemon, then the colour of the category in front. */
+    /* A short laptop window. */
+    @media (min-width: 760px) and (max-height: 720px) {
+        .landing-dateline {
+            padding-block: 0.28em;
+            border-top-width: 4px;
+        }
+
+        .landing-intro {
+            font-size: calc(1.0625rem * var(--text-scale));
+        }
+
+        .landing-account-line {
+            line-height: 1.4;
+        }
+    }
+
+    /* A phone on its side. Not a narrow window that is short from zooming in: Sign In needs the room above the name there. */
+    @media (max-height: 480px) and (min-aspect-ratio: 1/1) and (min-width: 480px) {
+        .landing-hero {
+            gap: 5px;
+            padding-block: 26px 8px;
+        }
+
+        .landing-name {
+            font-size: 20svh;
+        }
+
+        .landing-dateline {
+            padding-block: 0.05em;
+            border-top-width: 3px;
+            font-size: calc(0.875rem * var(--text-scale));
+        }
+
+        .landing-pitch {
+            gap: 7px;
+            padding-top: 4px;
+        }
+
+        .landing-headline {
+            font-size: max(7.4svh, calc(1.45rem * var(--text-scale)));
+        }
+
+        .landing-intro {
+            font-size: calc(0.875rem * var(--text-scale));
+            line-height: 1.3;
+        }
+
+        .landing-account-line {
+            font-size: calc(0.875rem * var(--text-scale));
+            line-height: 1.3;
+        }
+    }
+
+    /* The box the sample holds still in while the stickers land (sticker-story.ts): taller than the stage in it for as */
+    /* long as that lasts, and otherwise the same. It wears the sample's colour, for the moment it lets go. */
+    .landing-pin {
+        margin-top: 20px;
+        background: var(--color-field-lemon);
+        transition: background-color 450ms var(--ease-out);
+    }
+
+    /* The sample and the stickers move as one, held by the browser itself: put right by script, they would shake. Over */
+    /* the hero's ground and under its words. */
+    /* A screen tall whatever is tried out in it (use-fit-sheet.ts), or the page would get shorter for a moment. */
+    .landing-stage {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        min-height: 100svh;
+    }
+
+    /* Not laid out until its script is there to place it: a slow phone has the words to draw first. */
+    .landing-pin:not([data-has-story]) .landing-desk {
+        display: none;
+    }
+
+    .landing-desk {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        font-size: clamp(9.5px, min(1.12vw, 1.8svh), 26px);
+        pointer-events: none;
+
+        /* Nearly square windows have the least room beside the name, so there the stickers follow the height too. */
+        @media (min-width: 760px) and (max-width: 2199px) and (max-aspect-ratio: 1/1) {
+            font-size: min(1.75vw, 1.25svh);
+        }
+
+        /* The biggest screens spread the stickers out; they don't blow them up. */
+        @media (min-width: 2200px) {
+            font-size: 1.25rem;
+        }
+
+        @media (max-width: 759px) {
+            font-size: var(--landing-bit);
+        }
+    }
+
+    /* The app's die-cut look, sized together in em. */
+    .landing-piece {
+        position: absolute;
+        top: 0;
+        left: 0;
+        color: var(--color-on-field);
+        line-height: 1.2;
+        opacity: 0;
+        will-change: transform;
+
+        > * {
+            box-sizing: border-box;
+        }
+    }
+
+    .landing-story,
+    .landing-letter,
+    .landing-topic {
+        display: grid;
+        border: 0.19em solid var(--color-on-field);
+        box-shadow: 0.25em 0.25em 0 var(--color-slab);
+        background: var(--color-paper);
+    }
+
+    .landing-story {
+        width: 14.6em;
+        padding-bottom: 0.85em;
+        border-radius: 0.95em;
+        overflow: hidden;
+
+        > strong {
+            padding: 0.6em 0.75em 0.3em;
+            font-family: var(--font-display);
+            font-size: 1.16em;
+            font-weight: 700;
+            line-height: 1.12;
+            letter-spacing: -0.01em;
+        }
+
+        > em {
+            padding: 0 0.95em;
+            color: oklch(from var(--color-on-field) 0.41 c h);
+            font-size: 0.88em;
+            font-style: normal;
+        }
+    }
+
+    .landing-letter,
+    .landing-topic {
+        place-items: center;
+    }
+
+    .landing-letter {
+        border-radius: 0.9em;
+
+        > b {
+            font-family: var(--font-display);
+            font-size: 1.9em;
+            font-weight: 700;
+            line-height: 1;
+        }
+    }
+
+    .landing-topic {
+        border-radius: 50%;
+    }
+
+    /* The product slice: Lemon, then the colour of the category in front. A whole screen, whatever the sheet's size. */
     .landing-band {
         --landing-card: light-dark(var(--color-workspace), var(--color-ground-2));
         --landing-line: var(--color-on-field);
         --sticker-edge-color: var(--color-on-field);
+        /* Its sheets and tabs stay under the stickers that land on them. */
+        isolation: isolate;
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: center;
         justify-items: center;
         gap: 18px;
-        margin-top: 20px;
-        padding: 24px clamp(1rem, 0.4rem + 2.6vw, 4.5rem) 40px;
+        min-height: 100svh;
+        padding: calc(var(--landing-bar-h) + 14px) clamp(1rem, 0.4rem + 2.6vw, 4.5rem) 24px;
         border-top: 3px solid var(--color-on-field);
         background: var(--color-field-lemon);
         color: var(--color-on-field);
@@ -113,18 +496,35 @@
         transition: background-color 450ms var(--ease-out);
     }
 
-    .landing-band:has([data-view='football']) {
+    :is(.landing-pin, .landing-band):has([data-view='cooking']) {
+        background: var(--color-field-tangerine);
+    }
+
+    :is(.landing-pin, .landing-band):has([data-view='football']) {
         background: var(--color-field-leaf);
     }
 
-    .landing-band:has([data-view='news']) {
-        background: var(--color-field-coral);
+    .landing-band-title {
+        font-family: var(--font-display);
+        font-size: calc(clamp(1.9rem, 0.9rem + 1.7vw, 3.1rem) * var(--text-scale));
+        font-weight: 700;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        text-align: center;
+        text-wrap: balance;
     }
 
     .landing-band-note {
+        max-width: 38em;
         margin-top: 14px;
         font-size: var(--text-meta);
         font-weight: 500;
+        text-align: center;
+        text-wrap: balance;
+
+        @media (min-width: 761px) {
+            font-size: calc(clamp(0.9375rem, 0.62rem + 0.42vw, 1.3rem) * var(--text-scale));
+        }
     }
 
     .landing-card {
@@ -135,18 +535,133 @@
         color: var(--color-ink);
     }
 
-    /* The sample deck. Wide: one whole sheet on two blank ones, each tilted a little; flipping brings the next up. */
+    /* The sample deck. Wide: one whole sheet on two blank ones, each tilted a little; flipping brings the next up. It is */
+    /* as wide as the width and the height allow, then drawn larger (--sheet-scale) with as many stories as fit */
+    /* (use-fit-sheet.ts). Zoom keeps its lines and gaps in proportion, and its text sharp. */
     .landing-deck {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         justify-items: center;
-        width: min(860px, 86%);
-        max-width: 100%;
-        margin-top: 34px;
+        width: calc(max(min(860px, 86vw), min(74vw, 132svh)) / var(--sheet-scale, 1));
+        margin-top: clamp(20px, 3svh, 44px);
+        zoom: var(--sheet-scale, 1);
+    }
+
+    .landing-deck:not([data-stories]) .landing-sheet li:nth-child(n + 3),
+    .landing-deck[data-stories='2'] .landing-sheet li:nth-child(n + 3),
+    .landing-deck[data-stories='3'] .landing-sheet li:nth-child(n + 4),
+    .landing-deck[data-stories='4'] .landing-sheet li:nth-child(n + 5),
+    .landing-deck[data-stories='5'] .landing-sheet li:nth-child(n + 6) {
+        display: none;
+    }
+
+    /* The front sheet's tab is open: taller, with no line between it and the sheet. */
+    .landing-deck-tabs {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-self: start;
+        gap: 8px;
+        margin: 0 20px -2px;
+    }
+
+    /* It rises by growing, its foot on the sheet, and takes up no more room than before. */
+    .landing-deck-tab {
+        --rise: 0px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: calc(44px + var(--rise));
+        margin-top: calc(var(--rise) * -1);
+        padding: 0 18px calc(4px + var(--rise));
+        border: 2px solid var(--color-on-field);
+        border-radius: 12px 12px 0 0;
+        color: var(--color-on-field);
+        font-family: var(--font-display);
+        font-size: var(--text-ui);
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
+
+        &[aria-pressed='true'] {
+            min-height: calc(50px + var(--rise));
+            padding-bottom: calc(8px + var(--rise));
+            border-bottom-color: transparent;
+        }
+
+        &:not([aria-pressed='true']):hover {
+            text-decoration: underline;
+            text-decoration-thickness: 2px;
+            text-underline-offset: 4px;
+        }
+    }
+
+    /* A tab and the sheet in front rise under the mouse and sink when pressed, as the buttons do. */
+    @media (prefers-reduced-motion: no-preference) {
+        :where(:root:not([data-motion='reduce'])) .landing-deck-tab {
+            transition:
+                min-height 150ms var(--ease-out),
+                margin-top 150ms var(--ease-out),
+                padding-bottom 150ms var(--ease-out);
+        }
+
+        :where(:root:not([data-motion='reduce'])) .landing-deck-tabs,
+        :where(:root:not([data-motion='reduce'])) [data-place='0'] > .landing-card {
+            transition:
+                translate 150ms var(--ease-out),
+                box-shadow 150ms var(--ease-out);
+        }
+    }
+
+    @media (hover: hover) and (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+        :where(:root:not([data-motion='reduce'])) .landing-deck-tab[aria-pressed='false']:hover {
+            --rise: 3px;
+        }
+
+        /* The tabs stand on the sheet. */
+        :where(:root:not([data-motion='reduce'])) .landing-deck:has(.landing-deck-row:hover) .landing-deck-tabs,
+        :where(:root:not([data-motion='reduce'])) .landing-deck-row:hover [data-place='0'] > .landing-card {
+            translate: -3px -3px;
+        }
+
+        :where(:root:not([data-motion='reduce'])) .landing-deck-row:hover [data-place='0'] > .landing-card {
+            box-shadow: 6px 6px 0 var(--color-slab);
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        :where(:root:not([data-motion='reduce'])) .landing-deck-tab:is([aria-pressed]):active {
+            --rise: -2px;
+        }
+
+        :where(:root:not([data-motion='reduce'])) .landing-deck:has(.landing-deck-row:active) .landing-deck-tabs,
+        :where(:root:not([data-motion='reduce'])) .landing-deck-row:active [data-place='0'] > .landing-card {
+            translate: 2px 2px;
+        }
+
+        :where(:root:not([data-motion='reduce'])) .landing-deck-row:active [data-place='0'] > .landing-card {
+            box-shadow: 0 0 0 var(--color-slab);
+        }
+    }
+
+    /* The colours that tell the tabs apart are gone: the open one is underlined. */
+    @media (forced-colors: active) {
+        .landing-deck-tab[aria-pressed='true'] {
+            text-decoration: underline;
+            text-decoration-thickness: 3px;
+            text-underline-offset: 4px;
+        }
     }
 
     .landing-deck-row {
         width: 100%;
         outline: none;
+
+        @media (scripting: enabled) {
+            cursor: pointer;
+        }
     }
 
     .landing-deck-sheets {
@@ -159,7 +674,6 @@
     .landing-deck-sheets > li {
         position: relative;
         grid-area: 1 / 1;
-        padding-top: 36px;
         transition:
             rotate 450ms var(--ease-out),
             translate 450ms var(--ease-out);
@@ -211,37 +725,59 @@
         height: 100%;
         padding: 0 8px;
         overflow: hidden;
+
+        /* The sheets are as tall as the tallest, and a shorter one's stories share what is left. */
+        > .day-group {
+            display: grid;
+            grid-template-rows: auto 1fr;
+            height: 100%;
+
+            > ul {
+                display: grid;
+                grid-auto-rows: 1fr;
+            }
+        }
+
+        .article-row > article {
+            height: 100%;
+        }
     }
 
-    /* Wraps onto two lines when large text leaves no room for both buttons on one. */
+    /* A phone's way between the sheets. Wraps onto two lines when large text leaves no room for both buttons on one. */
     .landing-deck-nav {
-        display: flex;
+        display: none;
         flex-wrap: wrap;
         align-items: center;
         justify-content: center;
-        gap: 12px 20px;
+        gap: 12px;
         max-width: 100%;
-        margin-top: 52px;
+        margin-top: 20px;
     }
 
     .landing-deck-button {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        height: 44px;
-        padding: 0 18px;
+        max-width: 100%;
+        min-height: 44px;
+        padding: 0 min(14px, 3vw);
         border: 1.5px solid var(--color-on-field);
         border-radius: var(--radius-control);
         background: var(--landing-card);
         color: var(--color-ink);
         font-size: var(--text-ui);
         font-weight: 600;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
         cursor: pointer;
         transition:
             translate 150ms var(--ease-out),
             box-shadow 150ms var(--ease-out),
             scale 150ms var(--ease-out);
+
+        /* Nothing that way: its place stays, so the other doesn't move. */
+        &:disabled {
+            visibility: hidden;
+        }
     }
 
     /* Presses like the app's buttons: rises 1px onto an ink slab under a mouse (not left raised after a tap), sinks */
@@ -305,12 +841,26 @@
     /* the row (it is outside the inert sheets), and the buttons stay the accessible way through. */
     @media (max-width: 760px) {
         .landing-band {
-            padding: 32px 16px 28px;
+            justify-items: start;
+            padding: calc(var(--landing-bar-h) + 14px) 16px 20px;
+        }
+
+        .landing-band-title {
+            font-size: min(calc(1.4rem * var(--text-scale)), 13vw);
+            text-align: start;
+        }
+
+        .landing-band-note {
+            text-align: start;
         }
 
         .landing-deck {
             width: 100%;
             margin-top: 0;
+        }
+
+        .landing-deck-tabs {
+            display: none;
         }
 
         .landing-deck-row {
@@ -324,13 +874,21 @@
             overscroll-behavior-x: contain;
         }
 
+        /* Room for the sheets' shadows, which the row would cut off: under them, and after the last. */
         .landing-deck-sheets {
             display: flex;
             gap: 12px;
+            padding-bottom: 5px;
+
+            &::after {
+                content: '';
+                flex: 0 0 5px;
+            }
         }
 
         .landing-deck-sheets > li {
             flex: 0 0 calc(100% - 20px);
+            padding-top: 36px;
             scroll-snap-align: start;
         }
 
@@ -345,12 +903,59 @@
         }
 
         .landing-deck-nav {
-            gap: 12px;
-            margin-top: 20px;
+            display: flex;
+        }
+    }
+
+    @media (min-width: 761px) {
+        .landing-sheet-tab {
+            display: none;
         }
 
-        .landing-deck-button {
-            padding: 0 14px;
+        /* The back sheets hang out under the front one. */
+        .landing-deck {
+            margin-bottom: 24px;
+        }
+    }
+
+    @media (min-width: 1200px) {
+        .landing-deck-sheets > li[data-place='1'] {
+            rotate: 0.9deg;
+        }
+
+        .landing-deck-sheets > li[data-place='2'] {
+            rotate: -0.9deg;
+        }
+    }
+
+    @media (min-width: 761px) and (max-height: 700px) {
+        .landing-band {
+            gap: 10px;
+            padding-block: calc(var(--landing-bar-h) + 8px) 10px;
+        }
+
+        .landing-deck {
+            margin-top: 8px;
+        }
+
+        .landing-band-note {
+            margin-top: 6px;
+        }
+    }
+
+    /* Without a script nothing flips: no buttons that do nothing, and a wide sheet keeps its own tab. */
+    @media (scripting: none) {
+        .landing-deck-tabs,
+        .landing-deck-nav {
+            display: none;
+        }
+
+        .landing-sheet-tab {
+            display: flex;
+        }
+
+        .landing-deck-sheets > li {
+            padding-top: 36px;
         }
     }
 
@@ -370,14 +975,14 @@
         grid-template-columns: minmax(0, 1fr);
         justify-items: center;
         gap: 96px;
-        padding: 56px clamp(1rem, 0.4rem + 2.6vw, 4.5rem) 96px;
+        padding: 56px clamp(1rem, 0.4rem + 2.6vw, 4.5rem) 160px;
     }
 
     .landing-section-title {
         max-width: 16ch;
         margin: 0;
         font-family: var(--font-display);
-        font-size: min(calc(clamp(2rem, 1.2rem + 3vw, 3.6rem) * var(--text-scale)), 19vw);
+        font-size: min(calc(clamp(2.35rem, 1.1rem + 5.2vw, 4.75rem) * var(--text-scale)), 19vw);
         font-weight: 700;
         line-height: 1;
         letter-spacing: -0.03em;
@@ -427,6 +1032,7 @@
         font-size: calc(var(--text-ui) * 1.2);
     }
 
+    /* Never larger than the headline (landing-headline). */
     .landing-feature-title {
         margin: 0;
         font-family: var(--font-display);
@@ -448,8 +1054,12 @@
         }
 
         .landing-feature {
+            /* Held for a moment as it fills the screen (use-row-catch.ts). In a cell its own size there is nowhere to stick. */
+            position: sticky;
+            top: 0;
             min-height: 100svh;
-            padding-block: 80px;
+            /* 160px between two features, and each in the middle of what the bar leaves. */
+            padding-block: calc(80px + var(--landing-bar-h) / 2) calc(80px - var(--landing-bar-h) / 2);
         }
     }
 
@@ -459,7 +1069,7 @@
             --row-gap: 96px;
             --card-room: 20px;
             gap: 64px;
-            padding-bottom: 32px;
+            padding-bottom: 96px;
         }
 
         .landing-feature,
@@ -469,6 +1079,38 @@
 
         .landing-feature-cell:nth-child(even) .landing-feature-text {
             order: 0;
+        }
+
+        .landing-feature-title {
+            font-size: calc(3.1rem * var(--text-scale));
+        }
+    }
+
+    @media (min-width: 961px) {
+        .landing-feature-title {
+            font-size: calc(clamp(3.05rem, 4.45vw, 4rem) * var(--text-scale));
+        }
+    }
+
+    /* Kept whole where there is room for it. */
+    @container landing-row (width >= 20em) {
+        .landing-unbroken {
+            white-space: nowrap;
+        }
+    }
+
+    /* Little room for two columns: more of it goes to the picture, or the article in the third is a ribbon. */
+    @media (min-width: 961px) and (max-width: 1199px) {
+        .landing-features {
+            --column-gap: 40px;
+        }
+
+        .landing-feature {
+            grid-template-columns: minmax(0, 0.76fr) minmax(0, 1.34fr);
+        }
+
+        .landing-feature-cell:nth-child(even) > .landing-feature {
+            grid-template-columns: minmax(0, 1.34fr) minmax(0, 0.76fr);
         }
     }
 
@@ -500,8 +1142,75 @@
         }
     }
 
-    .landing-picture {
+    /* A row at night (features.tsx): dark from edge to edge. On a dark page it is the page. */
+    .landing-feature-cell[data-theme-scope] {
+        position: relative;
+        isolation: isolate;
+        color: var(--color-ink);
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0 -50vw;
+            z-index: -1;
+            background: var(--color-ground);
+        }
+
+        @media (max-width: 960px) {
+            padding-block: 56px;
+        }
+    }
+
+    .landing-picture-box {
+        position: relative;
         min-width: 0;
+    }
+
+    /* The way to an account over the last picture (account-picture-link.tsx): its label comes in under the mouse. */
+    .landing-picture-link {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+
+        a {
+            position: relative;
+            display: block;
+            height: 100%;
+        }
+
+        /* On the form's top edge, across from its sticker: the form is the first card, or the left one. */
+        a > span {
+            position: absolute;
+            top: -4px;
+            right: 11px;
+            padding: 0.45em 1em;
+            border-radius: var(--radius-control);
+            background: var(--color-ink);
+            color: var(--color-ground);
+            font-weight: 700;
+            opacity: 0;
+            transition: opacity 150ms var(--ease-out);
+        }
+
+        a:hover > span {
+            opacity: 1;
+        }
+
+        @media (min-width: 1200px) and (max-width: 1679px) and (max-height: 1010px) {
+            a > span {
+                right: auto;
+                left: calc(max(20.8rem, 50% - var(--side-gap) / 2) - 8px);
+                translate: -100% 0;
+            }
+        }
+
+        @media (min-width: 1680px) {
+            a > span {
+                right: auto;
+                left: 429px;
+                translate: -100% 0;
+            }
+        }
     }
 
     /* The server's picture and the live one share one place while they swap. */
@@ -532,7 +1241,7 @@
         }
 
         .landing-feature-cell:nth-child(1) {
-            --picture-guess: 760px;
+            --picture-guess: 765px;
         }
 
         .landing-feature-cell:nth-child(2) {
@@ -540,11 +1249,11 @@
         }
 
         .landing-feature-cell:nth-child(3) {
-            --picture-guess: 880px;
+            --picture-guess: 910px;
         }
 
         .landing-feature-cell:nth-child(4) {
-            --picture-guess: 700px;
+            --picture-guess: 690px;
         }
     }
 
@@ -583,6 +1292,7 @@
         font-size: var(--tag-text);
         font-weight: 700;
         white-space: nowrap;
+        rotate: var(--tilt);
 
         > svg {
             max-width: 1.3em;
@@ -654,9 +1364,14 @@
 
     .landing-library {
         display: grid;
-        grid-template-columns: 210px minmax(0, 1fr);
+        /* 276px, more with larger text. */
+        grid-template-columns: calc(17.25rem * var(--text-scale)) minmax(0, 1fr);
         overflow: hidden;
         background: var(--color-panel);
+    }
+
+    .landing-library > :is(.landing-page-picture, .landing-loose) {
+        grid-area: 1 / 2;
     }
 
     .landing-library > .landing-page-picture {
@@ -666,6 +1381,11 @@
 
     .landing-sidebar {
         padding: var(--sheet-room) 8px;
+
+        /* Clear of the sticker on the card's edge. */
+        @media (max-width: 760px) {
+            padding-top: 22px;
+        }
     }
 
     .landing-sidebar-title {
@@ -680,6 +1400,10 @@
             grid-template-columns: minmax(0, 1fr);
         }
 
+        .landing-library > :is(.landing-page-picture, .landing-loose) {
+            grid-area: 2 / 1;
+        }
+
         .landing-library > .landing-page-picture {
             border-top: var(--rule-width) solid var(--color-rule-soft);
             border-left: 0;
@@ -688,6 +1412,7 @@
 
     /* 2. Cards run on past the card's edge, as a page does. */
     .landing-layouts {
+        position: relative;
         height: 528px;
         overflow: hidden;
     }
@@ -700,7 +1425,7 @@
             min-height: 25rem;
         }
 
-        .landing-layouts :is(.article-list, .day-list) {
+        .landing-layouts > :last-child :is(.article-list, .day-list) {
             height: 100%;
         }
     }
@@ -711,7 +1436,12 @@
         grid-template-columns: minmax(0, 1fr) 322px;
         align-items: start;
         gap: var(--stack-gap) var(--side-gap);
-        container: landing-reading / inline-size;
+
+        @media (min-width: 961px) and (max-width: 1199px) {
+            @container landing-row (width >= 40em) {
+                grid-template-columns: minmax(0, 1fr) 276px;
+            }
+        }
     }
 
     .landing-article,
@@ -756,6 +1486,8 @@
 
     .landing-halves > * {
         grid-area: 1 / 1;
+        /* Nothing in one half rises over the other. */
+        isolation: isolate;
         min-width: 0;
         background: var(--color-workspace);
         color: var(--color-ink);
@@ -850,68 +1582,102 @@
         box-shadow: inset 0 0 0 5px var(--color-focus-halo);
     }
 
-    .landing-spoken > ul {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px 20px;
-    }
-
-    .landing-spoken li {
-        display: grid;
-        align-content: start;
-        gap: 1px;
-    }
-
-    .landing-spoken span {
-        color: var(--color-meta);
-        font-size: var(--text-meta);
-    }
-
-    .landing-spoken b {
-        font-weight: 600;
-        line-height: 1.35;
-        overflow-wrap: anywhere;
-    }
-
-    .landing-spoken li:nth-child(-n + 2) {
-        grid-column: 1 / -1;
-    }
-
-    /* The heading is what a reader jumps to, so it is the one set large. */
-    .landing-spoken li:nth-child(2) b {
+    /* As it is heard: one line, the words that are only spoken quieter. */
+    .landing-spoken > p {
         font-family: var(--font-display);
-        font-size: calc(1.3rem * var(--text-scale));
-        font-weight: 700;
-        line-height: 1.25;
+        font-size: var(--text-title);
+        font-weight: 600;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+
+        em {
+            color: var(--color-muted);
+            font-weight: 500;
+            font-style: normal;
+        }
+    }
+
+    /* The search's field with a word being typed, over what it found. */
+    .landing-search {
+        padding-bottom: 8px;
+        overflow: hidden;
+
+        > p {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 20px 16px 12px;
+            border-bottom: 1.5px solid var(--color-rule-soft);
+            font-size: var(--text-body);
+
+            > span {
+                border-right: 2px solid currentcolor;
+                line-height: 1.25;
+            }
+        }
     }
 
     /* How much of each list there is room for. */
     .landing-library .day-list > li:nth-child(n + 4),
     .landing-halves .day-list > li:nth-child(n + 3),
-    .landing-focused .day-list > li:nth-child(n + 3),
-    .landing-spoken li:nth-child(n + 5),
-    .landing-article .article-body > p:nth-child(n + 6) {
+    .landing-focused .day-list > li:nth-child(n + 2),
+    .landing-article .article-body > p:nth-child(n + 3) {
         display: none;
     }
 
-    @container landing-reading (width < 600px) {
-        .landing-article .article-body > p:nth-child(n + 3) {
-            display: none;
-        }
-    }
-
     @media (max-width: 760px) {
-        .landing-library .day-list > li:nth-child(n + 3),
+        .landing-library .day-list > li:nth-child(n + 2),
         .landing-layouts .day-list > li:nth-child(n + 3),
         .landing-article .article-body > p:nth-child(n + 2) {
             display: none;
         }
+
+        /* A search opened with two keys, which a phone hasn't got. */
+        .landing-ways > .landing-part:has(.landing-search) {
+            display: none;
+        }
     }
 
-    /* A second card would be too narrow for its own title. */
-    @media (max-width: 374px) {
+    /* Below this the reader's cards take a column each, and two would be twice the picture's height. */
+    @media (max-width: 376px) {
         .landing-layouts .day-list > li:nth-child(n + 2) {
             display: none;
+        }
+    }
+
+    /* A short desktop window: a story or a paragraph less, or two cards side by side, so a whole picture still fits. */
+    /* Nothing is drawn smaller. */
+    @media (min-width: 961px) and (max-height: 1010px) {
+        .landing-library .day-list > li:nth-child(n + 3) {
+            display: none;
+        }
+    }
+
+    @media (min-width: 1200px) and (max-width: 1679px) and (max-height: 880px) {
+        .landing-ways {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .landing-ways > :first-child {
+            grid-column: 1 / -1;
+        }
+    }
+
+    @media (min-width: 961px) and (max-height: 820px) {
+        .landing-article .article-body > p:nth-child(n + 2) {
+            display: none;
+        }
+
+        .landing-layouts {
+            height: 400px;
+        }
+
+        .landing-close-up {
+            height: 140px;
+        }
+
+        .landing-close-up .day-group {
+            margin-top: -28px;
         }
     }
 
@@ -933,10 +1699,6 @@
 
             .landing-part[data-from='wide'] {
                 display: grid;
-            }
-
-            .landing-library {
-                grid-template-columns: 248px minmax(0, 1fr);
             }
 
             .landing-layouts {
@@ -961,10 +1723,16 @@
                 height: auto;
             }
 
-            .landing-spoken > ul {
-                grid-template-columns: minmax(0, 1fr);
-                align-content: start;
-                gap: 14px;
+            .landing-ways {
+                grid-template-rows: auto 1fr;
+
+                > :first-child {
+                    grid-row: 1 / -1;
+                }
+
+                > :last-child {
+                    align-self: start;
+                }
             }
 
             .landing-adding {
@@ -974,12 +1742,8 @@
             .landing-library .day-list > li:nth-child(4),
             .landing-halves .day-list > li:nth-child(n),
             .landing-focused .day-list > li:nth-child(n),
-            .landing-article .article-body > p:nth-child(n) {
+            .landing-article .article-body > p:nth-child(3) {
                 display: block;
-            }
-
-            .landing-spoken li:nth-child(n) {
-                display: grid;
             }
 
             .landing-adding > .landing-part .day-list > li:nth-child(n + 5) {
@@ -1022,25 +1786,320 @@
             .landing-adding > .landing-part .day-list > li:nth-child(n) {
                 display: block;
             }
+        }
+    }
 
-            .landing-article .article-body > p:nth-child(n + 6) {
-                display: none;
+    /* The rows' scenes (use-scene.ts). A picture in one says where it is with data-scene; at rest there is none, and only */
+    /* the rules above apply. What comes in during one waits out of sight (_lib/arrival.ts), then a card rises in and a */
+    /* sticker is pressed on: a little large and turned, then it settles. */
+    [data-arrival='waiting'] {
+        opacity: 0;
+    }
+
+    /* On a phone it would leave a hole as tall as the screen's half, so its outline is there from the start. */
+    @media (max-width: 760px) {
+        .landing-card[data-arrival='waiting'] {
+            border-style: dashed;
+            border-color: var(--color-meta);
+            box-shadow: none;
+            background: transparent;
+            opacity: 1;
+
+            > * {
+                visibility: hidden;
             }
         }
     }
 
-    /* Closing: the page ends the way a caught-up list does. */
-    /* Clips sideways, as the hero does, so a sticker widened by a reader's text-spacing style can't widen the page. */
-    .landing-closing {
-        display: grid;
-        justify-items: center;
-        overflow-x: clip;
-        gap: 20px;
-        padding-block: 64px;
-        text-align: center;
+    .landing-card[data-arrival='arriving'] {
+        animation: landing-rise 240ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
     }
 
-    /* Never wider than the page: the box keeps its shape and the sticker is sized in its units (CAUGHT_UP in page.tsx). */
+    .landing-tag[data-arrival='arriving'] {
+        animation:
+            landing-fade 140ms var(--ease-out) 60ms backwards,
+            landing-press-on 600ms var(--spring-press) 60ms backwards,
+            landing-settle 480ms var(--ease-out) 60ms backwards;
+    }
+
+    @keyframes landing-fade {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes landing-rise {
+        from {
+            opacity: 0;
+            translate: 0 8px;
+        }
+    }
+
+    @keyframes landing-press-on {
+        from {
+            scale: 1.12;
+        }
+    }
+
+    @keyframes landing-settle {
+        from {
+            rotate: calc(var(--tilt) + 4deg);
+        }
+    }
+
+    /* 1. Every category is shut, each right under the last, until the feeds are sorted: Cooking goes up by News's one feed, */
+    /* Football by that and Cooking's two. A feed is as tall as a category, and both of these are three rows and their gaps. */
+    .landing-pages[data-scene='sorting'] {
+        .landing-feed-rows,
+        .landing-library > .landing-page-picture > * {
+            visibility: hidden;
+        }
+
+        [data-category='Cooking'] {
+            translate: 0 calc((-100% - 2px) / 3);
+        }
+
+        [data-category='Football'] {
+            translate: 0 calc(-100% - 2px);
+        }
+
+        [data-landed] .field-dot {
+            animation: landing-pop 420ms var(--ease-spring);
+        }
+    }
+
+    .landing-pages[data-scene='open'] {
+        .landing-feed-rows,
+        .landing-library > .landing-page-picture > * {
+            animation: landing-rise 240ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
+        }
+
+        :is([data-category='Cooking'], [data-category='Football']) {
+            transition: translate 240ms var(--ease-out);
+        }
+    }
+
+    @keyframes landing-pop {
+        from {
+            scale: 1.9;
+        }
+    }
+
+    /* The feeds lie where the page will be, over it. */
+    .landing-loose {
+        position: relative;
+        z-index: 1;
+        height: min(100%, 460px);
+        font-size: clamp(11.5px, 1vw, 14px);
+        pointer-events: none;
+
+        > span {
+            position: absolute;
+            translate: -50% -50%;
+            rotate: var(--tilt);
+        }
+
+        /* Each to its category's dot (--dx, --dy), and gone as it gets there. */
+        &[data-leaving] > span {
+            animation-name: landing-fly-home, landing-gone;
+            animation-duration: 460ms, 110ms;
+            animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1), var(--ease-out);
+            animation-fill-mode: both;
+        }
+    }
+
+    @keyframes landing-fly-home {
+        to {
+            translate: calc(-50% + var(--dx)) calc(-50% + var(--dy));
+            rotate: 0deg;
+            scale: 0.42;
+        }
+    }
+
+    @keyframes landing-gone {
+        to {
+            opacity: 0;
+        }
+    }
+
+    .landing-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55em;
+        height: 2.9em;
+        padding: 0 0.8em;
+        border: 0.19em solid var(--color-on-field);
+        border-radius: 0.8em;
+        box-shadow: 0.25em 0.25em 0 var(--color-slab);
+        background: var(--color-paper);
+        color: var(--color-on-field);
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+
+        > b {
+            display: grid;
+            place-items: center;
+            width: 1.6em;
+            height: 1.6em;
+            border: 0.14em solid var(--color-on-field);
+            border-radius: 0.4em;
+            font-family: var(--font-display);
+            font-size: 0.9em;
+            line-height: 1;
+        }
+    }
+
+    /* 2. The old layout fades, the new one fades in and rises. Only the cards say how tall the box is. */
+    /* So does a pick in the switcher afterwards. */
+    :is([data-scene], [data-picked]) .landing-layouts > div {
+        opacity: 0;
+        translate: 0 8px;
+        transition:
+            opacity 120ms var(--ease-out),
+            translate 0s 120ms;
+
+        &:not(:last-child) {
+            position: absolute;
+            inset: 0 0 auto;
+        }
+
+        &[data-shown] {
+            opacity: 1;
+            translate: 0 0;
+            transition:
+                opacity 240ms var(--ease-out),
+                translate 240ms var(--ease-out);
+
+            /* The first pick brings its layout in with it. */
+            @starting-style {
+                opacity: 0;
+                translate: 0 8px;
+            }
+        }
+    }
+
+    :is([data-scene='media'], [data-scene='cards']) .landing-toolbar [aria-checked='true'] {
+        animation: landing-press 220ms var(--ease-out);
+    }
+
+    /* In the third the large A twice, then Loose, and in the last Add Feed: nothing changes without something being pressed. */
+    [data-scene='regular'] .landing-settings [aria-label='Larger Text'],
+    [data-scene='loose'] .landing-settings label:has([value='loose']),
+    .landing-adding[data-scene] .landing-step button[aria-busy='true'] {
+        animation: landing-press 240ms var(--ease-out);
+    }
+
+    [data-scene='large'] .landing-settings [aria-label='Larger Text'] {
+        animation: landing-press-again 240ms var(--ease-out);
+    }
+
+    @keyframes landing-press {
+        40% {
+            scale: 0.94;
+        }
+    }
+
+    /* The same under another name, or a second press in a row wouldn't play. */
+    @keyframes landing-press-again {
+        40% {
+            scale: 0.94;
+        }
+    }
+
+    /* 3. The card keeps its height while its text grows into it. */
+    .landing-reading[data-scene] {
+        > [data-moves] {
+            align-self: stretch;
+        }
+
+        .article-body {
+            animation: landing-reflow 180ms var(--ease-out);
+        }
+
+        @media (max-width: 760px) {
+            grid-template-rows: auto 1fr;
+        }
+    }
+
+    @keyframes landing-reflow {
+        from {
+            opacity: 0.35;
+        }
+    }
+
+    /* 4. Night comes in from the right, over a page in full daylight. */
+    .landing-eyes[data-scene] .landing-halves {
+        > :first-child {
+            clip-path: none;
+        }
+
+        > :last-child {
+            transition: clip-path 900ms cubic-bezier(0.33, 1, 0.68, 1);
+        }
+    }
+
+    .landing-eyes[data-scene='day'] .landing-halves > :last-child {
+        clip-path: inset(0 0 0 100%);
+    }
+
+    .landing-eyes[data-scene='contrast'] .landing-close-ups > :last-child * {
+        transition:
+            color 260ms var(--ease-out),
+            border-color 260ms var(--ease-out),
+            background-color 260ms var(--ease-out);
+    }
+
+    /* 5. The ring jumps, as it really does: a key press never waits for motion. */
+    .landing-toolbar [data-focused] {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 3px;
+        border-radius: var(--radius-control);
+    }
+
+    .landing-ways[data-scene='toolbar'] .landing-focused .day-list > li:first-child {
+        outline: none;
+        box-shadow: none;
+    }
+
+    .landing-ways[data-scene] .landing-spoken span {
+        transition: opacity 160ms var(--ease-out);
+
+        &[data-unsaid] {
+            opacity: 0.22;
+        }
+    }
+
+    /* 6. Before the first letter the field is empty, without the app's own example in it. */
+    .landing-adding[data-scene] input::placeholder {
+        opacity: 0;
+    }
+
+    /* Closing: a band of its own with the sample's thick edge, so the rows, the closing and the footer read as three */
+    /* parts. The last word on one half; the other half is two buttons (one for a signed-in reader). */
+    .landing-closing {
+        --sticker-edge-color: var(--color-on-field);
+        /* The title's widest, so its longest word stays inside its half at any text size. */
+        --widest: 8.4vw;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        /* With the footer it fills the screen under the bar, whose line lies on this one's at the page's end. */
+        min-height: calc(100svh - var(--landing-bar-h) - 7.9rem);
+        border-block: 3px solid var(--color-on-field);
+        background: var(--color-field-leaf);
+        color: var(--color-on-field);
+    }
+
+    .landing-last-word {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: center;
+        justify-items: start;
+        gap: 14px;
+        padding-block: clamp(56px, 9svh, 140px);
+    }
+
+    /* Never wider than the page: the box keeps its shape and the sticker is sized in its units (CAUGHT_UP in closing.tsx). */
     .landing-caught-up {
         position: relative;
         container-type: inline-size;
@@ -1050,26 +2109,127 @@
     }
 
     /* The sticker presses on once it scrolls into view, not on load far below the fold. */
-    .landing-caught-up:not([data-seen]) .sticker {
-        animation-play-state: paused;
+    .landing-caught-up[data-waiting] .sticker {
+        opacity: 0;
+        animation: none;
     }
 
     .landing-closing-title {
-        max-width: 14ch;
+        max-width: 13ch;
         margin: 0;
         font-family: var(--font-display);
-        font-size: calc(clamp(2.4rem, 1.2rem + 4.6vw, 5.4rem) * var(--text-scale));
+        font-size: min(calc(clamp(2.6rem, 5.4vw, 8.6rem) * var(--text-scale)), var(--widest));
         font-weight: 700;
         line-height: 0.95;
         letter-spacing: -0.035em;
         text-wrap: balance;
     }
 
-    .landing-closing-line {
-        max-width: 34ch;
-        color: var(--color-ink-2);
-        font-size: var(--text-body);
-        line-height: 1.55;
+    .landing-doors {
+        border-left: 3px solid var(--color-on-field);
+
+        > * {
+            display: grid;
+            grid-auto-rows: 1fr;
+        }
+    }
+
+    /* The door is a black slab the size of its place, with a coloured face on it. */
+    .landing-door {
+        --door: var(--color-field-lemon);
+        --rise: clamp(5px, 0.45vw, 9px);
+        position: relative;
+        display: grid;
+        background: var(--color-on-field);
+
+        + .landing-door {
+            --door: var(--color-field-sky);
+            border-top: 3px solid var(--color-on-field);
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                /* Over the neighbours' edges as it rises. */
+                z-index: 1;
+
+                strong {
+                    text-decoration: underline;
+                    text-decoration-thickness: 0.07em;
+                    text-underline-offset: 0.14em;
+                }
+            }
+        }
+
+        &:active > .landing-door-face {
+            background: oklch(from var(--door) calc(l - 0.05) c h);
+        }
+
+        strong {
+            display: block;
+            font-family: var(--font-display);
+            font-size: min(calc(clamp(1.8rem, 3.1vw, 4.6rem) * var(--text-scale)), var(--widest));
+            line-height: 1;
+            letter-spacing: -0.03em;
+
+            > span {
+                justify-items: start;
+            }
+        }
+
+        small {
+            display: block;
+            max-width: 34ch;
+            margin-top: 0.7em;
+            font-size: calc(clamp(1rem, 0.82rem + 0.42vw, 1.5rem) * var(--text-scale));
+            line-height: 1.45;
+            text-wrap: balance;
+        }
+    }
+
+    .landing-door-face {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 8px clamp(16px, 2vw, 48px);
+        padding: clamp(28px, 4svh, 64px) clamp(1rem, 0.4rem + 2.6vw, 4.5rem);
+        /* Its own edge, seen once it has risen: at rest it lies on the lines around it. */
+        box-shadow: 0 0 0 3px var(--color-on-field);
+        background: var(--door);
+    }
+
+    /* As Try It Now does: it rises on its slab under the mouse, and sinks flat into it when pressed. */
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        :where(:root:not([data-motion='reduce'])) .landing-door-face {
+            transition:
+                translate 150ms var(--ease-out),
+                background-color 150ms var(--ease-out);
+        }
+
+        :where(:root:not([data-motion='reduce'])) .landing-door:hover > .landing-door-face {
+            translate: calc(var(--rise) * -1) calc(var(--rise) * -1);
+        }
+
+        :where(:root:not([data-motion='reduce'])) .landing-door:active > .landing-door-face {
+            translate: 0 0;
+        }
+    }
+
+    @media (max-width: 899px) {
+        .landing-closing {
+            --widest: 17vw;
+            grid-template-columns: minmax(0, 1fr);
+            min-height: 0;
+        }
+
+        /* With the page's width to itself, as large as the features' own title (landing-section-title). */
+        .landing-closing-title {
+            font-size: min(calc(clamp(2.6rem, 1.1rem + 5.2vw, 4.75rem) * var(--text-scale)), var(--widest));
+        }
+
+        .landing-doors {
+            border-top: 3px solid var(--color-on-field);
+            border-left: 0;
+        }
     }
 
     .landing-footer {
@@ -1079,13 +2239,39 @@
         justify-content: space-between;
         gap: 16px 28px;
         padding-block: 28px 40px;
-        border-top: 2px solid var(--landing-line);
         font-size: var(--text-meta);
-    }
 
-    .landing-footer .landing-home {
-        padding-block: 12px;
-        margin-block: -12px;
+        .landing-credits {
+            display: flex;
+            flex-basis: 100%;
+            flex-wrap: wrap;
+            gap: 10px 22px;
+        }
+
+        .landing-footer-ways {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 20px;
+            margin-left: auto;
+        }
+
+        /* Everything from the left, once the links have a line of their own; far enough apart for a finger. */
+        @media (max-width: 899px) {
+            row-gap: 28px;
+
+            .landing-footer-ways {
+                flex-basis: 100%;
+                justify-content: flex-start;
+                margin-left: 0;
+            }
+        }
+
+        /* Text at four times its size, on a small phone. */
+        > * {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
     }
 }
 
@@ -1098,7 +2284,7 @@
 
 .landing-sheet .article-row,
 .landing-sheet .article-row [class*='border-r'] {
-    border-color: var(--landing-line);
+    border-color: light-dark(var(--landing-line), var(--color-slab));
 }
 
 /* The rows' pictures: the day heading held still in the card, and the reader's text at the picture's size. */
@@ -1111,6 +2297,11 @@
     .landing-picture .day-group h2 {
         margin-inline: 12px;
     }
+
+    /* One story, by its title, so the whole of the first picture fits a phone. */
+    .landing-library .article-row p {
+        display: none;
+    }
 }
 
 .landing-article .type-headline {
@@ -1118,25 +2309,28 @@
     line-height: 1.12;
 }
 
+/* As large and as loose as the settings beside it say (reading-picture.tsx), from the reader's own text. */
 .landing-article .article-body {
-    font-size: calc(1.05rem * var(--text-scale));
+    font-size: calc(var(--text-body) * var(--sample-scale));
+    line-height: var(--sample-leading);
+}
+
+/* The column is narrow, so the author has a line of their own, and needs no dot. */
+.landing-article [data-author] {
+    display: block;
+
+    > span {
+        display: none;
+    }
 }
 
 .landing-lexend :is(.type-headline, .article-body) {
     font-family: var(--font-lexend), sans-serif;
 }
 
-.landing-lexend .article-body {
-    line-height: 1.8;
-}
-
 @media (max-width: 760px) {
     .landing-article .type-headline {
         font-size: calc(1.7rem * var(--text-scale));
-    }
-
-    .landing-article .article-body {
-        font-size: calc(1.15rem * var(--text-scale));
     }
 }
 
@@ -1144,9 +2338,60 @@
     .landing-article .type-headline {
         font-size: calc(2.1rem * var(--text-scale));
     }
+}
 
-    .landing-article .article-body {
-        font-size: calc(1.2rem * var(--text-scale));
+/* In the dark a picture's box is the page's ground, as this card is: it takes the shade it has on the reader's page. */
+.landing-app .item-picture {
+    background: light-dark(color-mix(in srgb, var(--picture-field, var(--color-ground-2)) 30%, var(--color-ground-2)), var(--color-workspace));
+}
+
+/* The sidebar's rows measure the whole feature, so a count goes under its name only with large text, as in the reader. */
+@container landing-row (width >= 14em) {
+    .landing-sidebar [data-row-link] > span:last-child {
+        flex-direction: row;
+        gap: 0.75rem;
+
+        > :last-child:not(:first-child) {
+            margin-left: auto;
+        }
+    }
+}
+
+/* Two cards side by side on a short laptop screen: the form's is never too narrow for its buttons on one line, with their */
+/* longest label. */
+@media (min-width: 1200px) and (max-width: 1679px) and (max-height: 1010px) {
+    .landing-adding-steps {
+        grid-template-columns: minmax(20.8rem, 1fr) minmax(0, 1fr);
+    }
+
+    .landing-step form > :last-child {
+        gap: 8px;
+    }
+
+    .landing-step form button {
+        padding-inline: 8px;
+        white-space: nowrap;
+    }
+}
+
+/* Very large text on a small phone: buttons wrap their words, and the size control gives its number less room. */
+@container landing-row (width < 14em) {
+    .landing-step button {
+        max-width: 100%;
+        height: auto;
+        white-space: normal;
+    }
+
+    .landing-settings [role='group']:has(output) > button {
+        flex: none;
+        min-width: 0;
+        padding-inline: 8px;
+    }
+
+    .landing-settings [role='group'] > output {
+        min-width: 0;
+        padding-inline: 2px;
+        font-size: 0.62em;
     }
 }
 
@@ -1184,14 +2429,149 @@
     font-size: var(--sticker-size);
 }
 
-/* With large browser text a landing button narrows to the page and its label wraps, growing the button from its 56px
-   (unlayered: it overrides the button's own height utility). */
-.landing-buttons > :is(a, button) {
+/* A story sticker's picture runs to the sticker's edge, and its feed is named under the title. */
+.landing-story > .item-picture {
+    border-bottom: 0.19em solid var(--color-on-field);
+    border-radius: 0;
+    aspect-ratio: 5 / 2;
+
+    > span {
+        display: none;
+    }
+}
+
+.landing-topic > svg {
+    width: 50%;
+    height: 50%;
+}
+
+.landing-tab > svg {
+    width: 1em;
+    height: 1em;
+    margin-left: 0.2em;
+    opacity: 0.65;
+}
+
+/* Without a mouse there is no label to see, so there must be nothing to hit either. */
+@media not (hover: hover) {
+    .landing-picture-link {
+        display: none;
+    }
+}
+
+/* A main button moves under the mouse (it rises, and sinks when pressed), so what can be hit is a still 6px around it: more */
+/* than it moves, or a press on its very edge would miss. The closing's doors keep their link still instead. */
+.landing-buttons > a,
+.landing-sticky-ways > a {
+    position: relative;
+
+    &::before {
+        content: '';
+        position: absolute;
+        /* From inside its 2.5px edge. */
+        inset: -8.5px;
+    }
+}
+
+/* The hero's buttons grow with the screen (unlayered: they are the app's buttons, whose size utilities beat a layer). With */
+/* large text a label wraps and its button grows. */
+.landing-buttons > a {
+    justify-content: center;
+    gap: 0.55em;
     max-width: 100%;
     height: auto;
-    min-height: 3.5rem;
-    padding-block: 0.5rem;
-    /* Side padding stops at its usual 28px, so very large text keeps the page's gutter on a narrow screen. */
-    padding-inline: min(1.75rem, 28px);
+    min-height: clamp(3.5rem, min(1.75rem + 2.3vw, 8svh), 6rem);
+    padding: 0.3em min(1.55em, 7vw);
+    border-width: 2.5px;
+    border-radius: clamp(12px, 0.9vw, 20px);
+    font-size: calc(clamp(1.125rem, 0.62rem + 0.74vw, 1.85rem) * var(--text-scale));
+    font-weight: 700;
     text-align: center;
+
+    /* The main one stands on its slab, rises a little under the mouse and sinks flat into it when pressed. */
+    &:first-child {
+        padding-inline: min(1.85em, 7vw) min(1.6em, 6vw);
+        box-shadow: 4px 4px 0 var(--color-slab);
+
+        @media (hover: hover) {
+            &:hover {
+                box-shadow: 5px 5px 0 var(--color-slab);
+            }
+        }
+
+        &:active {
+            translate: 4px 4px;
+            box-shadow: 0 0 0 var(--color-slab);
+            scale: 1;
+        }
+    }
+
+    &:last-child:not(:first-child) {
+        border-color: var(--color-ink);
+        background: var(--color-ground);
+    }
+
+    @media (max-width: 759px) {
+        min-height: 3.5rem;
+        padding-inline: 0.7em;
+        font-size: min(calc(1.1875rem * var(--text-scale)), 7vw);
+    }
+
+    @media (min-width: 760px) and (max-height: 720px) {
+        min-height: 3.25rem;
+        font-size: calc(1.125rem * var(--text-scale));
+    }
+
+    @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+        min-height: 3.125rem;
+        font-size: calc(1.0625rem * var(--text-scale));
+    }
+}
+
+.landing-go {
+    width: 1.2em;
+    height: 1.2em;
+}
+
+.landing-door-face > svg {
+    width: clamp(28px, 3.4vw, 84px);
+    height: auto;
+    stroke-width: 2.2;
+}
+
+/* The arrow leans the way it goes, further on the big buttons. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    :where(:root:not([data-motion='reduce'])) .landing-go,
+    :where(:root:not([data-motion='reduce'])) .landing-door-face > svg {
+        transition: translate 150ms var(--ease-out);
+    }
+
+    :where(:root:not([data-motion='reduce'])) a:hover > .landing-go {
+        translate: 20% 0;
+    }
+
+    :where(:root:not([data-motion='reduce'])) .landing-door:hover > .landing-door-face > svg {
+        translate: 45% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-buttons > a:first-child:active {
+        translate: none;
+    }
+}
+
+:where(:root[data-motion='reduce']) .landing-buttons > a:first-child:active {
+    translate: none;
+}
+
+/* Inside its own edge: the door's neighbours would cover a ring around it. */
+.landing-door:focus-visible:not([tabindex='-1']) {
+    outline: none;
+    box-shadow: none;
+
+    > .landing-door-face {
+        outline: 4px solid currentcolor;
+        outline-offset: -12px;
+    }
 }
