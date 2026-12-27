@@ -8,6 +8,7 @@ import { subscriptions } from '../../../src/modules/subscriptions/subscriptions.
 import { createTestDb } from '../../helpers/test-db';
 
 const EXPIRES_AT = new Date('2100-01-01');
+const CODE_KINDS = ['email-verification', 'sign-in', 'forget-password'];
 
 let testDb: Awaited<ReturnType<typeof createTestDb>>;
 
@@ -19,7 +20,7 @@ afterAll(async () => {
     await testDb.close();
 });
 
-// A reader with a session, a password, a category, a subscription, an unused code and a reset link.
+// A reader with a session, a password, a category, a subscription, an unused code of each kind and a reset link.
 async function addReader(name: string) {
     const { db } = testDb;
     const reader = { id: name, email: `${name}@example.com` };
@@ -33,7 +34,7 @@ async function addReader(name: string) {
 
     await db.insert(subscriptions).values({ userId: name, feedId: feed!.id, categoryId: category!.id, slug: name });
     await db.insert(verifications).values([
-        { id: `code-${name}`, identifier: `email-verification-otp-${reader.email}`, value: '123456:0', expiresAt: EXPIRES_AT },
+        ...CODE_KINDS.map((kind) => ({ id: `${kind}-${name}`, identifier: `${kind}-otp-${reader.email}`, value: '123456:0', expiresAt: EXPIRES_AT })),
         { id: `reset-${name}`, identifier: `reset-password:${name}`, value: reader.id, expiresAt: EXPIRES_AT },
     ]);
 
@@ -91,7 +92,7 @@ describe('deleteReader', () => {
         expect(left.filter(([, count]) => count > 0)).toEqual([]);
     });
 
-    test("removes their unused code and reset link, and nobody else's", async () => {
+    test("removes their unused codes and reset link, and nobody else's", async () => {
         const reader = await addReader('ada');
 
         await addReader('grandada');
@@ -99,7 +100,7 @@ describe('deleteReader', () => {
         await deleteReader(testDb.db, reader);
 
         expect(await verificationsOf('ada')).toEqual([]);
-        expect(await verificationsOf('grandada')).toEqual(['code-grandada', 'reset-grandada']);
+        expect(await verificationsOf('grandada')).toEqual(['email-verification-grandada', 'forget-password-grandada', 'reset-grandada', 'sign-in-grandada']);
     });
 
     test('a failure puts everything back', async () => {
@@ -112,6 +113,6 @@ describe('deleteReader', () => {
 
         expect(await testDb.db.select().from(users).where(eq(users.id, reader.id))).toHaveLength(1);
         expect(await testDb.db.select().from(sessions).where(eq(sessions.userId, reader.id))).toHaveLength(1);
-        expect(await verificationsOf('stuck')).toEqual(['code-stuck', 'reset-stuck']);
+        expect(await verificationsOf('stuck')).toEqual(['email-verification-stuck', 'forget-password-stuck', 'reset-stuck', 'sign-in-stuck']);
     });
 });
