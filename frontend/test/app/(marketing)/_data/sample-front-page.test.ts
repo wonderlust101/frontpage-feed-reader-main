@@ -83,8 +83,8 @@ describe('sample views', () => {
 describe('viewSummary', () => {
     test('names the view, its unread count and where its unread stories come from', () => {
         expect(SAMPLE_VIEWS.map(viewSummary)).toEqual([
-            'All Items: 7 unread, from Sunday Skillet, Half Time, Nearby Ledger and Tap-In and Tea.',
-            'Cooking: 2 unread, from Sunday Skillet.',
+            'All Items: 7 unread, from Sunday Skillet, Half Time, Nearby Ledger, Tap-In and Tea and Cranky Loaf.',
+            'Cooking: 2 unread, from Sunday Skillet and Cranky Loaf.',
             'Football: 2 unread, from Half Time and Tap-In and Tea.',
         ]);
     });

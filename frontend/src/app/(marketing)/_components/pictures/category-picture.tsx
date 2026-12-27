@@ -27,7 +27,7 @@ interface LooseFeed {
     leavesAt: number;
 }
 
-const COOKING: SampleArticleId[] = ['pan', 'bread', 'beans', 'soup', 'knife'];
+const COOKING: SampleArticleId[] = ['stock', 'bread', 'pan', 'beans', 'soup'];
 
 // In the order they land.
 export const LOOSE_FEEDS: LooseFeed[] = [

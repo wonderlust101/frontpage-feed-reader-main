@@ -78,17 +78,17 @@ const ARTICLES = {
         category: 'Football',
         time: '2h ago',
     },
-    pan: {
-        title: 'The pan you already own is probably fine',
-        summary: 'We cooked the same egg in six pans. The cheapest one came second, and here is why.',
-        source: 'Sunday Skillet',
-        category: 'Cooking',
-        time: '3h ago',
-    },
     bread: {
         title: 'Bread for people who forget to feed the starter',
         summary: 'A loaf that waits for you: no schedule, no guilt, and a crust that still sings.',
         source: 'Cranky Loaf',
+        category: 'Cooking',
+        time: '3h ago',
+    },
+    pan: {
+        title: 'The pan you already own is probably fine',
+        summary: 'We cooked the same egg in six pans. The cheapest one came second, and here is why.',
+        source: 'Sunday Skillet',
         category: 'Cooking',
         time: '4h ago',
     },
@@ -189,7 +189,7 @@ export const SAMPLE_VIEWS: SampleView[] = [
         icon: 'all-items',
         field: 'var(--color-field-lemon)',
         heading: 'Today',
-        articles: sampleArticles(['stock', 'midfielder', 'briefing', 'library', 'tuesday', 'pan']),
+        articles: sampleArticles(['stock', 'midfielder', 'briefing', 'library', 'tuesday', 'bread']),
         unread: ALL_UNREAD,
     },
     {
@@ -198,7 +198,7 @@ export const SAMPLE_VIEWS: SampleView[] = [
         icon: 'food',
         field: SAMPLE_FIELDS.Cooking,
         heading: 'Cooking',
-        articles: sampleArticles(['stock', 'pan', 'bread', 'beans', 'soup', 'knife']),
+        articles: sampleArticles(['stock', 'bread', 'pan', 'beans', 'soup', 'knife']),
         unread: UNREAD.Cooking,
     },
     {
@@ -246,6 +246,14 @@ export function toSummary(article: SampleArticle): ItemSummary {
 
 export function sampleRowTime(article: SampleArticle): RowTime {
     return { label: article.time, dateTime: SAMPLE_MOMENT, full: article.time };
+}
+
+// Another view that has the story: its category's, or from there All Items. News has none.
+export function otherViewOf(article: SampleArticle, view: SampleView): SampleView['key'] | null {
+    if (view.key !== 'all')
+        return 'all';
+
+    return SAMPLE_VIEWS.find(({ name }) => name === article.category)?.key ?? null;
 }
 
 // What the live line says when a view comes to the front: "Football: 2 unread, from Half Time and Tap-In and Tea."

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { LogoMark } from '@/components/brand/logo';
 import { buttonClassName } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { OpeningLabel } from './opening-label';
 import { ReaderLink } from './reader-link';
 import { SessionSwap } from './session-swap';
 import { Today } from './today';
@@ -40,14 +41,13 @@ export function Hero() {
                                 <Icon name="forward" className="landing-go" />
                             </TryItNowLink>
                             <Link href="/sign-up" prefetch={false} className={buttonClassName('secondary', '', 'large')}>
-                                Create an Account
+                                <OpeningLabel>Create an Account</OpeningLabel>
                             </Link>
                         </div>
                     }
                     signedIn={
                         <div className="landing-buttons">
-                            <ReaderLink className={buttonClassName('primary', '', 'large')}>
-                                Open Your Front Page
+                            <ReaderLink label="Open Your Front Page" className={buttonClassName('primary', '', 'large')}>
                                 <Icon name="forward" className="landing-go" />
                             </ReaderLink>
                         </div>

@@ -8,7 +8,7 @@ import { measureDesk, type DeskParts } from './desk-view';
 import { clamp, mix, soft } from './easing';
 import { dropRoom, giveRoom, REST_MS, restAfter, rewindRoom, roomIn, scrolledSoFar, takeBackRoom, usedRoom } from './scroll-room';
 import { advance, poseOf, type Flight, type FlightInput } from './sticker-flight';
-import { whenMovingOn } from './when-moving-on';
+import { whenMovingOn, whenPagingDown } from './when-moving-on';
 
 // How far the page can be scrolled while it holds, in screens; more is added as it is used up.
 const HOLD_SCREENS = 2;
@@ -90,9 +90,11 @@ export function startStickerStory(pin: HTMLElement): () => void {
     window.addEventListener('touchcancel', () => (isTouching = false), { signal, passive: true });
     window.addEventListener('beforeprint', land, { signal });
     whenMovingOn(land, signal);
-    // Flipping to another sheet ends the flight, so nothing lands on the wrong page.
-    deck?.addEventListener('click', cutShort, { signal, capture: true });
-    row?.addEventListener('scroll', () => row.scrollLeft > 12 && cutShort(), { signal, passive: true });
+    whenPagingDown(() => !flight.isDone && scrollY >= view.holdsAt - 1 && land(), signal);
+    // Flipping to another sheet ends the flight, so nothing lands on the wrong page. A click on the sheet itself ends it and
+    // no more: the page being made is the one that was clicked.
+    deck?.addEventListener('click', (event) => cutShort() && row?.contains(event.target as Node) && event.stopPropagation(), { signal, capture: true });
+    row?.addEventListener('scroll', () => void (row.scrollLeft > 12 && cutShort()), { signal, passive: true });
     wake();
 
     return () => {
@@ -265,12 +267,15 @@ export function startStickerStory(pin: HTMLElement): () => void {
         return roomIn(pin) > 0 || clock - backSince < COME_BACK || rested <= REST_MS;
     }
 
-    function cutShort() {
+    // Whether there was a flight to end.
+    function cutShort(): boolean {
         if (isStill || flight.isDone || cutAt !== null || flight.progress === 0)
-            return;
+            return false;
 
         cutAt = clock;
         wake();
+
+        return true;
     }
 
     // At once, wherever it is, and without the page moving.

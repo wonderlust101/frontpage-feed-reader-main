@@ -9,7 +9,7 @@ import { LabelledCard } from './labelled-card';
 import { CardsPicture, DayPicture, ListPicture, MediaPicture } from './list-picture';
 import { ListToolbar } from './list-toolbar';
 
-const ARTICLES = sampleArticles(['library', 'tuesday', 'pan', 'bread', 'keeper', 'ferry', 'beans', 'clock', 'soup', 'knife']);
+const ARTICLES = sampleArticles(['library', 'tuesday', 'bread', 'pan', 'keeper', 'ferry', 'beans', 'clock', 'soup', 'knife']);
 // As many as the box could show of the taller rows.
 const FIRST_ARTICLES = ARTICLES.slice(0, 6);
 

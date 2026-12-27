@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { hasSessionCookie } from '@/lib/session-cookie';
 import { TEXT_LINK } from '../_lib/text-link';
+import { OpeningLabel } from './opening-label';
 import { ReaderLink } from './reader-link';
 import { TryItNowLink } from './try-it-now-link';
 
@@ -13,13 +14,13 @@ export function LandingFooter() {
     return (
         <footer className="landing-gutter landing-footer">
             <span className="flex flex-wrap items-center gap-3">
-                {/* Not a Link to this same page, which scrolls nowhere. */}
-                <a href="#top" aria-label="Frontpage, back to the top" className="landing-home">
+                {/* As in the bar (landing-header.tsx). */}
+                <a href="#content" aria-label="Frontpage, back to the top" className="landing-home">
                     <Logo size="sm" />
                 </a>
                 <span className="text-muted">For people who follow too many sites, and plan to follow more. &copy; 2026</span>
             </span>
-            <nav aria-label="Footer" className="ml-auto flex flex-wrap justify-end gap-5">
+            <nav aria-label="Footer" className="landing-footer-ways">
                 <Suspense fallback={<FooterLinks isSignedIn={false} />}>
                     <ResolvedFooterLinks />
                 </Suspense>
@@ -46,13 +47,13 @@ async function ResolvedFooterLinks() {
 // The links end at the footer's edge, under the header's, so when they change nothing else moves.
 function FooterLinks({ isSignedIn }: { isSignedIn: boolean }) {
     if (isSignedIn)
-        return <ReaderLink className={TEXT_LINK}>Your Front Page</ReaderLink>;
+        return <ReaderLink label="Your Front Page" isText className={TEXT_LINK} />;
 
     return (
         <>
-            <TryItNowLink className={TEXT_LINK} />
+            <TryItNowLink isText className={TEXT_LINK} />
             <Link href="/sign-in" prefetch={false} className={TEXT_LINK}>
-                Sign In
+                <OpeningLabel isText>Sign In</OpeningLabel>
             </Link>
         </>
     );

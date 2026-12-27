@@ -3,13 +3,20 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { READER_HOME } from '@/lib/routes';
-import { TryItNowLabel } from './try-it-now-label';
+import { OpeningLabel } from './opening-label';
 
-// `children` follow the label.
-export function TryItNowLink({ className, children }: { className: string; children?: ReactNode }) {
+interface TryItNowLinkProps {
+    // A plain text link, not a button.
+    isText?: boolean;
+    className: string;
+    // Follows the label.
+    children?: ReactNode;
+}
+
+export function TryItNowLink({ isText, className, children }: TryItNowLinkProps) {
     return (
         <Link href={READER_HOME} className={className}>
-            <TryItNowLabel />
+            <OpeningLabel isText={isText}>Try It Now</OpeningLabel>
             {children}
         </Link>
     );

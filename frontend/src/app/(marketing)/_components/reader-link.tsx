@@ -4,10 +4,21 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { READER_HOME } from '@/lib/routes';
+import { OpeningLabel } from './opening-label';
 
-export function ReaderLink({ className, children }: { className: string; children: ReactNode }) {
+interface ReaderLinkProps {
+    label: string;
+    // A plain text link, not a button.
+    isText?: boolean;
+    className: string;
+    // Follows the label.
+    children?: ReactNode;
+}
+
+export function ReaderLink({ label, isText, className, children }: ReaderLinkProps) {
     return (
         <Link href={READER_HOME} prefetch={false} className={className}>
+            <OpeningLabel isText={isText}>{label}</OpeningLabel>
             {children}
         </Link>
     );

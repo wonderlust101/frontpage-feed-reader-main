@@ -16,7 +16,7 @@ describe('LandingHeader', () => {
 
         expect(linksIn(page, '.landing-bar')).toEqual([['Sign In', '/sign-in']]);
         expect(linksIn(page, '.landing-sticky')).toEqual([
-            ['Frontpage', '#top'],
+            ['Frontpage', '#content'],
             ['Sign In', '/sign-in'],
             ['Try It Now', READER_HOME],
         ]);
@@ -29,7 +29,7 @@ describe('LandingHeader', () => {
 
         expect(linksIn(page, '.landing-bar')).toEqual([['Your Front Page', READER_HOME]]);
         expect(linksIn(page, '.landing-sticky')).toEqual([
-            ['Frontpage', '#top'],
+            ['Frontpage', '#content'],
             ['Your Front Page', READER_HOME],
         ]);
     });

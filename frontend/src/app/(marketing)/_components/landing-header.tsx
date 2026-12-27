@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Logo } from '@/components/brand/logo';
 import { buttonClassName } from '@/components/ui/button';
 import { TEXT_LINK } from '../_lib/text-link';
+import { OpeningLabel } from './opening-label';
 import { ReaderLink } from './reader-link';
 import { SessionSwap } from './session-swap';
 import { StickyBar } from './sticky-bar';
@@ -14,11 +15,11 @@ export function LandingHeader() {
     return (
         <header>
             <div className="landing-gutter landing-bar">
-                <SessionSwap className="justify-items-end" signedOut={<SignInLink />} signedIn={<ReaderLink className={TEXT_LINK}>Your Front Page</ReaderLink>} />
+                <SessionSwap className="justify-items-end" signedOut={<SignInLink />} signedIn={<ReaderLink label="Your Front Page" isText className={TEXT_LINK} />} />
             </div>
             <StickyBar>
-                {/* Not a Link to this same page, which scrolls nowhere. */}
-                <a href="#top" className="landing-home" aria-label="Frontpage, back to the top">
+                {/* Not a Link to this same page, which scrolls nowhere, and not #top, which leaves the keyboard down here. */}
+                <a href="#content" className="landing-home" aria-label="Frontpage, back to the top">
                     <Logo size="md" />
                 </a>
                 <SessionSwap
@@ -31,7 +32,7 @@ export function LandingHeader() {
                             <TryItNowLink className={buttonClassName('primary')} />
                         </span>
                     }
-                    signedIn={<ReaderLink className={buttonClassName('primary')}>Your Front Page</ReaderLink>}
+                    signedIn={<ReaderLink label="Your Front Page" className={buttonClassName('primary')} />}
                 />
             </StickyBar>
         </header>
@@ -41,7 +42,7 @@ export function LandingHeader() {
 function SignInLink() {
     return (
         <Link href="/sign-in" prefetch={false} className={TEXT_LINK}>
-            Sign In
+            <OpeningLabel isText>Sign In</OpeningLabel>
         </Link>
     );
 }

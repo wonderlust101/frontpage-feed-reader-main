@@ -29,8 +29,10 @@ export interface MeasuredDesk {
 const PHONE_WIDTH = 760;
 const WIDE_WIDTH = 2200;
 
-// The words the stickers keep clear of. A phone's date line runs from edge to edge, so all of it counts there.
+// The words the stickers keep clear of.
 const WORDS = '.landing-headline, .landing-hero p, .landing-buttons';
+// On a phone the date line runs from edge to edge, so all of it counts, and Sign In is in the stickers' corner.
+const PHONE_WHOLES = '.landing-dateline, .landing-bar a';
 
 export function measureDesk(parts: DeskParts): MeasuredDesk {
     const { main, hero, pin, stage, pieces, title, paper } = parts;
@@ -52,8 +54,8 @@ export function measureDesk(parts: DeskParts): MeasuredDesk {
     // A stage taller than the screen (a small phone, or one on its side) holds with its sheet in the middle of it.
     const middle = (sheet.top + sheet.bottom) / 2 - pinTop;
     const stageTop = stageHeight <= screenHeight + 1 ? 0 : clamp((screenHeight + bar) / 2 - middle, screenHeight - stageHeight, 0);
-    const shownWords = [...hero.querySelectorAll<HTMLElement>(WORDS)].filter((element) => getComputedStyle(element).visibility !== 'hidden');
-    const dateLine = size === 'phone' ? hero.querySelector('.landing-dateline') : null;
+    const shownWords = shownIn(hero, WORDS);
+    const wholes = size === 'phone' ? shownIn(document, PHONE_WHOLES) : [];
 
     return {
         view: {
@@ -62,7 +64,7 @@ export function measureDesk(parts: DeskParts): MeasuredDesk {
             heroHeight: hero.offsetHeight,
             screenHeight,
             em: parseFloat(getComputedStyle(pieces[0]!).fontSize),
-            words: [...shownWords.flatMap(linesOf), ...(dateLine ? [dateLine.getBoundingClientRect()] : [])].map((line) => fromMain(line)),
+            words: [...shownWords.flatMap(linesOf), ...wholes.map((whole) => whole.getBoundingClientRect())].map((line) => fromMain(line)),
             title: around(linesOf(title).map((line) => fromMain(line, held))),
             sheet,
             holdsAt: Math.max(1, pinTop - stageTop),
@@ -75,6 +77,10 @@ export function measureDesk(parts: DeskParts): MeasuredDesk {
         stageTop,
         pinTop,
     };
+}
+
+function shownIn(place: ParentNode, selector: string): HTMLElement[] {
+    return [...place.querySelectorAll<HTMLElement>(selector)].filter((element) => getComputedStyle(element).visibility !== 'hidden');
 }
 
 // The boxes of an element's lines of text, and of the buttons in it.

@@ -2,6 +2,7 @@
 // (landing.css): the big buttons right below are the way for everyone else. A signed-in reader has nothing to make.
 
 import Link from 'next/link';
+import { OpeningLabel } from './opening-label';
 import { SessionSwap } from './session-swap';
 
 export function AccountPictureLink() {
@@ -10,7 +11,9 @@ export function AccountPictureLink() {
             className="landing-picture-link"
             signedOut={
                 <Link href="/sign-up" prefetch={false} tabIndex={-1} aria-hidden="true">
-                    <span>Create an Account</span>
+                    <span>
+                        <OpeningLabel>Create an Account</OpeningLabel>
+                    </span>
                 </Link>
             }
             signedIn={null}

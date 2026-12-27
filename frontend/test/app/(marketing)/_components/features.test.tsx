@@ -6,7 +6,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { Features } from '../../../../src/app/(marketing)/_components/features';
 import { spokenParts } from '../../../../src/app/(marketing)/_components/pictures/keyboard-picture';
 import { ListPicture } from '../../../../src/app/(marketing)/_components/pictures/list-picture';
-import { sampleArticles } from '../../../../src/app/(marketing)/_data/sample-front-page';
+import { SAMPLE_VIEWS, sampleArticles } from '../../../../src/app/(marketing)/_data/sample-front-page';
 import { READER_HOME } from '../../../../src/lib/routes';
 
 withDom();
@@ -56,6 +56,24 @@ describe('Features', () => {
         const { container } = await renderFeatures();
 
         expect(container.textContent).not.toContain('—');
+    });
+});
+
+describe('the stories a picture shows', () => {
+    test('are the sample’s own, in the same order', async () => {
+        const { container } = await renderFeatures();
+        const inPicture = [...pictures(container)[0]!.querySelectorAll('.landing-page-picture')[0]!.querySelectorAll('.article-row h3')].map(titleOf);
+        const inSample = SAMPLE_VIEWS.find((view) => view.key === 'cooking')!.articles.map((article) => article.title);
+
+        expect(inPicture.length).toBeGreaterThan(3);
+        expect(inPicture).toEqual(inSample.slice(0, inPicture.length));
+    });
+
+    test('says which layout is picked, for high contrast too', async () => {
+        const { container } = await renderFeatures();
+        const picked = [...container.querySelectorAll('.landing-toolbar')].map((toolbar) => [...toolbar.querySelectorAll('button[aria-pressed="true"]:not(.capsule)')].map((button) => button.textContent));
+
+        expect(picked).toEqual([['Cards'], ['List']]);
     });
 });
 
@@ -112,12 +130,13 @@ describe('what the rows say', () => {
         expect(lineUnder('Just Toss Us a Link')).toStartWith('With an account');
     });
 
-    test('each picture leads with its own story', async () => {
+    test('each picture leads with its own story, but for the reader’s: that opens the first picture’s', async () => {
         const { container } = await renderFeatures();
-        const leads = pictures(container).map((picture) => picture.querySelector('.article-row h3, article h3, h3')?.textContent.replace('Unread, ', ''));
+        const leads = pictures(container).map((picture) => titleOf(picture.querySelector('.article-row h3, article h3, h3')!));
 
         expect(leads).toHaveLength(6);
-        expect(new Set(leads).size).toBe(6);
+        expect(leads[2]).toBe(leads[0]!);
+        expect(new Set(leads).size).toBe(5);
     });
 });
 
@@ -137,6 +156,15 @@ describe('spokenParts', () => {
         expect(places).toEqual(places.toSorted((a, b) => a - b));
     });
 });
+
+// Less what a row says only to a screen reader, and the bold copy that keeps an unread title's width.
+function titleOf(heading: Element): string {
+    const copy = heading.cloneNode(true) as Element;
+
+    copy.querySelectorAll('.sr-only, [aria-hidden="true"]').forEach((extra) => extra.remove());
+
+    return copy.textContent;
+}
 
 // The pictures come in with their own script (when-near.tsx), so the page is whole a moment after it renders.
 async function renderFeatures() {

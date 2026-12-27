@@ -25,7 +25,7 @@ export function ListToolbar({ layout, unread, focused = null }: ListToolbarProps
                 </Capsule>
                 <div className={`${SEGMENTS} h-9!`}>
                     {PAGE_LAYOUTS.map((option) => (
-                        <button key={option} type="button" data-picked={option === layout || undefined} data-focused={(option === layout && focused === 'layout') || undefined} className={`${SEGMENT} ${option === layout ? SEGMENT_ON : SEGMENT_OFF}`}>
+                        <button key={option} type="button" aria-pressed={option === layout} data-focused={(option === layout && focused === 'layout') || undefined} className={`${SEGMENT} ${option === layout ? SEGMENT_ON : SEGMENT_OFF}`}>
                             <Icon name={LAYOUT_ICONS[option]} size="inline" />
                             {layoutName(option)}
                         </button>

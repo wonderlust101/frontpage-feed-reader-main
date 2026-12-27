@@ -7,7 +7,7 @@ import { ArticleRow } from '@/features/items/components/article-row';
 import { DateHeading } from '@/features/items/components/date-heading';
 import { ReadDot } from '@/features/items/components/read-dot';
 import { READER_HOME } from '@/lib/routes';
-import { SAMPLE_VIEWS, sampleRowTime, toSummary, viewSummary, type SampleView } from '../_data/sample-front-page';
+import { otherViewOf, SAMPLE_VIEWS, sampleRowTime, toSummary, viewSummary, type SampleView } from '../_data/sample-front-page';
 import { SampleDeck } from './sample-deck';
 import { SessionSwap } from './session-swap';
 import { Today } from './today';
@@ -19,7 +19,7 @@ export function SampleSlice() {
                 Here&rsquo;s What a Front Page Looks Like. Go On, Flip Through It.
             </h2>
             <SampleDeck
-                views={SAMPLE_VIEWS.map((view) => ({ key: view.key, name: view.name, field: view.field, icon: <Icon name={view.icon} size="inline" />, summary: viewSummary(view) }))}
+                views={SAMPLE_VIEWS.map((view) => ({ key: view.key, name: view.name, field: view.field, icon: <Icon name={view.icon} size="inline" />, summary: viewSummary(view), opens: view.articles.map((article) => otherViewOf(article, view)) }))}
                 sheets={SAMPLE_VIEWS.map((view) => <SampleSheet key={view.key} view={view} />)}
             />
             <SessionSwap

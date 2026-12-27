@@ -17,13 +17,13 @@ const CREDITS = [
 
 describe('LandingFooter', () => {
     test('signed out, has the ways in, and says who made it and where the code is', async () => {
-        expect(linksIn(await renderPage(<LandingFooter />))).toEqual([['', '#top'], ['Try It Now', READER_HOME], ['Sign In', '/sign-in'], ...CREDITS]);
+        expect(linksIn(await renderPage(<LandingFooter />))).toEqual([['', '#content'], ['Try It Now', READER_HOME], ['Sign In', '/sign-in'], ...CREDITS]);
     });
 
     test('signed in, has the reader’s own page instead', async () => {
         request.cookie = 'better-auth.session_token=any';
 
-        expect(linksIn(await renderPage(<LandingFooter />))).toEqual([['', '#top'], ['Your Front Page', READER_HOME], ...CREDITS]);
+        expect(linksIn(await renderPage(<LandingFooter />))).toEqual([['', '#content'], ['Your Front Page', READER_HOME], ...CREDITS]);
     });
 });
 

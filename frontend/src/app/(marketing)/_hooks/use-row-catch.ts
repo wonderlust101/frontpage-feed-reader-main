@@ -7,7 +7,7 @@ import { barHeight } from '../_lib/bar-height';
 import { nextMove, PUSH_PX } from '../_lib/row-catch';
 import { scrollRestored } from '../_lib/scroll-restored';
 import { dropRoom, giveRoom, REST_MS, restAfter, roomIn, scrolledSoFar, takeBackRoom, usedRoom } from '../_lib/scroll-room';
-import { whenMovingOn } from '../_lib/when-moving-on';
+import { whenMovingOn, whenPagingDown } from '../_lib/when-moving-on';
 
 // Where a row has a screen of its own (landing.css), with room around it.
 export const FITS = '(min-width: 1024px) and (min-aspect-ratio: 1/1) and (min-height: 780px)';
@@ -121,6 +121,8 @@ export function useRowCatch<T extends HTMLElement>() {
             }
 
             finish(done);
+            // The next row may just have come up to the screen's edge: one frame later it would be too late for its room.
+            giveNearOnesRoom();
             frame = isHolding || !isResting ? requestAnimationFrame(tick) : 0;
         }
 
@@ -137,6 +139,7 @@ export function useRowCatch<T extends HTMLElement>() {
             window.addEventListener('resize', arm, { signal });
             window.addEventListener('beforeprint', () => takeBackRoom(cells), { signal });
             whenMovingOn(() => finish(cells), signal);
+            whenPagingDown(() => finish(cells.filter((cell) => usedRoom(cell) > 0)), signal);
         }
 
         void start();

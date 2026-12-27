@@ -3,7 +3,7 @@
 
 export const HOLD_MS = 1300;
 // Scrolling this far goes straight past.
-export const PUSH_PX = 2600;
+export const PUSH_PX = 1600;
 
 interface HeldRow {
     // How much of its room has been scrolled through, and how much there is.

@@ -153,7 +153,7 @@ test('the picture of a feed being added leads a mouse to an account', async ({ p
 
     await picture.scrollIntoViewIfNeeded();
     await picture.hover({ force: true });
-    await expect(page.locator('.landing-picture-link span')).toHaveCSS('opacity', '1');
+    await expect(page.locator('.landing-picture-link a > span')).toHaveCSS('opacity', '1');
     await page.mouse.down();
     await page.mouse.up();
     await expect(page).toHaveURL('/sign-up');
