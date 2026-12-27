@@ -10,7 +10,7 @@ import { useNewArticles } from '../../../../src/app/(app)/_hooks/use-new-article
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { categoriesQuery } from '../../../../src/features/categories/categories-query';
 import { itemsKey, itemsQuery, type ItemScope } from '../../../../src/features/items/items-query';
-import { markCachedItems } from '../../../../src/features/items/read-sync';
+import { markCachedItems, markCachedScope } from '../../../../src/features/items/read-sync';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { CATEGORY_LIST } from '../../../helpers/reader';
@@ -283,7 +283,7 @@ describe('useNewArticles', () => {
 
     test('dismissed, then the list is read again: the next arrivals show', async () => {
         seedList();
-        api.answer('GET', '/api/items', { body: page([item('n1'), A, B]) }, { body: page([item('n2'), item('n1'), A, B]) });
+        api.answer('GET', '/api/items', { body: page([item('n1'), A, B]) }, { body: page([item('n2'), item('n1'), A, B], ago(-1000)) });
 
         const { news, result } = renderNews();
 
@@ -322,5 +322,114 @@ describe('useNewArticles', () => {
         expect(news()).toBeNull();
         await arrive(234, 3);
         expect(news()?.count).toBe(2);
+    });
+
+    test('a look that fails leaves the count that was there', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([...FIVE.slice(2), A, B]) }, { status: 400, body: { error: { code: 'bad_request', message: 'No', retryable: false } } });
+
+        const { news } = renderNews();
+
+        await arrive(235, 4);
+        await arrive(237, 6);
+
+        expect(api.requests).toHaveLength(2);
+        expect(news()?.count).toBe(3);
+    });
+
+    test('Show while Load more is on its way: the older page never lands on top', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([...FIVE, A, B]) }, { body: page([item('older', { seen: ago(2 * HOUR) })]), held: true });
+
+        const { news, result } = renderNews();
+
+        await arrive(237, 6);
+        await act(async () => void client.getQueryCache().find({ queryKey: itemsKey(DESIGN) })?.fetch(undefined, { meta: { fetchMore: { direction: 'forward' } } } as object));
+        expect(client.getQueryState(itemsKey(DESIGN))?.fetchStatus).toBe('fetching');
+
+        await act(async () => result.current.show());
+        await act(async () => api.release());
+        await settle();
+
+        expect(rows()).toEqual(['n5', 'n4', 'n3', 'n2', 'n1', 'a', 'b read']);
+        expect(news()).toBeNull();
+    });
+
+    // Another tab, or another list here.
+    test('read elsewhere: they leave the count, and Show brings them in read', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([...FIVE, A, B]) });
+
+        const { news, result } = renderNews();
+
+        await arrive(237, 6);
+        await act(async () => markCachedItems(client, ['n1', 'n2'], true));
+        await arrive(237, 4);
+        expect(news()?.count).toBe(3);
+
+        await act(async () => result.current.show());
+        expect(rows()).toEqual(['n5', 'n4', 'n3', 'n2 read', 'n1 read', 'a', 'b read']);
+    });
+
+    test('everything marked read elsewhere: nothing to show', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([...FIVE, A, B]) });
+
+        const { news } = renderNews();
+
+        await arrive(237, 6);
+        await act(async () => markCachedScope(client, DESIGN));
+        await arrive(237, 0);
+
+        expect(news()).toBeNull();
+    });
+
+    // A feed left on another device: what arrived is hidden in the smaller total.
+    test('the total falls: a look says what arrived meanwhile, and later arrivals count from there', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([A, B]) }, { body: page([...FIVE, A, B]) });
+
+        const { news } = renderNews();
+
+        await arrive(182, 1);
+        expect(news()).toBeNull();
+        await arrive(187, 6);
+
+        expect(news()?.count).toBe(5);
+        expect(api.requests).toHaveLength(2);
+    });
+
+    // Opened from a link, which reads it again.
+    test('while the list itself is being read again, nothing shows and nothing is said', async () => {
+        seedList(2 * 60_000);
+        count(237, 6);
+        api.answer('GET', '/api/items', { body: page([...FIVE, A, B]) }, { body: page([...FIVE, A, B]), held: true });
+
+        const { news, said, seen } = renderNews();
+
+        await act(async () => void client.refetchQueries({ queryKey: itemsKey(DESIGN) }));
+        await settle();
+        expect(api.requests).toHaveLength(2);
+        await act(async () => api.release());
+        await settle();
+
+        expect(news()).toBeNull();
+        expect(seen.every((entry) => entry === null)).toBe(true);
+        expect(said()).toBe('');
+    });
+
+    test('a look older than the list has nothing to add', async () => {
+        seedList(30_000, true, [A]);
+        api.answer('GET', '/api/items', { body: page([item('n1'), A]) });
+
+        const { news } = renderNews(true);
+
+        await arrive(233, 2);
+        expect(news()?.count).toBe(1);
+        // Read elsewhere meanwhile, so the Unread filter leaves it out.
+        await act(async () => seedList(-1, true, [A]));
+        await settle();
+
+        expect(news()).toBeNull();
     });
 });

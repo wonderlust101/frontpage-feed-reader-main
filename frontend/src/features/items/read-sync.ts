@@ -1,9 +1,9 @@
 // A read change as the reader's other tabs hear it (ids and scopes, never content), and how any tab lays one, its own
 // or another's, over its cached lists and articles.
 
-import type { FeedItemCount, ItemResponse } from '@frontpage/shared';
+import type { FeedItemCount, ItemListResponse, ItemResponse } from '@frontpage/shared';
 import type { QueryClient } from '@tanstack/react-query';
-import { ITEM_KEY, ITEMS_KEY } from '@/lib/query/keys';
+import { ITEM_KEY, ITEMS_KEY, NEW_ITEMS_KEY } from '@/lib/query/keys';
 import type { ScopeIds } from './items-query';
 import { isInScope, withItemRead, withReadMarks, withScopeRead, type ListData } from './read-state';
 
@@ -17,6 +17,11 @@ export function markCachedItems(client: QueryClient, itemIds: Iterable<string>, 
     const ids = new Set(itemIds);
 
     client.setQueriesData<ListData>({ queryKey: ITEMS_KEY }, (data) => data && withReadMarks(data, ids, isRead));
+    // New articles read elsewhere aren't news. Marking a whole list leaves these alone: it marks only what its list showed.
+    client.setQueriesData<ItemListResponse>(
+        { queryKey: NEW_ITEMS_KEY },
+        (page) => page && withReadMarks({ pages: [page], pageParams: [null] }, ids, isRead).pages[0],
+    );
     client.setQueriesData<ItemResponse>({ queryKey: ITEM_KEY }, (response) => response && withItemRead(response, ids, isRead));
 }
 

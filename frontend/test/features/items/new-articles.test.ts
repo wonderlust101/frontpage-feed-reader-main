@@ -32,46 +32,58 @@ function page(items: ItemSummary[], nextCursor: string | null = null, asOf = AS_
     return { items, nextCursor, asOf, hasPictures: null };
 }
 
+// The list's first page, read later.
+function look(items: ItemSummary[], nextCursor: string | null = null) {
+    return page(items, nextCursor, '2026-12-27T14:15:00.000Z');
+}
+
 function list(...pages: ItemListResponse[]) {
     return { pages, pageParams: pages.map((_, index) => (index === 0 ? null : `c${index}`)) };
 }
 
 describe('newArticles', () => {
     test('counts unread articles first seen after the list was read', () => {
-        const look = page([item('n2', AFTER), item('n1', AFTER), item('a', BEFORE)]);
+        const later = look([item('n2', AFTER), item('n1', AFTER), item('a', BEFORE)]);
 
-        expect(newArticles(list(page([item('a', BEFORE)])), look)).toEqual({ count: 2, hasMore: false });
+        expect(newArticles(list(page([item('a', BEFORE)])), later)).toEqual({ count: 2, hasMore: false });
     });
 
     test('nothing new is null', () => {
-        expect(newArticles(list(page([item('a', BEFORE)])), page([item('a', BEFORE)]))).toBeNull();
+        expect(newArticles(list(page([item('a', BEFORE)])), look([item('a', BEFORE)]))).toBeNull();
     });
 
     test('leaves out one already in the list, on any loaded page', () => {
         const shown = list(page([item('a', BEFORE)], 'c1'), page([item('late', AFTER)]));
 
-        expect(newArticles(shown, page([item('late', AFTER), item('a', BEFORE)]))).toBeNull();
+        expect(newArticles(shown, look([item('late', AFTER), item('a', BEFORE)]))).toBeNull();
     });
 
     test('leaves out one already read on another device', () => {
-        expect(newArticles(list(page([])), page([item('n1', AFTER, true)]))).toBeNull();
+        expect(newArticles(list(page([])), look([item('n1', AFTER, true)]))).toBeNull();
     });
 
     // The Unread filter: rows read here left the server's page, so older unread ones took their place.
     test('leaves out older unread articles that moved up', () => {
-        expect(newArticles(list(page([item('a', BEFORE, true)])), page([item('older', BEFORE)]))).toBeNull();
+        expect(newArticles(list(page([item('a', BEFORE, true)])), look([item('older', BEFORE)]))).toBeNull();
     });
 
     test('counts one whose saving began 5 s before the list was read', () => {
-        expect(newArticles(list(page([])), page([item('n1', '2026-12-27T13:59:55.000Z')]))).toEqual({ count: 1, hasMore: false });
+        expect(newArticles(list(page([])), look([item('n1', '2026-12-27T13:59:55.000Z')]))).toEqual({ count: 1, hasMore: false });
     });
 
     test('a whole page of new articles with more behind it has more', () => {
         const shown = list(page([item('a', BEFORE)]));
 
-        expect(newArticles(shown, page([item('n2', AFTER), item('n1', AFTER)], 'c1'))).toEqual({ count: 2, hasMore: true });
-        expect(newArticles(shown, page([item('n2', AFTER), item('n1', AFTER)]))).toEqual({ count: 2, hasMore: false });
-        expect(newArticles(shown, page([item('n1', AFTER), item('a', BEFORE)], 'c1'))).toEqual({ count: 1, hasMore: false });
+        expect(newArticles(shown, look([item('n2', AFTER), item('n1', AFTER)], 'c1'))).toEqual({ count: 2, hasMore: true });
+        expect(newArticles(shown, look([item('n2', AFTER), item('n1', AFTER)]))).toEqual({ count: 2, hasMore: false });
+        expect(newArticles(shown, look([item('n1', AFTER), item('a', BEFORE)], 'c1'))).toEqual({ count: 1, hasMore: false });
+    });
+
+    test('a look from before the list was read has nothing to add', () => {
+        const shown = list(page([item('a', BEFORE)]));
+
+        expect(newArticles(shown, page([item('n1', AFTER), item('a', BEFORE)]))).toBeNull();
+        expect(newArticles(shown, look([item('n1', AFTER), item('a', BEFORE)]))).toEqual({ count: 1, hasMore: false });
     });
 });
 

@@ -11,11 +11,11 @@ export interface NewArticles { count: number; hasMore: boolean }
 const SAVING_MS = 60_000;
 
 // New: unread, not in the list, and first seen since it was read. An older unread one can move up (the Unread filter), and
-// isn't. null when there are none.
+// isn't. null when there are none, as with a look from before the list was read.
 export function newArticles(list: ListData, look: ItemListResponse): NewArticles | null {
     const asOf = list.pages[0]?.asOf;
 
-    if (asOf === undefined)
+    if (asOf === undefined || Date.parse(look.asOf) <= Date.parse(asOf))
         return null;
 
     const since = Date.parse(asOf) - SAVING_MS;
