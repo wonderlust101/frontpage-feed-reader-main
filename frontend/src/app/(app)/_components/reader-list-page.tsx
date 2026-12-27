@@ -20,6 +20,7 @@ import { NewArticles } from './new-articles';
 import { PageMenu } from './page-menu';
 import { PageRename } from './page-rename';
 import { QuietNote } from './quiet-note';
+import { ReaderMarkAllRead } from './reader-mark-all-read';
 
 export function ReaderListPage(props: ListPageProps) {
     const { scope } = props;
@@ -113,6 +114,7 @@ export function ReaderListPage(props: ListPageProps) {
             {...props}
             menu={(menu) => <PageMenu scope={scope} {...menu} />}
             RenameField={PageRename}
+            MarkRead={ReaderMarkAllRead}
             status={status}
             notices={notices}
             ListTop={NewArticles}

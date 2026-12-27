@@ -197,6 +197,23 @@ describe('ReaderListPage', () => {
         await waitFor(() => expect(marks()).toEqual([false, true, false]));
     });
 
+    test('Mark as Read counts out the articles waiting behind the button, dismissed or not', async () => {
+        api.answer('GET', '/api/items', { body: itemPage('New 2', 'New 1', 'Styling scrollbars') });
+        renderPage({ kind: 'all' }, 'All Items');
+
+        const label = () => document.querySelector('[data-mark-all-read] span')?.textContent;
+
+        expect(label()).toBe('Mark 4 as Read');
+        await arrive(2);
+        fireEvent.click(await screen.findByRole('button', { name: 'Dismiss new articles' }));
+        await waitFor(() => expect(document.querySelectorAll('.new-articles')).toHaveLength(0));
+        expect(label()).toBe('Mark 4 as Read');
+
+        // Dismissed, nothing looks for later ones, so how many wait isn't known any more.
+        await arrive(5);
+        await waitFor(() => expect(label()).toBe('Mark as Read'));
+    });
+
     test('dismissed, it stays away as more arrive, and pressing the list in the sidebar loads them', async () => {
         api.answer('GET', '/api/items', { body: itemPage('New 1', 'Styling scrollbars') }, { body: itemPage('New 3', 'New 2', 'New 1', 'Styling scrollbars') });
         renderPage({ kind: 'all' }, 'All Items');

@@ -81,7 +81,7 @@ export function useGuestLibrary(): { readActions: ReadActions; layoutActions: La
             saveReadMarks(undo);
         }
 
-        toasts.show(markedToast(name, unmark, refocus));
+        toasts.show(markedToast(`Everything in ${name}`, unmark, refocus));
 
         return true;
     };

@@ -1,6 +1,6 @@
 'use client';
 
-// "Mark N as read" for a list, under its title: a quiet button worded with the sidebar's own count. On
+// "Mark N as read" for a list, under its title: a quiet button worded with the sidebar's own count, less what waits. On
 // All Items it asks first (everything the reader follows); other lists mark at once, with the Undo toast.
 
 import { useQuery } from '@tanstack/react-query';
@@ -20,9 +20,11 @@ import { UnreadCountContext } from '../_lib/unread-count';
 interface MarkAllReadProps {
     scope: ItemScope;
     name: string;
+    // How many of the unread arrived since the list was read, and so stay unread. null: some, how many isn't known.
+    waiting?: number | null;
 }
 
-export function MarkAllRead({ scope, name }: MarkAllReadProps) {
+export function MarkAllRead({ scope, name, waiting = 0 }: MarkAllReadProps) {
     const source = useLibrarySource();
     const { markAllRead } = useReadActions();
     const { data: cachedUnread = 0 } = useQuery({ ...source.categories, select: (list) => unreadFor(scope, list) });
@@ -57,8 +59,10 @@ export function MarkAllRead({ scope, name }: MarkAllReadProps) {
     const { isLost } = use(UnreadCountContext);
     // Not for articles that never came: the reader would clear what they haven't seen.
     const haveArticlesFailed = useArticlesFailed();
-    const isIdle = haveArticlesFailed || (unread === 0 && !isLost);
-    const count = isLost ? 'All' : Math.max(unread, 1).toLocaleString();
+    const marking = unread - (waiting ?? 0);
+    const isIdle = haveArticlesFailed || (marking <= 0 && !isLost);
+    // '': some, how many isn't known.
+    const count = isLost ? 'All ' : waiting === null ? '' : `${Math.max(marking, 1).toLocaleString()} `;
 
     return (
         <>
@@ -73,14 +77,14 @@ export function MarkAllRead({ scope, name }: MarkAllReadProps) {
                 <Icon name="mark-all-read" size="inline" />
                 {/* One run each, so desktop's underline is unbroken. A phone shows "Mark read" in a bordered button (the count is
                     beside it), and its name starts with those words, as said aloud by voice control (WCAG 2.5.3). */}
-                <span className="max-sm:hidden">Mark {count} as Read</span>
+                <span className="max-sm:hidden">Mark {count}as Read</span>
                 <span className="sm:hidden">
-                    Mark Read{!isLost && <span className="sr-only">, {count} unread</span>}
+                    Mark Read{!isLost && count && <span className="sr-only">, {count}unread</span>}
                 </span>
             </button>
             {isLive && scope.kind === 'all' && createPortal(
-                <ConfirmDialog open={isConfirming} title={`Mark All ${isLost ? '' : `${unread.toLocaleString()} `}Unread Articles as Read?`} confirmLabel="Mark as Read" tone="primary" onConfirm={confirm} onCancel={() => setIsConfirming(false)}>
-                    Everything in every feed you follow.
+                <ConfirmDialog open={isConfirming} title={`Mark ${waiting === 0 ? 'All ' : ''}${isLost ? '' : count}Unread Articles as Read?`} confirmLabel="Mark as Read" tone="primary" onConfirm={confirm} onCancel={() => setIsConfirming(false)}>
+                    {waiting === 0 ? 'Everything in every feed you follow.' : 'In every feed you follow. New articles you haven’t shown yet stay unread.'}
                 </ConfirmDialog>,
                 document.body,
             )}

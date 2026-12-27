@@ -89,6 +89,15 @@ export function useNewArticles(scope: ItemScope, unreadOnly: boolean, titleRef: 
     return { news, isBack: (note?.told ?? 0) > 0, show, dismiss };
 }
 
+// How many unread articles of a list it doesn't have yet: marking it read leaves them unread. null: some, how many isn't known.
+export function useWaitingArticles(scope: ItemScope, unreadOnly: boolean): number | null {
+    const { note, isBehind, latest, news } = useListNews(scope, unreadOnly);
+    // Dismissed, nothing looks for the ones that came later.
+    const isUnsure = news?.hasMore || (note?.isDismissed && isBehind && !latest);
+
+    return isUnsure ? null : (news?.count ?? 0);
+}
+
 // What is known of the articles a list is missing, asking for nothing.
 function useListNews(scope: ItemScope, unreadOnly: boolean) {
     const key = hashKey(itemsKey(scope, unreadOnly));

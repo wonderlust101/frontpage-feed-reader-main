@@ -148,6 +148,23 @@ describe('setRead', () => {
 });
 
 describe('markAllRead', () => {
+    // What arrived since the list was read stays unread, and so may an article marked unread meanwhile elsewhere.
+    test.each([
+        [2, '1 article in Design'],
+        [1, '2 articles in Design'],
+        [0, 'Everything in Design'],
+        [5, 'Articles in Design'],
+    ])('with %i still unread, the toast says what was marked: %s', async (left, name) => {
+        api.answer('POST', '/api/items/mark-all-read', { body: { ...MARKED, counts: { feeds: [count('f-css', 'design', left)] } } });
+
+        const { result, client } = renderReaderLibrary();
+
+        seedList(client);
+        await act(async () => void (await result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design')));
+
+        expect(shownToast()).toMatchObject({ lead: 'Marked as read', name });
+    });
+
     // The other side of the Unread filter stays cached for a while, read at another time.
     test("sends the time of the list on screen, not another one's", async () => {
         const design = { kind: 'category', id: 'design' } as const;
