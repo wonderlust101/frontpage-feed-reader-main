@@ -282,8 +282,18 @@ describe('a change from a page left open by another reader', () => {
         }
 
         expect(await nameOf(reader)).toBe('Ada');
-        // The old password still works, and the refusals used up none of the reader's own tries.
+        // The old password still works.
         expect((await reader.send('POST', `/api/auth/change-password?reader=${reader.userId}`, PASSWORDS)).status).toBe(200);
+    });
+
+    test('refusals use up none of the reader’s own tries', async () => {
+        const reader = await signUp(server.url);
+        const shown = await signUp(server.url);
+
+        for (let i = 0; i <= TRIES; i += 1)
+            expect((await reader.send('POST', `/api/auth/delete-user?reader=${shown.userId}`, { password: 'not the password' })).status).toBe(401);
+
+        expect((await reader.send('POST', `/api/auth/delete-user?reader=${reader.userId}`, { password: 'not the password' })).status).toBe(400);
     });
 
     test('from the reader’s own page the name is saved', async () => {

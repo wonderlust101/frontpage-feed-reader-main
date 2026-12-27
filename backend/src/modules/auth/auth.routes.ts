@@ -47,7 +47,7 @@ export function authRouter(auth: Auth, requireAuth: RequestHandler): Router {
  */
 function requireSameAddress(...[req, _res, next]: Parameters<RequestHandler>): void {
     // Null for an address that can't be read, which is refused too.
-    const read = URL.parse(`${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}${req.originalUrl}`);
+    const read = URL.parse(`${req.headers['x-forwarded-proto'] || 'http'}://${req.headers[':authority'] || req.headers.host}${req.originalUrl}`);
 
     if (read?.pathname !== req.path) {
         next(new NotFoundError('not_found', 'Not found'));

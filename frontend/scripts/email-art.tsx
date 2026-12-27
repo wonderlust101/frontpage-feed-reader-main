@@ -20,8 +20,8 @@ const BAND_SCALE = 1.25;
 const BAND = { width: BAND_GRID.width * BAND_SCALE, height: BAND_GRID.height * BAND_SCALE };
 const MARK = { width: 96, height: 96 };
 
-// A notice that may be bad news (the password changed, the account deleted) gets a calm band: no run-off shapes, a neutral disc, so the
-// Lemon never cheers beside a possible break-in (the app's auth panels follow the same rule).
+// A notice that may be bad news (the password changed, the account deleted) gets a calm band: no run-off shapes, a
+// neutral disc, so the Lemon never cheers beside a possible break-in (the app's auth panels follow the same rule).
 // The disc carries an icon, like the app's pill stickers.
 const BANDS = [
     { file: 'band-code.png', sticker: 'Your code', field: '#63de44', icon: Hash, calm: false },

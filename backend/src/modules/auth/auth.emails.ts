@@ -5,6 +5,19 @@ import { displayName, renderEmail } from '../../lib/email-template';
 interface EmailUser { email: string; name: string; emailVerified: boolean }
 
 /**
+ * A notice's time, in UTC so it reads the same whatever zone the server is in.
+ *
+ * @param at - The moment.
+ * @returns For example "17:32 UTC on 27 Dec 2026".
+ */
+function utcStamp(at: Date): string {
+    const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(at);
+    const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: 'UTC' }).format(at);
+
+    return `${time} UTC on ${date}`;
+}
+
+/**
  * The password-reset email. The reader's name shows only when their email is verified.
  *
  * @param user - The reader's email, name and whether the email is verified.
@@ -86,8 +99,6 @@ export function verificationCodeEmail(to: string, code: string, siteUrl: string)
  */
 export function passwordChangedEmail(user: EmailUser, siteUrl: string, changedAt: Date, method: 'reset' | 'account'): Email {
     const name = displayName(user);
-    const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(changedAt);
-    const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: 'UTC' }).format(changedAt);
     const how = method === 'reset' ? 'with a reset link' : 'from your account page';
 
     return renderEmail(
@@ -102,7 +113,7 @@ export function passwordChangedEmail(user: EmailUser, siteUrl: string, changedAt
             blocks: [
                 {
                     kind: 'text',
-                    text: `${name ? `Hi ${name}. ` : ''}Your Frontpage password was changed ${how} just before we sent this email, at ${time} UTC on ${date}. If that was you, you're all set.`,
+                    text: `${name ? `Hi ${name}. ` : ''}Your Frontpage password was changed ${how} just before we sent this email, at ${utcStamp(changedAt)}. If that was you, you're all set.`,
                 },
                 { kind: 'question', text: "Wasn't you?" },
                 { kind: 'text', text: "Reset it right away. Confirm your email on the next page and we'll send you a link. Once you choose a new password, everyone else is signed out." },
@@ -124,8 +135,6 @@ export function passwordChangedEmail(user: EmailUser, siteUrl: string, changedAt
  */
 export function accountDeletedEmail(user: EmailUser, siteUrl: string, deletedAt: Date): Email {
     const name = displayName(user);
-    const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(deletedAt);
-    const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: 'UTC' }).format(deletedAt);
 
     return renderEmail(
         {
@@ -138,7 +147,7 @@ export function accountDeletedEmail(user: EmailUser, siteUrl: string, deletedAt:
             blocks: [
                 {
                     kind: 'text',
-                    text: `${name ? `Hi ${name}. ` : ''}Your Frontpage account was deleted just before we sent this email, at ${time} UTC on ${date}. Your name, email, feeds and categories are gone, and we've forgotten what you read. We can't bring any of it back.`,
+                    text: `${name ? `Hi ${name}. ` : ''}Your Frontpage account was deleted just before we sent this email, at ${utcStamp(deletedAt)}. Your name, email, feeds and categories are gone, and we've forgotten what you read. We can't bring any of it back.`,
                 },
                 { kind: 'text', text: 'Thanks for reading with us. If you ever want to come back, you can sign up with the same email address and start a fresh front page.' },
                 { kind: 'question', text: "Wasn't you?" },

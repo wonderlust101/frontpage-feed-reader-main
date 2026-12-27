@@ -48,19 +48,25 @@ async function verificationsOf(name: string) {
     return rows.map((row) => row.id).filter((id) => id.endsWith(`-${name}`)).sort();
 }
 
-// How many rows point at this reader, per "table.column" the database says references users.
-async function rowsPointingAt(userId: string) {
-    const { db } = testDb;
-    const { rows: links } = (await db.execute(sql`
-        select k.table_name, k.column_name
+// Every column the database says references users, and what deleting a user does to its rows.
+async function linksToUsers() {
+    const { rows } = (await testDb.db.execute(sql`
+        select k.table_name, k.column_name, r.delete_rule
         from information_schema.referential_constraints r
         join information_schema.key_column_usage k using (constraint_schema, constraint_name)
         join information_schema.constraint_column_usage u using (constraint_schema, constraint_name)
         where u.table_name = 'users'
-    `)) as { rows: { table_name: string; column_name: string }[] };
+    `)) as { rows: { table_name: string; column_name: string; delete_rule: string }[] };
+
+    return rows;
+}
+
+// How many rows point at this reader, per "table.column" that references users.
+async function rowsPointingAt(userId: string) {
+    const { db } = testDb;
     const counts: Record<string, number> = {};
 
-    for (const { table_name: table, column_name: column } of links) {
+    for (const { table_name: table, column_name: column } of await linksToUsers()) {
         const { rows } = (await db.execute(sql`select count(*)::int as count from ${sql.identifier(table)} where ${sql.identifier(column)} = ${userId}`)) as { rows: { count: number }[] };
 
         counts[`${table}.${column}`] = rows[0]!.count;
@@ -83,6 +89,8 @@ describe('deleteReader', () => {
         const seeded = { 'sessions.user_id': 1, 'accounts.user_id': 1, 'categories.user_id': 1, 'subscriptions.user_id': 1 };
 
         expect(await rowsPointingAt(reader.id)).toMatchObject(seeded);
+        // Any other rule, on a table added later, would keep a row or block the delete.
+        expect((await linksToUsers()).filter((link) => link.delete_rule !== 'CASCADE')).toEqual([]);
 
         await deleteReader(testDb.db, reader);
 
