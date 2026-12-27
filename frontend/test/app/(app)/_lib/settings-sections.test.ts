@@ -32,7 +32,7 @@ describe('the sections', () => {
             label: 'Account',
             icon: 'account',
             description: 'Name, password, devices',
-            keywords: ['name', 'password', 'email', 'profile', 'security', 'devices', 'sessions'],
+            keywords: ['name', 'password', 'email', 'profile', 'security', 'devices', 'sessions', 'delete account'],
         });
     });
 });

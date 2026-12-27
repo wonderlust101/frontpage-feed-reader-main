@@ -1198,7 +1198,7 @@
     }
 
     /* Waiting for a save to end: dimmed only once it is slow, so a quick one doesn't flicker. */
-    :is(.ledger-row, .delete-account) button[aria-disabled='true'] {
+    :is(.ledger-row button, .delete-account button, .delete-account a)[aria-disabled='true'] {
         cursor: not-allowed;
         animation: ledger-wait 150ms 400ms var(--ease-out) forwards;
     }
@@ -1623,7 +1623,7 @@
                 visibility 100ms !important;
         }
 
-        .delete-account button[aria-disabled='true'] {
+        .delete-account :is(button, a)[aria-disabled='true'] {
             animation-duration: 150ms !important;
         }
 
@@ -1659,7 +1659,7 @@
             visibility 100ms !important;
     }
 
-    :where(:root[data-motion='reduce']) .delete-account button[aria-disabled='true'] {
+    :where(:root[data-motion='reduce']) .delete-account :is(button, a)[aria-disabled='true'] {
         animation-duration: 150ms !important;
     }
 
