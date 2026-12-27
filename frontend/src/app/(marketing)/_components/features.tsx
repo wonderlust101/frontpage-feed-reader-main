@@ -1,5 +1,5 @@
 // Six features, each beside a picture made of the shipped parts that do it. The pictures are hidden from assistive tech
-// and can't be reached: the heading and line carry the meaning.
+// and can't be reached (the heading and line carry the meaning), but for the second's layout switcher.
 
 import type { ReactNode } from 'react';
 import { FeatureRows } from './feature-rows';
@@ -13,10 +13,18 @@ export function Features({ addFeedLink }: { addFeedLink?: ReactNode }) {
                 Make Yourself at Home.
             </h2>
             <FeatureRows>
-                <Feature title="Every Feed in Its Place" line="With an account you can sort your feeds into color-coded categories, like Cooking or Football, and the number next to each one tells you how much is new. Recipes and match reports never have to share a shelf.">
+                <Feature
+                    title="Every Feed in Its Place"
+                    line={
+                        <>
+                            A feed is just a site’s list of new stories. With an account, you can put yours into <span className="landing-unbroken">color-coded</span>{' '}
+                            categories like Cooking or Football and see how much is new in each. Recipes and match reports never have to share a shelf.
+                        </>
+                    }
+                >
                     <CategoryPicture />
                 </Feature>
-                <Feature title="List Person or Card Person?" line="Show any page as a quick list, a list with pictures, or big cards. Each page remembers your pick, so News can stay a tidy list while Cooking spreads out in cards.">
+                <Feature isLive title="List Person or Card Person?" line="Show any page as a quick list, a list with pictures, or big cards. Each page remembers your pick, so News can stay a tidy list while Cooking spreads out in cards.">
                     <LayoutsPicture />
                 </Feature>
                 <Feature title="Get Comfy and Read" line="Open any story in a calm, clean reader, then fuss with it until it feels like your favorite book. You can change the text size, typeface, line spacing and line length.">
@@ -28,7 +36,7 @@ export function Features({ addFeedLink }: { addFeedLink?: ReactNode }) {
                 <Feature title="Mouse Optional" line="Get around with just your keyboard, or with a screen reader. A clear outline always shows where you are, so it’s hard to get lost.">
                     <KeyboardPicture />
                 </Feature>
-                <Feature over={addFeedLink} title="Just Toss Us a Link" line="With an account, paste a site’s address and we’ll fetch its feed, which is the list of new stories the site publishes. You’ll never have to hunt for an RSS link yourself. Newsletters work too, as long as they have a feed.">
+                <Feature over={addFeedLink} title="Just Toss Us a Link" line="With an account, paste a site’s address and we’ll go find its feed. You’ll never have to hunt for an RSS link yourself. Newsletters work too, as long as they have a feed.">
                     <AddFeedPicture />
                 </Feature>
             </FeatureRows>
@@ -38,16 +46,18 @@ export function Features({ addFeedLink }: { addFeedLink?: ReactNode }) {
 
 interface FeatureProps {
     title: string;
-    line: string;
+    line: ReactNode;
     // In the dark, from edge to edge, whatever the page's theme.
     isNight?: boolean;
+    // Its picture has something to use in it, and hides the rest itself.
+    isLive?: boolean;
     // On top of the picture, which can't be reached itself.
     over?: ReactNode;
     children: ReactNode;
 }
 
 // The row sits in a cell of its own, so it can be held in place while the cell scrolls by (use-row-catch.ts).
-function Feature({ title, line, isNight, over, children }: FeatureProps) {
+function Feature({ title, line, isNight, isLive, over, children }: FeatureProps) {
     return (
         <div className="landing-feature-cell" data-theme-scope={isNight ? 'dark' : undefined}>
             <div className="landing-feature">
@@ -56,7 +66,7 @@ function Feature({ title, line, isNight, over, children }: FeatureProps) {
                     <p className="text-ink-2">{line}</p>
                 </div>
                 <div className="landing-picture-box">
-                    <div className="landing-picture" aria-hidden="true" inert>
+                    <div className="landing-picture" aria-hidden={isLive ? undefined : true} inert={!isLive}>
                         {children}
                     </div>
                     {over}

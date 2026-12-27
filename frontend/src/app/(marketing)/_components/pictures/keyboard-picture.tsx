@@ -13,7 +13,7 @@ import { PHONE, useScene } from '../../_hooks/use-scene';
 import { arrivalAt } from '../../_lib/arrival';
 import { LabelledCard } from './labelled-card';
 import { DayPicture, ListPicture } from './list-picture';
-import { ListToolbar, type ToolbarStop } from './list-toolbar';
+import { LayoutsDrawing, ListToolbar, type ToolbarStop } from './list-toolbar';
 
 interface SpokenPart {
     words: string;
@@ -34,7 +34,9 @@ const STOPS: (ToolbarStop | null)[] = [null, null, 'unread', 'layout', 'mark-rea
 const FIRST_WORD_STEP = STOPS.length + 1;
 // All said while the row is still held (row-catch.ts).
 const TO_ARTICLE = 1020;
-const CUES = [0, 270, 520, 770, TO_ARTICLE, ...SPOKEN.map((_, index) => TO_ARTICLE + 180 * (index + 1)), 2100];
+// Each part waits for the one before it, and the title is the longest to say.
+const WORDS = [120, 260, 630, 770];
+const CUES = [0, 270, 520, 770, TO_ARTICLE, ...WORDS.map((after) => TO_ARTICLE + after), 2100];
 // A phone's list has no toolbar (landing.css), so it goes straight to the article.
 const PHONE_CUES = CUES.map((at) => (at === 0 ? 0 : Math.max(270, at - 750)));
 
@@ -42,12 +44,15 @@ export function KeyboardPicture() {
     const isPhone = useMediaQuery(PHONE, false);
     const isMac = useIsApplePlatform();
     const { ref, step } = useScene<HTMLDivElement>(isPhone ? PHONE_CUES : CUES);
+    const stop = step === null ? null : STOPS[step];
     const isOnArticle = step === null || step >= STOPS.length;
 
     return (
         <div ref={ref} className="landing-ways" data-scene={step === null ? undefined : isOnArticle ? 'article' : 'toolbar'}>
             <LabelledCard tag={{ label: 'Keyboard', icon: 'shortcuts', field: 'var(--color-field-sky)', tilt: -3 }} className="landing-app landing-focused">
-                <ListToolbar layout="list" unread={ALL_UNREAD} focused={step === null ? null : STOPS[step]} />
+                <ListToolbar unread={ALL_UNREAD} focused={stop}>
+                    <LayoutsDrawing layout="list" isFocused={stop === 'layout'} />
+                </ListToolbar>
                 <DayPicture field="var(--color-field-lemon)" unread={ALL_UNREAD}>
                     <ListPicture articles={ARTICLES} unread={ALL_UNREAD} byline="feed-and-category" />
                 </DayPicture>

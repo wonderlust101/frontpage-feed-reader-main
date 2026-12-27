@@ -21,6 +21,8 @@ const PUSHING = 0.2;
 // Seconds to end the flight at once, and for the stickers to come back in their corners.
 const CUT_SHORT = 0.12;
 const COME_BACK = 0.3;
+// With less of the hero left than this, in px, there are none in its corners.
+const FAR_ENOUGH = 60;
 
 const LANDED: Flight = { progress: 1, push: 0, isDone: true };
 
@@ -254,6 +256,12 @@ export function startStickerStory(pin: HTMLElement): () => void {
         cutAt = null;
         backSince = clock;
 
+        // In sight, they are pressed back on, as they came.
+        if (scrollY < view.holdsAt - FAR_ENOUGH) {
+            backSince = -COME_BACK;
+            pressOn();
+        }
+
         if (used > 0 && used < roomIn(pin))
             giveRoom(pin, used + LET_GO_AFTER);
         else if (used === 0)
@@ -301,7 +309,7 @@ export function startStickerStory(pin: HTMLElement): () => void {
     function draw() {
         const cut = cutAt === null ? 1 : (1 - clamp((clock - cutAt) / CUT_SHORT)) ** 3;
         // Near the sample there are none in the corners, or they would be seen leaving with the hero.
-        const atHome = isStill ? 1 : Math.min(clamp((view.holdsAt - scrollY) / 60), clamp((clock - backSince) / COME_BACK));
+        const atHome = isStill ? 1 : Math.min(clamp((view.holdsAt - scrollY) / FAR_ENOUGH), clamp((clock - backSince) / COME_BACK));
 
         for (const [index, element] of pieces.entries()) {
             const piece = placed[index];

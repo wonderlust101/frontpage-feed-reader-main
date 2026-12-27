@@ -35,7 +35,7 @@ export function LabelledCard({ tag, className = '', from, isMoving, arrival, chi
 
 export function Tag({ label, icon, field, tilt, arrival }: PictureTag) {
     return (
-        <span className="landing-tag" data-arrival={arrival} style={{ background: field, '--tilt': `${tilt}deg` } as CSSProperties}>
+        <span aria-hidden="true" className="landing-tag" data-arrival={arrival} style={{ background: field, '--tilt': `${tilt}deg` } as CSSProperties}>
             <Icon name={icon} size="inline" />
             {label}
         </span>

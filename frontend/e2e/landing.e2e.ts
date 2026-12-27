@@ -79,7 +79,8 @@ test('shows where the keyboard is, and never goes into a picture', async ({ page
         const focused = page.locator(':focus');
 
         await expect(focused).toBeInViewport();
-        stops.push(await focused.evaluate((element) => (element.closest('.landing-picture') ? 'a picture' : element.tagName)));
+        // But for the one that works.
+        stops.push(await focused.evaluate((element) => (element.closest('.landing-picture') && !element.matches('[role=radio]') ? 'a picture' : element.tagName)));
         expect(stops.length, stops.join(', ')).toBeLessThan(40);
     }
 

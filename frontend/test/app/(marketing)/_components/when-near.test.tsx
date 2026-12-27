@@ -48,7 +48,7 @@ class ErrorPage extends Component<{ children: ReactNode }, { isFailed: boolean }
 async function hydrate(part: ReactNode) {
     const container = document.createElement('div');
 
-    container.innerHTML = '<div class="landing-near"><div class="landing-far"><p>Settings</p></div></div>';
+    container.innerHTML = '<div class="landing-near"><div class="landing-far" aria-hidden="true" inert=""><p>Settings</p></div></div>';
     document.body.append(container);
 
     return await act(async () => render(<ErrorPage>{part}</ErrorPage>, { container, hydrate: true }));
@@ -65,6 +65,21 @@ describe('whenNear', () => {
         expect(load).not.toHaveBeenCalled();
         expect(isLive).not.toHaveBeenCalled();
     });
+
+    for (const [wakesOnTab, times] of [[false, 0], [true, 1]] as const) {
+        test(`${wakesOnTab ? 'loads' : 'waits'} when someone starts going by keyboard, ${wakesOnTab ? 'where' : 'unless'} there is something to use in it`, async () => {
+            const load = loadsPart();
+            const Part = whenNear(load, { wakesOnTab });
+
+            await hydrate(<Part words="Settings" />);
+            await act(async () => {
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+            });
+
+            expect(load).toHaveBeenCalledTimes(times);
+        });
+    }
 
     test('loads once, a screen before it comes into view', async () => {
         const load = loadsPart();

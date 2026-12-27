@@ -6,17 +6,15 @@ import { READER_HOME } from '@/lib/routes';
 import { OpeningLabel } from './opening-label';
 
 interface TryItNowLinkProps {
-    // A plain text link, not a button.
-    isText?: boolean;
     className: string;
     // Follows the label.
     children?: ReactNode;
 }
 
-export function TryItNowLink({ isText, className, children }: TryItNowLinkProps) {
+export function TryItNowLink({ className, children }: TryItNowLinkProps) {
     return (
         <Link href={READER_HOME} className={className}>
-            <OpeningLabel isText={isText}>Try It Now</OpeningLabel>
+            <OpeningLabel>Try It Now</OpeningLabel>
             {children}
         </Link>
     );

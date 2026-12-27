@@ -226,6 +226,13 @@
         text-wrap: balance;
     }
 
+    /* Room for a line more, so the lines can be shorter. */
+    @media (min-width: 1440px) and (min-height: 800px) {
+        .landing-intro {
+            max-width: min(36em, 64vw);
+        }
+    }
+
     .landing-account-line {
         max-width: min(46em, 60vw);
         color: var(--color-muted);
@@ -560,12 +567,15 @@
         margin: 0 20px -2px;
     }
 
+    /* It rises by growing, its foot on the sheet, and takes up no more room than before. */
     .landing-deck-tab {
+        --rise: 0px;
         display: flex;
         align-items: center;
         gap: 8px;
-        min-height: 44px;
-        padding: 0 18px 4px;
+        min-height: calc(44px + var(--rise));
+        margin-top: calc(var(--rise) * -1);
+        padding: 0 18px calc(4px + var(--rise));
         border: 2px solid var(--color-on-field);
         border-radius: 12px 12px 0 0;
         color: var(--color-on-field);
@@ -576,8 +586,8 @@
         cursor: pointer;
 
         &[aria-pressed='true'] {
-            min-height: 50px;
-            padding-bottom: 8px;
+            min-height: calc(50px + var(--rise));
+            padding-bottom: calc(8px + var(--rise));
             border-bottom-color: transparent;
         }
 
@@ -585,6 +595,54 @@
             text-decoration: underline;
             text-decoration-thickness: 2px;
             text-underline-offset: 4px;
+        }
+    }
+
+    /* A tab and the sheet in front rise under the mouse and sink when pressed, as the buttons do. */
+    @media (prefers-reduced-motion: no-preference) {
+        :where(:root:not([data-motion='reduce'])) .landing-deck-tab {
+            transition:
+                min-height 150ms var(--ease-out),
+                margin-top 150ms var(--ease-out),
+                padding-bottom 150ms var(--ease-out);
+        }
+
+        :where(:root:not([data-motion='reduce'])) .landing-deck-tabs,
+        :where(:root:not([data-motion='reduce'])) [data-place='0'] > .landing-card {
+            transition:
+                translate 150ms var(--ease-out),
+                box-shadow 150ms var(--ease-out);
+        }
+    }
+
+    @media (hover: hover) and (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+        :where(:root:not([data-motion='reduce'])) .landing-deck-tab[aria-pressed='false']:hover {
+            --rise: 3px;
+        }
+
+        /* The tabs stand on the sheet. */
+        :where(:root:not([data-motion='reduce'])) .landing-deck:has(.landing-deck-row:hover) .landing-deck-tabs,
+        :where(:root:not([data-motion='reduce'])) .landing-deck-row:hover [data-place='0'] > .landing-card {
+            translate: -3px -3px;
+        }
+
+        :where(:root:not([data-motion='reduce'])) .landing-deck-row:hover [data-place='0'] > .landing-card {
+            box-shadow: 6px 6px 0 var(--color-slab);
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        :where(:root:not([data-motion='reduce'])) .landing-deck-tab:is([aria-pressed]):active {
+            --rise: -2px;
+        }
+
+        :where(:root:not([data-motion='reduce'])) .landing-deck:has(.landing-deck-row:active) .landing-deck-tabs,
+        :where(:root:not([data-motion='reduce'])) .landing-deck-row:active [data-place='0'] > .landing-card {
+            translate: 2px 2px;
+        }
+
+        :where(:root:not([data-motion='reduce'])) .landing-deck-row:active [data-place='0'] > .landing-card {
+            box-shadow: 0 0 0 var(--color-slab);
         }
     }
 
@@ -974,6 +1032,7 @@
         font-size: calc(var(--text-ui) * 1.2);
     }
 
+    /* Never larger than the headline (landing-headline). */
     .landing-feature-title {
         margin: 0;
         font-family: var(--font-display);
@@ -1024,6 +1083,19 @@
 
         .landing-feature-title {
             font-size: calc(3.1rem * var(--text-scale));
+        }
+    }
+
+    @media (min-width: 961px) {
+        .landing-feature-title {
+            font-size: calc(clamp(3.05rem, 4.45vw, 4rem) * var(--text-scale));
+        }
+    }
+
+    /* Kept whole where there is room for it. */
+    @container landing-row (width >= 20em) {
+        .landing-unbroken {
+            white-space: nowrap;
         }
     }
 
@@ -1106,10 +1178,11 @@
             height: 100%;
         }
 
+        /* On the form's top edge, across from its sticker: the form is the first card, or the left one. */
         a > span {
             position: absolute;
-            right: 24px;
-            bottom: 26px;
+            top: -4px;
+            right: 11px;
             padding: 0.45em 1em;
             border-radius: var(--radius-control);
             background: var(--color-ink);
@@ -1121,6 +1194,22 @@
 
         a:hover > span {
             opacity: 1;
+        }
+
+        @media (min-width: 1200px) and (max-width: 1679px) and (max-height: 1010px) {
+            a > span {
+                right: auto;
+                left: calc(max(20.8rem, 50% - var(--side-gap) / 2) - 8px);
+                translate: -100% 0;
+            }
+        }
+
+        @media (min-width: 1680px) {
+            a > span {
+                right: auto;
+                left: 429px;
+                translate: -100% 0;
+            }
         }
     }
 
@@ -1152,7 +1241,7 @@
         }
 
         .landing-feature-cell:nth-child(1) {
-            --picture-guess: 1000px;
+            --picture-guess: 765px;
         }
 
         .landing-feature-cell:nth-child(2) {
@@ -1292,6 +1381,11 @@
 
     .landing-sidebar {
         padding: var(--sheet-room) 8px;
+
+        /* Clear of the sticker on the card's edge. */
+        @media (max-width: 760px) {
+            padding-top: 22px;
+        }
     }
 
     .landing-sidebar-title {
@@ -1532,7 +1626,7 @@
     }
 
     @media (max-width: 760px) {
-        .landing-library .day-list > li:nth-child(n + 3),
+        .landing-library .day-list > li:nth-child(n + 2),
         .landing-layouts .day-list > li:nth-child(n + 3),
         .landing-article .article-body > p:nth-child(n + 2) {
             display: none;
@@ -1553,20 +1647,19 @@
 
     /* A short desktop window: a story or a paragraph less, or two cards side by side, so a whole picture still fits. */
     /* Nothing is drawn smaller. */
-    @media (min-width: 961px) and (max-height: 880px) {
+    @media (min-width: 961px) and (max-height: 1010px) {
         .landing-library .day-list > li:nth-child(n + 3) {
             display: none;
         }
+    }
 
-        @media (min-width: 1200px) and (max-width: 1679px) {
-            .landing-adding-steps,
-            .landing-ways {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
+    @media (min-width: 1200px) and (max-width: 1679px) and (max-height: 880px) {
+        .landing-ways {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
 
-            .landing-ways > :first-child {
-                grid-column: 1 / -1;
-            }
+        .landing-ways > :first-child {
+            grid-column: 1 / -1;
         }
     }
 
@@ -1858,7 +1951,8 @@
     }
 
     /* 2. The old layout fades, the new one fades in and rises. Only the cards say how tall the box is. */
-    [data-scene] .landing-layouts > div {
+    /* So does a pick in the switcher afterwards. */
+    :is([data-scene], [data-picked]) .landing-layouts > div {
         opacity: 0;
         translate: 0 8px;
         transition:
@@ -1876,14 +1970,38 @@
             transition:
                 opacity 240ms var(--ease-out),
                 translate 240ms var(--ease-out);
+
+            /* The first pick brings its layout in with it. */
+            @starting-style {
+                opacity: 0;
+                translate: 0 8px;
+            }
         }
     }
 
-    :is([data-scene='media'], [data-scene='cards']) .landing-toolbar [aria-pressed='true'] {
+    :is([data-scene='media'], [data-scene='cards']) .landing-toolbar [aria-checked='true'] {
         animation: landing-press 220ms var(--ease-out);
     }
 
+    /* In the third the large A twice, then Loose, and in the last Add Feed: nothing changes without something being pressed. */
+    [data-scene='regular'] .landing-settings [aria-label='Larger Text'],
+    [data-scene='loose'] .landing-settings label:has([value='loose']),
+    .landing-adding[data-scene] .landing-step button[aria-busy='true'] {
+        animation: landing-press 240ms var(--ease-out);
+    }
+
+    [data-scene='large'] .landing-settings [aria-label='Larger Text'] {
+        animation: landing-press-again 240ms var(--ease-out);
+    }
+
     @keyframes landing-press {
+        40% {
+            scale: 0.94;
+        }
+    }
+
+    /* The same under another name, or a second press in a row wouldn't play. */
+    @keyframes landing-press-again {
         40% {
             scale: 0.94;
         }
@@ -1965,7 +2083,8 @@
         --widest: 8.4vw;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        min-height: min(78svh, 1100px);
+        /* With the footer it fills the screen under the bar, whose line lies on this one's at the page's end. */
+        min-height: calc(100svh - var(--landing-bar-h) - 7.9rem);
         border-block: 3px solid var(--color-on-field);
         background: var(--color-field-leaf);
         color: var(--color-on-field);
@@ -2072,7 +2191,7 @@
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
         gap: 8px clamp(16px, 2vw, 48px);
-        padding: clamp(28px, 4svh, 64px) clamp(1rem, 0.6rem + 3vw, 5.5rem);
+        padding: clamp(28px, 4svh, 64px) clamp(1rem, 0.4rem + 2.6vw, 4.5rem);
         /* Its own edge, seen once it has risen: at rest it lies on the lines around it. */
         box-shadow: 0 0 0 3px var(--color-on-field);
         background: var(--door);
@@ -2100,6 +2219,11 @@
             --widest: 17vw;
             grid-template-columns: minmax(0, 1fr);
             min-height: 0;
+        }
+
+        /* With the page's width to itself, as large as the features' own title (landing-section-title). */
+        .landing-closing-title {
+            font-size: min(calc(clamp(2.6rem, 1.1rem + 5.2vw, 4.75rem) * var(--text-scale)), var(--widest));
         }
 
         .landing-doors {
@@ -2173,6 +2297,11 @@
     .landing-picture .day-group h2 {
         margin-inline: 12px;
     }
+
+    /* One story, by its title, so the whole of the first picture fits a phone. */
+    .landing-library .article-row p {
+        display: none;
+    }
 }
 
 .landing-article .type-headline {
@@ -2230,7 +2359,7 @@
 
 /* Two cards side by side on a short laptop screen: the form's is never too narrow for its buttons on one line, with their */
 /* longest label. */
-@media (min-width: 1200px) and (max-width: 1679px) and (max-height: 880px) {
+@media (min-width: 1200px) and (max-width: 1679px) and (max-height: 1010px) {
     .landing-adding-steps {
         grid-template-columns: minmax(20.8rem, 1fr) minmax(0, 1fr);
     }

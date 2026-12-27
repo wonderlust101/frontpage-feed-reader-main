@@ -18,13 +18,13 @@ const PARAGRAPHS = [
     'If you only change one thing, change the start. A cold pan, cold water and patient heat did more for the cheap bones than any herb we tried.',
 ];
 
-// The settings at each step: the text grows twice, then its lines get more room. The last is the still picture's.
+// The settings at each step: the text grows twice, then its lines get more room. By name, landing.css presses the button. The last is the still picture's.
 const LOOKS = [
-    { size: '90', scale: 0.9, spacing: 'auto', leading: 1.6 },
-    { size: '90', scale: 0.9, spacing: 'auto', leading: 1.6 },
-    { size: 'auto', scale: 1, spacing: 'auto', leading: 1.6 },
-    { size: '125', scale: 1.25, spacing: 'auto', leading: 1.6 },
-    { size: '125', scale: 1.25, spacing: 'loose', leading: 1.75 },
+    { name: 'small', size: '90', scale: 0.9, spacing: 'auto', leading: 1.6 },
+    { name: 'small', size: '90', scale: 0.9, spacing: 'auto', leading: 1.6 },
+    { name: 'regular', size: 'auto', scale: 1, spacing: 'auto', leading: 1.6 },
+    { name: 'large', size: '125', scale: 1.25, spacing: 'auto', leading: 1.6 },
+    { name: 'loose', size: '125', scale: 1.25, spacing: 'loose', leading: 1.75 },
 ] as const;
 const CUES = [0, 500, 1050, 1700, 2250];
 const LARGE_STEP = 3;
@@ -34,7 +34,7 @@ export function ReadingPicture() {
     const look = LOOKS[step ?? LOOKS.length - 1]!;
 
     return (
-        <div ref={ref} className="landing-reading" data-scene={step === null ? undefined : 'reading'}>
+        <div ref={ref} className="landing-reading" data-scene={step === null ? undefined : look.name}>
             <LabelledCard isMoving className="landing-article">
                 <Article {...look} />
             </LabelledCard>

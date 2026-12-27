@@ -7,6 +7,7 @@ import { ArticleRow } from '@/features/items/components/article-row';
 import { DateHeading } from '@/features/items/components/date-heading';
 import { ReadDot } from '@/features/items/components/read-dot';
 import { READER_HOME } from '@/lib/routes';
+import { REAL_FEEDS } from '../_data/real-feeds';
 import { otherViewOf, SAMPLE_VIEWS, sampleRowTime, toSummary, viewSummary, type SampleView } from '../_data/sample-front-page';
 import { SampleDeck } from './sample-deck';
 import { SessionSwap } from './session-swap';
@@ -26,8 +27,8 @@ export function SampleSlice() {
                 className="landing-band-note"
                 signedOut={
                     <p>
-                        We made these feeds up, which is a shame, because we&rsquo;d read Sunday Skillet every day. Try It Now opens a ready-made page
-                        of real ones.
+                        We made these feeds up, which is a shame, because we&rsquo;d read Sunday Skillet every day. The ones in Try It Now are real,
+                        all {REAL_FEEDS} of them.
                     </p>
                 }
                 signedIn={<p>We made these feeds up. Yours are real, and they&rsquo;re one click away.</p>}

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Stickers, type Sticker } from '@/components/brand/stickers';
 import { Icon } from '@/components/ui/icon';
 import { READER_HOME } from '@/lib/routes';
+import { REAL_FEEDS } from '../_data/real-feeds';
 import { OpeningLabel } from './opening-label';
 import { SeenOnce } from './seen-once';
 import { SessionSwap } from './session-swap';
@@ -28,7 +29,7 @@ export function Closing() {
                 className="landing-doors"
                 signedOut={
                     <>
-                        <Door href={READER_HOME} name="Try It Now" line="Open a page we’ve already filled with real feeds. You don’t need an account." />
+                        <Door href={READER_HOME} name="Try It Now" line={`We’ve already added ${REAL_FEEDS} real feeds, so there’s plenty to read. You don’t need an account.`} />
                         {/* Only Try It Now is fetched ahead: it is what most people press, and a phone pays for each. */}
                         <Door href="/sign-up" prefetch={false} name="Create an Account" line="Add the sites you like, and we’ll remember what you’ve read on every device." />
                     </>

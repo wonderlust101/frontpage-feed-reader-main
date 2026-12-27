@@ -1,7 +1,7 @@
 // The six feature rows: their order, that their pictures stay pictures, and that what they claim is what the app does.
 
 import { withDom } from '../../../helpers/dom';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { Features } from '../../../../src/app/(marketing)/_components/features';
 import { spokenParts } from '../../../../src/app/(marketing)/_components/pictures/keyboard-picture';
@@ -31,11 +31,38 @@ describe('Features', () => {
         ]);
     });
 
-    test('keeps every picture out of reach and unread', async () => {
+    // By name, not the elements themselves: printed in a failure, those bring the whole page along.
+    test('keeps every picture out of reach and unread, but for the layout switcher that works', async () => {
         const { container } = await renderFeatures();
+        const usable = pictures(container).map((picture) =>
+            [...picture.querySelectorAll('a, button, input, select')].filter((control) => !control.closest('[inert]')).map((control) => control.textContent),
+        );
+        const unread = pictures(container).map((picture) => {
+            const copy = picture.cloneNode(true) as Element;
 
-        expect(pictures(container)).toHaveLength(6);
-        expect(pictures(container).filter((picture) => !picture.inert || picture.getAttribute('aria-hidden') !== 'true')).toEqual([]);
+            copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+
+            return copy.getAttribute('aria-hidden') === 'true' ? '' : copy.textContent;
+        });
+
+        expect(usable).toEqual([[], ['List', 'Media', 'Cards'], [], [], [], []]);
+        expect(unread).toEqual(['', 'ListMediaCards', '', '', '', '']);
+    });
+
+    test('the switcher changes the page under it, and says so', async () => {
+        const { container } = await renderFeatures();
+        const picture = pictures(container)[1]!;
+        const shown = () => picture.querySelector<HTMLElement>('.landing-layouts > [data-shown] .article-list')?.dataset.layout;
+        const said = () => picture.querySelector('[aria-live]')?.textContent;
+
+        expect([shown(), said()]).toEqual(['cards', '']);
+
+        fireEvent.click(screen.getByRole('radio', { name: 'List' }));
+        expect([shown(), said()]).toEqual(['list', 'Shown as a quick list.']);
+
+        fireEvent.keyDown(screen.getByRole('radio', { name: 'List' }), { key: 'ArrowRight' });
+        expect([shown(), said()]).toEqual(['media', 'Shown as a list with pictures.']);
+        expect(screen.getByRole('radio', { name: 'Media' }).getAttribute('aria-checked')).toBe('true');
     });
 
     test('links its pictures to the reader alone, so none makes the browser fetch another page', async () => {
@@ -71,7 +98,7 @@ describe('the stories a picture shows', () => {
 
     test('says which layout is picked, for high contrast too', async () => {
         const { container } = await renderFeatures();
-        const picked = [...container.querySelectorAll('.landing-toolbar')].map((toolbar) => [...toolbar.querySelectorAll('button[aria-pressed="true"]:not(.capsule)')].map((button) => button.textContent));
+        const picked = [...container.querySelectorAll('.landing-toolbar')].map((toolbar) => [...toolbar.querySelectorAll('button:is([aria-pressed="true"], [aria-checked="true"]):not(.capsule)')].map((button) => button.textContent));
 
         expect(picked).toEqual([['Cards'], ['List']]);
     });
@@ -126,7 +153,7 @@ describe('what the rows say', () => {
 
         const lineUnder = (title: string) => screen.getByRole('heading', { level: 3, name: title }).nextElementSibling?.textContent;
 
-        expect(lineUnder('Every Feed in Its Place')).toStartWith('With an account');
+        expect(lineUnder('Every Feed in Its Place')).toContain('With an account');
         expect(lineUnder('Just Toss Us a Link')).toStartWith('With an account');
     });
 

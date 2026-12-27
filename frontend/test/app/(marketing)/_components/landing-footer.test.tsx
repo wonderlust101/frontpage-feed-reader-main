@@ -1,4 +1,4 @@
-// The page's footer: the ways in once more, and who made it.
+// The page's footer: the way back in, and who made it.
 
 import { request } from '../../../helpers/request-headers';
 import { renderPage } from '../../../helpers/server-page';
@@ -16,8 +16,8 @@ const CREDITS = [
 ];
 
 describe('LandingFooter', () => {
-    test('signed out, has the ways in, and says who made it and where the code is', async () => {
-        expect(linksIn(await renderPage(<LandingFooter />))).toEqual([['', '#content'], ['Try It Now', READER_HOME], ['Sign In', '/sign-in'], ...CREDITS]);
+    test('signed out, has the way back in, and says who made it and where the code is', async () => {
+        expect(linksIn(await renderPage(<LandingFooter />))).toEqual([['', '#content'], ['Sign In', '/sign-in'], ...CREDITS]);
     });
 
     test('signed in, has the reader’s own page instead', async () => {

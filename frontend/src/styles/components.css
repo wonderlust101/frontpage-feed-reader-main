@@ -224,7 +224,7 @@
         }
     }
 
-    /* The layout switcher's sliding Lemon (layout-switcher.tsx): hidden until script places it, then it carries the on */
+    /* The layout switcher's sliding Lemon (layout-segments.tsx): hidden until script places it, then it carries the on */
     /* look and the checked segment drops its own. Forced colours keep the segment's own on state (a block's fill would */
     /* be dropped there). */
     .slide-block {

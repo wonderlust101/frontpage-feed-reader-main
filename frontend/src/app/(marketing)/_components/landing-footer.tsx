@@ -1,4 +1,4 @@
-// The page's footer: who it is for, who made it, and the ways in once more.
+// The page's footer: who it is for, who made it, and the way back in for a reader.
 
 import { headers } from 'next/headers';
 import Link from 'next/link';
@@ -8,7 +8,6 @@ import { hasSessionCookie } from '@/lib/session-cookie';
 import { TEXT_LINK } from '../_lib/text-link';
 import { OpeningLabel } from './opening-label';
 import { ReaderLink } from './reader-link';
-import { TryItNowLink } from './try-it-now-link';
 
 export function LandingFooter() {
     return (
@@ -49,12 +48,10 @@ function FooterLinks({ isSignedIn }: { isSignedIn: boolean }) {
     if (isSignedIn)
         return <ReaderLink label="Your Front Page" isText className={TEXT_LINK} />;
 
+    // No Try It Now: the big one is right above, and the bar has it too.
     return (
-        <>
-            <TryItNowLink isText className={TEXT_LINK} />
-            <Link href="/sign-in" prefetch={false} className={TEXT_LINK}>
-                <OpeningLabel isText>Sign In</OpeningLabel>
-            </Link>
-        </>
+        <Link href="/sign-in" prefetch={false} className={TEXT_LINK}>
+            <OpeningLabel isText>Sign In</OpeningLabel>
+        </Link>
     );
 }

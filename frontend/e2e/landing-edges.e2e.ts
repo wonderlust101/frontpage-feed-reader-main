@@ -157,7 +157,7 @@ for (const way of ['.landing-buttons a[href="/sign-up"]', '.landing-bar a[href="
 
         const during = (await link.boundingBox())!;
 
-        expect([during.width, during.height]).toEqual([before.width, before.height]);
+        expect([during.width, during.height].map(Math.round)).toEqual([before.width, before.height].map(Math.round));
     });
 }
 

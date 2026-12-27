@@ -13,7 +13,7 @@ describe('AccountPictureLink', () => {
     test('signed out, leads to an account, never by Tab or to a screen reader', async () => {
         const [link, ...others] = (await renderPage(<AccountPictureLink />)).querySelectorAll('a');
 
-        expect(others).toEqual([]);
+        expect(others).toHaveLength(0);
         expect([link?.textContent.replace('Opening…', ''), link?.getAttribute('href')]).toEqual(['Create an Account', '/sign-up']);
         expect([link?.tabIndex, link?.getAttribute('aria-hidden')]).toEqual([-1, 'true']);
     });
@@ -23,6 +23,6 @@ describe('AccountPictureLink', () => {
 
         const page = await renderPage(<AccountPictureLink />);
 
-        expect([...page.querySelectorAll('a')].filter((link) => !link.closest('[inert]'))).toEqual([]);
+        expect([...page.querySelectorAll('a')].filter((link) => !link.closest('[inert]'))).toHaveLength(0);
     });
 });
