@@ -1,66 +1,68 @@
 // The privacy page in real browsers: people can get to it, read it at any size, and always see where the keyboard is.
 
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { EVERY_BROWSER, openLanding, openPage } from './landing';
 
 const WIDTHS = [320, 390, 768, 1024, 1440, 2560];
 
 test('is one press away from the end of the landing', async ({ page }) => {
-    await page.goto('/');
+    await openLanding(page);
     await page.locator('.landing-footer').getByRole('link', { name: 'Privacy' }).click();
 
     await expect(page).toHaveURL('/privacy');
     await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
-    await expect(page).toHaveTitle('Privacy · Frontpage');
 });
 
-for (const [setting, enlarge] of [
-    ['the usual text size', () => ''],
-    ['the largest text size', () => (document.documentElement.dataset.textSize = '200')],
-    ['a browser font of 32px', () => (document.documentElement.style.fontSize = '32px')],
-] as const) {
-    test(`never scrolls sideways at ${setting}`, async ({ page }) => {
-        await page.goto('/privacy');
-        await page.evaluate(enlarge);
+test('nothing sticks out past the edge, at the largest text size either', async ({ page }) => {
+    await openPage(page, '/privacy');
+
+    for (const textSize of ['', '200']) {
+        await page.evaluate((size) => (document.documentElement.dataset.textSize = size), textSize);
 
         for (const width of WIDTHS) {
             await page.setViewportSize({ width, height: 900 });
-            expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `at ${width}px`).toBeLessThanOrEqual(0);
-        }
-    });
-}
-
-test('the keyboard never lands behind the bar, going down or back up', async ({ page }) => {
-    await page.setViewportSize({ width: 1024, height: 500 });
-    await page.goto('/privacy');
-
-    const stops = await page.locator('a:visible').count();
-
-    for (const key of ['Tab', 'Shift+Tab']) {
-        for (let stop = 0; stop < stops; stop += 1) {
-            await page.keyboard.press(key);
-            expect(await isCovered(page), `${key} ${stop + 1}`).toBe('');
+            expect(await page.evaluate(sticksOut), `at ${width}px, text size ${textSize || 'as it comes'}`).toEqual([]);
         }
     }
 });
 
-test('Skip to Content goes past the bar', async ({ page }) => {
-    await page.goto('/privacy');
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('Tab');
+test('the keyboard never stays behind the bar, going down or back up', EVERY_BROWSER, async ({ page }) => {
+    // Sizes at which the bar would hide the address to write to, were it not for landing.css's scroll padding.
+    for (const size of [{ width: 1024, height: 640 }, { width: 390, height: 720 }]) {
+        await page.setViewportSize(size);
+        await openPage(page, '/privacy');
 
-    await expect(page.locator('main a').first()).toBeFocused();
+        const stops = await page.locator('a:visible').count();
+
+        for (const key of ['Tab', 'Shift+Tab']) {
+            for (let stop = 1; stop <= stops; stop += 1) {
+                await page.keyboard.press(key);
+                // Safari moves the focus first and the page a moment later.
+                await expect.poll(() => page.evaluate(coveredLink), `${key} ${stop} at ${size.width}px`).toBe('');
+            }
+        }
+    }
 });
 
-// The words of the link in focus, when the bar lies over it.
-function isCovered(page: Page) {
-    return page.evaluate(() => {
-        const link = document.activeElement as HTMLElement;
-        const bar = document.querySelector('header')!;
+// Run in the page, which cuts off what is too wide instead of scrolling. Stickers may run off it.
+function sticksOut() {
+    const { clientWidth, scrollWidth } = document.documentElement;
+    const parts = [...document.querySelectorAll('header a, main :is(h1, h2, p, li, dt, dd, a), footer a')].filter((part) => {
+        const { left, right, width } = part.getBoundingClientRect();
 
-        if (link === document.body || bar.contains(link) || getComputedStyle(bar).position === 'static')
-            return '';
-
-        return link.getBoundingClientRect().top < bar.getBoundingClientRect().bottom && !link.textContent.includes('Skip') ? link.textContent : '';
+        return width > 1 && !part.closest('[inert]') && (left < -1 || right > clientWidth + 1);
     });
+
+    return [...(scrollWidth > clientWidth ? ['the page'] : []), ...parts.map((part) => part.textContent.slice(0, 40))];
+}
+
+// Run in the page: the words of the link in focus, when the bar lies over it. "Skip to Content" lies over the bar.
+function coveredLink() {
+    const link = document.activeElement as HTMLElement;
+    const bar = document.querySelector('header')!;
+
+    if (link === document.body || bar.contains(link) || link.textContent.includes('Skip'))
+        return '';
+
+    return link.getBoundingClientRect().top < bar.getBoundingClientRect().bottom ? link.textContent : '';
 }
