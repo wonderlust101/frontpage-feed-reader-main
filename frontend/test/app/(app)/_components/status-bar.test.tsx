@@ -188,6 +188,50 @@ describe('StatusBar', () => {
         expect(screen.queryByText('Couldn’t refresh') !== null).toBe(true);
     });
 
+    describe('a failed refresh, then the list is written to', () => {
+        const NEWER = '2030-01-01T00:00:00.000Z';
+
+        // As the cache holds it, with its first page read at `asOf`.
+        function write(key: string, asOf?: string) {
+            act(() => {
+                client.setQueryData<{ pages: { asOf: string }[] }>(['items', key], (list) => list && { ...list, pages: list.pages.map((page) => ({ ...page, asOf: asOf ?? page.asOf })) });
+            });
+        }
+
+        async function failRefresh() {
+            await show();
+            fails = true;
+            await refetch();
+            await waitFor(() => expect(hasBar()).toBe(true));
+        }
+
+        test('new articles put in it end the bar', async () => {
+            await failRefresh();
+            write('all', NEWER);
+
+            await waitFor(() => expect(hasBar()).toBe(false));
+        });
+
+        test('so do they after Load more', async () => {
+            await failRefresh();
+            fails = false;
+            await act(() => loadMore());
+            write('all', NEWER);
+
+            await waitFor(() => expect(hasBar()).toBe(false));
+        });
+
+        test('an article marked read leaves it, in this list or another', async () => {
+            client.setQueryData(['items', 'feed', 'f-css'], { pages: [{ items: [], asOf: NEWER }], pageParams: [null] });
+            await failRefresh();
+            write('all');
+            act(() => void client.setQueryData<object>(['items', 'feed', 'f-css'], (list) => list && { ...list }));
+            await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 10))));
+
+            expect(hasBar()).toBe(true);
+        });
+    });
+
     test('Close hides it while it keeps failing, until a refresh works, and moves focus to the title', async () => {
         await show();
         fails = true;

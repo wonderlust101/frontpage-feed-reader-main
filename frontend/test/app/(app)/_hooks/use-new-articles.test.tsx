@@ -1,0 +1,326 @@
+// useNewArticles: when a list on screen is missing articles, how many it says, and what Show and Dismiss do.
+
+import { withDom } from '../../../helpers/dom';
+import type { CategoryListResponse, ItemListResponse, ItemSummary } from '@frontpage/shared';
+import { QueryClientProvider, useInfiniteQuery, type InfiniteData, type QueryClient } from '@tanstack/react-query';
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
+import { Activity, type ReactNode } from 'react';
+import { useNewArticles } from '../../../../src/app/(app)/_hooks/use-new-articles';
+import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
+import { categoriesQuery } from '../../../../src/features/categories/categories-query';
+import { itemsKey, itemsQuery, type ItemScope } from '../../../../src/features/items/items-query';
+import { markCachedItems } from '../../../../src/features/items/read-sync';
+import { createQueryClient } from '../../../../src/lib/query/client';
+import { stubApi, type ApiStub } from '../../../helpers/api';
+import { CATEGORY_LIST } from '../../../helpers/reader';
+
+withDom();
+
+const DESIGN: ItemScope = { kind: 'category', id: 'design', slug: 'design' };
+const HOUR = 3_600_000;
+
+let api: ApiStub;
+let client: QueryClient;
+let title: HTMLHeadingElement;
+let scrollTo: Mock<typeof window.scrollTo>;
+// Next keeps a page left behind hidden, to show it again.
+let isHidden = false;
+
+beforeEach(() => {
+    isHidden = false;
+    api = stubApi();
+    client = createQueryClient();
+    scrollTo = spyOn(window, 'scrollTo').mockImplementation(() => {});
+    title = document.createElement('h1');
+    title.tabIndex = -1;
+    document.body.append(title);
+    count(232, 1);
+});
+
+afterEach(() => {
+    title.remove();
+    scrollTo.mockRestore();
+    api.restore();
+    client.clear();
+});
+
+function ago(ms: number): string {
+    return new Date(Date.now() - ms).toISOString();
+}
+
+// First seen just now unless told otherwise.
+function item(id: string, { seen = ago(0), isRead = false } = {}): ItemSummary {
+    return {
+        id,
+        shortId: id,
+        feed: { id: 'f-css', slug: 'f-css', title: 'CSS-Tricks', iconUrl: null, categoryId: 'design', health: 'active' },
+        title: id,
+        url: null,
+        author: null,
+        summary: '',
+        imageUrl: null,
+        publishedAt: seen,
+        sortAt: seen,
+        firstSeenAt: seen,
+        hasFullContent: true,
+        isLinkOnly: false,
+        discussionUrl: null,
+        isRead,
+    };
+}
+
+const A = item('a', { seen: ago(HOUR) });
+const B = item('b', { seen: ago(HOUR), isRead: true });
+
+function page(items: ItemSummary[], asOf = ago(0)): ItemListResponse {
+    return { items, nextCursor: 'more', asOf, hasPictures: null };
+}
+
+// The list on screen, read `age` ago.
+function seedList(age = 5_000, unreadOnly = false, items = [A, B]) {
+    client.setQueryData<InfiniteData<ItemListResponse, string | null>>(itemsKey(DESIGN, unreadOnly), { pages: [page(items, ago(age))], pageParams: [null] });
+}
+
+// What the sidebar's counts say: every article the reader has, and Design's unread ones.
+function count(itemTotal: number, unread: number) {
+    const list: CategoryListResponse = { ...CATEGORY_LIST, itemTotal, categories: CATEGORY_LIST.categories.map((entry) => (entry.id === 'design' ? { ...entry, unread } : entry)) };
+
+    client.setQueryData(categoriesQuery.queryKey, list);
+}
+
+async function settle() {
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 20))));
+}
+
+async function arrive(itemTotal: number, unread: number) {
+    await act(async () => count(itemTotal, unread));
+    await settle();
+}
+
+function Shell({ children }: { children: ReactNode }) {
+    return (
+        <QueryClientProvider client={client}>
+            <FeedbackProvider><Activity mode={isHidden ? 'hidden' : 'visible'}>{children}</Activity></FeedbackProvider>
+        </QueryClientProvider>
+    );
+}
+
+function renderNews(unreadOnly = false) {
+    const seen: (number | null)[] = [];
+    const rendered = renderHook(
+        () => {
+            useInfiniteQuery(itemsQuery(DESIGN, null, unreadOnly));
+
+            const control = useNewArticles(DESIGN, unreadOnly, { current: title });
+
+            seen.push(control.news?.count ?? null);
+
+            return { ...control, said: useFeedbackStore().getState };
+        },
+        { wrapper: Shell },
+    );
+
+    const spoken = () => rendered.result.current.said().said;
+
+    return { ...rendered, seen, news: () => rendered.result.current.news, said: () => spoken().message, timesSaid: () => spoken().count };
+}
+
+function rows(unreadOnly = false) {
+    return client.getQueryData<InfiniteData<ItemListResponse>>(itemsKey(DESIGN, unreadOnly))?.pages.flatMap((entry) => entry.items.map(({ id, isRead }) => (isRead ? `${id} read` : id)));
+}
+
+const FIVE = ['n5', 'n4', 'n3', 'n2', 'n1'].map((id) => item(id));
+
+describe('useNewArticles', () => {
+    test('the total rises: one look, and the count is said', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([...FIVE, A, B]) });
+
+        const { news, said } = renderNews();
+
+        await settle();
+        expect(api.requests).toHaveLength(0);
+
+        await arrive(237, 6);
+        expect(news()).toEqual({ count: 5, hasMore: false });
+        expect(api.queries).toEqual(['category=design']);
+        expect(said()).toBe('5 new articles.');
+    });
+
+    test('the total rises but nothing is new here: nothing to show', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([A, B]) });
+
+        const { news, said } = renderNews();
+
+        await arrive(237, 1);
+        expect(news()).toBeNull();
+        expect(said()).toBe('');
+    });
+
+    test('nothing unread here: no look', async () => {
+        seedList();
+
+        const { news } = renderNews();
+
+        await arrive(237, 0);
+        expect(news()).toBeNull();
+        expect(api.requests).toHaveLength(0);
+    });
+
+    test('the total rises with a list just read again: no look, it has them', async () => {
+        seedList();
+        renderNews();
+
+        await act(async () => {
+            seedList(0, false, [...FIVE, A, B]);
+            count(237, 6);
+        });
+        await settle();
+
+        expect(api.requests).toHaveLength(0);
+    });
+
+    test('hidden and shown again: still there, and not said twice', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([item('n1'), A, B]) });
+
+        const { news, rerender, timesSaid } = renderNews();
+
+        await arrive(233, 2);
+        isHidden = true;
+        rerender();
+        isHidden = false;
+        rerender();
+        await settle();
+
+        expect(news()?.count).toBe(1);
+        expect(timesSaid()).toBe(1);
+    });
+
+    // Back from an article: the counts moved on while the list was away.
+    test('a list that was already behind as it opened: one look', async () => {
+        seedList(2 * 60_000);
+        api.answer('GET', '/api/items', { body: page([item('n1'), A, B]) });
+
+        const { news } = renderNews();
+
+        await settle();
+        expect(news()?.count).toBe(1);
+        expect(api.requests).toHaveLength(1);
+    });
+
+    test('2 more arrive: 3 becomes 5, and nothing in between', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([...FIVE.slice(2), A, B]) }, { body: page([...FIVE, A, B]), held: true });
+
+        const { news, seen, said } = renderNews();
+
+        await arrive(235, 4);
+        expect(news()?.count).toBe(3);
+        seen.length = 0;
+        await arrive(237, 6);
+        expect(news()?.count).toBe(3);
+        await act(async () => api.release());
+        await settle();
+
+        expect(news()?.count).toBe(5);
+        expect(seen).not.toContain(null);
+        expect(said()).toBe('5 new articles.');
+    });
+
+    test('marking an article read here changes neither the count nor what was said', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([...FIVE, A, B]) });
+
+        const { news } = renderNews();
+
+        await arrive(237, 6);
+        await act(async () => markCachedItems(client, ['a'], true));
+        await arrive(237, 5);
+
+        expect(news()?.count).toBe(5);
+        expect(api.requests).toHaveLength(1);
+    });
+
+    test('show puts them in the list with no request, goes to the top, focuses the title and says so', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([...FIVE, A, B]) });
+
+        const { news, result, said } = renderNews();
+
+        await arrive(237, 6);
+        await act(async () => markCachedItems(client, ['a'], true));
+        await act(async () => result.current.show());
+        await settle();
+
+        expect(rows()).toEqual(['n5', 'n4', 'n3', 'n2', 'n1', 'a read', 'b read']);
+        expect(news()).toBeNull();
+        expect(api.requests).toHaveLength(1);
+        expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
+        expect(document.activeElement === title).toBe(true);
+        expect(said()).toBe('5 new articles loaded.');
+    });
+
+    test('dismissed: more arrive, and there is no look, nothing to show and nothing said', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([item('n1'), A, B]) });
+
+        const { news, result, said } = renderNews();
+
+        await arrive(233, 2);
+        await act(async () => result.current.dismiss());
+        expect(news()).toBeNull();
+        expect(document.activeElement === title).toBe(true);
+        expect(scrollTo).not.toHaveBeenCalled();
+
+        await arrive(240, 9);
+        expect(news()).toBeNull();
+        expect(api.requests).toHaveLength(1);
+        expect(said()).toBe('Dismissed.');
+    });
+
+    test('dismissed, then the list is read again: the next arrivals show', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { body: page([item('n1'), A, B]) }, { body: page([item('n2'), item('n1'), A, B]) });
+
+        const { news, result } = renderNews();
+
+        await arrive(233, 2);
+        await act(async () => result.current.dismiss());
+        await act(async () => seedList(0, false, [item('n1'), A, B]));
+        await settle();
+        expect(api.requests).toHaveLength(1);
+
+        await arrive(234, 3);
+        expect(news()?.count).toBe(1);
+    });
+
+    test('the Unread filter has a look of its own', async () => {
+        seedList(5_000, true, [A]);
+        api.answer('GET', '/api/items', { body: page([item('n1'), A]) });
+
+        const { news, result } = renderNews(true);
+
+        await arrive(233, 2);
+        expect(api.queries).toEqual(['category=design&unread=true']);
+        await act(async () => result.current.show());
+        await settle();
+
+        expect(news()).toBeNull();
+        expect(rows(true)).toEqual(['n1', 'a']);
+    });
+
+    test('a look that fails shows nothing, and the next arrivals bring another', async () => {
+        seedList();
+        api.answer('GET', '/api/items', { status: 400, body: { error: { code: 'bad_request', message: 'No', retryable: false } } }, { body: page([item('n2'), item('n1'), A, B]) });
+
+        const { news } = renderNews();
+
+        await arrive(233, 2);
+        expect(news()).toBeNull();
+        await arrive(234, 3);
+        expect(news()?.count).toBe(2);
+    });
+});
