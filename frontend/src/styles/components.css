@@ -183,11 +183,9 @@
         animation: hold-hidden 260ms;
     }
 
-    /* So does a phone's new articles button, there from before on a list gone back to. */
-    @media (width < 40rem) {
-        .page-arrival:not([data-arrival='none'], [data-arrival='hold']) .new-articles {
-            animation: hold-hidden 260ms;
-        }
+    /* So does the new articles button at the screen's foot, there from before on a list gone back to. */
+    .page-arrival:not([data-arrival='none'], [data-arrival='hold']) .new-articles[data-at-foot] {
+        animation: hold-hidden 260ms;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -2227,6 +2225,11 @@
     /* "Show 5 New Articles" (new-articles-button.tsx). It takes no room of its own, so nothing moves as it comes or goes: */
     /* it hangs over the first day's line and stays there with it, above the day headings (z-15), below the header (z-20). */
     .new-articles {
+        /* Where it comes from and goes to: the line it stands on. */
+        --away-scale: 0.96;
+        --away-translate: 0 0;
+        --away-opacity: 0;
+
         position: sticky;
         z-index: 17;
         top: var(--shell-header-h);
@@ -2249,11 +2252,6 @@
     }
 
     .new-articles-frame {
-        /* Where it comes from and goes to: the line it stands on. */
-        --away-scale: 0.96;
-        --away-translate: 0 0;
-        --away-opacity: 0;
-
         position: relative;
         display: flex;
         flex: none;
@@ -2294,7 +2292,6 @@
         display: inline-grid;
         overflow: clip;
         overflow-clip-margin: 1px;
-        font-variant-numeric: tabular-nums;
     }
 
     .new-articles-roll > * {
@@ -2350,7 +2347,7 @@
         gap: 0.5rem;
         min-width: 0;
         min-height: 2.5rem;
-        padding: 0.25rem 0.25rem 0.25rem 0.875rem;
+        padding: 0.625rem 0.25rem 0.625rem 0.875rem;
         font-size: var(--text-ui);
         font-weight: 600;
         line-height: 1.2;
@@ -2387,6 +2384,11 @@
         inset: -2px -2px -2px 0;
     }
 
+    /* Pressed too, so on a touch screen it never looks like Show. */
+    .new-articles-dismiss:active::before {
+        background: color-mix(in oklab, var(--color-on-field) 8%, transparent);
+    }
+
     @media (hover: hover) {
         .new-articles-frame:has(.new-articles-show:hover) {
             background: oklch(from var(--color-field-lemon) calc(l - 0.05) c h);
@@ -2409,35 +2411,53 @@
         }
     }
 
-    /* A phone has it at the foot of the screen, under the thumb, with room under the list's end to scroll clear of it. */
+    /* Where the day doesn't fit beside it, and on every phone (use-new-articles-place.ts), it stands at the foot of the screen, */
+    /* under the thumb, over the middle of the list, with room under the list's end to scroll clear of it. */
+    .new-articles[data-at-foot] {
+        position: fixed;
+        top: auto;
+        bottom: calc(1rem + env(safe-area-inset-bottom));
+        justify-content: center;
+        width: var(--list-width);
+        height: auto;
+    }
+
+    /* It comes up from under the screen. */
+    .new-articles:where([data-at-foot]) {
+        --away-scale: 1;
+        --away-translate: 0 calc(100% + 1.25rem + env(safe-area-inset-bottom));
+        --away-opacity: 1;
+    }
+
+    .new-articles[data-at-foot]::before,
+    .new-articles[data-at-foot]::after {
+        content: none;
+    }
+
+    .new-articles[data-at-foot] .new-articles-frame {
+        margin-bottom: 0;
+    }
+
+    .new-articles[data-at-foot] .new-articles-frame[data-moving='in'] {
+        animation-duration: 250ms;
+    }
+
+    /* On the list, not the page: Next keeps a list left behind hidden, its button too, beside the page on screen. */
+    .new-articles[data-at-foot] ~ .article-list {
+        padding-bottom: 4rem;
+
+        /* Focus scrolled into view stops above the button. */
+        & :is(a, button) {
+            scroll-margin-bottom: 5rem;
+        }
+    }
+
+    /* A toast or the page bar has the same place, and goes first. */
+    body:has(.toast-anchor :is(.toast, [data-page-bar])) .new-articles[data-at-foot] {
+        visibility: hidden;
+    }
+
     @media (width < 40rem) {
-        .new-articles {
-            position: fixed;
-            top: auto;
-            bottom: calc(1rem + env(safe-area-inset-bottom));
-            justify-content: center;
-            height: auto;
-            inset-inline: 1rem;
-        }
-
-        .new-articles::before,
-        .new-articles::after {
-            content: none;
-        }
-
-        /* It comes up from under the screen. */
-        .new-articles-frame {
-            --away-scale: 1;
-            --away-translate: 0 calc(100% + 1.25rem + env(safe-area-inset-bottom));
-            --away-opacity: 1;
-
-            margin-bottom: 0;
-        }
-
-        .new-articles-frame[data-moving='in'] {
-            animation-duration: 250ms;
-        }
-
         .new-articles-show {
             min-height: 2.75rem;
         }
@@ -2445,26 +2465,11 @@
         .new-articles-dismiss {
             padding-inline: 0.875rem;
         }
-
-        /* On the list, not the page: Next keeps a list left behind hidden, its button too, beside the page on screen. */
-        .new-articles ~ .article-list {
-            padding-bottom: 4rem;
-
-            /* Focus scrolled into view stops above the button. */
-            & :is(a, button) {
-                scroll-margin-bottom: 5rem;
-            }
-        }
-
-        /* A toast or the page bar has the same place, and goes first. */
-        body:has(.toast-anchor :is(.toast, [data-page-bar])) .new-articles {
-            visibility: hidden;
-        }
     }
 
     /* Reduced motion: all of it fades instead. */
     @media (prefers-reduced-motion: reduce) {
-        .new-articles-frame {
+        .new-articles {
             --away-scale: 1;
             --away-translate: 0 0;
             --away-opacity: 0;
@@ -2487,7 +2492,7 @@
         }
     }
 
-    :where(:root[data-motion='reduce']) .new-articles-frame {
+    :where(:root[data-motion='reduce']) .new-articles {
         --away-scale: 1;
         --away-translate: 0 0;
         --away-opacity: 0;

@@ -112,7 +112,8 @@ export function StatesSection() {
                 <Specimen
                     title="New Articles"
                     stage="none"
-                    description="Articles that arrived while a list was open, with a × for later: one Lemon piece on the first day’s line, or at the foot of the screen on a phone. It never moves the list. 8px between the two buttons does nothing, and neither does a near miss around them on a touch screen."
+                    className="xl:col-span-2"
+                    description="Articles that arrived while a list was open, with a × for later: one Lemon piece on the first day’s line, or at the foot of the screen on a phone and where large text leaves no room beside the day. It never moves the list. 8px between the two buttons does nothing, and neither does a near miss around them on a touch screen."
                 >
                     <NewArticlesDemo />
                 </Specimen>

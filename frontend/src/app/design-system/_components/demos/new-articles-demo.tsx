@@ -15,8 +15,10 @@ export function NewArticlesDemo() {
             <Button variant="secondary" onClick={() => setCount(count + 2)}>2 More Arrive</Button>
             {/* contain: a fixed button inside stays inside. No header to stay under here. */}
             <div className="h-44 w-full overflow-hidden rounded-stage border border-edge bg-workspace px-4 pt-6 contain-layout [--shell-header-h:0px]">
-                {count > 0 && <NewArticlesButton news={{ count, hasMore: false }} onShow={() => setCount(0)} onDismiss={() => setCount(0)} />}
-                <DateHeading group={{ label: 'Today', range: null }} stripe="var(--color-field-sky)" unread={0} spokenCount="0 unread" />
+                <div>
+                    {count > 0 && <NewArticlesButton news={{ count, hasMore: false }} onShow={() => setCount(0)} onDismiss={() => setCount(0)} />}
+                    <DateHeading group={{ label: 'Today', range: 'Sunday, Dec 27' }} stripe="var(--color-field-sky)" unread={12} spokenCount="12 unread" />
+                </div>
             </div>
         </div>
     );

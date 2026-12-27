@@ -1,8 +1,9 @@
-// "Show 5 New Articles" with its ×, one Lemon piece: on the first day's line, and at the foot of the screen on a phone. Its
-// places, sizes, dead areas and motion are in components.css.
+// "Show 5 New Articles" with its ×, one Lemon piece: on the first day's line, or at the foot of the screen (on a phone, and
+// where the day doesn't fit beside it). Its places, sizes, dead areas and motion are in components.css.
 
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
+import { useNewArticlesPlace } from '../hooks/use-new-articles-place';
 import { newArticlesCount, type NewArticles } from '../new-articles';
 
 interface NewArticlesButtonProps {
@@ -14,6 +15,7 @@ interface NewArticlesButtonProps {
 }
 
 export function NewArticlesButton({ news, isBack = false, onShow, onDismiss }: NewArticlesButtonProps) {
+    const placeRef = useRef<HTMLDivElement>(null);
     const frameRef = useRef<HTMLDivElement>(null);
     // In as it mounts, and only then: left to CSS, it would come in again whenever Next shows its page again.
     const [moving, setMoving] = useState<'in' | 'out' | null>(isBack ? null : 'in');
@@ -22,6 +24,8 @@ export function NewArticlesButton({ news, isBack = false, onShow, onDismiss }: N
 
     if (roll.to.count !== news.count)
         setRoll({ from: news.count > roll.to.count ? roll.to : null, to: news });
+
+    useNewArticlesPlace(placeRef);
 
     const leave = useEffectEvent(onDismiss);
     const isLeaving = moving === 'out';
@@ -44,7 +48,7 @@ export function NewArticlesButton({ news, isBack = false, onShow, onDismiss }: N
     }, [isLeaving]);
 
     return (
-        <div className="new-articles">
+        <div ref={placeRef} className="new-articles">
             <div
                 ref={frameRef}
                 data-moving={moving ?? undefined}

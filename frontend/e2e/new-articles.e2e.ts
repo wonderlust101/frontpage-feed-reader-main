@@ -68,7 +68,10 @@ test('makes way for the day beside it on a narrow list, and keeps to the middle 
 // The first article's ⋯ starts 16px under the line.
 for (const size of ['100', '200']) {
     test(`hangs 10px under the day's line at ${size}% text`, async ({ page }) => {
+        await page.setViewportSize({ width: 1920, height: 900 });
         await openButton(page);
+        // Wide enough for both at 200%.
+        await page.locator('.contain-layout').evaluate((box) => box.setAttribute('style', 'width: 1489px'));
         await page.evaluate((textSize) => document.documentElement.setAttribute('data-text-size', textSize), size);
 
         const [frame, line] = await page.locator('.contain-layout').evaluate((box) => ['.new-articles-frame', 'h2'].map((part) => box.querySelector(part)!.getBoundingClientRect().bottom));
@@ -76,6 +79,60 @@ for (const size of ['100', '200']) {
         expect(frame! - line!).toBeCloseTo(10, 0);
     });
 }
+
+// At large text the button and the day don't fit side by side: it goes to the foot of the screen (here, of its box).
+for (const [viewport, list, size, place] of [
+    [1024, 606, '125', 'foot'], [1024, 606, '150', 'foot'], [1440, 1000, '200', 'foot'],
+    [1024, 606, '100', 'line'], [1180, 754, '125', 'line'], [1280, 849, '150', 'line'],
+] as const) {
+    test(`stands ${place === 'foot' ? 'at the foot' : 'on the line'} of a ${list}px list at ${size}% text`, async ({ page }) => {
+        await page.setViewportSize({ width: viewport, height: 900 });
+        await openButton(page);
+        await page.evaluate((textSize) => document.documentElement.setAttribute('data-text-size', textSize), size);
+        await page.locator('.contain-layout').evaluate((box, width) => {
+            const [label, rest] = box.querySelectorAll('h2 > span');
+
+            box.setAttribute('style', `width: ${width + 34}px; height: 30rem`);
+            label!.textContent = 'Today';
+            rest!.innerHTML = '<span>Sunday, Dec 27</span><b> · 12 unread</b>';
+        }, list);
+
+        const measure = () => page.locator('.contain-layout').evaluate((box) => {
+            const [frame, day, line] = ['.new-articles-frame', 'h2 b', 'h2'].map((part) => box.querySelector(part)!.getBoundingClientRect());
+            const overlaps = frame!.left < day!.right && frame!.top < day!.bottom;
+
+            return {
+                overlaps,
+                underLine: frame!.bottom - line!.bottom,
+                offCentre: Math.abs((frame!.left + frame!.right) / 2 - (line!.left + line!.right) / 2),
+                foot: box.getBoundingClientRect().bottom - frame!.bottom,
+            };
+        });
+
+        await expect.poll(async () => (await measure()).overlaps).toBe(false);
+
+        const { underLine, offCentre, foot } = await measure();
+
+        if (place === 'line') {
+            expect(underLine).toBeCloseTo(10, 0);
+
+            return;
+        }
+
+        expect(foot).toBeCloseTo(17, 0);
+        expect(offCentre).toBeLessThan(1);
+    });
+}
+
+test('the letters keep clear of the edge on a small phone at 200% text', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await openButton(page);
+    await page.evaluate(() => document.documentElement.setAttribute('data-text-size', '200'));
+
+    const room = await page.locator('.new-articles-frame').evaluate((frame) => frame.querySelector('.new-articles-show > span:last-child')!.getBoundingClientRect().top - frame.getBoundingClientRect().top);
+
+    expect(room).toBeGreaterThanOrEqual(11);
+});
 
 test('the × keeps its room at 200% text', async ({ page }) => {
     await openButton(page);
@@ -132,6 +189,18 @@ test.describe('under a finger', () => {
             await page.getByRole('button', { name: '2 More Arrive' }).tap();
             await expect(button).toBeVisible();
         }
+    });
+
+    test('pressing × tints its half, so it never looks like Show', async ({ page }) => {
+        await openButton(page);
+
+        const tint = () => page.locator('.new-articles-dismiss').evaluate((dismiss) => getComputedStyle(dismiss, '::before').backgroundColor);
+        const resting = await tint();
+        const box = (await page.locator('.new-articles-dismiss').boundingBox())!;
+
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        await expect.poll(tint).not.toBe(resting);
     });
 
     test('a near miss, between the two or around them, presses nothing', EVERY_BROWSER, async ({ page, browserName }) => {
