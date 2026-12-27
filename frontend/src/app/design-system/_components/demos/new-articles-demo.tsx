@@ -1,0 +1,23 @@
+'use client';
+
+// The new articles button over a day's line, in a box that stands for the page: on a phone it keeps to the box's foot.
+
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { DateHeading } from '@/features/items/components/date-heading';
+import { NewArticlesButton } from '@/features/items/components/new-articles-button';
+
+export function NewArticlesDemo() {
+    const [count, setCount] = useState(5);
+
+    return (
+        <div className="flex flex-col items-start gap-6">
+            <Button variant="secondary" onClick={() => setCount(count + 2)}>2 More Arrive</Button>
+            {/* contain: a fixed button inside stays inside. No header to stay under here. */}
+            <div className="h-44 w-full overflow-hidden rounded-stage border border-edge bg-workspace px-4 pt-6 contain-layout [--shell-header-h:0px]">
+                {count > 0 && <NewArticlesButton news={{ count, hasMore: false }} onShow={() => setCount(0)} onDismiss={() => setCount(0)} />}
+                <DateHeading group={{ label: 'Today', range: null }} stripe="var(--color-field-sky)" unread={0} spokenCount="0 unread" />
+            </div>
+        </div>
+    );
+}

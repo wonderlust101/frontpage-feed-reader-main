@@ -7,6 +7,7 @@ import { DocSection, Specimen } from './doc-section';
 import { ConfirmDemo, ErrorToastDemo, ToastDemo } from '../demos/feedback-demo';
 import { DeviceStickersDemo, LoadErrorDemo, QuietBarsDemo, StateArtDemo, StateLabelsDemo } from '../demos/failure-states-demo';
 import { QuietFeedDemo, SignedOutToastDemo } from '../demos/guest-states-demo';
+import { NewArticlesDemo } from '../demos/new-articles-demo';
 import { OrganisedPanelDemo } from '../demos/organised-panel-demo';
 import { PanelStatesDemo } from '../demos/panel-states-demo';
 
@@ -106,6 +107,14 @@ export function StatesSection() {
                         </StatusPill>
                         <StatusPill>Not saved</StatusPill>
                     </div>
+                </Specimen>
+
+                <Specimen
+                    title="New Articles"
+                    stage="none"
+                    description="Articles that arrived while a list was open, with a × for later: one Lemon piece on the first day’s line, or at the foot of the screen on a phone. It never moves the list. 8px between the two buttons does nothing, and neither does a near miss around them on a touch screen."
+                >
+                    <NewArticlesDemo />
                 </Specimen>
 
                 <Specimen

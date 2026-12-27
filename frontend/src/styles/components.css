@@ -2222,6 +2222,172 @@
 }
 
 @layer components {
+    /* "Show 5 New Articles" (new-articles-button.tsx). It takes no room of its own, so nothing moves as it comes or goes: */
+    /* it hangs over the first day's line and stays there with it, above the day headings (z-15), below the header (z-20). */
+    .new-articles {
+        position: sticky;
+        z-index: 17;
+        top: var(--shell-header-h);
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        height: 0;
+        pointer-events: none;
+    }
+
+    .new-articles-frame {
+        position: relative;
+        display: flex;
+        gap: 0.5rem;
+        max-width: 100%;
+        margin-top: calc(var(--date-heading-h) - 2.125rem);
+        border: 2px solid var(--color-on-field);
+        border-radius: var(--radius-control);
+        background: var(--color-field-lemon);
+        box-shadow: 2px 2px 0 var(--color-slab);
+        color: var(--color-on-field);
+        cursor: default;
+        pointer-events: auto;
+        transition:
+            background-color 150ms var(--ease-out),
+            scale 150ms var(--ease-out);
+    }
+
+    .new-articles-frame:has(button:active) {
+        scale: 0.97;
+    }
+
+    .new-articles-show,
+    .new-articles-dismiss {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        border-radius: var(--radius-toggle);
+        cursor: pointer;
+    }
+
+    /* What a button draws inside itself: its focus ring, and the ×'s tint under a pointer. Show's reaches 1px past it, so */
+    /* the ring clears the last letter. */
+    .new-articles-show::before,
+    .new-articles-dismiss::before {
+        position: absolute;
+        border-radius: 5px;
+        content: '';
+        inset: 5px;
+        transition: background-color 150ms var(--ease-out);
+    }
+
+    .new-articles-show::before {
+        right: -1px;
+    }
+
+    /* In the piece's own ink, in both themes. !important: the app's own ring is in no layer (globals.css). */
+    :is(.new-articles-show, .new-articles-dismiss):focus-visible {
+        outline: none !important;
+        box-shadow: none !important;
+
+        &::before {
+            outline: 2px solid var(--color-on-field);
+            outline-offset: -1px;
+        }
+    }
+
+    .new-articles-show {
+        gap: 0.5rem;
+        min-width: 0;
+        min-height: 2.5rem;
+        padding: 0.25rem 0.25rem 0.25rem 0.875rem;
+        font-size: var(--text-ui);
+        font-weight: 600;
+        line-height: 1.2;
+        text-align: start;
+        overflow-wrap: anywhere;
+    }
+
+    .new-articles-dismiss {
+        flex: none;
+        justify-content: center;
+        width: 2.75rem;
+    }
+
+    /* Under the buttons, and takes what they don't: 8px between them does nothing, so a thumb after × can't press Show. */
+    .new-articles-guard {
+        position: absolute;
+        inset: -2px;
+    }
+
+    /* The buttons reach over the piece's edge. */
+    .new-articles-show::after,
+    .new-articles-dismiss::after {
+        position: absolute;
+        content: '';
+        inset: -2px 0 -2px -2px;
+    }
+
+    .new-articles-dismiss::after {
+        inset: -2px -2px -2px 0;
+    }
+
+    @media (hover: hover) {
+        .new-articles-frame:has(.new-articles-show:hover) {
+            background: oklch(from var(--color-field-lemon) calc(l - 0.05) c h);
+        }
+
+        .new-articles-dismiss:hover::before {
+            background: color-mix(in oklab, var(--color-on-field) 8%, transparent);
+        }
+    }
+
+    /* Under a finger, a 12px ring around the piece takes the near misses, which would open the article behind. × grows 6px */
+    /* into it. */
+    @media (pointer: coarse) {
+        .new-articles-guard {
+            inset: -14px;
+        }
+
+        .new-articles-dismiss::after {
+            inset: -8px -8px -8px 0;
+        }
+    }
+
+    /* A phone has it at the foot of the screen, under the thumb, with room under the list's end to scroll clear of it. */
+    @media (width < 40rem) {
+        .new-articles {
+            position: fixed;
+            top: auto;
+            bottom: calc(1rem + env(safe-area-inset-bottom));
+            height: auto;
+            inset-inline: 1rem;
+        }
+
+        .new-articles-frame {
+            margin-top: 0;
+        }
+
+        .new-articles-show {
+            min-height: 2.75rem;
+        }
+
+        .new-articles-dismiss {
+            width: 3rem;
+        }
+
+        body:has(.new-articles) #main {
+            padding-bottom: 4rem;
+        }
+
+        /* Focus scrolled into view stops above it. */
+        html:has(.new-articles) {
+            scroll-padding-bottom: 5rem;
+        }
+
+        /* A toast or the page bar has the same place, and goes first. */
+        body:has(.toast-anchor :is(.toast, [data-page-bar])) .new-articles {
+            visibility: hidden;
+        }
+    }
+
     /* While a toast shows, the workspace gets room under its content, so whatever the toast covers (an article's end, the
        list's end) can be scrolled into view. It only grows the page below its end: nothing on screen moves. */
     body:has(.toast) #main {
