@@ -174,6 +174,7 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
             onCancel={cancel}
             onClose={(event) => void finishClosing(event.currentTarget)}
             className="delete-account pop-dialog m-auto rounded-stage border-[1.5px] border-ink bg-ground text-ink shadow-slab backdrop:bg-on-field/45"
+            style={{ '--longest-error': `"${WRONG_PASSWORD}"` }}
         >
             <div className="delete-account-body">
                 <div className="delete-account-who">
@@ -222,15 +223,7 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
                             aria-required
                             id="delete-password"
                             label="Password"
-                            hint={(
-                                <span className="grid grid-cols-[minmax(0,1fr)]">
-                                    <span className="col-start-1 row-start-1">Just checking it’s really you.</span>
-                                    {/* Room for the message, on small screens a line longer: the dialog keeps its size. */}
-                                    <span aria-hidden="true" className="invisible col-start-1 row-start-1 pl-[1.375rem] font-semibold text-pretty">
-                                        {WRONG_PASSWORD}
-                                    </span>
-                                </span>
-                            )}
+                            hint="Just checking it’s really you."
                             autoComplete="current-password"
                             className="mt-6"
                             error={errors.password && <span key={attempt} role="alert">{errors.password.message}</span>}

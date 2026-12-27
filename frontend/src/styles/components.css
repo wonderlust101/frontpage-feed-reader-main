@@ -1410,8 +1410,12 @@
     .delete-account {
         container-type: inline-size;
         width: min(47rem, calc(100vw - 2rem));
+        /* The browser's own takes 2em off, which grows with the text. */
+        max-width: none;
         max-height: calc(100dvh - 2rem);
         overflow: auto;
+        /* The focused button is scrolled into view whole, its ring too. */
+        scroll-padding-block: 1rem;
         /* The em of the narrow layout below follows the reader's text size. */
         font-size: var(--text-ui);
     }
@@ -1530,6 +1534,18 @@
     .delete-account[data-failed] .delete-account-why,
     #delete-password-hint:has(+ #delete-password-error) {
         opacity: 0;
+        visibility: hidden;
+    }
+
+    /* Room under the field for its longest error, on small screens a line or more longer than the hint. Not in the hint:
+       "Caps Lock is on." takes its place. */
+    .delete-account-ask :has(> #delete-password-hint)::after {
+        content: var(--longest-error);
+        grid-area: 1 / 1;
+        padding-left: 1.375rem;
+        font-size: var(--text-meta);
+        font-weight: 600;
+        text-wrap: pretty;
         visibility: hidden;
     }
 

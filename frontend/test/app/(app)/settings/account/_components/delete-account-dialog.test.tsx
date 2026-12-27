@@ -110,6 +110,13 @@ describe('asking', () => {
         expect(authChanges).toEqual([]);
     });
 
+    test('holds room for the wrong-password message, which the field’s description leaves out', () => {
+        openDialog();
+
+        expect(dialog().style.getPropertyValue('--longest-error')).toBe(`"${NOT_YOURS}"`);
+        expect(document.getElementById(field().getAttribute('aria-describedby')!)?.textContent).toBe('Just checking it’s really you.');
+    });
+
     test('tells a password manager whose password it is', () => {
         openDialog();
 
