@@ -1,4 +1,4 @@
-// The landing's styles sit beside its page: no other route downloads them, and none depends on them.
+// The landing's styles sit beside its page: only it and the privacy page, which has its bar and footer, download them.
 
 import { Glob } from 'bun';
 import { describe, expect, test } from 'bun:test';
@@ -27,7 +27,7 @@ describe('landing.css', () => {
         expect(rings.filter((selector) => !selector.includes(":not([tabindex='-1'])"))).toEqual([]);
     });
 
-    test('is used by the landing page alone', () => {
+    test('is used by the public pages alone', () => {
         const users = [...new Glob('**/*.{ts,tsx}').scanSync(SRC)].filter((file) => LANDING_CLASS.test(read(file)));
 
         expect(users.filter((file) => !file.startsWith('app/(marketing)/'))).toEqual([]);
