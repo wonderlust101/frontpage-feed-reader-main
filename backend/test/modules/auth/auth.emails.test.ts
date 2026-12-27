@@ -20,7 +20,8 @@ describe('verificationCodeEmail', () => {
         const { text } = verificationCodeEmail('ada@example.com', '123456', SITE);
 
         expect(text).toContain('Hi! Pop these 6 digits into Frontpage to confirm your email address.');
-        expect(text).toContain('Expires 10 minutes after this email was sent.');
+        expect(text).toContain('This code works for 10 minutes from when we sent it.');
+        expect(text).toContain("Didn't create an account? You can ignore this email.");
         // The code page already offers a new code once this one expires.
         expect(text).not.toContain('Too late?');
     });
@@ -69,6 +70,7 @@ describe('passwordResetEmail', () => {
         const email = passwordResetEmail({ email: 'ada@example.com', name: 'Ada', emailVerified: true }, URL_WITH_QUERY, SITE);
 
         expect(email.text).toContain("Hi Ada! Let's get you back in. Choose a new password with the link below.");
+        expect(email.text).toContain('It works once, and expires 60 minutes after we sent it.');
         expect(email.html).toContain('Hi Ada! Let&#39;s get you back in.');
     });
 
@@ -86,8 +88,8 @@ describe('passwordChangedEmail', () => {
         const email = passwordChangedEmail({ email: 'ada@example.com', name: 'Ada', emailVerified: true }, SITE, new Date('2026-12-14T14:32:09Z'), 'account');
 
         expect(email.subject).toBe('Your Frontpage password was changed');
-        expect(email.text).toContain("Hi Ada. The password for your Frontpage account was changed from your account page just before this email was sent, at 14:32 UTC on 14 Dec 2026. If that was you, you're all set.");
-        expect(email.text).toContain("Reset it now. Confirm your email on the next page and we'll send you a link. Choosing a new password signs everyone else out.");
+        expect(email.text).toContain("Hi Ada. Your Frontpage password was changed from your account page just before we sent this email, at 14:32 UTC on 14 Dec 2026. If that was you, you're all set.");
+        expect(email.text).toContain("Reset it right away. Confirm your email on the next page and we'll send you a link. Once you choose a new password, everyone else is signed out.");
         expect(email.html).toContain(`href="${SITE}/forgot-password?from=changed#email=ada%40example.com"`);
         expect(email.html).toMatch(/display:none[^>]*>Changed from your account page just now\. Wasn&#39;t you\? Reset it from this email\./);
         expect(email.text).not.toContain('nothing to do');
@@ -99,7 +101,7 @@ describe('passwordChangedEmail', () => {
     test('says when a reset link changed it', () => {
         const email = passwordChangedEmail({ email: 'ada@example.com', name: 'Ada', emailVerified: true }, SITE, new Date('2026-12-14T14:32:09Z'), 'reset');
 
-        expect(email.text).toContain('was changed with a reset link just before this email was sent');
+        expect(email.text).toContain('was changed with a reset link just before we sent this email');
     });
 });
 
