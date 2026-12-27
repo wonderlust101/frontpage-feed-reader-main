@@ -1,0 +1,349 @@
+// The dialog that deletes the account: what is sent, that nothing closes it meanwhile, what each answer says and where it
+// leaves the reader.
+
+import { withDom } from '../../../../../helpers/dom';
+import { authChanges, authServer, changedFrom } from '../../../../../helpers/auth-client';
+import { renderAccountPage, row } from '../../../../../helpers/account-page';
+import { stubApi } from '../../../../../helpers/api';
+import { fullLoads, trackNavigations } from '../../../../../helpers/navigation';
+import { act, fireEvent, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { apiQuery } from '../../../../../../src/lib/api/browser';
+import { CATEGORIES_KEY } from '../../../../../../src/lib/query/keys';
+
+withDom();
+
+interface Answer {
+    data: unknown;
+    error: { status: number; code?: string } | null;
+    wait?: number;
+}
+
+const GONE: Answer = { data: { success: true }, error: null };
+const BROKEN: Answer = { data: null, error: { status: 500 } };
+const WRONG: Answer = { data: null, error: { status: 400, code: 'INVALID_PASSWORD' } };
+const noAnswer = () => Promise.reject(new TypeError('Failed to fetch'));
+
+const TYPED = 'analytical-engine';
+const HICCUP = 'Nothing was deleted. That’s a hiccup on our side. Try again in a moment.';
+const NOT_YOURS = 'That’s not your password. Try again.';
+const UNREACHABLE = 'Frontpage isn’t answering right now. Try again in a few minutes.';
+
+const originalGetAnimations = HTMLElement.prototype.getAnimations;
+
+beforeEach(() => {
+    trackNavigations();
+    authServer.answer = GONE;
+    authChanges.length = 0;
+    changedFrom.length = 0;
+    // happy-dom plays no animations.
+    HTMLElement.prototype.getAnimations = () => [];
+});
+
+afterEach(() => {
+    HTMLElement.prototype.getAnimations = originalGetAnimations;
+    delete (navigator as { onLine?: boolean }).onLine;
+});
+
+const dialog = () => document.querySelector<HTMLDialogElement>('dialog.delete-account')!;
+const inside = () => within(dialog());
+const field = () => inside().getByLabelText<HTMLInputElement>('Password');
+const cancelButton = () => inside().getByRole('button', { name: 'Cancel' });
+const link = () => inside().getByRole('link', { name: 'Forgot Your Password?' });
+const alerts = () => inside().queryAllByRole('alert').map((alert) => alert.textContent);
+const doneTitle = () => inside().findByRole('heading', { name: 'Your Account Was Deleted' });
+
+function openDialog() {
+    const page = renderAccountPage();
+
+    fireEvent.click(within(row('Delete account')).getByRole('button', { name: 'Delete Account' }));
+
+    return page;
+}
+
+function submit(password = TYPED) {
+    fireEvent.change(field(), { target: { value: password } });
+    fireEvent.submit(field().form!);
+}
+
+// Holds the answer until the test gives it.
+function hold() {
+    const { promise, resolve } = Promise.withResolvers<Answer>();
+
+    authServer.answer = () => promise;
+
+    return (answer: Answer) => act(async () => resolve(answer));
+}
+
+// What a browser fires for Escape, before it closes the dialog itself. Whether it still would.
+function pressEscape(): boolean {
+    return fireEvent(dialog(), new Event('cancel', { cancelable: true }));
+}
+
+const deleting = () => waitFor(() => expect(dialog().dataset.phase).toBe('deleting'));
+
+describe('asking', () => {
+    test('shows whose account it is and what goes, with Cancel focused and nothing sent', () => {
+        openDialog();
+
+        expect(dialog().open).toBe(true);
+        expect(dialog().dataset.phase).toBe('asking');
+        expect(inside().getByRole('heading').textContent).toBe('Delete Your Account?');
+        expect(dialog().getAttribute('aria-labelledby')).toBe(inside().getByRole('heading').id);
+        expect(dialog().querySelector('.delete-account-name')?.textContent).toBe('Ada Lovelaceada@example.com');
+        expect(document.getElementById(dialog().getAttribute('aria-describedby')!)?.textContent).toBe(
+            'We’ll delete your name, email, feeds and categories, and forget what you’ve read. You can’t undo this.',
+        );
+        expect(inside().getByText('Just checking it’s really you.')).toBeTruthy();
+        expect(link().getAttribute('href')).toBe('/forgot-password');
+        expect(document.activeElement === cancelButton()).toBe(true);
+        expect(authChanges).toEqual([]);
+    });
+
+    test('tells a password manager whose password it is', () => {
+        openDialog();
+
+        const username = dialog().querySelector<HTMLInputElement>('input[autocomplete="username"]');
+
+        expect([username?.value, username?.hidden, field().autocomplete]).toEqual(['ada@example.com', true, 'current-password']);
+    });
+
+    test('an empty password is asked for under the field, in a new alert each time, and nothing is sent', async () => {
+        openDialog();
+        fireEvent.submit(field().form!);
+        await waitFor(() => expect(alerts()).toEqual(['Enter your password.']));
+        expect(document.activeElement === field()).toBe(true);
+
+        const first = inside().getByRole('alert');
+
+        fireEvent.submit(field().form!);
+        await waitFor(() => expect(inside().getByRole('alert') === first).toBe(false));
+        expect(alerts()).toEqual(['Enter your password.']);
+        expect(authChanges).toEqual([]);
+    });
+});
+
+describe('deleting', () => {
+    test('submitted twice it is sent once, with the password and whose page it came from', async () => {
+        openDialog();
+        submit();
+        fireEvent.submit(field().form!);
+        await doneTitle();
+
+        expect(authChanges).toEqual([{ route: 'deleteUser', body: { password: TYPED } }]);
+        expect(changedFrom).toEqual(['user-1']);
+    });
+
+    test('nothing closes it, leaves it or changes the password, and it says so aloud', async () => {
+        const answer = hold();
+
+        openDialog();
+        expect(dialog().getAttribute('closedby')).toBeNull();
+        expect(inside().getByRole('status').textContent).toBe('');
+        submit();
+        await deleting();
+
+        expect(dialog().getAttribute('closedby')).toBe('none');
+        expect(inside().getByRole('button', { name: 'Deleting…' }).getAttribute('aria-busy')).toBe('true');
+        expect(inside().getByRole('status').textContent).toBe('Deleting…');
+        expect(field().readOnly).toBe(true);
+        expect(pressEscape()).toBe(false);
+        fireEvent.click(cancelButton());
+        expect(fireEvent.click(link())).toBe(false);
+        fireEvent.submit(field().form!);
+        expect(dialog().open).toBe(true);
+        expect(authChanges).toHaveLength(1);
+
+        await answer(BROKEN);
+        await waitFor(() => expect(dialog().dataset.phase).toBe('asking'));
+        expect(dialog().getAttribute('closedby')).toBeNull();
+        expect(pressEscape()).toBe(true);
+        expect(field().readOnly).toBe(false);
+    });
+});
+
+describe('failing', () => {
+    test.each(['INVALID_PASSWORD', 'PASSWORD_TOO_LONG'])('%s says it’s not theirs, and the field is empty and focused', async (code) => {
+        authServer.answer = { data: null, error: { status: 400, code } };
+        openDialog();
+        submit();
+        await waitFor(() => expect(alerts()).toEqual([NOT_YOURS]));
+
+        expect(field().value).toBe('');
+        expect(document.activeElement === field()).toBe(true);
+        expect(document.getElementById(field().getAttribute('aria-describedby')!)?.textContent).toBe(NOT_YOURS);
+        expect(dialog().dataset.failed).toBeUndefined();
+    });
+
+    test.each<[string, Answer | typeof noAnswer, string]>([
+        ['too many tries', { data: null, error: { status: 429 }, wait: 240 }, 'Nothing was deleted. That’s a lot of tries in a row. Try again in 4 minutes.'],
+        ['a server error', BROKEN, HICCUP],
+        ['no answer', noAnswer, UNREACHABLE],
+    ])('%s says so in the sentence’s place, and the password stays', async (_, answer, message) => {
+        authServer.answer = answer;
+        openDialog();
+        submit();
+        await waitFor(() => expect(alerts()).toEqual([message]));
+
+        expect(dialog().dataset.failed).toBe('true');
+        expect(dialog().dataset.phase).toBe('asking');
+        expect(field().value).toBe(TYPED);
+    });
+
+    test('offline says only that', async () => {
+        Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+        authServer.answer = noAnswer;
+        openDialog();
+        submit();
+
+        await waitFor(() => expect(alerts()).toEqual(['You’re offline. Reconnect, then try again.']));
+        expect(field().value).toBe(TYPED);
+    });
+
+    test('the last message stays through a second try, and the same one again is a new alert', async () => {
+        authServer.answer = BROKEN;
+        openDialog();
+        submit();
+        await waitFor(() => expect(alerts()).toEqual([HICCUP]));
+
+        const first = inside().getByRole('alert');
+        const answer = hold();
+
+        fireEvent.submit(field().form!);
+        await deleting();
+        expect(inside().getByRole('alert') === first).toBe(true);
+        expect(dialog().dataset.failed).toBe('true');
+
+        await answer(BROKEN);
+        await waitFor(() => expect(inside().getByRole('alert') === first).toBe(false));
+        expect(alerts()).toEqual([HICCUP]);
+    });
+
+    test('a wrong password after a server error takes that message’s place', async () => {
+        authServer.answer = BROKEN;
+        openDialog();
+        submit();
+        await waitFor(() => expect(alerts()).toEqual([HICCUP]));
+        authServer.answer = WRONG;
+        fireEvent.submit(field().form!);
+
+        await waitFor(() => expect(alerts()).toEqual([NOT_YOURS]));
+        expect(dialog().dataset.failed).toBeUndefined();
+    });
+
+    test('an ended session leaves for the guest page', async () => {
+        authServer.answer = { data: null, error: { status: 401 } };
+        openDialog();
+        submit();
+
+        await waitFor(() => expect(fullLoads).toEqual(['/signed-out?next=%2Fall']));
+        expect(alerts()).toEqual([]);
+    });
+});
+
+describe('deleted', () => {
+    async function deleteIt() {
+        const page = openDialog();
+
+        submit();
+
+        const title = await doneTitle();
+
+        await waitFor(() => expect(document.activeElement === title).toBe(true));
+
+        return page;
+    }
+
+    test('says so with the title focused, and the name, email and password are gone', async () => {
+        await deleteIt();
+
+        expect(dialog().open).toBe(true);
+        expect(dialog().dataset.phase).toBe('deleted');
+        expect(document.getElementById(dialog().getAttribute('aria-labelledby')!)?.textContent).toBe('Your Account Was Deleted');
+        expect(inside().getByText(/^Your feeds and categories/).textContent).toBe(
+            'Your feeds and categories are gone too, and we’ve forgotten what you read. Thanks for reading with us.',
+        );
+        expect(field().value).toBe('');
+        expect(field().closest('[inert]') !== null).toBe(true);
+        expect(inside().getByText('Ada Lovelace').closest('[inert]') !== null).toBe(true);
+        expect(inside().getByRole('button', { name: 'Go to Homepage' }).closest('[inert]')).toBeNull();
+        expect(fullLoads).toEqual([]);
+    });
+
+    test('Go to Homepage loads the homepage afresh', async () => {
+        await deleteIt();
+        fireEvent.click(inside().getByRole('button', { name: 'Go to Homepage' }));
+
+        expect(fullLoads).toEqual(['/']);
+    });
+
+    test('Escape does too, and the dialog stays until it has', async () => {
+        await deleteIt();
+
+        expect(pressEscape()).toBe(false);
+        expect(dialog().open).toBe(true);
+        expect(fullLoads).toEqual(['/']);
+    });
+
+    test('a list that now answers 401 doesn’t take the page away', async () => {
+        const api = stubApi();
+        const { client } = await deleteIt();
+
+        api.answer('GET', '/api/categories', { status: 401, body: { error: { code: 'unauthorized', message: '', retryable: false } } });
+        await client.fetchQuery({ queryKey: CATEGORIES_KEY, queryFn: () => apiQuery('/api/categories') }).catch(() => null);
+        api.restore();
+
+        expect(api.requests).toHaveLength(1);
+        expect(fullLoads).toEqual([]);
+        expect(dialog().dataset.phase).toBe('deleted');
+    });
+
+    test('leaving the page from there loads the homepage, as every other page still shows the reader', async () => {
+        const page = await deleteIt();
+
+        page.leave();
+
+        await waitFor(() => expect(fullLoads).toEqual(['/']));
+    });
+});
+
+describe('the page left while deleting', () => {
+    async function leaveWhileDeleting() {
+        const answer = hold();
+        const page = openDialog();
+
+        submit();
+        await waitFor(() => expect(authChanges).toHaveLength(1));
+
+        const left = dialog();
+
+        page.leave();
+        // Closed, not only taken off the page: left open, it would block the next page until then.
+        await waitFor(() => expect(left.open).toBe(false));
+
+        return { page, answer };
+    }
+
+    test('a success still ends on the homepage', async () => {
+        const { page, answer } = await leaveWhileDeleting();
+
+        expect(fullLoads).toEqual([]);
+        await answer(GONE);
+
+        await waitFor(() => expect(fullLoads).toEqual(['/']));
+        expect(page.toast.shown).toBeNull();
+    });
+
+    test.each([
+        ['a server error', BROKEN, HICCUP],
+        ['a wrong password', WRONG, NOT_YOURS],
+        ['no answer', { data: null, error: { status: 0 } }, UNREACHABLE],
+    ])('%s is told in a toast', async (_, failure, message) => {
+        const { page, answer } = await leaveWhileDeleting();
+
+        await answer(failure);
+
+        await waitFor(() => expect(page.toast.shown).toBe(`error: Couldn’t delete your account. ${message}`));
+        expect(fullLoads).toEqual([]);
+    });
+});

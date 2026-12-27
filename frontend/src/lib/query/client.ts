@@ -44,6 +44,11 @@ export function createQueryClient({ isGuest = false }: { isGuest?: boolean } = {
     return client;
 }
 
+// The account is gone and the page says so: a list's 401 must no longer leave it.
+export function stopEndingSession(client: QueryClient): void {
+    client.getQueryCache().config.onError = undefined;
+}
+
 // Asks for a list again (the article lists bring the cached articles along). During a write it is only marked stale,
 // and the next return to the tab reads it.
 export async function reloadList(client: QueryClient, key: ListKey): Promise<void> {

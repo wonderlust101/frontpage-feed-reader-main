@@ -13,15 +13,15 @@ function columns() {
     return [...document.querySelectorAll('.ledger-columns > .ledger-box > .ledger')].map((list) => [...list.querySelectorAll('h2')].map((heading) => heading.textContent));
 }
 
-test('Name, Email and Password are in the first column and Devices in the second', () => {
+test('Name, Email and Password are in the first column, Devices and then Delete account in the second', () => {
     renderAccountPage();
 
-    expect(columns()).toEqual([['Name', 'Email', 'Password'], ['Devices']]);
+    expect(columns()).toEqual([['Name', 'Email', 'Password'], ['Devices', 'Delete account']]);
 });
 
 test('the loading shape has the same columns, unread by a screen reader', () => {
     const { container } = render(<AccountSkeleton />);
 
-    expect(columns()).toEqual([['Name', 'Email', 'Password'], ['Devices']]);
+    expect(columns()).toEqual([['Name', 'Email', 'Password'], ['Devices', 'Delete account']]);
     expect(container.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
 });

@@ -8,6 +8,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { useSessionUser } from '@/features/auth/hooks/use-session-user';
 import { ACCOUNT_PAGE } from '@/lib/routes';
+import { DeleteAccountRow } from './delete-account-row';
 import { DevicesRow } from './devices-row';
 import { EmailRow } from './email-row';
 import { LedgerColumns } from './ledger-columns';
@@ -65,7 +66,12 @@ function Rows({ user }: { user: SessionUser }) {
                     <PasswordRow user={reader} {...rowProps('password')} />
                 </>
             )}
-            second={<DevicesRow readerId={reader.id} isLocked={isSaving} />}
+            second={(
+                <>
+                    <DevicesRow readerId={reader.id} isLocked={isSaving} />
+                    <DeleteAccountRow user={reader} isLocked={isSaving} />
+                </>
+            )}
         />
     );
 }

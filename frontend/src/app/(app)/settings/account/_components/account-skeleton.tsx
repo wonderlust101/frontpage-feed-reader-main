@@ -2,6 +2,7 @@
 // words are drawn as bars, and no reader data is in them.
 
 import { buttonClassName } from '@/components/ui/button';
+import { DeleteAccountBlock } from './delete-account-row';
 import { DevicesSkeleton } from './devices-skeleton';
 import { LedgerColumns } from './ledger-columns';
 import { LedgerListRow, LedgerRow } from './ledger-row';
@@ -40,9 +41,12 @@ export function AccountSkeleton() {
                     </>
                 )}
                 second={(
-                    <LedgerListRow label="Devices">
-                        <DevicesSkeleton />
-                    </LedgerListRow>
+                    <>
+                        <LedgerListRow label="Devices">
+                            <DevicesSkeleton />
+                        </LedgerListRow>
+                        <DeleteAccountBlock action={<ButtonBar label="Delete Account" />} />
+                    </>
                 )}
             />
         </div>

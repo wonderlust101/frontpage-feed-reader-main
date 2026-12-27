@@ -1398,6 +1398,33 @@
         transform-origin: 0 100%;
     }
 
+    /* Settings › Account's delete dialog: whose account, then the question, which each answer replaces in its place. */
+    .delete-account-who,
+    .delete-account-say {
+        padding: 1.5rem;
+    }
+
+    .delete-account-sticker {
+        --sheet-edge: light-dark(var(--color-on-field), var(--color-paper));
+
+        position: relative;
+        display: block;
+        width: 4rem;
+        aspect-ratio: 1;
+    }
+
+    .delete-account-shade,
+    .delete-account-face {
+        position: absolute;
+        inset: 0;
+    }
+
+    /* Unseen, not gone, so the dialog keeps its size. */
+    .delete-account[data-failed] .delete-account-why,
+    .delete-account[data-phase='deleted'] :is(.delete-account-shade, .delete-account-face, .delete-account-name, .delete-account-ask) {
+        visibility: hidden;
+    }
+
     /* Settings › Subscriptions' rows, one shape in All, Categories and Feeds (FRR-98): the box (select mode only), the
        icon tile, the name over a quiet line, the unread count, the layout and ⋯. Container queries, in em, so a reader's
        larger text reaches the phone shape sooner instead of overflowing. */
