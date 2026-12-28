@@ -13,8 +13,8 @@ export function NewArticlesDemo() {
     return (
         <div className="flex flex-col items-start gap-6">
             <Button variant="secondary" onClick={() => setCount(count + 2)}>2 More Arrive</Button>
-            {/* contain: a fixed button inside stays inside. No header to stay under here. */}
-            <div className="h-44 w-full overflow-hidden rounded-stage border border-edge bg-workspace px-4 pt-6 contain-layout [--shell-header-h:0px]">
+            {/* A transform, so a fixed button inside stays inside; with contain, Safari misses taps on it. No header to stay under here. */}
+            <div className="h-44 w-full overflow-hidden rounded-stage border border-edge bg-workspace px-4 pt-6 transform-gpu [--shell-header-h:0px]">
                 <div>
                     {count > 0 && <NewArticlesButton news={{ count, hasMore: false }} onShow={() => setCount(0)} onDismiss={() => setCount(0)} />}
                     <DateHeading group={{ label: 'Today', range: 'Sunday, Dec 27' }} stripe="var(--color-field-sky)" unread={12} spokenCount="12 unread" />

@@ -27,7 +27,7 @@ for (const size of ['100', '200']) {
                 }
 
                 return {
-                    box: out(frame, frame.closest('.contain-layout')!),
+                    box: out(frame, frame.closest('.transform-gpu')!),
                     piece: Math.max(...[...frame.querySelectorAll('button, svg, button > span')].map((part) => out(part, frame))),
                 };
             });
@@ -45,7 +45,7 @@ test('makes way for the day beside it on a narrow list, and keeps to the middle 
     for (const [viewport, list, day] of [[1024, 606, 'Today'], [1180, 754, 'Yesterday'], [1280, 849, 'Yesterday'], [1440, 1000, 'Today'], [1536, 1096, 'Yesterday']] as const) {
         await page.setViewportSize({ width: viewport, height: 900 });
 
-        const { clear, offCentre } = await page.locator('.contain-layout').evaluate(async (box, { width, name }) => {
+        const { clear, offCentre } = await page.locator('.transform-gpu').evaluate(async (box, { width, name }) => {
             const heading = box.querySelector('h2')!;
             const [label, rest] = heading.querySelectorAll(':scope > span');
 
@@ -74,10 +74,10 @@ for (const size of ['100', '200']) {
         await page.setViewportSize({ width: 1920, height: 900 });
         await openButton(page);
         // Wide enough for both at 200%.
-        await page.locator('.contain-layout').evaluate((box) => box.setAttribute('style', 'width: 1489px'));
+        await page.locator('.transform-gpu').evaluate((box) => box.setAttribute('style', 'width: 1489px'));
         await page.evaluate((textSize) => document.documentElement.setAttribute('data-text-size', textSize), size);
 
-        const [frame, line] = await page.locator('.contain-layout').evaluate((box) => ['.new-articles-frame', 'h2'].map((part) => box.querySelector(part)!.getBoundingClientRect().bottom));
+        const [frame, line] = await page.locator('.transform-gpu').evaluate((box) => ['.new-articles-frame', 'h2'].map((part) => box.querySelector(part)!.getBoundingClientRect().bottom));
 
         expect(frame! - line!).toBeCloseTo(10, 0);
     });
@@ -94,7 +94,7 @@ for (const [viewport, list, size, place, name = 'Today'] of [
         await page.setViewportSize({ width: viewport, height: 900 });
         await openButton(page);
         await page.evaluate((textSize) => document.documentElement.setAttribute('data-text-size', textSize), size);
-        await page.locator('.contain-layout').evaluate((box, { width, day }) => {
+        await page.locator('.transform-gpu').evaluate((box, { width, day }) => {
             const [label, rest] = box.querySelectorAll('h2 > span');
 
             box.setAttribute('style', `width: ${width + 34}px; height: 30rem`);
@@ -102,7 +102,7 @@ for (const [viewport, list, size, place, name = 'Today'] of [
             rest!.innerHTML = '<span>Wednesday, Dec 30</span><span style="flex: none; font-weight: 700; white-space: pre"> · 12 unread</span>';
         }, { width: list, day: name });
 
-        const measure = () => page.locator('.contain-layout').evaluate((box) => {
+        const measure = () => page.locator('.transform-gpu').evaluate((box) => {
             const [frame, day, line] = ['.new-articles-frame', 'h2 > span > :last-child', 'h2'].map((part) => box.querySelector(part)!.getBoundingClientRect());
             const overlaps = frame!.left < day!.right && frame!.top < day!.bottom;
 
