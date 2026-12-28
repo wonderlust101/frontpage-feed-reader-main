@@ -94,10 +94,17 @@ describe('findIconLinks', () => {
         expect(findIconLinks(page(links), PAGE)).toEqual(['https://site.example/b.svg', 'https://site.example/c.ico', 'https://site.example/a.png']);
     });
 
-    test('includes apple-touch-icon without sizes after sized ones', () => {
-        const links = '<link rel="apple-touch-icon" href="/t.png"><link rel="icon" sizes="16x16 32X32" href="/a.png">';
+    test('an icon without sizes comes after the sized ones', () => {
+        const links = '<link rel="icon" href="/t.png"><link rel="icon" sizes="16x16 32X32" href="/a.png">';
 
         expect(findIconLinks(page(links), PAGE)).toEqual(['https://site.example/a.png', 'https://site.example/t.png']);
+    });
+
+    test('an apple-touch-icon without sizes counts as 180 px, the size Apple asks for', () => {
+        const icons = ['16x16', '32x32', '192x192', '48x48'].map((size) => `<link rel="icon" sizes="${size}" href="/${size}.png">`).join('');
+
+        for (const rel of ['apple-touch-icon', 'apple-touch-icon-precomposed'])
+            expect(findIconLinks(page(`${icons}<link rel="${rel}" href="/t.png">`), PAGE)).toEqual(['https://site.example/192x192.png', 'https://site.example/t.png', 'https://site.example/48x48.png']);
     });
 
     test('matches rel="shortcut icon"; ignores rel="mask-icon"', () => {

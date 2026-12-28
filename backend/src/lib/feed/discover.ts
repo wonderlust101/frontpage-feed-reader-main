@@ -13,6 +13,8 @@ const ICON_RELS: ReadonlySet<string> = new Set(['icon', 'apple-touch-icon', 'app
 const MAX_ICON_LINKS = 3;
 // security: the size pattern's time grows with the square of a long run of digits; real lists are under 100 characters.
 const ICON_SIZES_MAX = 256;
+// The size Apple asks sites for, so nearly every apple-touch-icon without a sizes attribute has it.
+const APPLE_TOUCH_ICON_SIDE = 180;
 // Each body link costs a request while the reader waits on Add feed, so a page full of .xml links stays cheap.
 const MAX_BODY_FEED_LINKS = 3;
 const FEED_PATH = /\/(?:feed|rss|atom)\/?$|\.(?:rss|atom|xml)$/;
@@ -400,7 +402,8 @@ function findDescription(value: unknown, depth: number): string | null {
 
 /**
  * Finds the icons a web page declares in its `<head>` (`icon`, `shortcut icon`, `apple-touch-icon`), best first:
- * SVG or `sizes="any"` first, then by the largest declared side, then links with no size, each group in page order.
+ * SVG or `sizes="any"` first, then by the largest declared side (an `apple-touch-icon` with no size counts as 180), then
+ * links with no size, each group in page order.
  * Resolved against the page's `<base href>` or its URL. `mask-icon` and links in the body don't count.
  *
  * @param html - The page.
@@ -438,7 +441,8 @@ export function findIconLinks(html: string, pageUrl: string): string[] {
 }
 
 /**
- * Ranks an icon link: Infinity for SVG or `sizes="any"`, else its largest declared side, else -1.
+ * Ranks an icon link: Infinity for SVG or `sizes="any"`, else its largest declared side, else 180 for an
+ * `apple-touch-icon` and -1 for any other.
  *
  * @param url - The icon's resolved URL.
  * @param attributes - The `<link>`'s attributes.
@@ -453,5 +457,8 @@ function iconRank(url: string, attributes: Record<string, string>): number {
 
     const sides = [...sizes.matchAll(/(\d+)x(\d+)/g)].map((match) => Math.max(Number(match[1]), Number(match[2])));
 
-    return Math.max(-1, ...sides);
+    if (sides.length > 0)
+        return Math.max(...sides);
+
+    return attributes.rel?.toLowerCase().includes('apple-touch-icon') ? APPLE_TOUCH_ICON_SIDE : -1;
 }

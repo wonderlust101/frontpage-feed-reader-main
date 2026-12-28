@@ -38,8 +38,13 @@ interface ClaimedFeed {
 
 interface IconSearch {
     icon: PreparedIcon | null;
-    /** True when the site answered and has no usable icon, so a stored one can go. */
+    /** True when every place answered, so the result can replace or remove a stored icon. */
     conclusive: boolean;
+}
+
+interface CandidateSearch extends IconSearch {
+    /** True when a fetch failed in a way that may pass (HttpError.retryable). */
+    isTemporary: boolean;
 }
 
 export const ICON_RECHECK_DAYS = 7;
@@ -87,7 +92,10 @@ export async function refreshDueIcons(db: Database, options: IconPassOptions = {
             try {
                 const { icon, conclusive } = await findIcon(feed, shouldStop, catalogueIcons.get(feed.url));
 
-                if (icon && icon.hash !== feed.iconHash) {
+                // The place that didn't answer may hold a better icon: only a sharp one replaces what is stored.
+                const canStore = conclusive || feed.iconHash === null || (icon?.side ?? 0) >= ICON_SIZE;
+
+                if (icon && canStore && icon.hash !== feed.iconHash) {
                     await storeIcon(db, feed.id, icon);
                     result.stored++;
                 } else if (!icon && conclusive && feed.iconHash !== null) {
@@ -144,9 +152,9 @@ async function claimDueFeeds(db: Database, now: Date, limit: number): Promise<Cl
  * only then). When the site can't be reached at all, the feed URL's own host is read instead. A failed read of
  * any page makes the search inconclusive, so a stored icon stays.
  * @param feed - The claimed feed.
- * @param shouldStop - Checked before each candidate.
+ * @param shouldStop - Checked before each page and candidate.
  * @param catalogueIcon - The icon URL the catalogue names for this feed.
- * @returns The icon, or null and whether the search proved the site has none.
+ * @returns The icon or null, and whether every place answered.
  */
 async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean, catalogueIcon?: string): Promise<IconSearch> {
     const fetchOptions = { timeoutMs: env.FEED_FETCH_TIMEOUT_MS, allowLoopback: env.FEED_ALLOW_LOOPBACK, userAgent: env.FEED_USER_AGENT };
@@ -155,7 +163,7 @@ async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean, catalogueI
         const named = await sharpestIcon([catalogueIcon], fetchOptions, shouldStop);
 
         // Out of reach for now: a stored icon stays, rather than the site's worse one for a week.
-        if (named.icon || (!named.conclusive && feed.iconHash))
+        if (named.icon || (named.isTemporary && feed.iconHash))
             return named;
     }
 
@@ -164,12 +172,18 @@ async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean, catalogueI
     let isSiteUnreachable = false;
 
     /**
-     * Reads the icons a page declares; a failed fetch makes the search inconclusive.
+     * Reads the icons a page declares; a failed fetch, or stopping, makes the search inconclusive.
      *
      * @param pageUrl - The page to read.
      * @returns The declared icon URLs.
      */
     async function readDeclared(pageUrl: string): Promise<string[]> {
+        if (shouldStop()) {
+            conclusive = false;
+
+            return [];
+        }
+
         try {
             const page = await fetchFeed(pageUrl, fetchOptions);
 
@@ -202,7 +216,7 @@ async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean, catalogueI
 
     const wellKnown = ['/apple-touch-icon.png', '/favicon.ico'].map((path) => URL.parse(path, iconSite)?.href);
     const candidates = [...new Set([...declared, ...wellKnown])].filter((candidate) => candidate != null);
-    let picked = await sharpestIcon(candidates, fetchOptions, shouldStop);
+    let picked: IconSearch = await sharpestIcon(candidates, fetchOptions, shouldStop);
 
     if (feed.imageUrl && (!picked.icon || picked.icon.side <= PIXEL_ART_MAX_SIDE)) {
         const own = await sharpestIcon([feed.imageUrl], fetchOptions, shouldStop, picked.icon);
@@ -210,7 +224,7 @@ async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean, catalogueI
         picked = { icon: own.icon, conclusive: picked.conclusive && own.conclusive };
     }
 
-    return { icon: picked.icon, conclusive: picked.icon !== null || (conclusive && picked.conclusive) };
+    return { icon: picked.icon, conclusive: conclusive && picked.conclusive };
 }
 
 /**
@@ -221,15 +235,22 @@ async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean, catalogueI
  * @param fetchOptions - How to fetch each.
  * @param shouldStop - Checked before each candidate.
  * @param best - An icon found earlier, kept unless a candidate is larger.
- * @returns The icon or null, and whether every candidate was proved missing or unusable (not failed or skipped).
+ * @returns The icon or null, whether every candidate was read or proved missing (not failed or skipped), and whether a
+ * failure may pass.
  */
-async function sharpestIcon(urls: string[], fetchOptions: FetchFeedOptions, shouldStop: () => boolean, best: PreparedIcon | null = null): Promise<IconSearch> {
+async function sharpestIcon(
+    urls: string[],
+    fetchOptions: FetchFeedOptions,
+    shouldStop: () => boolean,
+    best: PreparedIcon | null = null,
+): Promise<CandidateSearch> {
     let icon = best;
     let conclusive = true;
+    let isTemporary = false;
 
     for (const url of urls) {
         if (shouldStop())
-            return { icon, conclusive: false };
+            return { icon, conclusive: false, isTemporary };
 
         try {
             const source = await fetchFeed(url, { ...fetchOptions, maxBytes: ICON_MAX_BYTES });
@@ -243,10 +264,12 @@ async function sharpestIcon(urls: string[], fetchOptions: FetchFeedOptions, shou
         } catch (err) {
             if (!(err instanceof HttpError && GONE_STATUSES.has(err.upstreamStatus ?? 0)))
                 conclusive = false;
+
+            isTemporary ||= err instanceof HttpError && err.retryable;
         }
     }
 
-    return { icon, conclusive };
+    return { icon, conclusive, isTemporary };
 }
 
 /**

@@ -233,6 +233,16 @@ describe('prepareIcon', () => {
         expect(await prepareIcon(await solidPng(100, 100, '#ffffff'))).toBeNull();
     });
 
+    test('a white square with a small black mark is kept: something is drawn on it', async () => {
+        const bytes = await iconBytes(await svgPng(180, '<rect width="180" height="180" fill="#ffffff"/><rect x="83" y="83" width="14" height="14"/>'));
+
+        expect((await pixelAt(bytes, 48, 48))[0]).toBeLessThan(60);
+    });
+
+    test('a blank white square with rounded corners is refused', async () => {
+        expect(await prepareIcon(await svgPng(180, '<rect width="180" height="180" rx="32" fill="#ffffff"/>'))).toBeNull();
+    });
+
     test('an icon under 16×16 is refused', async () => {
         expect(await prepareIcon(await solidPng(15, 15))).toBeNull();
     });

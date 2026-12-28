@@ -42,6 +42,8 @@ interface IconMeasure {
     lightness: number;
     /** The share of the mark that isn't light, so it shows on paper. */
     drawn: number;
+    /** The luminance of the darkest opaque pixel, from 0 to 1. */
+    darkest: number;
 }
 
 interface IconPlacement {
@@ -91,6 +93,8 @@ const LIGHT_PLATE_MIN_COVERAGE = 0.6;
 const LIGHT_PLATE_MIN_DRAWN = 0.05;
 // WordPress answers /apple-touch-icon.png with a plain white square when a site has none.
 const BLANK_MIN_LIGHTNESS = 0.99;
+// A small mark barely moves the average, so the darkest pixel must be nearly white too (a yellow one is 0.93).
+const BLANK_MIN_DARKEST = 0.95;
 const INK = '#0a0a0a';
 const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
 const THUMBNAIL_WIDTH = 640;
@@ -131,10 +135,10 @@ export async function prepareIcon(source: Uint8Array): Promise<PreparedIcon | nu
         if (!measure)
             return null;
 
-        const { coverage, lightness, drawn } = measure;
+        const { coverage, lightness, drawn, darkest } = measure;
         const isSolid = coverage >= SOLID_MIN_COVERAGE && ratio <= SOLID_MAX_RATIO;
 
-        if (isSolid && lightness >= BLANK_MIN_LIGHTNESS)
+        if (isSolid && lightness >= BLANK_MIN_LIGHTNESS && darkest >= BLANK_MIN_DARKEST)
             return null;
 
         const isPlate = coverage >= LIGHT_PLATE_MIN_COVERAGE && drawn >= LIGHT_PLATE_MIN_DRAWN;
@@ -328,11 +332,12 @@ function startsWith(bytes: Uint8Array, signature: number[]): boolean {
 }
 
 /**
- * Reads an icon's pixels once at 96 px, for how much of the box is opaque, how light the mark is and how much of it isn't.
+ * Reads an icon's pixels once at 96 px, for how much of the box is opaque, how light the mark is, how much of it isn't
+ * and how dark it gets.
  *
  * @param image - The icon's pipeline (a clone; it is consumed).
- * @returns The share of pixels with alpha ≥ 250, the alpha-weighted luminance from 0 to 1 and the alpha-weighted share
- * that isn't light; null when every pixel is transparent.
+ * @returns The share of pixels with alpha ≥ 250, the alpha-weighted luminance from 0 to 1, the alpha-weighted share
+ * that isn't light and the darkest opaque pixel's luminance; null when every pixel is transparent.
  */
 async function measureIcon(image: Sharp): Promise<IconMeasure | null> {
     const { data } = await image.resize(ICON_SIZE, ICON_SIZE, { fit: 'inside' }).ensureAlpha().raw().timeout(PROCESS_TIMEOUT).toBuffer({ resolveWithObject: true });
@@ -340,13 +345,16 @@ async function measureIcon(image: Sharp): Promise<IconMeasure | null> {
     let alphaSum = 0;
     let lightSum = 0;
     let drawnSum = 0;
+    let darkest = 1;
 
     for (let i = 0; i < data.length; i += 4) {
         const alpha = data[i + 3]!;
         const luminance = (0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!) / 255;
 
-        if (alpha >= OPAQUE_ALPHA)
+        if (alpha >= OPAQUE_ALPHA) {
             opaque++;
+            darkest = Math.min(darkest, luminance);
+        }
 
         if (luminance < LIGHT_MARK_MIN_LIGHTNESS)
             drawnSum += alpha;
@@ -355,7 +363,7 @@ async function measureIcon(image: Sharp): Promise<IconMeasure | null> {
         lightSum += luminance * alpha;
     }
 
-    return alphaSum === 0 ? null : { coverage: opaque / (data.length / 4), lightness: lightSum / alphaSum, drawn: drawnSum / alphaSum };
+    return alphaSum === 0 ? null : { coverage: opaque / (data.length / 4), lightness: lightSum / alphaSum, drawn: drawnSum / alphaSum, darkest };
 }
 
 /**
