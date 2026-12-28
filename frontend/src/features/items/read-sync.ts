@@ -25,6 +25,14 @@ export function markCachedItems(client: QueryClient, itemIds: Iterable<string>, 
     client.setQueriesData<ItemResponse>({ queryKey: ITEM_KEY }, (response) => response && withItemRead(response, ids, isRead));
 }
 
+// The article's read state in a cached list or page; undefined when none holds it.
+export function cachedIsRead(client: QueryClient, itemId: string): boolean | undefined {
+    const opened = client.getQueriesData<ItemResponse>({ queryKey: ITEM_KEY }).map(([, response]) => response?.item);
+    const listed = client.getQueriesData<ListData>({ queryKey: ITEMS_KEY }).flatMap(([, data]) => data?.pages.flatMap((page) => page.items) ?? []);
+
+    return [...opened, ...listed].find((item) => item?.id === itemId)?.isRead;
+}
+
 export function markCachedScope(client: QueryClient, scope: ScopeIds): void {
     client.setQueriesData<ListData>({ queryKey: ITEMS_KEY }, (data) => data && withScopeRead(data, scope));
     client.setQueriesData<ItemResponse>({ queryKey: ITEM_KEY }, (response) => response && withItemRead(response, idsInScope(response, scope), true));

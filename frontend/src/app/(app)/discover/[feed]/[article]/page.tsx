@@ -24,7 +24,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const feed = await readGuestFeedAt(slug).catch(() => null);
     const response = feed && (await readGuestItem({ kind: 'feed', id: feed.id }, article).catch(() => null));
 
-    return { title: response?.item.shortId === article ? response.item.title : stateTitle('missing', 'article') };
+    const isThisFeeds = response?.item.shortId === article && response.item.feed.id === feed?.id;
+
+    return { title: isThisFeeds ? response.item.title : stateTitle('missing', 'article') };
 }
 
 export default function DiscoverArticlePage({ params }: Props) {

@@ -7,7 +7,7 @@ import type { GuestFeedSummary, ItemResponse, ItemSummary } from '@frontpage/sha
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { guestLists } from '@/features/guest/guest-library';
-import { markCachedItems } from '@/features/items/read-sync';
+import { cachedIsRead, markCachedItems } from '@/features/items/read-sync';
 import type { ItemScope } from '@/features/items/items-query';
 import { createQueryClient } from '@/lib/query/client';
 import { FollowButton } from '../../_components/follow-button';
@@ -47,7 +47,7 @@ const PENDING_FEED: ItemScope = { kind: 'feed', id: '', slug: '' };
 
 // One Follow in sight at a time: the bar's steps aside for the one at the end and keeps its place, but not from under the
 // keyboard. On a phone it is a little narrower, and where large text leaves the bar no room (its width in em) it goes.
-const ASIDE = 'not-focus-within:invisible not-focus-within:opacity-0';
+const ASIDE = 'not-has-focus-visible:invisible not-has-focus-visible:opacity-0';
 const IN_BAR = 'flex transition-[opacity,visibility] duration-150 motion-reduce:transition-none @max-[17em]:hidden max-sm:[&>button]:min-w-[max(7.875em,calc(4.6em+2.875rem))] max-sm:[&>button]:px-2';
 
 // The header (4rem) and the bar (3.25rem) cover the top.
@@ -57,6 +57,9 @@ export function UnfollowedReader({ feed, shortId, response, pace, more }: Unfoll
     // As a guest's: a 401 from the public API says nothing about the reader's session.
     const [client] = useState(() => {
         const created = createQueryClient({ isGuest: true });
+
+        // Next keeps this page hidden for longer than TanStack keeps a query nothing watches.
+        created.setQueryDefaults([], { gcTime: Infinity });
 
         seedReaderCache(created, guestLists({ feeds: [feed] }, new Map()));
 
@@ -79,8 +82,9 @@ export function UnfollowedReader({ feed, shortId, response, pace, more }: Unfoll
 
         markCachedItems(client, ids, isRead);
 
-        // The counts move in the category the reader filed the feed in, not in the catalogue's.
-        const isSaved = await readActions.setRead(items.map((item) => ({ ...item, feed: { ...item.feed, categoryId: subscription.categoryId } })), isRead);
+        // As the reader has it, not as the public API does (always unread): counts move from there, in the reader's own category.
+        const readers = items.map((item) => ({ ...item, isRead: cachedIsRead(reader, item.id) ?? item.isRead }));
+        const isSaved = await readActions.setRead(readers.map((item) => ({ ...item, feed: { ...item.feed, categoryId: subscription.categoryId } })), isRead);
 
         if (!isSaved)
             markCachedItems(client, ids, !isRead);

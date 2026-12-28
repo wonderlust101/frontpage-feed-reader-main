@@ -11,6 +11,8 @@ const REQUEST_TIMEOUT_MS = 5000;
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
+const MINUTE_MS = 60 * 1000;
+
 // The API's own not-found codes: any other 404 (a platform router's, mid-deploy) is an error, never cached as missing.
 const NOT_FOUND_CODES = new Set(['item_not_found', 'feed_not_found', 'category_not_found']);
 
@@ -40,7 +42,9 @@ async function readGuestWeek(): Promise<ItemCountsResponse> {
 
     cacheLife('guest');
 
-    const res = await guestGet(`/api/guest/items/counts?since=${new Date(Date.now() - WEEK_MS).toISOString()}`);
+    // To the minute, as the endpoint asks, so reads within one share an address.
+    const since = new Date(Math.floor((Date.now() - WEEK_MS) / MINUTE_MS) * MINUTE_MS);
+    const res = await guestGet(`/api/guest/items/counts?since=${since.toISOString()}`);
 
     if (!res.ok)
         throw new Error(`Guest counts read failed with status ${res.status}`);

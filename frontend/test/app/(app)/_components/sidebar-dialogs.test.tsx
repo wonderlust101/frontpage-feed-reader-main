@@ -103,6 +103,28 @@ describe('SidebarDialogs focus', () => {
     });
 });
 
+// A button hidden with `visibility`, or in an inert bar, passes checkVisibility() and takes no focus.
+describe('SidebarDialogs focus on a button that takes none', () => {
+    for (const label of ['Unsubscribe', 'Cancel']) {
+        test(`${label}: the focus goes to the page's title`, async () => {
+            answerUnsubscribe();
+            path.name = '/feed/f-ux';
+            show();
+
+            const main = document.body.appendChild(document.createElement('main'));
+            const heading = main.appendChild(Object.assign(document.createElement('h1'), { tabIndex: -1 }));
+            // As a browser leaves it: the focus on nothing.
+            const noFocus = () => (document.activeElement as HTMLElement | null)?.blur();
+            const button = Object.assign(main.appendChild(document.createElement('button')), { checkVisibility: () => true, focus: noFocus });
+
+            await confirm(() => sidebar?.getState().actions.confirmUnsubscribe(feed, button), label);
+
+            await waitFor(() => expect(document.activeElement === heading).toBeTrue());
+            main.remove();
+        });
+    }
+});
+
 describe('SidebarDialogs undo routing', () => {
     test('unsubscribing the open feed goes home, and Undo returns to its page while still home', async () => {
         answerUnsubscribe();

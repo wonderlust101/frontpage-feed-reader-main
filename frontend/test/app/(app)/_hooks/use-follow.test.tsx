@@ -541,19 +541,24 @@ describe('a follow that fails', () => {
         await waitFor(() => expect(result.current.nasa.categoryName).toBe('Science'));
     });
 
-    // Next keeps a page the reader left in the document, hidden, where focus() does nothing.
-    test('leaves the focus off a button that no longer shows', async () => {
+    // A page the reader left, `visibility: hidden` or an inert bar: focus() does nothing there, whatever checkVisibility() says.
+    test("a pressed button that takes no focus hands it to the page's title", async () => {
         api.answer('POST', FOLLOW, SERVER_ERROR);
+        window.history.pushState({}, '', '/all');
 
+        const main = document.body.appendChild(document.createElement('main'));
+        const heading = main.appendChild(Object.assign(document.createElement('h1'), { tabIndex: -1 }));
+        // As a browser leaves it: the focus on nothing.
+        const noFocus = () => (document.activeElement as HTMLElement | null)?.blur();
+        const button = Object.assign(main.appendChild(document.createElement('button')), { checkVisibility: () => true, focus: noFocus });
         const result = renderFollows();
-        const button = Object.assign(document.body.appendChild(document.createElement('button')), { checkVisibility: () => false });
 
         await act(async () => result.current.nasa.press(button));
         await waitFor(() => expect(shownToast()?.tone).toBe('error'));
         act(() => shownToast()?.refocus?.());
 
-        expect(document.activeElement).not.toBe(button);
-        button.remove();
+        await waitFor(() => expect(document.activeElement === heading).toBeTrue());
+        main.remove();
     });
 
     test('a limit is named, with nothing to try again', async () => {

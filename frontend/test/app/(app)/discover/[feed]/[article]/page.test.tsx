@@ -69,7 +69,7 @@ const digestOf = (part: Promise<unknown>) => part.then(() => '', (caught: { dige
 const titleOf = async (feed: string) => (await generateMetadata({ params: Promise.resolve({ feed, article: SHORT_ID }) } as never)).title;
 
 describe('an article on Discover', () => {
-    test('signed out: to sign-in and back here, and nothing of the article is read', async () => {
+    test('signed out: to sign-in and back here, and the page reads nothing of the catalogue', async () => {
         answers({ session: { body: null } });
 
         expect(await digestOf(open())).toBe(`NEXT_REDIRECT;replace;/signed-out?next=%2Fdiscover%2Fnasa%2F${SHORT_ID};307;`);
@@ -142,5 +142,10 @@ describe('an article on Discover', () => {
 
         expect(await titleOf('nasa')).toBe('A story');
         expect(await titleOf('nope')).toBe('This Article Isn’t Here');
+
+        api.restore();
+        api = stubApi();
+        answers({ article: { body: { ...ARTICLE, item: { ...ARTICLE.item, feed: { id: 'f-verge' } } } } });
+        expect(await titleOf('nasa')).toBe('This Article Isn’t Here');
     });
 });

@@ -8,6 +8,7 @@ import { DeleteCategoriesDialog } from '@/features/categories/components/delete-
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
 import { READER_HOME, readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { focusCategoryRow } from '../_lib/focus-category-row';
+import { focusHeadingIfLost } from '../_lib/focus-page-heading';
 import { useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 import type { ShellRows } from '../_lib/sidebar-rows';
 import type { ReaderLibrary } from '../_hooks/use-reader-library';
@@ -101,7 +102,10 @@ export function SidebarDialogs({ library, rows }: { library: ReaderLibrary; rows
     );
 }
 
-// Nothing behind an open dialog takes the focus, and it closes with the next render.
+// Once the dialog has closed; a button hidden with `visibility` or inert passes checkVisibility() but takes no focus.
 function focusOnceClosed(button: HTMLElement) {
-    requestAnimationFrame(() => button.focus());
+    requestAnimationFrame(() => {
+        button.focus();
+        focusHeadingIfLost();
+    });
 }

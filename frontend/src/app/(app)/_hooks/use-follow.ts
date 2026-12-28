@@ -136,8 +136,11 @@ export function useFollow(feed: FollowableFeed): Follow {
         if (!failure)
             return announce(attempted, reloaded);
 
-        // A page the reader left stays in the document, hidden.
-        const refocus = () => (button?.checkVisibility() ? button.focus() : focusHeadingIfLost());
+        // A button that no longer shows (on a page the reader left, or in a bar) takes no focus.
+        const refocus = () => {
+            button?.focus();
+            focusHeadingIfLost();
+        };
 
         toasts.fail(failure, {
             lead: attempted ? 'Couldn’t Follow' : 'Couldn’t Undo',

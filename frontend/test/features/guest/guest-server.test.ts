@@ -47,7 +47,7 @@ afterEach(() => {
 });
 
 describe('readGuestWeekCount', () => {
-    test("a catalogue feed's new articles of the last 7 days; null for another feed", async () => {
+    test("a catalogue feed's new articles of the last 7 days, from a whole minute; null for another feed", async () => {
         const counts = { total: { items: 90, unread: 20 }, categories: [], feeds: [{ feedId: FEED, categoryId: 'science', items: 90, unread: 20 }] };
 
         api.answer('GET', '/api/guest/items/counts', { body: counts }, { body: counts });
@@ -55,9 +55,11 @@ describe('readGuestWeekCount', () => {
         expect(await readGuestWeekCount(FEED)).toBe(20);
         expect(await readGuestWeekCount('another')).toBeNull();
 
-        const daysAgo = (Date.now() - Date.parse(new URLSearchParams(api.queries[0]).get('since') ?? '')) / 86_400_000;
+        const since = new URLSearchParams(api.queries[0]).get('since') ?? '';
 
-        expect(daysAgo).toBeCloseTo(7, 3);
+        // Floored, so reads within a minute share one address.
+        expect(since).toEndWith(':00.000Z');
+        expect((Date.now() - Date.parse(since)) / 86_400_000).toBeCloseTo(7, 2);
     });
 
     test('throws a failed read, so it is never kept', async () => {

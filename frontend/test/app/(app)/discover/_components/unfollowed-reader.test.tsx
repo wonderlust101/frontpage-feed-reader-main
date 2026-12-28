@@ -6,11 +6,13 @@ import { withDom } from '../../../../helpers/dom';
 import type { GuestFeedSummary, ItemDetail, ItemNeighbour, ItemResponse, Subscription } from '@frontpage/shared';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
-import { Activity, useEffect, type ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, jest, mock, test } from 'bun:test';
+import { Activity, useEffect, useState, type ReactNode } from 'react';
 import { DiscoverLoading, UnfollowedReader } from '../../../../../src/app/(app)/discover/_components/unfollowed-reader';
+import { useReaderNavStore } from '../../../../../src/app/(app)/_lib/reader-nav-store';
 import { stubApi, type ApiStub } from '../../../../helpers/api';
 import { restoreGlobals, setGlobal } from '../../../../helpers/globals';
+import { backs } from '../../../../helpers/navigation';
 import { FakeIntersectionObserver, resetIntersections } from '../../../../helpers/intersection-observer';
 import { CATEGORY_LIST, PREFERENCES, ReaderScreen, subscription } from '../../../../helpers/reader';
 
@@ -77,6 +79,24 @@ async function show(page: ReactNode, followed: Subscription[] = []) {
 
 function article(response: ItemResponse | null | 'unanswered' = ARTICLE) {
     return <UnfollowedReader feed={NASA} shortId={ITEM.shortId} response={settled(response === 'unanswered' ? undefined : response)} pace="About 3 articles a day" more={[{ ...ITEM, id: 'i-m1', shortId: 'm1', title: 'Another story' }]} />;
+}
+
+// The reader's All Items, read before this page opens and holding the article.
+function InReadersList({ isRead }: { isRead: boolean }) {
+    const client = useQueryClient();
+
+    useState(() => client.setQueryData(['items', 'all'], { pages: [{ items: [{ ...ITEM, isRead }], nextCursor: null, asOf: NOW, hasPictures: null }], pageParams: [null] }));
+
+    return null;
+}
+
+// The reader came from Discover, as a press there leaves it.
+function FromDiscover() {
+    const nav = useReaderNavStore();
+
+    useState(() => nav.getState().setOpenedFrom({ href: '/discover', shortId: ITEM.shortId }));
+
+    return null;
 }
 
 // Everything the reader's cache holds.
@@ -169,6 +189,64 @@ describe('UnfollowedReader', () => {
         await waitFor(() => expect(api.requests.at(-1)?.body).toEqual({ itemIds: ['i1'], isRead: false }));
     });
 
+    // The public catalogue calls every article unread.
+    test("an article the reader's own list has as read stays read, even when a mark fails", async () => {
+        api.answer('PUT', '/api/items/read', { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } });
+        await show(<><InReadersList isRead />{article()}</>, [FOLLOWED]);
+
+        // Opening it sends nothing and moves no count.
+        expect((await menuItems())[0]).toBe('Mark as Unread');
+        expect(api.requests).toEqual([]);
+        expect(reader?.getQueryData<typeof CATEGORY_LIST>(['categories'])?.categories[0]?.unread).toBe(3);
+
+        await act(async () => screen.getByRole('menuitem', { name: 'Mark as Unread' }).click());
+        await waitFor(() => expect(api.requests).toMatchObject([{ method: 'PUT', body: { itemIds: ['i1'], isRead: false } }]));
+        expect(reader?.getQueryData<{ pages: [{ items: [ItemDetail] }] }>(['items', 'all'])?.pages[0].items[0].isRead).toBeTrue();
+        expect((await menuItems())[0]).toBe('Mark as Unread');
+    });
+
+    test('a read mark that fails leaves the article unread, and the counts as they were', async () => {
+        api.answer('PUT', '/api/items/read', { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } });
+        await show(<><InReadersList isRead={false} />{article()}</>, [FOLLOWED]);
+
+        await waitFor(() => expect(api.requests).toHaveLength(1));
+        expect((await menuItems())[0]).toBe('Mark as Read');
+        expect(reader?.getQueryData<{ pages: [{ items: [ItemDetail] }] }>(['items', 'all'])?.pages[0].items[0].isRead).toBeFalse();
+        expect(reader?.getQueryData<typeof CATEGORY_LIST>(['categories'])?.categories[0]?.unread).toBe(3);
+    });
+
+    // TanStack would drop an unwatched query after 5 minutes, while Next still keeps the page.
+    test('a page shown again long after still has its category in the trail', async () => {
+        const page = (mode: 'visible' | 'hidden') => (
+            <ReaderScreen>
+                <Activity mode={mode}>{article()}</Activity>
+            </ReaderScreen>
+        );
+        const { rerender } = render(page('visible'));
+
+        jest.useFakeTimers();
+
+        try {
+            await act(async () => rerender(page('hidden')));
+            act(() => void jest.advanceTimersByTime(6 * 60_000));
+        } finally {
+            jest.useRealTimers();
+        }
+
+        await act(async () => rerender(page('visible')));
+
+        expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getAllByRole('link').map((link) => link.textContent)).toEqual(['Discover', 'Science']);
+        expect(api.requests).toEqual([]);
+    });
+
+    test('opened from Discover, Back goes through the history', async () => {
+        backs.count = 0;
+        await show(<><FromDiscover />{article()}</>);
+        await act(async () => screen.getAllByRole('link', { name: 'Back' })[0]?.click());
+
+        expect(backs.count).toBe(1);
+    });
+
     // Next keeps a page and shows it again: by then the reader may follow the feed.
     test('followed since, the article is marked read when the reader comes back to it', async () => {
         const counts = { total: { items: 10, unread: 3 }, categories: [], feeds: [] };
@@ -244,7 +322,7 @@ describe('Follow in three places', () => {
         expect(api.requests.map((sent) => sent.path)).toEqual(['/api/subscriptions/catalogue', '/api/categories']);
     });
 
-    test("the bar's steps aside while the last one is in sight, unless the keyboard is on it", async () => {
+    test("the bar's steps aside while the last one is in sight, unless it has the keyboard's focus", async () => {
         await show(article());
 
         const last = follows('Follow').find((button) => button.closest('section'))!;
@@ -259,7 +337,7 @@ describe('Follow in three places', () => {
 
         expect(inBar.className).not.toContain('invisible');
         drive(true);
-        expect(inBar.className).toContain('not-focus-within:invisible');
+        expect(inBar.className).toContain('not-has-focus-visible:invisible');
         drive(false);
         expect(inBar.className).not.toContain('invisible');
     });
