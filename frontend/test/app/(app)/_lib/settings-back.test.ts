@@ -76,6 +76,11 @@ describe('backTarget', () => {
         expect(back('/category/deleted/i1')).toEqual(ALL_ITEMS);
     });
 
+    test('Discover goes back to Discover, and an article read there to itself', () => {
+        expect(back('/discover')).toEqual({ href: '/discover', label: 'Discover', color: null });
+        expect(back('/discover/magnum/x7Kp2mQa')).toEqual({ href: '/discover/magnum/x7Kp2mQa', label: 'the article', color: null });
+    });
+
     test('a path that is no reader page falls back to All Items', () => {
         expect(back('/settings')).toEqual(ALL_ITEMS);
         expect(back('/elsewhere')).toEqual(ALL_ITEMS);

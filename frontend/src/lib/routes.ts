@@ -9,6 +9,9 @@ type ItemScope = { kind: 'all' } | { kind: 'category' | 'feed'; slug: string };
 
 export const READER_HOME = '/all';
 
+// shortcut: cast until the page itself is here (FRR-37); then typedRoutes checks it.
+export const DISCOVER_PAGE = '/discover' as Route;
+
 export const SETTINGS_HOME = '/settings';
 
 export const SUBSCRIPTIONS_PAGE = '/settings/subscriptions';
@@ -28,14 +31,19 @@ export const DELETE_ACCOUNT_HREF = `${ACCOUNT_PAGE}?open=delete` as const;
 
 // Settings' home or one of its pages (not a path that only starts with the same letters).
 export function isSettingsPath(pathname: string): boolean {
-    return pathname === SETTINGS_HOME || pathname.startsWith(`${SETTINGS_HOME}/`);
+    return isAtOrUnder(pathname, SETTINGS_HOME);
+}
+
+// Discover, or an article read there.
+export function isDiscoverPath(pathname: string): boolean {
+    return isAtOrUnder(pathname, DISCOVER_PAGE);
 }
 
 // A page only a signed-in visitor can open; `path` may carry a query or hash.
 export function isSignedInOnlyPath(path: string): boolean {
     const [pathname = ''] = path.split(/[?#]/);
 
-    return isSettingsPath(pathname);
+    return isSettingsPath(pathname) || isDiscoverPath(pathname);
 }
 
 // Uncategorized's slug is UNCATEGORIZED.
@@ -57,6 +65,11 @@ export function readerArticleHref(scope: ItemScope, shortId: string): Route {
     return `${readerListHref(scope)}/${shortId}` as Route;
 }
 
+// A catalogue feed's article, read on Discover: the reader may not follow the feed yet.
+export function discoverArticleHref(feedSlug: string, shortId: string): Route {
+    return `${DISCOVER_PAGE}/${feedSlug}/${shortId}` as Route;
+}
+
 // Settings opened on one feed: its row is highlighted and its ⋯ focused. `subscriptionId` is a Subscription's id.
 export function subscriptionFeedHref(subscriptionId: string): Route {
     return `${SUBSCRIPTIONS_PAGE}?view=feeds&feed=${encodeURIComponent(subscriptionId)}` as Route;
@@ -76,4 +89,8 @@ export function signedOutHref(next: string): Route {
 // `next` is where to come back to once signed in; safeNextPath checks it on arrival.
 export function signInHref(next?: string): Route {
     return next ? `/sign-in?next=${encodeURIComponent(next)}` : '/sign-in';
+}
+
+function isAtOrUnder(pathname: string, page: string): boolean {
+    return pathname === page || pathname.startsWith(`${page}/`);
 }

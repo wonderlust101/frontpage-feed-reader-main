@@ -13,7 +13,7 @@ import { ReaderTuner } from './reader-tuner';
 
 interface ReaderTextControlsProps {
     item: ItemSummary;
-    onToggleRead: () => void;
+    onToggleRead?: () => void;
     isTunerOpen: boolean;
     onTunerOpenChange: (open: boolean) => void;
     // The popup's foot: the link to the Reading page for a reader, nothing for a guest.
@@ -23,7 +23,9 @@ interface ReaderTextControlsProps {
 // Inline content, not flex, so the space between its words stays in its name.
 const MORE =
     'min-h-11 flex-none rounded-control px-2.5 text-ui font-bold whitespace-nowrap text-ink hover:bg-ink/6 [&:has(+:popover-open)]:shadow-[inset_0_0_0_1.5px_var(--color-ink)] [&>svg]:inline [&>svg]:align-[-0.2em]';
-const CONTROLS = 'ml-auto flex flex-none items-center gap-1.5 self-stretch';
+
+// The reader's bars put the page's own button in the same row.
+export const CONTROLS = 'ml-auto flex flex-none items-center gap-1.5 self-stretch';
 
 export function ReaderTextControls({ item, onToggleRead, isTunerOpen, onTunerOpenChange, children }: ReaderTextControlsProps) {
     const tunerId = useId();

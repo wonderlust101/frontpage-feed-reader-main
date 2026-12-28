@@ -2,12 +2,16 @@
 // failed answer throws, so an error is never kept as "no articles".
 
 import 'server-only';
-import { SHORT_ID_PATTERN, type GuestFeedListResponse, type GuestFeedSummary, type ItemListResponse, type ItemResponse } from '@frontpage/shared';
+import { SHORT_ID_PATTERN, type GuestFeedListResponse, type GuestFeedSummary, type ItemCountsResponse, type ItemListResponse, type ItemResponse } from '@frontpage/shared';
 import { cacheLife } from 'next/cache';
 import type { ScopeIds } from '@/lib/query/keys';
 import { guestItemListPath, guestItemPath, isGuestScope } from './guest-scope';
 
 const REQUEST_TIMEOUT_MS = 5000;
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+const MINUTE_MS = 60 * 1000;
 
 // The API's own not-found codes: any other 404 (a platform router's, mid-deploy) is an error, never cached as missing.
 const NOT_FOUND_CODES = new Set(['item_not_found', 'feed_not_found', 'category_not_found']);
@@ -25,6 +29,27 @@ export async function readGuestItem(scope: ScopeIds, shortId: string): Promise<I
         return null;
 
     return cachedGet<ItemResponse>(guestItemPath(scope, shortId));
+}
+
+// How many new articles a feed brought in the last 7 days; null for a feed outside the catalogue.
+export async function readGuestWeekCount(feedId: string): Promise<number | null> {
+    return (await readGuestWeek()).feeds.find((feed) => feed.feedId === feedId)?.unread ?? null;
+}
+
+// Every feed's at once: the API calls what it first saw since then unread. The time is made in here, so it is one cache entry.
+async function readGuestWeek(): Promise<ItemCountsResponse> {
+    'use cache';
+
+    cacheLife('guest');
+
+    // To the minute, as the endpoint asks, so reads within one share an address.
+    const since = new Date(Math.floor((Date.now() - WEEK_MS) / MINUTE_MS) * MINUTE_MS);
+    const res = await guestGet(`/api/guest/items/counts?since=${since.toISOString()}`);
+
+    if (!res.ok)
+        throw new Error(`Guest counts read failed with status ${res.status}`);
+
+    return (await res.json()) as ItemCountsResponse;
 }
 
 // Whether the scope is one of the catalogue's lists: All Items, one of its categories, or one of its feeds.

@@ -9,8 +9,8 @@ import type { ArtKind } from '@/components/feedback/state-art';
 import { StatePage } from '@/components/feedback/state-page';
 import { buttonClassName } from '@/components/ui/button';
 import type { ItemScope } from '@/features/items/items-query';
-import { readerListHref } from '@/lib/routes';
 import { useReaderList } from '../_hooks/use-reader-list';
+import { useLibrarySource } from '../_lib/library-source';
 import { NewestIn } from './newest-in';
 
 const ALL_ITEMS: ItemScope = { kind: 'all' };
@@ -32,13 +32,14 @@ interface MissingPageProps {
 }
 
 export function MissingPage({ kind, scope = ALL_ITEMS, children, isFramed }: MissingPageProps) {
+    const { places } = useLibrarySource();
     const list = useReaderList(scope);
 
     return (
         <StatePage tone="missing" kind={kind} line={WHY[kind]} more={children ?? <NewestIn scope={scope} />} isFramed={isFramed}>
             <div className="flex flex-wrap items-center gap-x-5.5 gap-y-2">
-                <Link href={readerListHref(scope)} className={buttonClassName('primary', 'justify-center max-sm:w-full', 'grow')}>
-                    Go to {list.name}
+                <Link href={places.list(scope)} className={buttonClassName('primary', 'justify-center max-sm:w-full', 'grow')}>
+                    Go to {places.back ?? list.name}
                 </Link>
                 {/* shortcut: presses the header's own search button, which every page with a shell has; share its opener if a
                     page without one needs this. */}

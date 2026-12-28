@@ -11,7 +11,6 @@ import { readerDayOptions, timeOf } from '@/features/items/day-groups';
 import type { ItemScope } from '@/features/items/items-query';
 import { inList } from '@/lib/home-name';
 import { useNow } from '@/lib/hooks/use-now';
-import { readerArticleHref } from '@/lib/routes';
 import { useReaderList } from '../_hooks/use-reader-list';
 import { useLibrarySource } from '../_lib/library-source';
 import { isPlainClick } from '../_lib/plain-click';
@@ -46,6 +45,7 @@ export function NewestIn({ scope, missing }: { scope: ItemScope; missing?: strin
 
 function NewestRow({ item, scope }: { item: ItemSummary; scope: ItemScope }) {
     const now = useNow();
+    const { places } = useLibrarySource();
     const readerNav = useReaderNavStore();
 
     return (
@@ -54,7 +54,7 @@ function NewestRow({ item, scope }: { item: ItemSummary; scope: ItemScope }) {
             <h3 dir="auto" className="font-display leading-[1.35] font-bold wrap-anywhere">
                 {/* A step, as Next is: it replaces the missing page's history entry, so Back still leads to the list. */}
                 <Link
-                    href={readerArticleHref(scope, item.shortId)}
+                    href={places.article(scope, item.shortId)}
                     replace
                     onClick={(event) => isPlainClick(event) && readerNav.getState().setSteppedTo(item.shortId)}
                     className={TITLE_LINK}

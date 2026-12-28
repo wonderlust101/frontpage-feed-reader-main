@@ -86,6 +86,45 @@ const unsubscribeFrom = (subscription: typeof feed) => confirm(() => sidebar?.ge
 const deleteCategory = () => confirm(() => sidebar?.getState().actions.confirmDelete(design), 'Delete Category');
 const undo = () => act(async () => feedback?.getState().queue.shown?.onUndo?.());
 
+describe('SidebarDialogs focus', () => {
+    // Next keeps a page the reader left in the document, hidden, where focus() does nothing.
+    test('does not give the focus back to a button that no longer shows', async () => {
+        answerUnsubscribe();
+        path.name = '/feed/f-ux';
+        show();
+
+        const button = Object.assign(document.body.appendChild(document.createElement('button')), { checkVisibility: () => false });
+
+        await confirm(() => sidebar?.getState().actions.confirmUnsubscribe(feed, button), 'Unsubscribe');
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+
+        expect(document.activeElement).not.toBe(button);
+        button.remove();
+    });
+});
+
+// A button hidden with `visibility`, or in an inert bar, passes checkVisibility() and takes no focus.
+describe('SidebarDialogs focus on a button that takes none', () => {
+    for (const label of ['Unsubscribe', 'Cancel']) {
+        test(`${label}: the focus goes to the page's title`, async () => {
+            answerUnsubscribe();
+            path.name = '/feed/f-ux';
+            show();
+
+            const main = document.body.appendChild(document.createElement('main'));
+            const heading = main.appendChild(Object.assign(document.createElement('h1'), { tabIndex: -1 }));
+            // As a browser leaves it: the focus on nothing.
+            const noFocus = () => (document.activeElement as HTMLElement | null)?.blur();
+            const button = Object.assign(main.appendChild(document.createElement('button')), { checkVisibility: () => true, focus: noFocus });
+
+            await confirm(() => sidebar?.getState().actions.confirmUnsubscribe(feed, button), label);
+
+            await waitFor(() => expect(document.activeElement === heading).toBeTrue());
+            main.remove();
+        });
+    }
+});
+
 describe('SidebarDialogs undo routing', () => {
     test('unsubscribing the open feed goes home, and Undo returns to its page while still home', async () => {
         answerUnsubscribe();

@@ -13,7 +13,6 @@ import { totalFor } from '@/features/items/item-counts';
 import { useIsHydrated } from '@/lib/hooks/use-is-hydrated';
 import type { ItemScope } from '@/features/items/items-query';
 import { RequestError, type RequestFailure } from '@/lib/api/browser';
-import { readerArticleHref, readerFeedHref, readerListHref } from '@/lib/routes';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { HICCUP, StatePage } from '@/components/feedback/state-page';
 import { STILL_FAILING, TryAgainButton, TryAgainNote } from '@/components/feedback/try-again';
@@ -46,9 +45,19 @@ interface ReaderPageProps {
     // article's end (under Next in …).
     settingsLink?: ReactNode;
     afterEnd?: ReactNode;
+    // On Discover: whether the reader follows the article's feed. Only then can it be marked read or unread. No neighbours
+    // there; the page brings its own parts instead: under and beside the feed's name in the byline, before Aa and ⋯ in the bar
+    // that follows while reading, right after the article's last line, and in the margin under the facts.
+    isFollowed?: boolean;
+    underFeed?: ReactNode;
+    besideFeed?: ReactNode;
+    inBar?: ReactNode;
+    afterLastLine?: ReactNode;
+    inMargin?: ReactNode;
 }
 
-export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }: ReaderPageProps) {
+export function ReaderPage(props: ReaderPageProps) {
+    const { scope, shortId, response, settingsLink, afterEnd, isFollowed, underFeed, besideFeed, inBar, afterLastLine, inMargin } = props;
     const source = useLibrarySource();
     const client = useQueryClient();
 
@@ -70,7 +79,7 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }:
     const category = useCategory(query.data?.item.feed.categoryId);
     const readerNav = useReaderNavStore();
     const titleRef = useRef<HTMLHeadingElement>(null);
-    const listHref = readerListHref(scope);
+    const listHref = source.places.list(scope);
     // A callback ref through state: the article (and its end window) mounts after the loading state, and an effect on a
     // ref object would never see it arrive. While the end window shows, the margin window's neighbours step back.
     const [endWindow, setEndWindow] = useState<HTMLDivElement | null>(null);
@@ -88,7 +97,7 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }:
 
     // Showing the article reads it. Never for a prefetch or the server's render: neither runs this page's effects.
     const markShown = useEffectEvent(async () => {
-        if (!article || markedOnShow.current === article.id)
+        if (!article || isFollowed === false || markedOnShow.current === article.id)
             return;
 
         markedOnShow.current = article.id;
@@ -201,10 +210,18 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }:
             toasts.announce('Kept unread');
     }
 
-    const hrefFor = (shortId: string) => readerArticleHref(scope, shortId);
+    const isDiscover = isFollowed !== undefined;
+    const hrefFor = (shortId: string) => source.places.article(scope, shortId);
     const onStep = (shortId: string) => readerNav.getState().setSteppedTo(shortId);
     const facts = (form: 'list' | 'line') => (
-        <ArticleFacts publishedAt={item.publishedAt} sortAt={item.sortAt} updatedAt={item.updatedAt} readingMinutes={item.readingMinutes} form={form} />
+        <ArticleFacts
+            publishedAt={item.publishedAt}
+            sortAt={item.sortAt}
+            updatedAt={item.updatedAt}
+            readingMinutes={item.readingMinutes}
+            author={isDiscover ? item.author : null}
+            form={form}
+        />
     );
     const neighbours = (form: 'margin' | 'end'): ReactNode => (
         <NeighbourWindow
@@ -223,7 +240,12 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }:
 
     // Aa and ⋯, in whichever of the three places is active (one at a time).
     const controls = (
-        <ReaderTextControls item={item} onToggleRead={() => void toggleRead()} isTunerOpen={bars.isTunerOpen} onTunerOpenChange={bars.setTunerOpen}>
+        <ReaderTextControls
+            item={item}
+            onToggleRead={isFollowed === false ? undefined : () => void toggleRead()}
+            isTunerOpen={bars.isTunerOpen}
+            onTunerOpenChange={bars.setTunerOpen}
+        >
             {settingsLink}
         </ReaderTextControls>
     );
@@ -238,6 +260,7 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }:
                 back={<ReaderBackLink scope={scope} shortId={shortId} className="min-h-11 min-w-11 rounded-control px-2.5 hover:bg-ink/6 @max-[30em]:[&>span]:sr-only" />}
                 title={item.title}
                 controls={controls}
+                beforeControls={inBar}
             />
             <ArticleView
                 titleRef={titleRef}
@@ -249,18 +272,24 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }:
                     </div>
                 }
                 title={item.title}
-                byline={<ArticleViewByline feed={item.feed} feedHref={readerFeedHref(item.feed.slug)} itemId={item.id} color={scope.kind === 'all' ? list.color : (category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING))} author={item.author} facts={facts('line')} />}
+                byline={<ArticleViewByline feed={item.feed} feedHref={source.places.feed(item.feed.slug)} itemId={item.id} color={scope.kind === 'all' ? list.color : (category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING))} author={item.author} facts={facts('line')} under={underFeed} beside={besideFeed} />}
                 facts={
                     <>
                         {/* The byline's facts line carries these for a screen reader (heard before the body). */}
                         <div aria-hidden="true">{facts('list')}</div>
-                        {neighbours('margin')}
+                        {isDiscover ? inMargin : neighbours('margin')}
                     </>
                 }
                 end={
                     // An article with nothing to read has no opening to finish: its notice already says where the rest is.
-                    <ArticleEnd feedTitle={item.feed.title} url={item.url} hasFullContent={item.hasFullContent || item.isLinkOnly} endRef={setEndWindow}>
-                        {neighbours('end')}
+                    <ArticleEnd
+                        feedTitle={item.feed.title}
+                        url={item.url}
+                        hasFullContent={item.hasFullContent || item.isLinkOnly}
+                        afterLastLine={afterLastLine}
+                        endRef={setEndWindow}
+                    >
+                        {!isDiscover && neighbours('end')}
                     </ArticleEnd>
                 }
                 after={afterEnd}
