@@ -139,7 +139,7 @@ export const updatePreferencesBody = requestBody({
         .optional(),
 }).refine(
     (changes) => changes.layout !== undefined || changes.uncategorizedLayout !== undefined || changes.seen !== undefined,
-    'Send layout, uncategorizedLayout, seen or more',
+    'Send at least one of layout, uncategorizedLayout or seen',
 );
 
 export const categoryIdsBody = requestBody({ ids: idList(MAX_CATEGORIES, 1) });

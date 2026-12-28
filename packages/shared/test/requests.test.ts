@@ -359,7 +359,7 @@ describe('updatePreferencesBody', () => {
     });
 
     test('refuses a body with nothing to change', () => {
-        expect(updatePreferencesBody.safeParse({}).error?.issues[0]?.message).toBe('Send layout, uncategorizedLayout, seen or more');
+        expect(updatePreferencesBody.safeParse({}).error?.issues[0]?.message).toBe('Send at least one of layout, uncategorizedLayout or seen');
     });
 
     test.each<[string, unknown]>([['a null layout', { layout: null }], ['an unknown layout', { layout: 'grid' }], ['a numeric layout', { layout: 1 }]])('refuses %s', (_case, body) => {

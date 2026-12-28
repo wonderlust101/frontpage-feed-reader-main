@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { eq, sql } from 'drizzle-orm';
 import { bookmarks, categories, feedIcons, feeds, imageThumbnails, itemReadStates, items, subscriptions, userPreferences, users } from '../../src/db/schema';
+import { readPreferences } from '../../src/modules/preferences/preferences.service';
 import { createTestDb } from '../helpers/test-db';
 import { newFeed, newUser, uniqueSlug } from '../helpers/factories';
 
@@ -367,6 +368,6 @@ describe('migration 0017, what a reader has seen', () => {
     test('someone who signs up afterwards has seen nothing and picked nothing', async () => {
         const later = await newUser(old.db);
 
-        expect(await rowOf(later)).toBeUndefined();
+        expect(await readPreferences(old.db, later)).toEqual({ layout: 'list', uncategorizedLayout: null, isLayoutPicked: false, seen: [] });
     });
 });
