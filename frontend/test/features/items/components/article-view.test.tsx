@@ -235,6 +235,19 @@ describe('ArticleView', () => {
         expect(container.textContent!.match(/·\u00a0/g)).toHaveLength(2);
     });
 
+    // happy-dom lays nothing out: what the clip takes is measured in a browser, this holds the parts it needs together.
+    test('a line that starts after a long author starts without the dot, which stands in the room the clip takes there', () => {
+        const { container } = render(<ArticleFacts form="line" publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={null} readingMinutes={6} author="Jane Doe" />);
+        const line = container.querySelector('p')!;
+        const [author, facts] = line.firstElementChild!.children;
+
+        expect(line.className).toContain('overflow-x-clip');
+        expect(line.firstElementChild!.className).toContain('-ml-[0.52em]');
+        expect([author, facts].every((half) => half!.className.includes('pl-[0.52em]'))).toBe(true);
+        expect(facts!.firstElementChild!.textContent).toBe('· ');
+        expect(facts!.firstElementChild!.className).toContain('absolute left-0');
+    });
+
     test('without a reading time (only the opening was sent) neither form names one', () => {
         const facts = { publishedAt: PUBLISHED, sortAt: PUBLISHED, updatedAt: null, readingMinutes: null };
         const { rerender, container } = render(<ArticleFacts {...facts} />);
