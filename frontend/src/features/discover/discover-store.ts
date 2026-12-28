@@ -1,5 +1,5 @@
-// What a visit to Discover remembers, above its page: Next keeps the last three pages only, and Back must still find the same
-// stickers pressed on and the same categories open. Here rather than in the app folder, as CategoryPanel reads it.
+// What a visit to Discover remembers, above its page: the page is drawn anew each time (app/(app)/template.tsx), and Back must
+// still find the same stickers pressed on and the same categories open. Here rather than in the app folder, as CategoryPanel reads it.
 
 import { createStore } from 'zustand/vanilla';
 import { createStoreContext } from '@/lib/store-context';

@@ -67,8 +67,9 @@ export function useCurrentCategory(moodsRef: RefObject<HTMLElement | null>) {
             }, options);
         }
 
-        const line = follow(crossed, { rootMargin: '-50% 0px' });
+        // The ends answer first, or a page at its top would mark what is on the line before the first category.
         const ends = follow(inSight, IN_SIGHT);
+        const line = follow(crossed, { rootMargin: '-50% 0px' });
 
         panels.forEach((panel) => line.observe(panel));
         [start, end].forEach((edge) => edge && ends.observe(edge));

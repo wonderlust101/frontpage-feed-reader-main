@@ -56,11 +56,13 @@ function renderDiscover() {
     );
 }
 
-const FEED = { id: 'f1', title: 'NASA', slug: 'nasa', categoryId: 'science', siteUrl: null, iconUrl: null, description: 'Space.', isFailing: false, isBusy: false, featured: null, newest: [] };
+const FEED: DiscoverResponse['categories'][number]['feeds'][number] = { id: 'f1', title: 'NASA', slug: 'nasa', categoryId: 'science', siteUrl: null, iconUrl: null, description: 'Space.', isFailing: false, isBusy: false, featured: null, newest: [] };
+
+const SCIENCE: DiscoverResponse = { categories: [{ id: 'science', mood: 'teach-me', name: 'Science', color: 'aqua', feeds: [FEED] }] };
 
 describe('Discover page', () => {
     test('has one title, which code can focus, and says what to do', async () => {
-        answerDiscover({ categories: [] }, 3);
+        answerDiscover(SCIENCE, 3);
 
         const page = await renderDiscover();
         const titles = page.querySelectorAll('h1');
@@ -73,7 +75,7 @@ describe('Discover page', () => {
 
     test('has both sections at its top for a phone, whose header has no room for them, with Discover marked', async () => {
         path.name = '/discover';
-        answerDiscover({ categories: [] }, 3);
+        answerDiscover(SCIENCE, 3);
 
         const page = await renderDiscover();
         const tabs = [...page.querySelectorAll('nav[aria-label="Sections"] a')];
@@ -103,6 +105,12 @@ describe('Discover page', () => {
         expect([...page.querySelectorAll('.discover-moods h2')].map((heading) => heading.textContent)).toEqual(['Teach Me Something', 'You’ve Reached the End']);
         expect(page.textContent).toContain('End the day a little smarter.');
         expect(page.querySelector('.discover-follow button')?.textContent).toContain('NASA');
+    });
+
+    test('without any feed it throws too, as a page of nothing looks broken', async () => {
+        answerDiscover({ categories: [] });
+
+        await expect(Moods()).rejects.toThrow('no feeds');
     });
 
     test('a failed read throws, for the app\'s error card', async () => {

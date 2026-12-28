@@ -22,18 +22,23 @@ let stores: { discover: ReturnType<typeof useDiscoverStore>; nav: ReturnType<typ
 let scrolls: string[];
 // How far down the window the story's title is, as the page is drawn.
 let titleTop = 0;
+let isCardShown = false;
 
 const STORY = '/discover/minimalist-baker/x7Kp2mQa' as Route;
 
 const originalScroll = Element.prototype.scrollIntoView;
 const originalScrollBy = window.scrollBy;
+const originalVisibility = Element.prototype.checkVisibility;
 
 beforeEach(() => {
     scrolls = [];
     titleTop = 0;
+    // The style sheet's work: a card is folded away until its category is open.
+    Element.prototype.checkVisibility = () => isCardShown || stores.discover.getState().unfolded.length > 0;
+    isCardShown = false;
     setGlobal('IntersectionObserver', FakeIntersectionObserver);
-    Element.prototype.scrollIntoView = function (this: Element) {
-        scrolls.push(this.id || (this as HTMLElement).dataset.feed || '');
+    Element.prototype.scrollIntoView = function (this: Element, options?: ScrollIntoViewOptions) {
+        scrolls.push(this.id || (this as HTMLElement).dataset.feed || `${this.textContent} ${options?.inline}`);
     };
     window.scrollBy = ((_x: number, y: number) => void scrolls.push(`by ${y}`)) as typeof window.scrollBy;
 });
@@ -43,6 +48,7 @@ afterEach(() => {
     window.history.replaceState(null, '', '/');
     Element.prototype.scrollIntoView = originalScroll;
     window.scrollBy = originalScrollBy;
+    Element.prototype.checkVisibility = originalVisibility;
     resetIntersections();
     restoreGlobals();
 });
@@ -128,6 +134,14 @@ describe('ArriveAt', () => {
         expect(document.activeElement?.textContent).toBe('Follow');
     });
 
+    test('a feed that shows already leaves its category folded', async () => {
+        isCardShown = true;
+        await arrive('/discover?feed=minimalist-baker');
+
+        expect(stores.discover.getState().unfolded).toEqual([]);
+        expect(document.activeElement?.textContent).toBe('Follow');
+    });
+
     test.each(['/discover?feed=nobody-knows-it', '/discover#knitting', '/discover'])('%s does nothing', async (unknown) => {
         await arrive(unknown);
 
@@ -162,7 +176,7 @@ describe('coming back from an article', () => {
         expect(stores.nav.getState().openedFrom).toBeNull();
     });
 
-    test('the title it was opened from gets the focus, where it stood, also after other articles', async () => {
+    test('the title it was opened from gets the focus, where it stood, its swiped row too, also after other articles', async () => {
         titleTop = 300;
 
         const page = await arrive('/discover');
@@ -177,8 +191,23 @@ describe('coming back from an article', () => {
         await frame();
 
         expect(document.activeElement?.textContent).toBe('One Bowl Cookies');
-        expect(scrolls).toEqual(['by 900']);
+        expect(scrolls).toEqual(['One Bowl Cookies center', 'by 900']);
         expect(stores.nav.getState().returnTo).toBeNull();
+    });
+
+    test('an article of the front page doesn\'t bring the old place back', async () => {
+        const page = await arrive('/discover');
+
+        fireEvent.click(screen.getByText('One Bowl Cookies'));
+        page.rerender(<Page isShown={false} />);
+        act(() => {
+            stores.nav.getState().setOpenedFrom({ href: '/all', shortId: 'another1' });
+            stores.nav.getState().setReturnTo('another1');
+        });
+        page.rerender(<Page />);
+        await frame();
+
+        expect(scrolls).toEqual([]);
     });
 
     test('arriving at a feed from that article leaves the old place alone', async () => {

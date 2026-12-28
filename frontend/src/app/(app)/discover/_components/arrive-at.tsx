@@ -17,10 +17,11 @@ export function ArriveAt() {
     const slug = useSearchParams().get('feed');
 
     useEffect(() => {
-        const { actions, leftFrom, unfolded } = store.getState();
+        const { actions, leftFrom } = store.getState();
         const categoryId = window.location.hash.slice(1);
         const nav = readerNav.getState();
-        const isBack = nav.returnTo !== null;
+        // An article of the front page's lists leaves its own way back.
+        const isBack = nav.returnTo !== null && (nav.openedFrom === null || nav.openedFrom.href === DISCOVER_PAGE);
 
         // Used up by any arrival: the address changes below, and this runs again.
         nav.setReturnTo(null);
@@ -32,7 +33,8 @@ export function ArriveAt() {
             if (!card || !panel)
                 return;
 
-            if (!unfolded.includes(panel.id))
+            // Folded away.
+            if (!card.checkVisibility())
                 actions.toggle(panel.id);
 
             // Once it is drawn unfolded.
@@ -43,7 +45,8 @@ export function ArriveAt() {
             });
         }
 
-        // The page is as it was left, or drawn anew after a few articles: either way the title gets the focus where it stood.
+        // The page is drawn anew: the title gets the focus where it stood. On a phone its card may stand further along a row
+        // that is swiped, which starts at its beginning again.
         function comeBack() {
             const link = leftFrom && storyTitleLink(leftFrom.href);
 
@@ -54,7 +57,10 @@ export function ArriveAt() {
                 link.focus({ preventScroll: true });
 
             // A frame later: the browser brings its own scroll back after this effect.
-            requestAnimationFrame(() => window.scrollBy(0, link.getBoundingClientRect().top - leftFrom.top));
+            requestAnimationFrame(() => {
+                link.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
+                window.scrollBy(0, link.getBoundingClientRect().top - leftFrom.top);
+            });
         }
 
         if (slug)

@@ -104,6 +104,13 @@ describe('useCurrentCategory', () => {
         expect(current()).toEqual(['design', 'travel']);
     });
 
+    // Observers answer in the order they were made.
+    test('the page\'s ends are asked before the line, so a page at its top never marks another category first', () => {
+        show();
+
+        expect(FakeIntersectionObserver.made[0]?.targets.map((target) => target.className)).toEqual(['discover-opener', 'discover-end']);
+    });
+
     test('a jump keeps its mark until the reader has scrolled on', () => {
         show();
         act(() => store.getState().actions.hold(['design'], 0));

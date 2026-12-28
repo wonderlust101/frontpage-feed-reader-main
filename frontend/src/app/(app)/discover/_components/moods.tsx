@@ -18,11 +18,16 @@ export async function Moods() {
     await requireUser(DISCOVER_PAGE);
 
     const { categories } = await readDiscover();
+    const moods = moodsOf(categories);
     const now = new Date();
+
+    // No catalogue in the database: the app's error card, rather than a page of nothing.
+    if (moods.length === 0)
+        throw new Error('Discover has no feeds');
 
     return (
         <WatchedMoods>
-            {moodsOf(categories).map((entry, index) => (
+            {moods.map((entry, index) => (
                 <MoodSection
                     key={entry.mood.id}
                     {...entry}

@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import { ShellFrame } from '@/components/app-shell/app-shell';
 import { SettingsNav } from '@/components/app-shell/sidebar/settings-nav';
-import { isDiscoverPath, isSettingsPath, READER_HOME, SETTINGS_HOME } from '@/lib/routes';
+import { DISCOVER_PAGE, isDiscoverPath, isSettingsPath, READER_HOME, SETTINGS_HOME } from '@/lib/routes';
 import { backTarget } from '../_lib/settings-back';
 import { SETTINGS_SECTIONS } from '../_lib/settings-sections';
 import { GUEST_SECTIONS, READER_SECTIONS } from '../_lib/shell-sections';
@@ -47,13 +47,17 @@ function ForPath({ settings }: { settings: ReactNode }) {
 function SidebarOffDiscover({ children }: { children: ReactNode }) {
     return (
         <>
-            <Suspense fallback={null}>
+            <Suspense fallback={<script dangerouslySetInnerHTML={{ __html: DISCOVER_MARK_SCRIPT }} />}>
                 <DiscoverMark />
             </Suspense>
             <div className="contents [[data-on-discover]~&]:hidden">{children}</div>
         </>
     );
 }
+
+// On an article's address the path is known only once the server answers, after the first HTML: until then the browser tells,
+// and this script is the mark itself.
+export const DISCOVER_MARK_SCRIPT = `if((location.pathname+'/').startsWith('${DISCOVER_PAGE}/'))document.currentScript.dataset.onDiscover=''`;
 
 function DiscoverMark() {
     return isDiscoverPath(usePathname()) ? <span data-on-discover hidden /> : null;

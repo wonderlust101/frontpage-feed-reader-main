@@ -31,7 +31,16 @@ describe('storySummary', () => {
     });
 
     test('says nothing when it only repeats the title', () => {
-        expect(summaryOf('The closest known star has a planet, we think', 'The closest known star has a planet')).toBeNull();
+        const title = 'The closest known star has a planet';
+
+        expect(summaryOf(`${title}, we think`, title)).toBeNull();
+        expect(summaryOf('The closest known star has …', title)).toBeNull();
+    });
+
+    test('keeps one that starts like the title and goes on in its own way', () => {
+        const summary = 'Exceptionally mild weather could see records broken on Christmas Day.';
+
+        expect(summaryOf(summary, 'Exceptionally mild weather could break Christmas records')).toBe(summary);
     });
 });
 

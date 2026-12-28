@@ -875,7 +875,7 @@
 
     /* A thumb's height for a title, and 8px at least between it and Follow. */
     @media (width < 64rem), (pointer: coarse) {
-        .discover-card .discover-story {
+        :is(.discover-card, .discover-lead) .discover-story {
             align-content: center;
             min-height: 2.75rem;
         }

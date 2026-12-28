@@ -22,7 +22,7 @@ const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', t
 export function storySummary({ title, summary }: Pick<DiscoverStory, 'title' | 'summary'>): string | null {
     const text = summary.replace(/\s+/g, ' ').trim();
 
-    if (text.length < MIN_SUMMARY_LETTERS || text.toLowerCase().startsWith(title.toLowerCase().slice(0, 30)))
+    if (text.length < MIN_SUMMARY_LETTERS || isTitleAgain(text.toLowerCase(), title.toLowerCase()))
         return null;
 
     let whole = '';
@@ -35,6 +35,11 @@ export function storySummary({ title, summary }: Pick<DiscoverStory, 'title' | '
     }
 
     return whole.trim() || text;
+}
+
+// The whole title and whatever a site adds to it, or its beginning. One that only starts alike says something of its own.
+function isTitleAgain(text: string, title: string): boolean {
+    return text.startsWith(title) || title.startsWith(text.replace(/[\s.…]+$/, ''));
 }
 
 // Drawn by the server, so the words are there from the start. A date is the server's day: the reader's zone isn't known.
