@@ -1,6 +1,5 @@
-// Settings' places outside its own pages: the search's Go to list (its home, each section, the email's and the password's
-// form and the row that deletes the account, found by name and keywords) and the closed sidebar's rail (after the way back;
-// marked in Lemon, as their rows are).
+// Settings' places outside its own pages: the search's Go to list (its home, each section, the two forms and the delete row,
+// found by name and keywords) and the closed sidebar's rail (after the way back; marked in Lemon, as their rows are).
 
 import type { RailPlace, ShellView } from '@/components/app-shell/nav-entries';
 import { CHANGE_EMAIL_HREF, CHANGE_PASSWORD_HREF, DELETE_ACCOUNT_HREF, SETTINGS_HOME } from '@/lib/routes';

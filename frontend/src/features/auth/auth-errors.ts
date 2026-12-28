@@ -28,6 +28,10 @@ const MESSAGES: Record<string, string> = {
 // The answers about the code itself, said under its box.
 export const CODE_ERRORS = ['INVALID_OTP', 'OTP_EXPIRED', 'TOO_MANY_ATTEMPTS'];
 
+// Those after which the server has deleted the code. It would call even the right one wrong from then on, so a form stops
+// asking and keeps this answer until a new code is sent.
+export const USED_UP_ERRORS = ['OTP_EXPIRED', 'TOO_MANY_ATTEMPTS'];
+
 const TOO_MANY_TRIES = 'That’s a lot of tries in a row.';
 
 const TOO_MANY_CODES = 'That’s a lot of codes in a row.';

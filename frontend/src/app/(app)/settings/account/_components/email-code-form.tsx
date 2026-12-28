@@ -12,7 +12,7 @@ import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { authClient } from '@/features/auth/auth-client';
-import { authErrorMessage, CODE_ERRORS } from '@/features/auth/auth-errors';
+import { authErrorMessage, CODE_ERRORS, USED_UP_ERRORS } from '@/features/auth/auth-errors';
 import { authRequest } from '@/features/auth/auth-request';
 import { CodeField } from '@/features/auth/components/code-field';
 import { takeEmailChange } from '@/features/auth/email-storage';
@@ -43,16 +43,13 @@ interface EmailCodeFormProps extends Pick<OpenableRowProps, 'onClose' | 'onSavin
     onHide: () => void;
 }
 
-// The answers after which the server has deleted the code.
-const USED_UP = ['OTP_EXPIRED', 'TOO_MANY_ATTEMPTS'];
-
 // Its room is kept under the box from the start (components.css), so no error moves the links below.
 const LONGEST_ERROR = authErrorMessage({ status: 400, code: 'INVALID_OTP' });
 
 export function EmailCodeForm({ user, email, isNewCode, onChanged, onAskAgain, onHide, onClose, onSaving }: EmailCodeFormProps) {
     const descriptionId = useId();
     const fields = useRef<HTMLDivElement>(null);
-    // What a used-up code was refused with. From then on the server would call even the right code wrong, so it isn't asked.
+    // What a used-up code was refused with (USED_UP_ERRORS).
     const [usedUp, setUsedUp] = useState<string | null>(null);
     const { show } = useFeedbackActions();
     const hasLeft = useHasLeft();
@@ -130,7 +127,7 @@ export function EmailCodeForm({ user, email, isNewCode, onChanged, onAskAgain, o
             return;
         }
 
-        if (failure.code && USED_UP.includes(failure.code))
+        if (failure.code && USED_UP_ERRORS.includes(failure.code))
             setUsedUp(message);
 
         if (failure.code && CODE_ERRORS.includes(failure.code))

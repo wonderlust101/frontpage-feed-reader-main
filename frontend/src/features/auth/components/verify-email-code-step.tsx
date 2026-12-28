@@ -15,10 +15,11 @@ import { loadPage } from '@/lib/full-page-load';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { authRequest } from '../auth-request';
 import { forgetPendingEmail, rememberPendingEmail } from '../email-storage';
-import { authErrorMessage, CODE_ERRORS } from '../auth-errors';
+import { authErrorMessage, CODE_ERRORS, USED_UP_ERRORS } from '../auth-errors';
 import { codeStepHeading } from '../headings';
 import { useAuthDescriptionId, useAuthHeading } from '../hooks/use-auth-step';
 import { useFormErrors } from '../hooks/use-form-errors';
+import { useSayInvalid } from '../hooks/use-say-invalid';
 import { codeSchema } from '../schemas';
 import { CodeField } from './code-field';
 
@@ -59,6 +60,8 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
     const [failedResends, setFailedResends] = useState(0);
     // Set once verified: the button stays busy while the reader loads, so the code isn't sent twice.
     const [leaving, setLeaving] = useState(false);
+    // What a used-up code was refused with (USED_UP_ERRORS).
+    const [usedUp, setUsedUp] = useState<string | null>(null);
 
     const {
         register,
@@ -74,6 +77,7 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
     });
     const { isSubmitting } = formState;
     const { errors, attempt } = useFormErrors(formState, leaving);
+    const sayInvalid = useSayInvalid();
 
     useAuthHeading(heading);
 
@@ -90,13 +94,30 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
         return () => clearTimeout(timer);
     }, [cooldown]);
 
+    function refuse(message: string) {
+        sayInvalid({ code: { type: 'server', message } });
+        setError('code', { message }, { shouldFocus: true });
+    }
+
     async function verify({ code }: CheckedCode) {
+        if (usedUp) {
+            refuse(usedUp);
+
+            return;
+        }
+
         const { failure } = await authRequest((fetchOptions) => authClient.emailOtp.verifyEmail({ email, otp: code }, fetchOptions));
 
         if (failure) {
-            const isCodeError = failure.code !== undefined && CODE_ERRORS.includes(failure.code);
+            const message = authErrorMessage(failure);
 
-            setError(isCodeError ? 'code' : 'root', { message: authErrorMessage(failure) }, { shouldFocus: true });
+            if (failure.code && USED_UP_ERRORS.includes(failure.code))
+                setUsedUp(message);
+
+            if (failure.code && CODE_ERRORS.includes(failure.code))
+                refuse(message);
+            else
+                setError('root', { message });
 
             return;
         }
@@ -121,19 +142,22 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
             return;
         }
 
-        clearErrors('root');
+        clearErrors();
+        setUsedUp(null);
         rememberPendingEmail(email);
         setResentCount((count) => count + 1);
         setCooldown(RESEND_COOLDOWN_SECONDS);
     }
 
+    const submit = handleSubmit(verify, (invalid) => (usedUp ? refuse(usedUp) : sayInvalid(invalid)));
+
     function sendWholeCode() {
         if (!isSubmitting && !leaving)
-            void handleSubmit(verify)();
+            void submit();
     }
 
     return (
-        <form noValidate method="post" onSubmit={handleSubmit(verify)} className="flex flex-col gap-6">
+        <form noValidate method="post" onSubmit={submit} className="flex flex-col gap-6">
             <CodeStepNotice error={errors.root?.message} attempt={attempt + failedResends} resentCount={resentCount} accountReady={accountReady} />
 
             <CodeField

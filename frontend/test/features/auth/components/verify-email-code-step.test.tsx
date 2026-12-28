@@ -3,8 +3,8 @@
 import { withDom } from '../../../helpers/dom';
 import { authChanges, authServer } from '../../../helpers/auth-client';
 import { fullLoads, trackNavigations } from '../../../helpers/navigation';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { AuthHeading, AuthStepProvider } from '../../../../src/features/auth/components/auth-step-frame';
 import { VERIFY_EMAIL_HEADINGS } from '../../../../src/features/auth/headings';
 
@@ -31,7 +31,22 @@ function renderStep() {
     );
 }
 
+const said = () => screen.getAllByRole('status').at(-1)!.textContent?.trim();
+const errorUnderTheBox = () => document.getElementById(`${box().id}-error`)?.textContent;
 const paste = (value: string) => fireEvent.input(box(), { target: { value }, inputType: 'insertFromPaste' });
+
+// "Send a New Code" waits a minute, counted in seconds; here they fly by.
+async function renderAfterTheWait() {
+    const { setTimeout: wait } = globalThis;
+    const seconds = spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, ms?: number) => wait(run, ms === 1000 ? 0 : ms)) as typeof setTimeout);
+
+    renderStep();
+
+    while (!screen.queryByRole('button', { name: 'Send a New Code' }))
+        await act(async () => Bun.sleep(1));
+
+    seconds.mockRestore();
+}
 
 describe('the code box', () => {
     test('is a focused, required box for a one-time code, on the number keys, described by the step', async () => {
@@ -114,5 +129,42 @@ describe('the code box', () => {
         }
 
         expect(authChanges.map(({ body }) => (body as { otp: string }).otp)).toEqual(['123456', '654321']);
+    });
+
+    test('a pasted wrong code is said aloud, as the box has the focus already', async () => {
+        authServer.answer = { data: null, error: { status: 400, code: 'INVALID_OTP' } };
+        renderStep();
+        await waitFor(() => expect(document.activeElement === box()).toBe(true));
+        paste('123456');
+
+        await waitFor(() => expect(said()).toBe('That’s not the code we sent. Check the email and try again.'));
+    });
+
+    // The server has deleted the code by then, and would call even the right one wrong.
+    test.each([
+        [400, 'OTP_EXPIRED', 'That code has expired. Send a new one.'],
+        [403, 'TOO_MANY_ATTEMPTS', 'That’s a few too many wrong codes. Send a new one.'],
+    ])('after %d %s no other try is sent and each gets the same answer, until a new code is sent', async (status, code, message) => {
+        authServer.answer = { data: null, error: { status, code } };
+        await renderAfterTheWait();
+        await waitFor(() => expect(document.activeElement === box()).toBe(true));
+        paste('123456');
+        await waitFor(() => expect(said()).toBe(message));
+
+        authServer.answer = { data: {}, error: null };
+
+        for (const again of ['654321', '12']) {
+            fireEvent.input(box(), { target: { value: again }, inputType: 'insertText' });
+            fireEvent.click(button());
+            await waitFor(() => expect(errorUnderTheBox()).toBe(message));
+        }
+
+        expect(authChanges).toHaveLength(1);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Send a New Code' }));
+        await screen.findByText('New code sent.');
+        expect(box().getAttribute('aria-invalid')).toBeNull();
+        paste('654321');
+        await waitFor(() => expect(authChanges).toHaveLength(2));
     });
 });
