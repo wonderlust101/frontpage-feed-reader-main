@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { Glob } from 'bun';
+import { join } from 'node:path';
 import { SHELL_SECTIONS } from '@/app/(app)/_components/shell-fallback';
 import { buildResultGroups } from '@/components/app-shell/search/search-results';
 import { HOME_NAME, inList } from '@/lib/home-name';
 
-const SRC = new URL('../../src/', import.meta.url).pathname;
+const SRC = join(import.meta.dir, '../../src/');
 
 function search(query: string) {
     const nothing = { commands: [], categories: [], sources: [], searchResults: null, scopeHref: null, currentCategoryHref: null };
@@ -25,13 +26,17 @@ describe('the home page’s name', () => {
     });
 
     // The transpiler drops comments, so only strings and page text are left.
-    test('nothing a reader sees says "All Items"', async () => {
+    test('nothing a reader sees says "All items", in any case', async () => {
         const stale: string[] = [];
 
         for await (const path of new Glob('**/*.{ts,tsx}').scan(SRC)) {
-            const code = new Bun.Transpiler({ loader: path.endsWith('x') ? 'tsx' : 'ts' }).transformSync(await Bun.file(SRC + path).text());
+            // Its search keyword is the old name, on purpose.
+            if (path === 'lib/home-name.ts')
+                continue;
 
-            if (code.includes('All Items'))
+            const code = new Bun.Transpiler({ loader: path.endsWith('x') ? 'tsx' : 'ts' }).transformSync(await Bun.file(join(SRC, path)).text());
+
+            if (/all items/i.test(code))
                 stale.push(path);
         }
 

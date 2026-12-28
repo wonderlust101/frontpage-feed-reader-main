@@ -112,7 +112,7 @@ function inherit(own: PageLayout | null, root: { name: string; layout: PageLayou
     return { layout: own ?? root.layout, own, parent: root };
 }
 
-// "Front Page" -> "Front Page’s", "Design" -> "Design's".
+// "World News" -> "World News’", "Design" -> "Design's".
 export function possessive(name: string): string {
     return /s$/i.test(name) ? `${name}’` : `${name}’s`;
 }
