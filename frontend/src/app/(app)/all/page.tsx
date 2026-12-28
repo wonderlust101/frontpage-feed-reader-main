@@ -4,7 +4,6 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { Suspense } from 'react';
-import { VerifyEmailNotice } from '@/features/auth/components/verify-email-notice';
 import { readVisitor } from '@/features/auth/read-visitor';
 import { requireUser } from '@/features/auth/require-user';
 import { parseVerifyDismissed, VERIFY_DISMISSED_COOKIE } from '@/features/auth/verify-dismissed';
@@ -14,6 +13,7 @@ import { HOME_NAME } from '@/lib/home-name';
 import { READER_HOME } from '@/lib/routes';
 import { GuestListPage } from '../_components/guest-list-page';
 import { ReaderListPage } from '../_components/reader-list-page';
+import { ReaderVerifyNotice } from '../_components/reader-verify-notice';
 
 export const metadata: Metadata = { title: 'Your Front Page' };
 
@@ -43,7 +43,7 @@ async function AllItems() {
 
     return (
         <>
-            {!user.emailVerified && !isDismissed && <VerifyEmailNotice userId={user.id} />}
+            {!user.emailVerified && !isDismissed && <ReaderVerifyNotice user={user} />}
             <ReaderListPage {...ALL_ITEMS} firstPage={firstPage} unreadOnly={unreadOnly} />
         </>
     );

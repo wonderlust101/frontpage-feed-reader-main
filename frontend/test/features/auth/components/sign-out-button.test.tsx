@@ -2,7 +2,8 @@
 
 import { withDom } from '../../../helpers/dom';
 import { fireEvent, render, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { readEmailChange, readPendingEmail, rememberEmailChange, rememberPendingEmail } from '../../../../src/features/auth/email-storage';
 import { authServer } from '../../../helpers/auth-client';
 import { navigations, trackNavigations } from '../../../helpers/navigation';
 
@@ -10,12 +11,19 @@ const { SignOutButton } = await import('../../../../src/features/auth/components
 
 withDom();
 
+// The addresses this tab holds for the reader, while a code sent to them can still be entered.
+const heldEmails = () => [readEmailChange('user-1'), readPendingEmail()];
+
 beforeEach(() => {
     trackNavigations();
+    rememberEmailChange('user-1', 'new@example.com');
+    rememberPendingEmail('ada@example.com');
 });
 
+afterEach(() => sessionStorage.clear());
+
 describe('SignOutButton', () => {
-    test('a sign-out that works loads / in full', async () => {
+    test('a sign-out that works forgets the reader’s addresses and loads / in full', async () => {
         authServer.answer = { data: { success: true }, error: null };
 
         const { getByRole } = render(<SignOutButton />);
@@ -23,9 +31,10 @@ describe('SignOutButton', () => {
         fireEvent.click(getByRole('button', { name: /Sign Out/ }));
 
         await waitFor(() => expect(navigations).toEqual(['/']));
+        expect(heldEmails()).toEqual([null, null]);
     });
 
-    test('a sign-out that fails keeps the button and says why', async () => {
+    test('a sign-out that fails keeps the button, says why and forgets nothing', async () => {
         authServer.answer = { data: null, error: { status: 500 } };
 
         const { getByRole, findByRole } = render(<SignOutButton />);
@@ -34,5 +43,6 @@ describe('SignOutButton', () => {
 
         expect(await findByRole('alert')).toBeTruthy();
         expect(navigations).toEqual([]);
+        expect(heldEmails()).toEqual(['new@example.com', 'ada@example.com']);
     });
 });

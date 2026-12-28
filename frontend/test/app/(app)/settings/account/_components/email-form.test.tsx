@@ -9,7 +9,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { useState } from 'react';
 import { FeedbackProvider, useFeedback } from '../../../../../../src/components/feedback/feedback-store';
-import { readEmailChange, readPendingEmail, rememberEmailChange, rememberPendingEmail } from '../../../../../../src/features/auth/email-storage';
+import { readEmailChange, readPendingEmail, readSignInEmail, rememberEmailChange, rememberPendingEmail, rememberSignInEmail } from '../../../../../../src/features/auth/email-storage';
 import { createQueryClient } from '../../../../../../src/lib/query/client';
 import { sessionUserKey } from '../../../../../../src/lib/query/keys';
 
@@ -333,6 +333,7 @@ describe('step 2, the code', () => {
 
     test('the right code changes the email everywhere in the tab, and nothing about it is remembered', async () => {
         rememberPendingEmail('ada@example.com');
+        rememberSignInEmail('ada@example.com');
 
         const { told, reader } = renderCodeStep();
 
@@ -342,7 +343,7 @@ describe('step 2, the code', () => {
         expect(authChanges).toEqual([{ route: 'changeEmail', body: { newEmail: 'new@example.com', otp: '123456' } }]);
         expect(changedFrom).toEqual(['user-1']);
         expect(reader()).toEqual({ ...ADA, email: 'new@example.com', emailVerified: true });
-        expect([readEmailChange(ADA.id), readPendingEmail()]).toEqual([null, null]);
+        expect([readEmailChange(ADA.id), readPendingEmail(), readSignInEmail()]).toEqual([null, null, null]);
         expect(told.saving).toEqual([true, false]);
     });
 
@@ -463,6 +464,19 @@ describe('a lost answer is checked before it’s called a failure', () => {
         await alert('Couldn’t change your email.');
         expect(told).toEqual({ changed: [], closed: 0, saving: [true, false] });
         expect(code().value).toBe('123456');
+        expect(readEmailChange(ADA.id)).toBe(remembered);
+    });
+
+    // The library uses a right code up before it writes the user, so a crash may have cost the code; a refused try never does.
+    test.each([
+        [500, null],
+        [429, 'new@example.com'],
+    ])('a %d, and the account still has the old address: the code is remembered only if it can still work', async (status, remembered) => {
+        authServer.answer = refused(status);
+        renderCodeStep();
+        paste();
+
+        await alert('Couldn’t change your email.');
         expect(readEmailChange(ADA.id)).toBe(remembered);
     });
 

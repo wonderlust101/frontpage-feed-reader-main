@@ -87,8 +87,9 @@ export function EmailCodeForm({ user, email, onChanged, onAskAgain, onClose, onS
             return;
         }
 
-        // The two failures that leave the code working: a wrong one was typed, or the account still has its old email.
-        if (failure.code === 'INVALID_OTP' || currentEmail)
+        // The failures that leave the code working: a wrong one was typed, or the account still has its old email. Not after a
+        // server error: the library uses the code up before it changes the email.
+        if (failure.code === 'INVALID_OTP' || (currentEmail && failure.status < 500))
             putBack();
 
         const message = authErrorMessage(failure);

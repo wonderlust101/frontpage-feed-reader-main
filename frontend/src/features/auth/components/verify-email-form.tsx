@@ -75,10 +75,14 @@ export function VerifyEmailForm() {
     // Signed in, another address is a change to the account, made in Settings. A full load: Next may hold pages fetched while
     // signed out.
     function changeEmail() {
-        if (signedIn)
-            loadPage(CHANGE_EMAIL_HREF);
-        else
+        if (!signedIn) {
             setChangingEmail(true);
+
+            return;
+        }
+
+        forgetPendingEmail();
+        loadPage(CHANGE_EMAIL_HREF);
     }
 
     if (!mounted || isPending)

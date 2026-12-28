@@ -6,7 +6,7 @@ import { fullLoads, trackNavigations } from '../../../helpers/navigation';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { AuthStepProvider } from '../../../../src/features/auth/components/auth-step-frame';
-import { rememberPendingEmail } from '../../../../src/features/auth/email-storage';
+import { readPendingEmail, rememberPendingEmail } from '../../../../src/features/auth/email-storage';
 import { CHANGE_EMAIL_HREF } from '../../../../src/lib/routes';
 
 const { VerifyEmailForm } = await import('../../../../src/features/auth/components/verify-email-form');
@@ -33,11 +33,12 @@ function useDifferentEmail() {
 }
 
 describe('Use a Different Email', () => {
-    test('signed in, it loads Settings with the change-email form open', () => {
+    test('signed in, it loads Settings with the change-email form open, and forgets the code it leaves behind', () => {
         authSession.answer = { data: { user: { email: 'ada@example.com' } }, error: null };
         useDifferentEmail();
 
         expect(fullLoads).toEqual([CHANGE_EMAIL_HREF]);
+        expect(readPendingEmail()).toBeNull();
     });
 
     test('signed out, it asks for an address here', () => {
