@@ -6,8 +6,10 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useShallow } from 'zustand/react/shallow';
 import { DeleteCategoriesDialog } from '@/features/categories/components/delete-categories-dialog';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
+import { inTurn } from '@/lib/in-turn';
 import { READER_HOME, readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { focusCategoryRow } from '../_lib/focus-category-row';
+import { followTurn } from '../_lib/follow-store';
 import { useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 import type { ShellRows } from '../_lib/sidebar-rows';
 import type { ReaderLibrary } from '../_hooks/use-reader-library';
@@ -39,7 +41,8 @@ export function SidebarDialogs({ library, rows }: { library: ReaderLibrary; rows
         if (isOpen)
             router.push(READER_HOME);
 
-        void library.subscriptions.unsubscribe([feed], isOpen ? returnTo : undefined);
+        // A Follow pressed on the feed meanwhile waits for this one: the other way round, it would be lost.
+        void inTurn(followTurn(feed.feedId), () => library.subscriptions.unsubscribe([feed], isOpen ? returnTo : undefined));
         focusCategoryRow(READER_HOME);
     }
 

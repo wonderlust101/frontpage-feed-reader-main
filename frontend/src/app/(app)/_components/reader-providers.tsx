@@ -1,11 +1,13 @@
 'use client';
 
 // What the shell hands every screen inside it: the one library, the read and layout actions made from it, and
-// how the list on screen's last refresh went.
+// how the list on screen's last refresh went, and this visit's follows.
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useListRefresh } from '../_hooks/use-list-refresh';
 import type { ReaderLibrary, SharedLibrary } from '../_hooks/use-reader-library';
+import { FollowStoreProvider } from '../_lib/follow-store';
 import { ListRefreshContext } from '../_lib/list-refresh';
 import { LayoutActionsContext, ReadActionsContext, SharedLibraryContext, type LayoutActions, type ReadActions } from '../_lib/shared-library';
 
@@ -28,6 +30,7 @@ export function ReaderProviders({ library, shared, children }: ReaderProvidersPr
         latestLibrary.current = library;
     });
 
+    const client = useQueryClient();
     const listRefresh = useListRefresh();
     const layoutActions: LayoutActions = { setPageLayout: library.setPageLayout };
 
@@ -35,7 +38,9 @@ export function ReaderProviders({ library, shared, children }: ReaderProvidersPr
         <SharedLibraryContext value={shared}>
             <ReadActionsContext value={readActions}>
                 <LayoutActionsContext value={layoutActions}>
-                    <ListRefreshContext value={listRefresh}>{children}</ListRefreshContext>
+                    <ListRefreshContext value={listRefresh}>
+                        <FollowStoreProvider init={client}>{children}</FollowStoreProvider>
+                    </ListRefreshContext>
                 </LayoutActionsContext>
             </ReadActionsContext>
         </SharedLibraryContext>

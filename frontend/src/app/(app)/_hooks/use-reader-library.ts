@@ -15,8 +15,7 @@ import { usePins } from '@/features/pins/hooks/use-pins';
 import type { FeedDestination, FeedFocus } from '@/features/subscriptions/reader-subscriptions';
 import { useReaderSubscriptions } from '@/features/subscriptions/hooks/use-reader-subscriptions';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
-import { reloadList } from '@/lib/query/client';
-import { CATEGORIES_KEY, ITEM_COUNTS_KEY, ITEMS_KEY } from '@/lib/query/keys';
+import { reloadCounts } from '@/lib/query/client';
 import { useReadSync } from './use-read-sync';
 import { useSetPageLayout } from './use-set-page-layout';
 
@@ -36,12 +35,7 @@ export function useReaderLibrary(focus: LibraryFocus, readerKey?: string) {
         // Toasts name categories when an action finishes, which may be after a rename: the cache has the names as they are then.
         categoryName: (categoryId) =>
             categoryId === null ? UNCATEGORIZED_NAME : (client.getQueryData(categoriesQuery.queryKey)?.categories.find((category) => category.id === categoryId)?.name ?? 'its category'),
-        // A move, unsubscribe or restore changes which articles each list holds, and the totals.
-        onCountsChanged: () => {
-            void reloadList(client, CATEGORIES_KEY);
-            void reloadList(client, ITEM_COUNTS_KEY);
-            void reloadList(client, ITEMS_KEY);
-        },
+        onCountsChanged: () => void reloadCounts(client),
     });
     const categories = useReaderCategories({
         // A delete moved their feeds to Uncategorized (shown at once), or Undo moved them back: the server knows which.
