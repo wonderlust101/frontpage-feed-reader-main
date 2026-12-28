@@ -76,6 +76,8 @@ function subscriptionCount(userId: string): Promise<number> {
     return testDb.db.$count(subscriptions, eq(subscriptions.userId, userId));
 }
 
+const NOTHING_NEW = { newCategoryIds: [], newSubscriptionIds: [] };
+
 describe('followCatalogueFeeds', () => {
     test("one feed: its 10 newest articles are unread, in a new category with the topic's name and color", async () => {
         const reader = await newUser(testDb.db);
@@ -154,12 +156,14 @@ describe('followCatalogueFeeds', () => {
 
         await testDb.db.insert(subscriptions).values({ userId: reader, feedId: travel!, categoryId: mine, customTitle: 'My Trips', slug: 'my-trips', readCutoff: sql`now()` });
 
-        const { subscriptions: followed, newCategoryIds } = await followCatalogueFeeds(testDb.db, reader, { feedIds: [travel!, science!] });
+        const { subscriptions: followed, newCategoryIds, newSubscriptionIds } = await followCatalogueFeeds(testDb.db, reader, { feedIds: [travel!, science!] });
 
         expect(followed).toMatchObject([
             { feedId: travel, categoryId: mine, title: 'My Trips', slug: 'my-trips' },
             { feedId: science, categoryId: newCategoryIds[0] },
         ]);
+        // Only the one this request added.
+        expect(newSubscriptionIds).toEqual([followed[1]!.id]);
         expect((await categoriesOf(reader)).map((category) => category.name)).toEqual(['Mine', 'Science']);
         expect(await unreadTitles(reader, travel!)).toEqual([]);
         expect(await unreadTitles(reader, science!)).toHaveLength(3);
@@ -170,7 +174,7 @@ describe('followCatalogueFeeds', () => {
         const feedIds = [...(await feedsOf('travel', 1)), ...(await feedsOf('science', 1))];
         const first = await followCatalogueFeeds(testDb.db, reader, { feedIds }, NOW);
 
-        expect(await followCatalogueFeeds(testDb.db, reader, { feedIds }, NOW)).toEqual({ subscriptions: first.subscriptions, newCategoryIds: [] });
+        expect(await followCatalogueFeeds(testDb.db, reader, { feedIds }, NOW)).toEqual({ subscriptions: first.subscriptions, ...NOTHING_NEW });
         expect(await subscriptionCount(reader)).toBe(2);
         expect(await categoriesOf(reader)).toHaveLength(2);
     });
@@ -189,7 +193,7 @@ describe('followCatalogueFeeds', () => {
         expect(ours.subscriptions[0]?.id).not.toBe(others.subscriptions[0]!.id);
         expect(ours.newCategoryIds).toEqual((await categoriesOf(reader)).map((category) => category.id));
         expect(ours.newCategoryIds).toHaveLength(1);
-        expect(await followCatalogueFeeds(testDb.db, other, { feedIds }, NOW)).toEqual({ subscriptions: others.subscriptions, newCategoryIds: [] });
+        expect(await followCatalogueFeeds(testDb.db, other, { feedIds }, NOW)).toEqual({ subscriptions: others.subscriptions, ...NOTHING_NEW });
     });
 
     test('two feeds with the same title get a slug each', async () => {
@@ -303,6 +307,7 @@ describe('two followCatalogueFeeds at once', () => {
 
         expect(second.subscriptions).toEqual(first.subscriptions);
         expect([...first.newCategoryIds, ...second.newCategoryIds]).toHaveLength(1);
+        expect([...first.newSubscriptionIds, ...second.newSubscriptionIds]).toEqual([first.subscriptions[0]!.id]);
         expect(await subscriptionCount(reader)).toBe(1);
         expect(await categoriesOf(reader)).toHaveLength(1);
     });
@@ -325,7 +330,7 @@ describe('two followCatalogueFeeds at once', () => {
         };
         const racingDb = new Proxy(testDb.db, { get: (db, key) => (key === 'transaction' && !other ? loseRace : Reflect.get(db, key)) }) as Database;
 
-        expect(await followCatalogueFeeds(racingDb, reader, { feedIds }, NOW)).toEqual({ subscriptions: other!.subscriptions, newCategoryIds: [] });
+        expect(await followCatalogueFeeds(racingDb, reader, { feedIds }, NOW)).toEqual({ subscriptions: other!.subscriptions, ...NOTHING_NEW });
         expect(await subscriptionCount(reader)).toBe(1);
         expect(await categoriesOf(reader)).toHaveLength(1);
     });

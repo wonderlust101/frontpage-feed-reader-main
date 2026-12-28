@@ -316,16 +316,17 @@ describe('POST /api/subscriptions/catalogue', () => {
         const feedId = await newCatalogueFeed('/catalogue.xml');
 
         const res = await reader.send('POST', '/api/subscriptions/catalogue', { feedIds: [feedId] });
-        const { subscriptions, newCategoryIds } = (await res.json()) as FollowCatalogueResponse;
+        const { subscriptions, newCategoryIds, newSubscriptionIds } = (await res.json()) as FollowCatalogueResponse;
 
         expect(res.status).toBe(200);
         expect(newCategoryIds).toHaveLength(1);
+        expect(newSubscriptionIds).toEqual(subscriptions.map((subscription) => subscription.id));
         expect(subscriptions).toMatchObject([{ feedId, title: 'Quanta', categoryId: newCategoryIds[0] }]);
 
         const again = await reader.send('POST', '/api/subscriptions/catalogue', { feedIds: [feedId] });
 
         expect(again.status).toBe(200);
-        expect(await again.json()).toEqual({ subscriptions, newCategoryIds: [] });
+        expect(await again.json()).toEqual({ subscriptions, newCategoryIds: [], newSubscriptionIds: [] });
         expect(upstream.hits['/catalogue.xml']).toBeUndefined();
     });
 

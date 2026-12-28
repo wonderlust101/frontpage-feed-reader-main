@@ -15,6 +15,12 @@ import { takenSlugs } from './subscriptions.queries';
 import { findSubscriptions, markNewestUnread, NEW_FEED_UNREAD, SLUG_UNIQUE_INDEX, subscriptionLimitError } from './subscriptions.service';
 import { subscriptions } from './subscriptions.schema';
 
+interface FollowedIds {
+    subscriptionIds: string[];
+    newCategoryIds: string[];
+    newSubscriptionIds: string[];
+}
+
 // Each feed's newest unread when several are asked for at once, so a first front page isn't hundreds of articles.
 const SEVERAL_FEEDS_UNREAD = 3;
 
@@ -30,14 +36,14 @@ const FEED_UNIQUE_KEY = 'subscriptions_user_id_feed_id_unique';
  * @param userId - The signed-in reader.
  * @param request - The feeds' ids; one listed twice counts once.
  * @param now - The time to judge each feed's health at.
- * @returns The subscriptions, new and old, in the order asked, and the ids of the categories made for them.
+ * @returns The subscriptions, new and old, in the order asked, and the ids of the categories and subscriptions made now.
  * @throws {NotFoundError} `feed_not_found` (404), following none, unless every feed is in the catalogue: the same answer
  * for a feed somebody else added as for one that doesn't exist.
  * @throws {ConflictError} `subscription_limit_reached` or `category_limit_reached` (409), following none.
  */
 export async function followCatalogueFeeds(db: Database, userId: string, request: FollowCatalogueRequest, now = new Date()): Promise<FollowCatalogueResponse> {
     const feedIds = [...new Set(request.feedIds)];
-    const { subscriptionIds, newCategoryIds } = await retryOnClash(
+    const { subscriptionIds, newCategoryIds, newSubscriptionIds } = await retryOnClash(
         () => db.transaction((tx) => followMissing(tx, userId, feedIds)),
         FEED_UNIQUE_KEY,
         SLUG_UNIQUE_INDEX,
@@ -45,7 +51,7 @@ export async function followCatalogueFeeds(db: Database, userId: string, request
     );
     const byFeed = new Map((await findSubscriptions(db, userId, subscriptionIds, now)).map((subscription) => [subscription.feedId, subscription]));
 
-    return { subscriptions: feedIds.flatMap((feedId) => byFeed.get(feedId) ?? []), newCategoryIds };
+    return { subscriptions: feedIds.flatMap((feedId) => byFeed.get(feedId) ?? []), newCategoryIds, newSubscriptionIds };
 }
 
 /**
@@ -54,11 +60,11 @@ export async function followCatalogueFeeds(db: Database, userId: string, request
  * @param tx - Transaction to run in.
  * @param userId - The signed-in reader.
  * @param feedIds - The feeds asked for, each once.
- * @returns The ids of the reader's subscriptions to all of them, and of the categories made just now.
+ * @returns The ids of the reader's subscriptions to all of them, and of the categories and subscriptions made just now.
  * @throws {NotFoundError} `feed_not_found` (404) unless every feed is in the catalogue.
  * @throws {ConflictError} `subscription_limit_reached` or `category_limit_reached` (409).
  */
-async function followMissing(tx: Transaction, userId: string, feedIds: string[]): Promise<{ subscriptionIds: string[]; newCategoryIds: string[] }> {
+async function followMissing(tx: Transaction, userId: string, feedIds: string[]): Promise<FollowedIds> {
     // Before any read, so what the reader's other follows added is seen.
     await takeLibraryLock(tx, userId);
 
@@ -71,7 +77,7 @@ async function followMissing(tx: Transaction, userId: string, feedIds: string[])
     const missing = feedIds.filter((feedId) => !followedFeedIds.has(feedId));
 
     if (missing.length === 0)
-        return { subscriptionIds: followed.map((subscription) => subscription.id), newCategoryIds: [] };
+        return { subscriptionIds: followed.map((subscription) => subscription.id), newCategoryIds: [], newSubscriptionIds: [] };
 
     const topics = [...new Set(missing.flatMap((feedId) => topicOf.get(feedId) ?? []))];
     // Every preset is a category color: packages/shared/test/catalogue.test.ts checks it.
@@ -104,6 +110,7 @@ async function followMissing(tx: Transaction, userId: string, feedIds: string[])
     return {
         subscriptionIds: [...followed, ...added].map((subscription) => subscription.id),
         newCategoryIds: ensured.filter((category) => category.isNew).map((category) => category.id),
+        newSubscriptionIds: added.map((subscription) => subscription.id),
     };
 }
 

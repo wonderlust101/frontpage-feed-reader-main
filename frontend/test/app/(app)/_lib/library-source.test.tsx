@@ -76,6 +76,7 @@ const STUB_SOURCE: LibrarySource = {
     preferences: { ...preferencesQuery, queryFn: async () => PREFERENCES },
     isGuest: false,
     categoryColor: READER_SOURCE.categoryColor,
+    places: READER_SOURCE.places,
 };
 
 // A promise that has already answered, as React reads it without suspending.

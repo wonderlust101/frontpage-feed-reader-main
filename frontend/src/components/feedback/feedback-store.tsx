@@ -28,7 +28,7 @@ export interface FeedbackActions {
     announce: (message: string) => void;
 }
 
-interface FailureToast extends Pick<NewToast, 'lead' | 'name' | 'message' | 'refocus'> {
+interface FailureToast extends Pick<NewToast, 'lead' | 'name' | 'message' | 'refocus' | 'group'> {
     reason: string;
     retry?: () => void;
     afterRetry?: () => void;

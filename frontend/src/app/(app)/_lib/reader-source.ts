@@ -5,7 +5,7 @@ import { fieldOrNone } from '@/features/categories/fields';
 import { itemCountsQuery, itemQuery, itemsQuery } from '@/features/items/items-query';
 import { preferencesQuery } from '@/features/preferences/preferences-query';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
-import type { LibrarySource } from './library-source';
+import { LIBRARY_PLACES, type LibrarySource } from './library-source';
 
 export const READER_SOURCE: LibrarySource = {
     items: itemsQuery,
@@ -16,4 +16,5 @@ export const READER_SOURCE: LibrarySource = {
     preferences: preferencesQuery,
     isGuest: false,
     categoryColor: (category) => fieldOrNone(category.color).color,
+    places: LIBRARY_PLACES,
 };

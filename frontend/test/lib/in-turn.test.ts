@@ -42,6 +42,36 @@ describe('inTurn', () => {
         expect(await next).toBe('ran');
     });
 
+    test('a task with several keys waits for each of them, and what shares any of them waits for it', async () => {
+        const first = held();
+        const many = held();
+        const started: string[] = [];
+
+        const one = inTurn('e', async () => {
+            started.push('e');
+            await first.done;
+        });
+        const both = inTurn(['e', 'f'], async () => {
+            started.push('e and f');
+            await many.done;
+        });
+        const last = inTurn('f', async () => {
+            started.push('f');
+        });
+
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(started).toEqual(['e']);
+
+        first.finish();
+        await one;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(started).toEqual(['e', 'e and f']);
+
+        many.finish();
+        await Promise.all([both, last]);
+        expect(started).toEqual(['e', 'e and f', 'f']);
+    });
+
     test('tasks with other keys run alongside', async () => {
         const first = held();
         const started: string[] = [];

@@ -5,7 +5,7 @@ import 'client-only';
 import { QueryCache, QueryClient } from '@tanstack/react-query';
 import { RequestError } from '../api/browser';
 import { endSession } from '../full-page-load';
-import { ITEM_KEY, ITEMS_KEY, type ListKey } from './keys';
+import { CATEGORIES_KEY, ITEM_COUNTS_KEY, ITEM_KEY, ITEMS_KEY, type ListKey } from './keys';
 
 export const STALE_MS = 30_000;
 
@@ -71,4 +71,13 @@ export async function reloadList(client: QueryClient, key: ListKey): Promise<voi
         client.invalidateQueries({ queryKey: key, refetchType }),
         key === ITEMS_KEY && client.invalidateQueries({ queryKey: ITEM_KEY, refetchType }),
     ]);
+}
+
+// Feeds were followed, moved or left: each list holds other articles, and the counts and totals are others. Resolves once
+// the categories are in, whose names a caller may be waiting for.
+export async function reloadCounts(client: QueryClient): Promise<void> {
+    void reloadList(client, ITEM_COUNTS_KEY);
+    void reloadList(client, ITEMS_KEY);
+
+    await reloadList(client, CATEGORIES_KEY);
 }
