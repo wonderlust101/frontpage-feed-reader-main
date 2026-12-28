@@ -52,10 +52,13 @@ export function placeBubble({ target, keepClear, bubble, view }: Moment): Place 
     if (target.top - clearTop < clearBottom - target.bottom)
         past.reverse();
 
+    const right: Place = { side: 'right', x: target.right + GAP, y: beside(target.bottom + 8 - bubble.height) };
+    const isAtLeftEdge = midX - bubble.width / 2 < room.left;
     const places: Place[] = [
+        ...(isAtLeftEdge ? [right] : []),
         { side: 'bottom', x, y: target.bottom + GAP },
         { side: 'top', x, y: target.top - GAP - bubble.height },
-        { side: 'right', x: target.right + GAP, y: beside(target.bottom + 8 - bubble.height) },
+        right,
         { side: 'left', x: target.left - GAP - bubble.width, y: beside(midY - bubble.height / 2) },
         ...past,
         far,

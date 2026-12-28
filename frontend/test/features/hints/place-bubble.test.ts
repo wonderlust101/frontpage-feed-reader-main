@@ -1,4 +1,5 @@
-// Where the bubble stands: below its control, else above, else beside, and never over the control or what the step is about.
+// Where the bubble stands: below its control (right of one at the left edge), else above, else beside, and never over the
+// control or what the step is about.
 
 import { describe, expect, test } from 'bun:test';
 import { placeBubble, type Box } from '../../../src/features/hints/place-bubble';
@@ -22,6 +23,14 @@ function placed(at: Parameters<typeof placeBubble>[0]) {
 describe('the side', () => {
     test('is below, with its middle under the control, 18px away', () => {
         expect(placeBubble({ target: box(700, 300, 40, 40), keepClear: [], bubble: BUBBLE, view: DESKTOP })).toEqual({ side: 'bottom', x: 720 - 323 / 2, y: 358 });
+    });
+
+    // ☰ on a phone: under it the bubble would hang off to one side.
+    test('is right of a control at the left edge, where there is room', () => {
+        const at = (width: number) => placed({ target: box(12, 12, 44, 44), keepClear: [], bubble: { width: 285, height: 142 }, view: box(0, 0, width, 780) });
+
+        expect(at(390)).toMatchObject({ side: 'right', box: { left: 74, top: 12 } });
+        expect(at(320)).toMatchObject({ side: 'bottom', box: { left: 12, top: 74 } });
     });
 
     test('is above where there is no room below', () => {
