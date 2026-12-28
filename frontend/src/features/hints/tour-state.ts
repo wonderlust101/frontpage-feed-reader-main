@@ -13,7 +13,7 @@ export type TourState =
     | { kind: 'asking'; next: NextStop }
     // After That's Enough: the bubble says where the tour is.
     | { kind: 'stopped' }
-    | { kind: 'goodbye'; page: TourStop; changed: boolean };
+    | { kind: 'goodbye'; page: TourStop };
 
 // `controls` are always the `data-tour` names on the page right now.
 export type TourEvent =
@@ -22,8 +22,8 @@ export type TourEvent =
     // No Thanks.
     | { type: 'decline'; page: TourPage }
     // Next, or doing the step; also for a page that turns out to have none of its controls, which the tour then passes over.
-    // `stops`: the pages after the front page the tour goes on to. `changed`: feeds were moved during the tour.
-    | { type: 'next'; controls: readonly string[]; stops: readonly NextStop[]; changed: boolean }
+    // `stops`: the pages after the front page the tour goes on to.
+    | { type: 'next'; controls: readonly string[]; stops: readonly NextStop[] }
     // The step on screen, when the ones before it have no control: it doesn't go back to them should one turn up.
     | { type: 'shown'; step: number }
     // Show Me.
@@ -40,7 +40,7 @@ export interface StepHere { index: number; step: TourStep; button: 'Next' | 'Fin
 type EventOf<Type extends TourEvent['type']> = Extract<TourEvent, { type: Type }>;
 
 // The way through the pages after the front page.
-const ROUTE: readonly NextStop[] = ['article', 'discover', 'subscriptions'];
+export const ROUTE: readonly NextStop[] = ['article', 'discover', 'subscriptions'];
 
 export function tourReducer(state: TourState, event: TourEvent): TourState {
     switch (event.type) {
@@ -102,7 +102,7 @@ export function currentStep(page: TourStop, from: number, controls: readonly str
     return { ...current, number: total - left.length + 1, total };
 }
 
-function goToNext({ page, step }: Extract<TourState, { kind: 'running' }>, { controls, stops, changed }: EventOf<'next'>): TourState {
+function goToNext({ page, step }: Extract<TourState, { kind: 'running' }>, { controls, stops }: EventOf<'next'>): TourState {
     const [, following] = stepsLeft(page, step, controls);
 
     if (following)
@@ -112,7 +112,7 @@ function goToNext({ page, step }: Extract<TourState, { kind: 'running' }>, { con
     const ahead = ROUTE.slice(ROUTE.findIndex((stop) => stop === page) + 1);
     const next = ahead.find((stop) => stops.includes(stop));
 
-    return next ? { kind: 'asking', next } : { kind: 'goodbye', page, changed };
+    return next ? { kind: 'asking', next } : { kind: 'goodbye', page };
 }
 
 function leave(state: TourState, { page, hasOpenedStory }: EventOf<'leave'>): TourState {

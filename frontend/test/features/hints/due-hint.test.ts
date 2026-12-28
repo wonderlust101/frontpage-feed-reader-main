@@ -25,7 +25,7 @@ describe('one at a time', () => {
         { kind: 'running', page: 'front-page', step: 0 },
         { kind: 'asking', next: 'article' },
         { kind: 'stopped' },
-        { kind: 'goodbye', page: 'subscriptions', changed: false },
+        { kind: 'goodbye', page: 'subscriptions' },
     ];
 
     test('while a tour shows, no offer and no tip does, on any page', () => {

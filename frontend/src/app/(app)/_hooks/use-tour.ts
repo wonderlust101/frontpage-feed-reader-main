@@ -7,7 +7,7 @@ import type { Hint } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Route } from 'next';
 import { FEEDS_NEEDED } from '@/features/hints/due-hint';
-import { seenAfter, tourReducer, type TourEvent } from '@/features/hints/tour-state';
+import { ROUTE, seenAfter, tourReducer, type TourEvent } from '@/features/hints/tour-state';
 import type { TipPage } from '@/features/hints/tips';
 import { HINT_OF, type NextStop, type TourPage, type TourStop } from '@/features/hints/tour-steps';
 import { useSeen } from '@/features/preferences/hooks/use-seen';
@@ -15,15 +15,12 @@ import { READER_SOURCE } from '../_lib/reader-source';
 import { firstStory } from '../_lib/tour-pages';
 import { useTourState, useTourStore } from '../_lib/tour-store';
 
-// The pages the tour goes on to after the front page.
-const STOPS: readonly NextStop[] = ['article', 'discover', 'subscriptions'];
-
-const ALL_PAGES: readonly TourStop[] = ['front-page', ...STOPS];
+const ALL_PAGES: readonly TourStop[] = ['front-page', ...ROUTE];
 
 export function useTour() {
     const store = useTourStore();
     const client = useQueryClient();
-    const { tour, done, isWhole, finished, story, ended } = useTourState((state) => state);
+    const { tour, done, isWhole, finished, story, ended, hasMoved } = useTourState((state) => state);
     const { has, mark } = useSeen();
 
     // From the store, not the last render: two events can follow each other at once.
@@ -51,7 +48,7 @@ export function useTour() {
     function next(controls: readonly string[]) {
         const isWanted = (stop: NextStop) => store.getState().isWhole || !isSeen(HINT_OF[stop]);
 
-        send({ type: 'next', controls, stops: STOPS.filter((stop) => isWanted(stop) && canReach(stop)), changed: store.getState().hasMoved });
+        send({ type: 'next', controls, stops: ROUTE.filter((stop) => isWanted(stop) && canReach(stop)) });
     }
 
     // Whether the tour has something to show there.
@@ -70,6 +67,7 @@ export function useTour() {
         tour,
         done,
         story,
+        hasMoved,
         isSeen,
         send,
         next,

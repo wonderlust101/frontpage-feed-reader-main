@@ -4,7 +4,8 @@ import '../../../helpers/popover';
 import { bubble, bubbleTitle, hideTour, press, saved, settle, showTour } from '../../../helpers/tour';
 import { path, search, trackNavigations } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
-import { HINTS, type Hint } from '@frontpage/shared';
+import { HINTS, type Hint, type SessionUser } from '@frontpage/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
@@ -12,10 +13,12 @@ import { AddFeedDialog } from '../../../../src/app/(app)/_components/add-feed-di
 import { FollowButton } from '../../../../src/app/(app)/_components/follow-button';
 import { LayoutSwitcher } from '../../../../src/app/(app)/_components/layout-switcher';
 import { TourNote } from '../../../../src/app/(app)/_components/tour-note';
+import { ArriveAt } from '../../../../src/app/(app)/discover/_components/arrive-at';
 import { useReaderLibrary } from '../../../../src/app/(app)/_hooks/use-reader-library';
 import { useTour } from '../../../../src/app/(app)/_hooks/use-tour';
 import { TIP_AFTER_MS } from '../../../../src/app/(app)/_components/tip-guide';
 import { verifyDismissedCookie } from '../../../../src/features/auth/verify-dismissed';
+import { sessionUserKey } from '../../../../src/lib/query/keys';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 import { resetMedia, setMedia } from '../../../helpers/media';
@@ -74,6 +77,30 @@ function Discover() {
     );
 }
 
+// As search leads here: Quanta is further down than NASA.
+function DiscoverByAddress() {
+    return (
+        <>
+            <h1 tabIndex={-1}>What Are You in the Mood For?</h1>
+            {[['nasa', 'NASA'], ['quanta', 'Quanta']].map(([slug, title]) => (
+                <section key={slug} id={`panel-${slug}`} className="discover-panel">
+                    <article data-feed={slug}>
+                        <div className="discover-follow"><FollowButton feed={{ id: `f-${slug}`, title: title! }} /></div>
+                    </article>
+                </section>
+            ))}
+            <ArriveAt />
+        </>
+    );
+}
+
+// Settings › Account, once a new email is confirmed.
+function ChangeEmail() {
+    const client = useQueryClient();
+
+    return <button type="button" onClick={() => client.setQueryData<SessionUser>(sessionUserKey('reader-a'), { emailVerified: true } as SessionUser)}>Change Email</button>;
+}
+
 function List({ title, scope }: { title: string; scope: { kind: 'category' | 'feed'; id: string; slug: string } }) {
     return (
         <>
@@ -95,7 +122,7 @@ function TakeTheTour() {
 }
 
 const PAGES: Record<string, () => ReactNode> = {
-    '/discover': () => <Discover />,
+    '/discover': () => (search.params.has('feed') ? <DiscoverByAddress /> : <Discover />),
     '/category/design': () => <List title="Design" scope={{ kind: 'category', id: 'design', slug: 'design' }} />,
     '/category/film': () => <List title="Film" scope={{ kind: 'category', id: 'film', slug: 'film' }} />,
     '/feed/f-css': () => <List title="CSS-Tricks" scope={{ kind: 'feed', id: 'f-css', slug: 'f-css' }} />,
@@ -249,15 +276,32 @@ describe('on Discover', () => {
     });
 
     test('coming from search, it points at the Follow the reader was brought to', async () => {
-        await visit('/all', { seen: ['tour-front-page'] }).then(async (at) => {
-            const arrived = at.show('/discover');
+        const at = await visit('/all', { seen: ['tour-front-page'] });
 
-            act(() => button('Quanta').focus());
-            await arrived;
-        });
+        search.params = new URLSearchParams({ feed: 'quanta' });
+        await at.show('/discover');
+        expect(bubbleTitle()).toBe('Found Something Good?');
+        expect(button('Quanta').hasAttribute('data-hinted')).toBe(true);
+
         await press('Got It');
-
         expect(document.activeElement?.textContent).toContain('Quanta');
+    });
+
+    test('a follow that fails did nothing: the tip comes back, and isn’t saved as seen', async () => {
+        api.answer('POST', '/api/subscriptions/catalogue', { status: 500, body: { error: { code: 'internal', message: '', retryable: true } }, held: true });
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+        await visit('/discover');
+
+        await act(async () => button('NASA').click());
+        await later();
+        expect(bubble()).toBeNull();
+        expect(saved(api)).toEqual([]);
+
+        await act(async () => api.release());
+        await later();
+        expect(bubbleTitle()).toBe('Found Something Good?');
+        expect(button('NASA').hasAttribute('data-hinted')).toBe(true);
+        expect(saved(api)).toEqual([]);
     });
 
     test.each([['/discover'], ['/discover/nasa/x7Kp2mQa']])('following a feed at %s does what it says', async (address) => {
@@ -390,6 +434,15 @@ describe('one at a time', () => {
 
         document.cookie = verifyDismissedCookie('reader-a');
         await at.show('/category/design');
+        expect(bubbleTitle()).toBe('Give Design Its Own Look');
+    });
+
+    test('nor does it wait for one who has verified by changing the email in Settings', async () => {
+        const at = await visit('/all', { seen: ['tour-front-page'], verifyFor: 'reader-a', children: <ChangeEmail /> });
+
+        await press('Change Email');
+        await at.show('/category/design');
+
         expect(bubbleTitle()).toBe('Give Design Its Own Look');
     });
 

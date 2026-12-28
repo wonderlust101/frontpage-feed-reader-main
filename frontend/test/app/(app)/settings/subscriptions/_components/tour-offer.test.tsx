@@ -6,7 +6,8 @@ import { withDom } from '../../../../../helpers/dom';
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { Activity } from 'react';
-import { ArrivedOffer, TourOffer } from '../../../../../../src/app/(app)/settings/subscriptions/_components/tour-offer';
+import { TourNote } from '../../../../../../src/app/(app)/_components/tour-note';
+import { TourOffer } from '../../../../../../src/app/(app)/settings/subscriptions/_components/tour-offer';
 import { verifyDismissedCookie } from '../../../../../../src/features/auth/verify-dismissed';
 import { resetMedia } from '../../../../../helpers/media';
 import { CATEGORY_LIST, PREFERENCES, ReaderScreen, SUBSCRIPTION_LIST } from '../../../../../helpers/reader';
@@ -32,7 +33,7 @@ async function open(address: string, { feeds = 3, verifyFor = null, isKnown = tr
         <ReaderScreen lists={lists} verifyFor={verifyFor}>
             <main>
                 <Activity mode={isShown ? 'visible' : 'hidden'}>
-                    {isKnown ? <ArrivedOffer /> : <TourOffer hasJob={false} />}
+                    {isKnown ? <TourOffer /> : <TourNote page="subscriptions" />}
                     <h1 tabIndex={-1}>Subscriptions</h1>
                     <button type="button" data-tour="select-feeds">Select</button>
                 </Activity>
@@ -75,6 +76,28 @@ test.each([
     expect(note()).toBeNull();
 
     await at('view=feeds');
+    expect(note()).toBeNull();
+});
+
+test('nor when the manager cleans the address before the first frame', async () => {
+    search.params = new URLSearchParams('view=feeds&feed=s-ux');
+
+    const page = () => (
+        <ReaderScreen>
+            <main>
+                <TourOffer />
+                <h1 tabIndex={-1}>Subscriptions</h1>
+                <button type="button" data-tour="select-feeds">Select</button>
+            </main>
+        </ReaderScreen>
+    );
+    const { rerender } = render(page());
+
+    search.params = new URLSearchParams('view=feeds');
+    rerender(page());
+    await act(() => new Promise((done) => requestAnimationFrame(done)));
+    await settle();
+
     expect(note()).toBeNull();
 });
 

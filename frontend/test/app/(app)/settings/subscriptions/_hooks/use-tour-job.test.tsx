@@ -6,7 +6,7 @@ import { withDom } from '../../../../../helpers/dom';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Activity, type ReactNode } from 'react';
-import { TourOffer } from '../../../../../../src/app/(app)/settings/subscriptions/_components/tour-offer';
+import { TourNote } from '../../../../../../src/app/(app)/_components/tour-note';
 import { SubscriptionsManager } from '../../../../../../src/app/(app)/settings/subscriptions/_components/subscriptions-manager';
 import { SUBSCRIPTIONS_PAGE } from '../../../../../../src/lib/routes';
 import { stubApi, type ApiStub } from '../../../../../helpers/api';
@@ -41,7 +41,7 @@ function Page({ isShown = true, children }: { isShown?: boolean; children?: Reac
         <ReaderScreen>
             <main>
                 <Activity mode={isShown ? 'visible' : 'hidden'}>
-                    <TourOffer hasJob={false} />
+                    <TourNote page="subscriptions" />
                     <SubscriptionsManager />
                 </Activity>
                 {children}
@@ -95,10 +95,14 @@ async function tick(name: string) {
 const moveMenu = () => screen.getByRole('menu', { name: /^Move \d feeds? to/, hidden: true });
 
 async function moveTo(category: string) {
+    const trigger = screen.getByRole('button', { name: /^Move To/ });
+
     act(() => {
-        screen.getByRole('button', { name: /^Move To/ }).focus();
+        trigger.focus();
         moveMenu().showPopover();
     });
+    // As it closes, a browser gives the focus back to its button first.
+    moveMenu().addEventListener('toggle', () => trigger.focus(), { capture: true, once: true });
     await act(async () => {
         within(moveMenu()).getByRole('menuitem', { name: category, hidden: true }).click();
         await Bun.sleep(5);
@@ -195,6 +199,19 @@ describe('doing it', () => {
         expect(text()).toContain('Your feeds are where you put them.');
     });
 
+    test('a move the server refuses isn’t one: the goodbye takes its words back', async () => {
+        api.answer('PUT', '/api/subscriptions/category', { status: 500, body: { error: { code: 'internal', message: '', retryable: true } }, held: true });
+        await atTheBar();
+        await moveTo('Film');
+        expect(text()).toContain('Your feeds are where you put them.');
+
+        await act(async () => {
+            api.release();
+            await Bun.sleep(5);
+        });
+        expect(text()).toContain('Your feeds are just as you left them.');
+    });
+
     test('opening Move To and closing it again isn’t doing it', async () => {
         await atTheBar();
 
@@ -222,6 +239,76 @@ describe('doing it', () => {
         await later(STEP_DONE_MS + 50);
         expect(bubbleTitle()).toBe('Pick a Few Feeds');
     });
+});
+
+describe('the two feeds Next ticks', () => {
+    async function atTheBarByNext() {
+        await openSubscriptions();
+        await press('Show Me How');
+        await press('Next');
+        await press('Next');
+        expect(ticked()).toEqual(['Select CSS-Tricks', 'Select UX Collective']);
+    }
+
+    test('make room for the reader’s own first tick, so only that one moves', async () => {
+        api.answer('PUT', '/api/subscriptions/category', { status: 204 });
+        await atTheBarByNext();
+        await tick('Misc');
+        expect(ticked()).toEqual(['Select Misc']);
+
+        await moveTo('Film');
+        expect(api.requests.find(({ method }) => method === 'PUT')?.body).toEqual({ ids: ['s-misc'], categoryId: 'film' });
+    });
+
+    test('make room once: the ticks after it add up as always', async () => {
+        await atTheBarByNext();
+        await tick('Misc');
+        await tick('CSS-Tricks');
+
+        expect(ticked()).toEqual(['Select CSS-Tricks', 'Select Misc']);
+    });
+
+    test('both go when the reader unticks one of them', async () => {
+        await atTheBarByNext();
+        await tick('CSS-Tricks');
+
+        expect(ticked()).toEqual([]);
+    });
+
+    test('are the reader’s too with the box that ticks every feed', async () => {
+        await atTheBarByNext();
+        await act(async () => {
+            screen.getByRole('checkbox', { name: 'Select every feed shown' }).click();
+            await Bun.sleep(5);
+        });
+
+        expect(ticked()).toHaveLength(3);
+    });
+
+    test('are what the bar is about for a reader who uses it as it is', async () => {
+        api.answer('PUT', '/api/subscriptions/category', { status: 204 });
+        await atTheBarByNext();
+        await moveTo('Film');
+
+        expect(api.requests.find(({ method }) => method === 'PUT')?.body).toEqual({ ids: ['s-css', 's-ux'], categoryId: 'film' });
+    });
+});
+
+test('a search that matches no feed goes as the tour begins, so its steps have something to point at', async () => {
+    await openSubscriptions();
+
+    const field = screen.getByRole<HTMLInputElement>('searchbox');
+
+    fireEvent.change(field, { target: { value: 'no such feed' } });
+    await settle();
+    expect(screen.queryAllByRole('checkbox', { name: /^Select (CSS|UX|Misc)/ })).toEqual([]);
+
+    await press('Show Me How');
+    await press('Next');
+    await press('Next');
+
+    expect(field.value).toBe('');
+    expect(ticked()).toHaveLength(2);
 });
 
 describe('ending it early', () => {
@@ -281,6 +368,21 @@ describe('ending it early', () => {
         expect(ticked()).toEqual(['Select UX Collective']);
         expect(isSelecting()).toBe(true);
     });
+});
+
+test('Finish leaves what was ticked before the tour as well, and Select on', async () => {
+    await openSubscriptions();
+    await pressOnPage('Select');
+    await tick('UX Collective');
+    await press('Show Me How');
+    await press('Next');
+    expect(bubbleTitle()).toBe('Choose What Happens');
+
+    await press('Finish');
+    await settle();
+
+    expect(ticked()).toEqual(['Select UX Collective']);
+    expect(isSelecting()).toBe(true);
 });
 
 test('Done turns Select off also when it was on before the tour', async () => {

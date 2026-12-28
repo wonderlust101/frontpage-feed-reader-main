@@ -11,7 +11,7 @@ import { HINT_OF, TOUR_STEPS } from '@/features/hints/tour-steps';
 import { isDiscoverPath } from '@/lib/routes';
 import { useTour } from '../_hooks/use-tour';
 import { useVerifyDue } from '../_hooks/use-verify-due';
-import { useFollowStore } from '../_lib/follow-store';
+import { useFollows, useFollowStore } from '../_lib/follow-store';
 import { tipPageAt, tourPageAt } from '../_lib/tour-pages';
 import { useTourState } from '../_lib/tour-store';
 
@@ -27,10 +27,13 @@ export function TourLoader() {
     const isAddingFeed = useTourState((state) => state.isAddingFeed);
     const isVerifyDue = useVerifyDue();
     const follows = useFollowStore();
+    const isFollowing = useFollows((state) => Object.values(state.wishes).some(Boolean));
     const shownPath = useRef(pathname);
     const tipPage = isAddingFeed ? 'add-feed' : tipPageAt(pathname);
     const seen = tipPage && isSeen(HINT_OF[tipPage]) ? [HINT_OF[tipPage]] : [];
-    const isTipDue = tipPage !== null && dueHint({ verify: isVerifyDue, tour, seen, page: tipPage, feeds: 0, controls: [], hasJob: false }) === 'tip';
+    const isTipDue = tipPage !== null && dueHint({ verify: isVerifyDue, tour, seen, page: tipPage, feeds: 0, controls: [] }) === 'tip';
+    // While a follow is on its way: done if the server says yes, else the tip comes back.
+    const isTipHeld = isFollowing && tipPage === 'discover';
 
     // From one article to the next the tour goes along.
     const moved = useEffectEvent((from: string) => {
@@ -58,14 +61,14 @@ export function TourLoader() {
     });
 
     useEffect(() => follows.subscribe((now, was) => {
-        if (Object.keys(now.wishes).some((id) => now.wishes[id] && !was.wishes[id]))
+        if (now.filedIn !== was.filedIn)
             followed();
     }), [follows]);
 
     return (
         <>
-            {tour.kind !== 'idle' && tour.kind !== 'paused' && <TourGuide />}
-            {isTipDue && <TipGuide key={tipPage} page={tipPage} />}
+            {tour.kind !== 'idle' && tour.kind !== 'paused' && <TourGuide isFollowing={isFollowing} />}
+            {isTipDue && !isTipHeld && <TipGuide key={tipPage} page={tipPage} />}
         </>
     );
 }

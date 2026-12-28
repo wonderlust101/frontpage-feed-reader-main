@@ -37,13 +37,17 @@ export function useTourJob({ feeds, feedKeys, setSelecting, showFeeds }: TourJob
     const { next, send, setDone } = useTour();
     const step = useTourState(stepOf);
     const isOn = step !== null && feeds !== null;
-    const places = isOn ? placesOf(feeds) : null;
+    // Its goodbye says where the feeds are, and the server may still refuse the move.
+    const isOver = useTourState(({ tour }) => tour.kind === 'goodbye') && feeds !== null;
+    const places = isOn || isOver ? placesOf(feeds) : null;
     const before = useRef<Before>(null);
 
     const begin = useEffectEvent(() => {
-        const { selected, isSelecting } = settings.getState();
+        const { selected, isSelecting, actions } = settings.getState();
 
         before.current = { selected, isSelecting, places };
+        // One that matches no feed would leave the steps nothing to point at.
+        actions.setSearch('');
     });
 
     const putBack = useEffectEvent(() => {
@@ -61,7 +65,6 @@ export function useTourJob({ feeds, feedKeys, setSelecting, showFeeds }: TourJob
         }
 
         actions.selectAll(kept);
-        before.current = null;
     });
 
     // Select and the ticks, whoever changes them.
@@ -94,11 +97,11 @@ export function useTourJob({ feeds, feedKeys, setSelecting, showFeeds }: TourJob
         }
 
         if (step === CHOOSE && selected.size === 0)
-            actions.selectAll(feedKeys?.slice(0, TICKED_BY_NEXT) ?? []);
+            actions.tickForTour(feedKeys?.slice(0, TICKED_BY_NEXT) ?? []);
     });
 
     const compare = useEffectEvent(() => {
-        const hasMoved = places !== before.current?.places;
+        const hasMoved = before.current !== null && places !== before.current.places;
 
         tourStore.setState({ hasMoved });
 
@@ -134,9 +137,9 @@ export function useTourJob({ feeds, feedKeys, setSelecting, showFeeds }: TourJob
     }, [isOn, step]);
 
     useEffect(() => {
-        if (isOn)
+        if (isOn || isOver)
             compare();
-    }, [isOn, places]);
+    }, [isOn, isOver, places]);
 }
 
 function stepOf({ tour }: TourStoreState): number | null {
