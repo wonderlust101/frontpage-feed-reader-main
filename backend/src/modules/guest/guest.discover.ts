@@ -1,7 +1,7 @@
 import { and, count, desc, eq, gt, sql } from 'drizzle-orm';
 import type { CategoryColor, DiscoverResponse, DiscoverStory } from '@frontpage/shared';
 import { GUEST_WINDOW_DAYS } from '@frontpage/shared';
-import { CATALOGUE } from '@frontpage/shared/catalogue';
+import { CATALOGUE, MOODS } from '@frontpage/shared/catalogue';
 import type { Database } from '../../db';
 import { starterFeeds } from '../feeds/feeds.schema';
 import { proxiedLink } from '../images/images.links';
@@ -18,6 +18,9 @@ const NEWEST_SHOWN = 3;
 const BUSY_PER_DAY = 100;
 const BUSY_DAYS = 7;
 
+// Every catalogue category with its mood, in the moods' order.
+const CATEGORIES = MOODS.flatMap((mood) => mood.categories.map((id) => ({ ...CATALOGUE.find((category) => category.id === id)!, mood: mood.id })));
+
 // By title, as the guest feed list matches descriptions.
 const CATALOGUE_RANKS = new Map(CATALOGUE.flatMap((category) => category.feeds.map((feed) => [feed.title, feed.rank] as const)));
 
@@ -27,7 +30,7 @@ const CATALOGUE_RANKS = new Map(CATALOGUE.flatMap((category) => category.feeds.m
  *
  * @param db - Database to read.
  * @param now - The time the guest window and the busy days are counted back from.
- * @returns The categories in catalogue order, empty ones included, each with its feeds by rank. A failing feed is left
+ * @returns The categories in the moods' order, empty ones included, each with its feeds by rank. A failing feed is left
  * out, so the next in rank leads.
  */
 export async function getDiscover(db: Database, now = new Date()): Promise<DiscoverResponse> {
@@ -49,7 +52,7 @@ export async function getDiscover(db: Database, now = new Date()): Promise<Disco
         });
 
     return {
-        categories: CATALOGUE.map(({ id, mood, name, preset }) => ({
+        categories: CATEGORIES.map(({ id, mood, name, preset }) => ({
             id,
             mood,
             name,

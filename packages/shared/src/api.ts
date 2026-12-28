@@ -479,5 +479,6 @@ export interface DiscoverCategory {
 }
 
 export interface DiscoverResponse {
+    // In the order of MOODS, and of each mood's `categories`.
     categories: DiscoverCategory[];
 }

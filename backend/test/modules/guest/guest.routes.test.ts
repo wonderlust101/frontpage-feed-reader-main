@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { eq, sql } from 'drizzle-orm';
 import { slugify, type DiscoverResponse, type GuestFeedListResponse, type ItemCountsResponse, type ItemListResponse, type ItemResponse } from '@frontpage/shared';
-import { CATALOGUE } from '@frontpage/shared/catalogue';
+import { CATALOGUE, MOODS } from '@frontpage/shared/catalogue';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
 import { feedIdByUrl, newGuestItem } from '../../helpers/guest-seed';
 import { SAMPLE_UUID } from '../../helpers/factories';
@@ -329,7 +329,7 @@ describe('/api/guest/discover', () => {
         expect(res.headers.get('cache-control')).toBe('public, s-maxage=300, stale-while-revalidate=600');
         expect(res.headers.get('x-robots-tag')).toBe('noindex');
         expect(res.headers.get('set-cookie')).toBeNull();
-        expect(body.categories.map((category) => category.id)).toEqual(CATALOGUE.map((category) => category.id));
+        expect(body.categories.map((category) => category.id)).toEqual(MOODS.flatMap((mood) => mood.categories));
         expect(signedIn.status).toBe(200);
         expect(signedIn.headers.get('set-cookie')).toBeNull();
         expect(await signedIn.json()).toEqual(body);

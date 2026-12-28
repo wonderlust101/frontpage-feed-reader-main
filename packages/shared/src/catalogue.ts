@@ -3,14 +3,15 @@
 import data from '../data/frontpage-sample-feeds.json';
 import type { CategoryColor } from './api';
 
+// `categories` is the only place that ties a category to a mood, in the order Discover shows them.
 export const MOODS = [
-    { id: 'feed-me', name: 'Feed Me', color: 'coral' },
-    { id: 'teach-me', name: 'Teach Me Something', color: 'aqua' },
-    { id: 'pretty-things', name: 'Show Me Pretty Things', color: 'rose' },
-    { id: 'have-fun', name: 'Let’s Have Fun', color: 'tangerine' },
-    { id: 'catch-me-up', name: 'Catch Me Up', color: 'leaf' },
-    { id: 'get-nerdy', name: 'Let’s Get Nerdy', color: 'lilac' },
-] as const satisfies readonly { id: string; name: string; color: CategoryColor }[];
+    { id: 'feed-me', name: 'Feed Me', color: 'coral', categories: ['food-cooking', 'health-wellness'] },
+    { id: 'teach-me', name: 'Teach Me Something', color: 'aqua', categories: ['science', 'culture'] },
+    { id: 'pretty-things', name: 'Show Me Pretty Things', color: 'rose', categories: ['design', 'travel', 'environment'] },
+    { id: 'have-fun', name: 'Let’s Have Fun', color: 'tangerine', categories: ['gaming', 'sports', 'entertainment'] },
+    { id: 'catch-me-up', name: 'Catch Me Up', color: 'leaf', categories: ['world-news', 'business', 'finance'] },
+    { id: 'get-nerdy', name: 'Let’s Get Nerdy', color: 'lilac', categories: ['programming', 'artificial-intelligence', 'technology'] },
+] as const satisfies readonly { id: string; name: string; color: CategoryColor; categories: readonly string[] }[];
 
 export type MoodId = (typeof MOODS)[number]['id'];
 
@@ -30,13 +31,7 @@ export interface GuestCategory {
     id: string;
     name: string;
     preset: string;
-    mood: MoodId;
     feeds: GuestFeed[];
 }
 
-interface StoredCategory extends Omit<GuestCategory, 'mood'> { mood: string }
-
-// Typed before the cast, so a missing field fails the typecheck; only `mood` is left to test/catalogue.test.ts.
-const storedCategories: readonly StoredCategory[] = data.categories;
-
-export const CATALOGUE = storedCategories as readonly GuestCategory[];
+export const CATALOGUE: readonly GuestCategory[] = data.categories;

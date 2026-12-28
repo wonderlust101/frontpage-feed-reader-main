@@ -55,17 +55,10 @@ describe('CATALOGUE', () => {
         });
     });
 
-    test('sorts the 16 categories into the 6 moods', () => {
-        const byMood = MOODS.map((mood) => [mood.id, CATALOGUE.filter((category) => category.mood === mood.id).map((category) => category.id)]);
+    test('every category is in exactly one mood', () => {
+        const inMoods: string[] = MOODS.flatMap((mood) => mood.categories);
 
-        expect(Object.fromEntries(byMood)).toEqual({
-            'feed-me': ['health-wellness', 'food-cooking'],
-            'teach-me': ['science', 'culture'],
-            'pretty-things': ['design', 'environment', 'travel'],
-            'have-fun': ['gaming', 'entertainment', 'sports'],
-            'catch-me-up': ['world-news', 'business', 'finance'],
-            'get-nerdy': ['technology', 'artificial-intelligence', 'programming'],
-        });
+        expect(inMoods.sort()).toEqual(CATALOGUE.map((category) => category.id).sort());
     });
 
     test('ranks run from 1 to the number of feeds in each category', () => {

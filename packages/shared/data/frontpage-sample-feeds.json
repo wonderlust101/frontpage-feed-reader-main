@@ -7,7 +7,6 @@
             "id": "technology",
             "name": "Technology",
             "preset": "coral",
-            "mood": "get-nerdy",
             "feeds": [
                 {
                     "title": "The Verge",
@@ -79,7 +78,6 @@
             "id": "artificial-intelligence",
             "name": "Artificial Intelligence",
             "preset": "sky",
-            "mood": "get-nerdy",
             "feeds": [
                 {
                     "title": "OpenAI",
@@ -135,7 +133,6 @@
             "id": "world-news",
             "name": "World News",
             "preset": "leaf",
-            "mood": "catch-me-up",
             "feeds": [
                 {
                     "title": "BBC News",
@@ -207,7 +204,6 @@
             "id": "business",
             "name": "Business",
             "preset": "lilac",
-            "mood": "catch-me-up",
             "feeds": [
                 {
                     "title": "CNBC",
@@ -264,7 +260,6 @@
             "id": "finance",
             "name": "Finance",
             "preset": "tangerine",
-            "mood": "catch-me-up",
             "feeds": [
                 {
                     "title": "Investing.com",
@@ -322,7 +317,6 @@
             "id": "science",
             "name": "Science",
             "preset": "aqua",
-            "mood": "teach-me",
             "feeds": [
                 {
                     "title": "NASA",
@@ -387,7 +381,6 @@
             "id": "design",
             "name": "Design",
             "preset": "rose",
-            "mood": "pretty-things",
             "feeds": [
                 {
                     "title": "Smashing Magazine",
@@ -451,7 +444,6 @@
             "id": "programming",
             "name": "Programming",
             "preset": "coral",
-            "mood": "get-nerdy",
             "feeds": [
                 {
                     "title": "Hacker News",
@@ -523,7 +515,6 @@
             "id": "gaming",
             "name": "Gaming",
             "preset": "sky",
-            "mood": "have-fun",
             "feeds": [
                 {
                     "title": "IGN",
@@ -582,7 +573,6 @@
             "id": "entertainment",
             "name": "Entertainment",
             "preset": "leaf",
-            "mood": "have-fun",
             "feeds": [
                 {
                     "title": "Variety",
@@ -638,7 +628,6 @@
             "id": "sports",
             "name": "Sports",
             "preset": "lilac",
-            "mood": "have-fun",
             "feeds": [
                 {
                     "title": "ESPN",
@@ -695,7 +684,6 @@
             "id": "health-wellness",
             "name": "Health & Wellness",
             "preset": "tangerine",
-            "mood": "feed-me",
             "feeds": [
                 {
                     "title": "NPR Health",
@@ -735,7 +723,6 @@
             "id": "environment",
             "name": "Environment",
             "preset": "aqua",
-            "mood": "pretty-things",
             "feeds": [
                 {
                     "title": "Carbon Brief",
@@ -783,7 +770,6 @@
             "id": "travel",
             "name": "Travel",
             "preset": "rose",
-            "mood": "pretty-things",
             "feeds": [
                 {
                     "title": "Atlas Obscura",
@@ -823,7 +809,6 @@
             "id": "food-cooking",
             "name": "Food & Cooking",
             "preset": "coral",
-            "mood": "feed-me",
             "feeds": [
                 {
                     "title": "Smitten Kitchen",
@@ -871,7 +856,6 @@
             "id": "culture",
             "name": "Culture",
             "preset": "sky",
-            "mood": "teach-me",
             "feeds": [
                 {
                     "title": "The Atlantic",

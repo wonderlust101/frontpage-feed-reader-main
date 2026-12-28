@@ -66,14 +66,25 @@ describe('pickFeatured', () => {
 });
 
 describe('getDiscover', () => {
-    test('has every category in catalogue order with its mood, name and color, and its feeds by rank', async () => {
+    test('has every category by mood, in the design\'s order', async () => {
         const { categories } = await getDiscover(testDb.db, NOW);
-        const technology = categories.find(({ id }) => id === 'technology')!.feeds;
 
-        expect(categories.map(({ id, mood, name, color }) => [id, mood, name, color] as string[]))
-            .toEqual(CATALOGUE.map(({ id, mood, name, preset }) => [id, mood, name, preset]));
-        expect(technology.map((entry) => entry.title)).toEqual(ranked('technology').map((entry) => entry.title));
-        expect(technology.map((entry) => entry.description)).toEqual(ranked('technology').map((entry) => entry.description));
+        expect(categories.map(({ mood, id }) => `${mood}: ${id}`)).toEqual([
+            'feed-me: food-cooking', 'feed-me: health-wellness',
+            'teach-me: science', 'teach-me: culture',
+            'pretty-things: design', 'pretty-things: travel', 'pretty-things: environment',
+            'have-fun: gaming', 'have-fun: sports', 'have-fun: entertainment',
+            'catch-me-up: world-news', 'catch-me-up: business', 'catch-me-up: finance',
+            'get-nerdy: programming', 'get-nerdy: artificial-intelligence', 'get-nerdy: technology',
+        ]);
+    });
+
+    test('a category has the catalogue\'s name and color, and its feeds by rank', async () => {
+        const technology = await category('technology');
+
+        expect(technology).toMatchObject({ name: 'Technology', color: 'coral' });
+        expect(technology.feeds.map((entry) => entry.title)).toEqual(ranked('technology').map((entry) => entry.title));
+        expect(technology.feeds.map((entry) => entry.description)).toEqual(ranked('technology').map((entry) => entry.description));
     });
 
     test('leaves out a feed after 5 failed checks in a row, not 4, and number 2 then leads', async () => {
