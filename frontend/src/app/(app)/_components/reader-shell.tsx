@@ -59,10 +59,12 @@ import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
 import { usePathScope } from '../_hooks/use-reader-list';
 import { ReaderNavStoreProvider, useReaderNav } from '../_lib/reader-nav-store';
 import { SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
+import { UnverifiedContext } from '../_lib/tour-store';
 
 interface ReaderShellLists extends ReaderLists {
     sidebarSort: SidebarSort;
     readerKey: string;
+    unverifiedId: string | null;
     startLayout: PageLayout;
 }
 
@@ -95,7 +97,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                             <ReaderNavStoreProvider>
                                 <ShellToastHost>
                                     <ReaderShellContent account={account} readerKey={initial.readerKey}>
-                                        {children}
+                                        <UnverifiedContext value={initial.unverifiedId}>{children}</UnverifiedContext>
                                     </ReaderShellContent>
                                 </ShellToastHost>
                             </ReaderNavStoreProvider>
@@ -197,7 +199,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
 
         // Discover puts the focus on the card's Follow itself.
         if (href !== CHANGE_PASSWORD_HREF && href !== DELETE_ACCOUNT_HREF && !href.startsWith(`${DISCOVER_PAGE}?`))
-            focusPageHeading({ href });
+            focusPageHeading({ href, unlessAsked: true });
     }
 
     // `focusAt`: the rows to focus, the first one on screen (by its key where its href shows twice: a pinned feed's copy).

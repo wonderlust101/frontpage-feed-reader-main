@@ -68,7 +68,8 @@ export function useAnchor(bubble: RefObject<HTMLElement | null>, { id, target }:
         attributes.observe(document.body, { subtree: true, childList: true, attributeFilter: ['open', 'data-tour'] });
 
         // Captured, as a list's own scroll and a popover's toggle don't bubble. Focus: the keyboard's ring goes round the bubble's.
-        for (const type of ['scroll', 'resize', 'toggle', 'focusin', 'focusout'])
+        // A transition: a bar that fades in hides its controls until it has started.
+        for (const type of ['scroll', 'resize', 'toggle', 'focusin', 'focusout', 'transitionend'])
             window.addEventListener(type, look, { capture: true, passive: true, signal: listening.signal });
 
         // The on-screen keyboard resizes this one alone.

@@ -29,14 +29,16 @@ export function TourGuide() {
     const router = useRouter();
     const pointer = useMediaQuery('(pointer: coarse)', false) ? 'touch' : 'mouse';
     const isTyping = useSyncExternalStore(subscribeFocus, () => isTypingTarget(document.activeElement), () => false);
-    const { tour, done, setDone, send, next, pages } = useTour();
-    const controls = useControls(pathname);
-    const isHere = tour.kind === 'running' && tour.page === tourPageAt(pathname);
+    const { tour, done, story, setDone, send, next, pages } = useTour();
+    const page = tourPageAt(pathname);
+    const controls = useControls(pathname, page);
+    const isHere = tour.kind === 'running' && tour.page === page;
     // A step just done stands as it was, also when doing it took its control away.
     const here = done ?? controls;
     const current = isHere && here ? currentStep(tour.page, tour.step, here) : null;
     const isPageEmpty = isHere && controls !== null && current === null;
     const isGoingOn = done !== null && !isTyping;
+    const shownStep = done ? undefined : current?.index;
     const beforePress = useRef<readonly string[]>([]);
 
     useControlLayer(current?.step.target ?? null, (isOpen) => {
@@ -64,6 +66,7 @@ export function TourGuide() {
     }, []);
 
     const goOn = useEffectEvent(() => next(done ?? []));
+    const keepStep = useEffectEvent((step: number) => send({ type: 'shown', step }));
     const endStopped = useEffectEvent(end);
 
     // Never while the reader types (a category's new name): the next step would take the focus.
@@ -81,6 +84,11 @@ export function TourGuide() {
         if (isPageEmpty)
             goOn();
     }, [isPageEmpty]);
+
+    useEffect(() => {
+        if (shownStep !== undefined)
+            keepStep(shownStep);
+    }, [shownStep]);
 
     useEffect(() => {
         if (tour.kind !== 'stopped')
@@ -102,13 +110,19 @@ export function TourGuide() {
     }
 
     function openArticle() {
-        const story = firstStory();
+        const link = firstStory();
 
         send({ type: 'goOn' });
 
+        // Search has led to an article already.
+        if (page === 'article')
+            return;
+
         // Pressed as the reader would, so Back leads to its row.
-        if (story)
-            story.click();
+        if (link)
+            link.click();
+        else if (story)
+            router.push(story);
         else
             next([]);
     }
@@ -129,6 +143,7 @@ export function TourGuide() {
                     icon={done ? 'mark-read' : 'tour'}
                     title={done ? STEP_DONE : current.step.title}
                     text={current.step.text[pointer]}
+                    isTextHeard={done !== null}
                     onEscape={end}
                 >
                     <span className="mr-auto text-meta">{current.number} of {current.total}</span>

@@ -49,6 +49,12 @@ test('Take the Tour leads to the front page and starts the tour there, whatever 
 
     expect(link.getAttribute('href')).toBe('/all');
     expect(screen.getByRole('status').textContent).toBe('idle');
+
+    // Opened in a new tab: this one stays as it is.
+    for (const key of ['ctrlKey', 'metaKey'])
+        fireEvent.click(link, { [key]: true });
+
+    expect(screen.getByRole('status').textContent).toBe('idle');
     fireEvent.click(link);
     expect(screen.getByRole('status').textContent).toBe('front-page, step 0');
 });

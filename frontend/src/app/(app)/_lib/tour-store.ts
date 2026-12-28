@@ -2,6 +2,8 @@
 // the shell, so it goes along from page to page; after a reload only what the account remembers is left.
 
 import type { Hint } from '@frontpage/shared';
+import type { Route } from 'next';
+import { createContext } from 'react';
 import { createStore } from 'zustand/vanilla';
 import type { TourState } from '@/features/hints/tour-state';
 import { createStoreContext } from '@/lib/store-context';
@@ -10,14 +12,21 @@ export interface TourStoreState {
     tour: TourState;
     // From Take the Tour: every page again, seen or not. A page's own offer only goes on to the ones not seen yet.
     isWhole: boolean;
+    // The pages finished since Take the Tour.
+    finished: readonly Hint[];
     // The step on screen has just been done: the controls as they were before.
     done: readonly string[] | null;
+    // The front page's first story as its last step was done: the search it asks for may lead away from the list.
+    story: Route | null;
     // Over for this visit, whether or not the account could be told.
     ended: readonly Hint[];
 }
 
+// The reader's id while their "Verify your email" is still open on the front page; null once it is verified or closed.
+export const UnverifiedContext = createContext<string | null>(null);
+
 export const { Provider: TourStoreProvider, useSelect: useTourState, useStoreApi: useTourStore } = createStoreContext(createTourStore, 'useTourState');
 
 export function createTourStore() {
-    return createStore<TourStoreState>()(() => ({ tour: { kind: 'idle' }, isWhole: false, done: null, ended: [] }));
+    return createStore<TourStoreState>()(() => ({ tour: { kind: 'idle' }, isWhole: false, finished: [], done: null, story: null, ended: [] }));
 }

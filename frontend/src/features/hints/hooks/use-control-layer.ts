@@ -2,7 +2,7 @@
 // done by doing it, whichever way it was opened (Ctrl K never presses the button).
 
 import { useEffect, useEffectEvent } from 'react';
-import { findControl, OPEN_LAYERS, openLayerOf } from '../controls';
+import { OPEN_LAYERS, openLayerOf } from '../controls';
 
 export function useControlLayer(target: string | null, onChange: (isOpen: boolean) => void) {
     const report = useEffectEvent(onChange);
@@ -19,10 +19,9 @@ export function useControlLayer(target: string | null, onChange: (isOpen: boolea
             if (opened?.isConnected && opened.matches(OPEN_LAYERS))
                 return;
 
-            const control = findControl(name);
             const before = opened;
 
-            opened = control && openLayerOf(control);
+            opened = openLayerOf(name);
 
             if (opened)
                 report(true);

@@ -1,10 +1,11 @@
 // The tour across its pages: doing a step or pressing Next, the questions in between, every way to stop, and what waits.
 
-import { bubble, bubbleTitle, hideTour, opened, openPage, press, saved, settle, showTour, STORY, use } from '../../../helpers/tour';
+import { bubble, bubbleSays, bubbleTitle, hideTour, opened, openPage, press, saved, settle, showTour, STORY, use, type FakePage } from '../../../helpers/tour';
 import { navigations } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
+import type { Hint } from '@frontpage/shared';
 import { act, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import { useTour } from '../../../../src/app/(app)/_hooks/use-tour';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { resetMedia, setMedia } from '../../../helpers/media';
@@ -15,6 +16,7 @@ withDom();
 let api: ApiStub;
 
 const STEP_DONE_MS = 1400;
+const STOPPED_MS = 6000;
 
 const text = () => bubble()?.textContent ?? '';
 const later = (ms: number) => act(() => Bun.sleep(ms));
@@ -84,6 +86,7 @@ describe('a page’s steps', () => {
         await use('category-actions');
 
         expect(bubbleTitle()).toBe('That’s It!');
+        expect(bubbleSays()).toBe('That’s It!');
         expect(document.activeElement?.textContent).toBe('Search');
 
         await later(STEP_DONE_MS + 50);
@@ -117,6 +120,50 @@ describe('a page’s steps', () => {
         expect(bubbleTitle()).toBe('That’s It!');
         await later(STEP_DONE_MS + 50);
         expect(bubbleTitle()).toBe('Jump Anywhere');
+    });
+
+    test('nor to a step whose turn comes while the reader types: the only category, renamed with F2', async () => {
+        const page = await openPage('/all');
+
+        await press('Show Me Around');
+        await press('Next');
+
+        const field = screen.getByRole('textbox', { name: 'Name' });
+
+        await act(async () => field.focus());
+        await page.draw({ isRenaming: true });
+        expect(bubbleTitle()).toBe('Tidy Your Categories');
+        expect(document.activeElement === field).toBe(true);
+
+        await page.draw({ isRenaming: false });
+        await act(async () => field.blur());
+        expect(text()).toContain('2 of 3');
+        expect(bubbleTitle()).toBe('Tidy Your Categories');
+    });
+
+    test('a story that arrives after a tour began without one doesn’t throw it back to the first step', async () => {
+        const page = await openPage('/all', { hasStories: false });
+
+        await press('Show Me Around');
+        expect(text()).toContain('1 of 2');
+        expect(bubbleTitle()).toBe('Tidy Your Categories');
+
+        await page.draw({ hasStories: true });
+        expect(bubbleTitle()).toBe('Tidy Your Categories');
+        expect(text()).toContain('2 of 3');
+    });
+
+    test('stays while Aa and ⋯ move from the article’s row to its bar, as the reader scrolls', async () => {
+        const page = await openPage(STORY);
+
+        await press('Show Me Around');
+        await page.draw({ isBetweenBars: true });
+        expect(bubbleTitle()).toBe('Make It Comfortable');
+
+        await page.draw({ isBetweenBars: false });
+        expect(bubbleTitle()).toBe('Make It Comfortable');
+        expect(text()).toContain('1 of 2');
+        expect(saved(api)).toEqual([]);
     });
 
     test('the last step done takes the page with it, also when that took its control away', async () => {
@@ -189,7 +236,7 @@ describe('from page to page', () => {
         expect(bubble()).toBeNull();
     });
 
-    test('That’s Enough says where the tour is, and that leaves by itself', async () => {
+    test('That’s Enough says where the tour is, until Close', async () => {
         await atTheQuestion();
         await press('That’s Enough');
 
@@ -200,6 +247,86 @@ describe('from page to page', () => {
         expect(bubble()).toBeNull();
         expect(document.activeElement?.textContent).toBe('Front Page');
         expect(saved(api)).toEqual(['tour-front-page']);
+    });
+
+    test('or that leaves by itself', async () => {
+        await atTheQuestion();
+        jest.useFakeTimers();
+
+        try {
+            act(() => screen.getByRole('button', { name: 'That’s Enough' }).click());
+            act(() => void jest.advanceTimersByTime(STOPPED_MS - 1));
+            expect(bubbleTitle()).toBe('No Problem!');
+
+            act(() => void jest.advanceTimersByTime(1));
+            expect(bubble()).toBeNull();
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    describe('the search of the last step leads to another page', () => {
+        async function atTheSearch(start: FakePage = {}) {
+            const page = await openPage('/all', start);
+
+            await press(start.children ? 'Take the Tour' : 'Show Me Around');
+            await press('Next');
+            await press('Next');
+            expect(bubbleTitle()).toBe('Jump Anywhere');
+
+            return page;
+        }
+
+        test.each([
+            ['a page’s own tour', {}],
+            ['Take the Tour', { seen: ['tour-front-page', 'tour-article'] as Hint[], children: <TakeTheTour /> }],
+        ])('the question comes there, and Show Me opens the front page’s first story: %s', async (_which, start) => {
+            const page = await atTheSearch(start);
+
+            await use('palette');
+            await page.at('/feed/css-tricks');
+
+            expect(text()).toContain('Next: Reading an Article');
+            expect(screen.getByRole('img', { name: '1 of 2 pages seen' })).toBeDefined();
+
+            await press('Show Me');
+            expect(navigations).toEqual([STORY]);
+
+            await page.at(STORY);
+            expect(text()).toContain('Make It Comfortable');
+        });
+
+        test('on an article itself, Show Me starts right there', async () => {
+            const page = await atTheSearch();
+
+            await use('palette');
+            await page.at(STORY);
+            expect(text()).toContain('Next: Reading an Article');
+
+            await press('Show Me');
+            expect(text()).toContain('Make It Comfortable');
+            expect([...navigations, ...opened]).toEqual([]);
+        });
+
+        test('with no story to open it says goodbye there', async () => {
+            const page = await openPage('/all', { hasStories: false });
+
+            await press('Show Me Around');
+            await press('Next');
+            await use('palette');
+            await page.at('/feed/css-tricks');
+
+            expect(text()).toContain('That’s the Whole Tour!');
+        });
+
+        test('going on to yet another page ends it', async () => {
+            const page = await atTheSearch();
+
+            await use('palette');
+            await page.at('/feed/css-tricks');
+            await page.at('/settings');
+            expect(bubble()).toBeNull();
+        });
     });
 
     test('a page whose tour was seen before is not asked about', async () => {
@@ -221,6 +348,7 @@ describe('from page to page', () => {
         await press('Next');
 
         expect(text()).toContain('That’s the Whole Tour!');
+        expect(screen.getByRole('img', { name: '1 of 1 pages seen' })).toBeDefined();
         expect(saved(api)).toEqual(['tour-front-page']);
     });
 
@@ -234,6 +362,7 @@ describe('from page to page', () => {
 
         await page.draw({ isLoading: false });
         expect(text()).toContain('That’s the Whole Tour!');
+        expect(screen.getByRole('img', { name: '1 of 1 pages seen' })).toBeDefined();
         expect(saved(api)).toEqual(['tour-front-page']);
     });
 });
@@ -263,6 +392,16 @@ describe('Take the Tour', () => {
 
         expect(text()).toContain('Find Your Categories');
         expect(text()).toContain('1 of 2');
+    });
+
+    test('a page passed over isn’t in the row of pages, although its tour was seen before', async () => {
+        await openPage('/all', { seen: [...SEEN_IT_ALL.seen], hasStories: false, children: <TakeTheTour /> });
+        await press('Take the Tour');
+        await press('Next');
+        await press('Next');
+
+        expect(text()).toContain('That’s the Whole Tour!');
+        expect(screen.getByRole('img', { name: '1 of 1 pages seen' })).toBeDefined();
     });
 
     test('starts over when a tour is already showing', async () => {

@@ -24,9 +24,12 @@ export type TourEvent =
     // Next, or doing the step; also for a page that turns out to have none of its controls, which the tour then passes over.
     // `stops`: the pages after the front page the tour goes on to. `changed`: feeds were moved during the tour.
     | { type: 'next'; controls: readonly string[]; stops: readonly NextStop[]; changed: boolean }
+    // The step on screen, when the ones before it have no control: it doesn't go back to them should one turn up.
+    | { type: 'shown'; step: number }
     // Show Me.
     | { type: 'goOn' }
-    | { type: 'leave'; page: TourStop; hasOpenedStory: boolean }
+    // `page`: null for one the tour has nothing on.
+    | { type: 'leave'; page: TourStop | null; hasOpenedStory: boolean }
     // Resume Tour.
     | { type: 'resume' }
     // End Tour, That's Enough, Close or Escape.
@@ -47,6 +50,8 @@ export function tourReducer(state: TourState, event: TourEvent): TourState {
             return state;
         case 'next':
             return state.kind === 'running' ? goToNext(state, event) : state;
+        case 'shown':
+            return state.kind === 'running' ? { ...state, step: event.step } : state;
         case 'goOn':
             return state.kind === 'asking' ? { kind: 'running', page: state.next, step: 0 } : state;
         case 'leave':

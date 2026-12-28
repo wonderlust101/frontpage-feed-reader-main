@@ -6,6 +6,7 @@ import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { TourNote } from '../../../../src/app/(app)/_components/tour-note';
 import { VerifyEmailNotice } from '../../../../src/features/auth/components/verify-email-notice';
+import { verifyDismissedCookie } from '../../../../src/features/auth/verify-dismissed';
 import { DEVICE_REDUCES_MOTION } from '../../../../src/lib/preferences/reduced-motion';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { resetMedia, setMedia } from '../../../helpers/media';
@@ -57,6 +58,24 @@ describe('the offer', () => {
         expect(isShown()).toBe(false);
 
         await page.draw({ isLoading: false });
+        expect(isShown()).toBe(true);
+    });
+
+    test('stays while the article’s controls move to its bar, as the reader scrolls', async () => {
+        const page = await openPage('/all/x7Kp2mQa');
+
+        await page.draw({ isBetweenBars: true });
+        expect(isShown()).toBe(true);
+        expect(note()?.textContent).toContain('in 2 quick steps.');
+    });
+
+    test.each(['/all', '/all/x7Kp2mQa'])('waits on %s while “Verify your email” is still open, and comes once that is closed', async (address) => {
+        const page = await openPage(address, { unverifiedId: 'reader-a' });
+
+        expect(note()).toBeNull();
+
+        document.cookie = verifyDismissedCookie('reader-a');
+        await page.draw();
         expect(isShown()).toBe(true);
     });
 

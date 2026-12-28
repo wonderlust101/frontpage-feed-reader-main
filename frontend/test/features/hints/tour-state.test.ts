@@ -22,7 +22,7 @@ const paused = (page: TourPage, step: number): TourState => ({ kind: 'paused', p
 const asking = (next: NextStop): TourState => ({ kind: 'asking', next });
 
 const next = (controls: string[], more: { stops?: NextStop[]; changed?: boolean } = {}): TourEvent => ({ type: 'next', controls, stops: STOPS, changed: false, ...more });
-const leave = (page: TourStop, hasOpenedStory = false): TourEvent => ({ type: 'leave', page, hasOpenedStory });
+const leave = (page: TourStop | null, hasOpenedStory = false): TourEvent => ({ type: 'leave', page, hasOpenedStory });
 
 const after = (state: TourState, ...events: TourEvent[]) => events.reduce(tourReducer, state);
 
@@ -100,6 +100,14 @@ describe('doing a step, or pressing Next', () => {
 
     test('starts from the step that shows, when the first ones are missing', () => {
         expect(after(running('front-page', 0), next(['category-menu', 'search']))).toEqual(running('front-page', 2));
+    });
+
+    test('the step that shows is the one it is at, so one before it that turns up later doesn’t come back', () => {
+        const state = after(running('front-page', 0), { type: 'shown', step: 1 });
+
+        expect(state).toEqual(running('front-page', 1));
+        expect(after(state, leave('front-page'))).toEqual(paused('front-page', 1));
+        expect(after(IDLE, { type: 'shown', step: 1 })).toEqual(IDLE);
     });
 
     test('after the last step there is, asks about the next page', () => {
@@ -192,6 +200,13 @@ describe('leaving and coming back', () => {
     test('a question or a goodbye does not follow the reader to another page', () => {
         for (const state of [asking('article'), STOPPED, GOODBYE])
             expect(after(state, leave('front-page', true))).toEqual(IDLE);
+    });
+
+    test('nor from a page the tour has nothing on, while a tour on its way goes on', () => {
+        expect(after(asking('article'), leave(null))).toEqual(IDLE);
+
+        for (const state of [running('front-page', 0), paused('article', 1)])
+            expect(after(state, leave(null))).toEqual(state);
     });
 
     test('a waiting tour, or none, stays as it is', () => {

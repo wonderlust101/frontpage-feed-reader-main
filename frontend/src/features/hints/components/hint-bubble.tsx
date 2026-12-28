@@ -29,6 +29,8 @@ interface HintBubbleProps {
     title: string;
     // MORE and SEARCH_KEY in it are drawn as the ⋯ icon and the search shortcut.
     text: string;
+    // Read out before, with another title: only that is.
+    isTextHeard?: boolean;
     // A step's also while its control is out of sight; never from under an open menu or dialog.
     onEscape: () => void;
     // Its buttons, and what stands beside them.
@@ -52,7 +54,7 @@ const NUDGES_MS = [6000, 12_000];
 
 const FOCUSABLE = ':is(a[href], button, input, select, textarea, [tabindex]):not([tabindex="-1"], :disabled)';
 
-export function HintBubble({ id, target, keepClear, takesFocus = false, icon = 'tour', title, text, onEscape, children }: HintBubbleProps) {
+export function HintBubble({ id, target, keepClear, takesFocus = false, icon = 'tour', title, text, isTextHeard = false, onEscape, children }: HintBubbleProps) {
     const titleId = useId();
     const textId = useId();
     const bubbleRef = useRef<HTMLDivElement>(null);
@@ -167,7 +169,7 @@ export function HintBubble({ id, target, keepClear, takesFocus = false, icon = '
                 {isShown && !takesFocus && (
                     <>
                         <p>{title}</p>
-                        <p>{words}</p>
+                        {!isTextHeard && <p>{words}</p>}
                     </>
                 )}
             </div>

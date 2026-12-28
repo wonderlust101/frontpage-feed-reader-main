@@ -9,6 +9,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import { TourNote } from '../../src/app/(app)/_components/tour-note';
 import { LibrarySourceContext } from '../../src/app/(app)/_lib/library-source';
 import { READER_SOURCE } from '../../src/app/(app)/_lib/reader-source';
+import { UnverifiedContext } from '../../src/app/(app)/_lib/tour-store';
 import { DEVICE_REDUCES_MOTION } from '../../src/lib/preferences/reduced-motion';
 import type { ApiStub } from './api';
 import { setMedia } from './media';
@@ -23,6 +24,12 @@ export interface FakePage {
     hasStories?: boolean;
     // An article that didn't load: its title and nothing else.
     isBroken?: boolean;
+    // Aa and ⋯ on their way from the article's row to its bar: for a moment neither is there.
+    isBetweenBars?: boolean;
+    // The only category is a name field for now, without its ⋯.
+    isRenaming?: boolean;
+    // The reader whose "Verify your email" is still open.
+    unverifiedId?: string;
     children?: ReactNode;
 }
 
@@ -63,11 +70,11 @@ function FrontPage({ isLoading, hasStories = true }: FakePage) {
     );
 }
 
-function Article({ isLoading, isBroken }: FakePage) {
+function Article({ isLoading, isBroken, isBetweenBars }: FakePage) {
     return (
         <>
             {isLoading && <p data-skeleton>Loading</p>}
-            {!isLoading && !isBroken && (
+            {!isLoading && !isBroken && !isBetweenBars && (
                 <>
                     <button type="button" data-tour="reading-settings">Aa</button>
                     <Layer name="tuner" />
@@ -89,7 +96,7 @@ export function Reader({ lists, children }: { lists?: FixtureLists; children: Re
 }
 
 function Shell(page: FakePage) {
-    const { seen = [], feeds = 3, isPhone = false, children } = page;
+    const { seen = [], feeds = 3, isPhone = false, isRenaming = false, unverifiedId = null, children } = page;
     const lists = {
         categories: CATEGORY_LIST,
         subscriptions: { subscriptions: SUBSCRIPTION_LIST.subscriptions.slice(0, feeds) },
@@ -97,18 +104,20 @@ function Shell(page: FakePage) {
     };
 
     return (
-        <Reader lists={lists}>
-            <header>
-                {isPhone && <button type="button" data-tour="menu-button">Open Menu</button>}
-                <dialog data-testid="drawer" />
-                <button type="button" data-tour="search">Search</button>
-                <dialog data-testid="palette" />
-            </header>
-            {!isPhone && <span data-tour="category-menu"><button type="button">More for Design</button><Layer name="category-actions" /></span>}
-            <input aria-label="Name" />
-            <main>{path.name === '/all' ? <FrontPage {...page} /> : path.name === STORY ? <Article {...page} /> : <h1 tabIndex={-1}>Settings</h1>}</main>
-            {children}
-        </Reader>
+        <UnverifiedContext value={unverifiedId}>
+            <Reader lists={lists}>
+                <header>
+                    {isPhone && <button type="button" data-tour="menu-button">Open Menu</button>}
+                    <dialog data-testid="drawer" />
+                    <button type="button" data-tour="search">Search</button>
+                    <dialog data-testid="palette" />
+                </header>
+                {!isPhone && !isRenaming && <span data-tour="category-menu"><button type="button">More for Design</button><Layer name="category-actions" /></span>}
+                <input aria-label="Name" />
+                <main>{path.name === '/all' ? <FrontPage {...page} /> : path.name === STORY ? <Article {...page} /> : <h1 tabIndex={-1}>Settings</h1>}</main>
+                {children}
+            </Reader>
+        </UnverifiedContext>
     );
 }
 
@@ -187,6 +196,8 @@ export async function use(testId: string) {
 }
 
 export const bubble = () => document.querySelector<HTMLElement>('.hint-bubble');
+// What a screen reader is told of it without the focus moving there.
+export const bubbleSays = () => bubble()?.closest('[popover]')?.previousElementSibling?.textContent ?? null;
 export const bubbleTitle = () => bubble()?.querySelector('strong')?.textContent ?? null;
 export const note = () => screen.queryByRole('region', { name: 'Tour' });
 

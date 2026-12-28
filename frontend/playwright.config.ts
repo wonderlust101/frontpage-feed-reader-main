@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 // A port of its own: a run reuses whatever answers here, so nothing else may.
 const SITE = 'http://localhost:3219';
+// Stands in for the API, for the tests of a signed-in page.
+const API = 'http://localhost:3220';
 
 const isCi = Boolean(process.env.CI);
 
@@ -21,6 +23,8 @@ export default defineConfig({
         { name: 'firefox', use: devices['Desktop Firefox'], grep: /@every-browser/ },
         { name: 'webkit', use: devices['Desktop Safari'], grep: /@every-browser/ },
     ],
-    // The landing needs no API, so neither do these.
-    webServer: { command: 'bun run build && bun run start --port 3219', url: SITE, timeout: 180_000, reuseExistingServer: !isCi },
+    webServer: [
+        { command: 'bun e2e/reader-api.ts', url: `${API}/api/auth/get-session`, reuseExistingServer: !isCi },
+        { command: 'bun run build && bun run start --port 3219', url: SITE, env: { API_URL: API, NEXT_PUBLIC_API_URL: API }, timeout: 180_000, reuseExistingServer: !isCi },
+    ],
 });

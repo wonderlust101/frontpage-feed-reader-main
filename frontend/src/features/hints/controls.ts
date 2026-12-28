@@ -21,11 +21,13 @@ export function controlsOnPage(): string[] | null {
     return Array.from(new Set(names)).filter((name) => findControl(name));
 }
 
-// The menu, sheet or dialog that a control has open: right after it, or with it in the box that carries the name.
-export function openLayerOf(control: HTMLElement): Element | null {
-    const open = document.querySelectorAll(OPEN_LAYERS);
+// The menu, sheet or dialog that a control of that name has open: right after it, or with it in the box that carries the
+// name. Any of them, as each category has a ⋯.
+export function openLayerOf(name: string): Element | null {
+    const named = `[data-tour="${name}"]`;
+    const open = document.querySelectorAll<HTMLElement>(OPEN_LAYERS);
 
-    return Array.from(open).find((layer) => control.contains(layer) || layer.previousElementSibling === control) ?? null;
+    return Array.from(open).find((layer) => isSeen(layer) && (layer.closest(named) ?? layer.previousElementSibling?.matches(named))) ?? null;
 }
 
 // A menu, popover or dialog other than the bubble's own and the one its control is in.

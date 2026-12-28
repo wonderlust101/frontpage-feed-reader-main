@@ -34,7 +34,7 @@ afterEach(() => page.remove());
 
 describe('useControls', () => {
     test('names each control that shows, once', () => {
-        const { result } = renderHook(() => useControls('/all'));
+        const { result } = renderHook(() => useControls('/all', 'front-page'));
 
         expect(result.current).toEqual(['search', 'story-dot']);
     });
@@ -42,7 +42,7 @@ describe('useControls', () => {
     test('knows nothing while a skeleton stands in for the list, or before the page has its title', async () => {
         query('ul').setAttribute('data-skeleton', '');
 
-        const { result } = renderHook(() => useControls('/all'));
+        const { result } = renderHook(() => useControls('/all', 'front-page'));
 
         expect(result.current).toBeNull();
 
@@ -57,13 +57,13 @@ describe('useControls', () => {
     test('a page kept hidden behind this one counts for nothing', () => {
         query('main').insertAdjacentHTML('beforeend', '<div style="display: none"><p data-skeleton></p><i data-tour="follow"></i></div>');
 
-        const { result } = renderHook(() => useControls('/all'));
+        const { result } = renderHook(() => useControls('/all', 'front-page'));
 
         expect(result.current).toEqual(['search', 'story-dot']);
     });
 
     test('hears of a control that comes or goes, also by its style alone', async () => {
-        const { result } = renderHook(() => useControls('/all'));
+        const { result } = renderHook(() => useControls('/all', 'front-page'));
 
         await change(() => document.querySelectorAll('li').forEach((row) => row.remove()));
         expect(result.current).toEqual(['search']);
@@ -73,12 +73,43 @@ describe('useControls', () => {
     });
 
     test('keeps what it knew while the same page loads anew, but takes nothing along to another page', async () => {
-        const { result, rerender } = renderHook(({ path }) => useControls(path), { initialProps: { path: '/all' } });
+        const { result, rerender } = renderHook(({ path }) => useControls(path, null), { initialProps: { path: '/all' } });
 
         await change(() => query('ul').setAttribute('data-skeleton', ''));
         expect(result.current).toEqual(['search', 'story-dot']);
 
         rerender({ path: '/all/x7Kp2mQa' });
         expect(result.current).toBeNull();
+    });
+
+    test('once the page had a control of its tour, all of them gone means out of sight: what was there still counts', async () => {
+        query('ul').innerHTML = '<li><button data-tour="reading-settings">Aa</button></li>';
+
+        const { result } = renderHook(() => useControls('/all/x7Kp2mQa', 'article'));
+
+        await change(() => query('[data-tour="reading-settings"]').style.setProperty('display', 'none'));
+        expect(result.current).toEqual(['search', 'reading-settings']);
+    });
+
+    test('a page that never had one says so', async () => {
+        query('ul').innerHTML = '';
+
+        const { result } = renderHook(() => useControls('/all/x7Kp2mQa', 'article'));
+
+        expect(result.current).toEqual(['search']);
+    });
+
+    test('while the reader types, as in the name field in a row’s place, nothing has gone or come', async () => {
+        query('ul').insertAdjacentHTML('afterend', '<input aria-label="Name">');
+
+        const { result } = renderHook(() => useControls('/all', 'front-page'));
+
+        query('input').focus();
+        await change(() => query('ul').remove());
+        expect(result.current).toEqual(['search', 'story-dot']);
+
+        // Looked at again as the field is left.
+        await change(() => query('input').blur());
+        expect(result.current).toEqual(['search']);
     });
 });

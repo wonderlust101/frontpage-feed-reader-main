@@ -127,4 +127,19 @@ describe('app layout', () => {
 
         expect((await shell.props.lists).startLayout).toBe(startLayout);
     });
+
+    test.each([
+        ['whose email isn’t verified', false, null, 'reader-a'],
+        ['who closed that notice', false, 'reader-a', null],
+        ['whose email is verified', true, null, null],
+    ])('says of a reader %s whether “Verify your email” is still open, for the tour', async (_who, emailVerified, closedBy, unverifiedId) => {
+        request.cookie = `better-auth.session_token=abc${closedBy ? `; frontpage-verify-dismissed=${closedBy}` : ''}`;
+        api.answer('GET', '/api/auth/get-session', { body: { session: {}, user: { id: 'reader-a', name: 'Ada', email: 'ada@example.com', emailVerified } } });
+        api.answer('GET', /^\/api\//, {}, {}, {});
+
+        const reader = await shellFor();
+        const shell = (await reader.type(reader.props)) as ReactElement<{ lists: Promise<{ unverifiedId: string | null }> }>;
+
+        expect((await shell.props.lists).unverifiedId).toBe(unverifiedId);
+    });
 });

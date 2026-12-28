@@ -9,7 +9,8 @@ import { useEffect, useEffectEvent, useRef } from 'react';
 import { useTour } from '../_hooks/use-tour';
 import { tourPageAt } from '../_lib/tour-pages';
 
-const TourGuide = dynamic(() => import('./tour-guide').then((module) => module.TourGuide), { ssr: false });
+// Its code may not come (offline, or an old tab after a deploy): the tour ends then, not the whole page.
+const TourGuide = dynamic(() => import('./tour-guide').then((module) => module.TourGuide, () => LostGuide), { ssr: false });
 
 export function TourLoader() {
     const pathname = usePathname();
@@ -21,7 +22,7 @@ export function TourLoader() {
         const page = tourPageAt(from);
         const next = tourPageAt(pathname);
 
-        if (page && page !== next)
+        if (page ? page !== next : from !== pathname)
             leave(page, next === 'article');
     });
 
@@ -31,4 +32,13 @@ export function TourLoader() {
     }, [pathname]);
 
     return tour.kind !== 'idle' && tour.kind !== 'paused' && <TourGuide />;
+}
+
+function LostGuide() {
+    const { giveUp } = useTour();
+    const end = useEffectEvent(giveUp);
+
+    useEffect(() => end(), []);
+
+    return null;
 }

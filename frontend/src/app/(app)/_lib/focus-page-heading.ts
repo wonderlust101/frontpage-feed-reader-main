@@ -15,6 +15,8 @@ interface PageToFocus {
     onlyIfLost?: boolean;
     // The page stays where the reader has it.
     preventScroll?: boolean;
+    // The tour's question may come as the page does, and then keeps the focus.
+    unlessAsked?: boolean;
 }
 
 export function focusPageHeading(page: PageToFocus, until = performance.now() + HEADING_WAIT_MS) {
@@ -24,6 +26,9 @@ export function focusPageHeading(page: PageToFocus, until = performance.now() + 
     const heading = window.location.pathname === page.href.split(/[?#]/)[0]
         ? Array.from(document.querySelectorAll<HTMLElement>('main h1[tabindex="-1"]')).find((element) => (page.title === undefined || element.textContent?.trim() === page.title) && element.checkVisibility())
         : undefined;
+
+    if (heading && page.unlessAsked && document.activeElement?.closest('.hint-bubble:has(.hint-pages)'))
+        return;
 
     if (heading)
         heading.focus({ preventScroll: page.preventScroll });

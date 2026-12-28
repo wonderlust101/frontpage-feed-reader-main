@@ -4,11 +4,12 @@
 // rest of a tour that was left halfway. It never starts by itself.
 
 import { useQuery } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { use, useRef, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { isVerifyDismissedInBrowser } from '@/features/auth/verify-dismissed';
 import { dueHint } from '@/features/hints/due-hint';
 import { useControls } from '@/features/hints/hooks/use-controls';
 import { stepsLeft } from '@/features/hints/tour-state';
@@ -18,6 +19,7 @@ import { tokenEasing } from '@/lib/token-easing';
 import { useTour } from '../_hooks/use-tour';
 import { focusPageHeading } from '../_lib/focus-page-heading';
 import { useLibrarySource } from '../_lib/library-source';
+import { UnverifiedContext } from '../_lib/tour-store';
 
 // The pages with a note of their own so far.
 type NotePage = 'front-page' | 'article';
@@ -53,7 +55,7 @@ export function TourNote({ page }: { page: NotePage }) {
 }
 
 function Note({ page, feeds }: NoteProps) {
-    const controls = useControls(page);
+    const controls = useControls(page, page);
     const due = useDueNote({ page, feeds }, controls);
     const { tour, start, send } = useTour();
     const feedback = useFeedbackActions();
@@ -112,13 +114,21 @@ function Note({ page, feeds }: NoteProps) {
     );
 }
 
-// Which of the two is due here. The email notice stands in the note's place until it is closed, so it is never up beside it.
+// Which of the two is due here. Not before "Verify your email" is closed, which only the front page shows.
 function useDueNote({ page, feeds }: NoteProps, controls: readonly string[] | null): 'offer' | 'resume' | null {
     const { tour, isSeen } = useTour();
+    const unverified = use(UnverifiedContext);
+    // The browser's own answer each time: the notice may have been closed since the shell was drawn.
+    const verify = useSyncExternalStore(hearNothing, () => unverified !== null && !isVerifyDismissedInBrowser(unverified), () => unverified !== null);
     const seen = isSeen(HINT_OF[page]) ? [HINT_OF[page]] : [];
-    const due = dueHint({ verify: false, tour, seen, page, feeds, controls: controls ?? EVERY_CONTROL, hasJob: false });
+    const due = dueHint({ verify, tour, seen, page, feeds, controls: controls ?? EVERY_CONTROL, hasJob: false });
 
     return due === 'offer' || due === 'resume' ? due : null;
+}
+
+// A cookie says nothing when it changes.
+function hearNothing(): () => void {
+    return () => {};
 }
 
 // Its words fade first, then what is under it glides up into its room. The focus goes to the page's title.

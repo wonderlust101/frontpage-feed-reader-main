@@ -2,8 +2,9 @@
 
 import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
-import { act, renderHook } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { PopoverMenu } from '../../../../src/components/ui/popover-menu';
 import { useControlLayer } from '../../../../src/features/hints/hooks/use-control-layer';
 
 withDom();
@@ -53,6 +54,42 @@ describe('useControlLayer', () => {
         }
 
         expect(heard).toEqual([true, false, true, false]);
+    });
+
+    test('the menu of any control with that name counts, not only the first one’s', async () => {
+        page.insertAdjacentHTML('beforeend', '<span data-tour="category-menu"><button>More</button><div popover="auto" id="second-menu"></div></span>');
+        watch('category-menu');
+        await change(() => query('#second-menu').showPopover());
+        await change(() => query('#second-menu').hidePopover());
+
+        expect(heard).toEqual([true, false]);
+    });
+
+    test('a real menu: its own button opens and closes it', async () => {
+        function Watched() {
+            useControlLayer('article-menu', (isOpen) => heard.push(isOpen));
+
+            return (
+                <span data-tour="article-menu">
+                    <PopoverMenu label="Actions" placement="below" role="menu" trigger="Open Actions" triggerClassName="">Copy Link</PopoverMenu>
+                </span>
+            );
+        }
+
+        render(<Watched />);
+
+        for (let times = 0; times < 2; times++)
+            await change(() => screen.getByRole('button', { name: 'Open Actions' }).click());
+
+        expect(heard).toEqual([true, false]);
+    });
+
+    test('a page kept hidden, its menu still open, is not heard', async () => {
+        page.insertAdjacentHTML('beforeend', '<div style="display: none"><span data-tour="article-menu"><div popover="auto" id="kept"></div></span></div>');
+        query('#kept').showPopover();
+        watch('article-menu');
+
+        expect(heard).toEqual([]);
     });
 
     test("another control's menu is none of its business", async () => {

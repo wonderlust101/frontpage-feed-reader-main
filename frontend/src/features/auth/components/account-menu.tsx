@@ -3,6 +3,7 @@
 
 import type { Route } from 'next';
 import type { SessionUser } from '@frontpage/shared';
+import type { MouseEvent } from 'react';
 import { PopoverMenu } from '@/components/ui/popover-menu';
 import { Icon } from '@/components/ui/icon';
 import { TextLink } from '@/components/ui/text-link';
@@ -15,7 +16,7 @@ interface AccountMenuProps {
     user: Pick<SessionUser, 'name' | 'email' | 'emailVerified'>;
     settingsHref: Route;
     // As its link leads to the front page, where the tour starts. None where there is no tour (/design-system).
-    onTakeTour?: () => void;
+    onTakeTour?: (event: MouseEvent) => void;
 }
 
 export function AccountMenu({ user, settingsHref, onTakeTour }: AccountMenuProps) {

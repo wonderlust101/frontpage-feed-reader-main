@@ -204,6 +204,16 @@ describe('a tip', () => {
     });
 });
 
+describe('a step just done', () => {
+    test('is read out by its title alone: its words were heard as it started', () => {
+        const { rerender } = render(<Page takesFocus />);
+
+        rerender(<Page title="That’s It!" isTextHeard />);
+
+        expect(spoken()).toBe('That’s It!');
+    });
+});
+
 describe('ending', () => {
     test('Escape ends it, wherever the focus is', () => {
         render(<Page />);
