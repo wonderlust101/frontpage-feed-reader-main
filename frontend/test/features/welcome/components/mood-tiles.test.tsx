@@ -6,8 +6,10 @@ import { describe, expect, mock, test } from 'bun:test';
 import { MOODS } from '@frontpage/shared/catalogue';
 import { MoodTiles } from '../../../../src/features/welcome/components/mood-tiles';
 import { smallDiscover } from '../../../helpers/small-discover';
+import { withImagesOnTheirWay } from '../../../helpers/images';
 
 withDom();
+withImagesOnTheirWay();
 
 const TODAY = smallDiscover();
 
@@ -56,16 +58,16 @@ describe('MoodTiles', () => {
         expect(loading.slice(3).flat().every((value) => value === 'lazy')).toBe(true);
     });
 
-    test("a photo that fails leaves its mood's color", () => {
+    test("a photo that fails gives way to its mood's color", () => {
         render(<MoodTiles categories={TODAY.categories} picked={[]} onToggle={() => {}} />);
 
-        const [photo] = photosOf(screen.getByRole('checkbox', { name: /Feed Me/ }));
+        const tile = screen.getByRole('checkbox', { name: /Feed Me/ }).closest('label')!;
 
-        fireEvent.error(photo!);
+        fireEvent.error(photosOf(tile)[0]!);
 
-        expect(photo!.isConnected).toBe(true);
-        expect(photo!.alt).toBe('');
-        expect(photo!.closest('label')!.style.getPropertyValue('--mood')).toBe('var(--color-field-coral)');
-        expect(photo!.className).toContain('mood-photo');
+        expect(photosOf(tile)).toHaveLength(1);
+        // Its place stays, in the color the tile gives it.
+        expect(tile.querySelectorAll('.mood-photo')).toHaveLength(2);
+        expect(tile.style.getPropertyValue('--mood')).toBe('var(--color-field-coral)');
     });
 });

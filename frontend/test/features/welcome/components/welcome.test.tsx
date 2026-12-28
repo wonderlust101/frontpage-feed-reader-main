@@ -19,7 +19,7 @@ const NEED = 'Pick at least one, or skip for now.';
 const FAILURE: WelcomeFailure = { title: 'Couldn’t Save That', reason: 'You’re offline. Reconnect, then try again.' };
 
 function open(props: Partial<WelcomeProps> = {}) {
-    return render(<Welcome readerName="Sam" discover={TODAY} startingPicks={NO_PICKS} onPicksChange={() => {}} onSkip={async () => null} {...props} />);
+    return render(<Welcome readerName="Sam" discover={TODAY} startingPicks={NO_PICKS} onPicksChange={() => {}} onFollow={async () => null} onSkip={async () => null} {...props} />);
 }
 
 const mood = (name: string) => screen.getByRole<HTMLInputElement>('checkbox', { name: new RegExp(name) });

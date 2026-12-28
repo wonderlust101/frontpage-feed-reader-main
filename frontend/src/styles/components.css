@@ -877,24 +877,28 @@
         rotate: -4deg;
     }
 
-    /* Settings' home sticker sheet (the home's one Play surface): paper with a dot grid in light, ground 2 in dark, edged */
-    /* in --sheet-edge (ink on light, paper on dark). A column beside the tiles from xl, a band above them from lg, then */
-    /* the phone's short sheet with the account's actions inside it. Decal geometry is fixed: never random in render. */
-    .id-sheet {
+    /* Sticker paper: a dot grid on paper in light, on ground 2 in dark, edged in --sheet-edge (ink on light, paper on dark). */
+    /* Settings' home and the welcome's feeds are on it. */
+    .sticker-paper {
         --sheet-edge: light-dark(var(--color-on-field), var(--color-paper));
 
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-        overflow: hidden;
-        padding: 1rem 1.25rem;
         border: 1.5px solid var(--sheet-edge);
         border-radius: var(--radius-stage);
         background-color: light-dark(var(--color-paper), var(--color-ground-2));
         background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--sheet-edge) 16%, transparent) 1px, transparent 0);
         background-size: 14px 14px;
         color: var(--color-ink);
+    }
+
+    /* Settings' home sticker sheet (the home's one Play surface). A column beside the tiles from xl, a band above them from */
+    /* lg, then the phone's short sheet with the account's actions inside it. Decal geometry is fixed: never random in render. */
+    .id-sheet {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        overflow: hidden;
+        padding: 1rem 1.25rem;
     }
 
     .id-decal-wrap {

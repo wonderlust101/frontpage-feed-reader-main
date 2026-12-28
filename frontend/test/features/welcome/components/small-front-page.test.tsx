@@ -3,27 +3,22 @@
 
 import { withDom } from '../../../helpers/dom';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { LatestStory, SmallFrontPage } from '../../../../src/features/welcome/components/small-front-page';
 import { NO_PICKS, toggleMood, type Picks } from '../../../../src/features/welcome/picks';
 import { smallDiscover, story } from '../../../helpers/small-discover';
+import { withImagesOnTheirWay } from '../../../helpers/images';
 
 withDom();
+withImagesOnTheirWay();
 
 const TEACH_ME = toggleMood(NO_PICKS, 'teach-me');
 const LEAD = story('lead', 12, 'https://api.test/lead.webp');
 const SECOND = story('second', 10);
 const TODAY = smallDiscover({ changes: { 'Science 1': { newest: [LEAD] }, 'Culture 2': { newest: [SECOND] } } });
 
-// happy-dom loads no images and calls each one done, which a failed one is.
-const complete = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'complete')!;
-
-beforeEach(() => void Object.defineProperty(HTMLImageElement.prototype, 'complete', { get: () => false, configurable: true }));
-
-afterEach(() => void Object.defineProperty(HTMLImageElement.prototype, 'complete', complete));
-
 function open(picks: Picks) {
-    return <SmallFrontPage readerName="Sam" discover={TODAY} picks={picks} isUntouched />;
+    return <SmallFrontPage readerName="Sam" discover={TODAY} picks={picks} isUntouched isFirstLook />;
 }
 
 describe('SmallFrontPage', () => {

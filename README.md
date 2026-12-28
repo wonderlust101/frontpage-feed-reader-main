@@ -487,6 +487,8 @@ A new reader picks moods on page 1, meets their feeds on page 2, and follows the
 
 - **It follows and saves nothing itself.** `Welcome` takes the Discover answer, the reader's name and their earlier picks, and tells its caller about every change, Follow and Skip. The caller answers with what went wrong, or leaves the page.
 - **One design on every screen.** Less room gives fewer tiles beside each other, never smaller text. Its styles sit beside its components, so no other page waits for them.
+- **Page 2 is in the address** (`?page=feeds`, set with the browser's history), so Back returns to page 1 with every pick, and a reload stays where the reader was.
+- **Enough is already on.** The three most dependable feeds of each category start on, one mood shows at a time, and Follow counts the feeds of every picked mood, so one press finishes it. Its check boxes are lemon stickers, the only ones in the app that aren't ink.
 - **The page's place is plain CSS.** From 960px the page stands in the middle of the screen, measured on page 1, and page 2 grows downward from the same spot. No script moves it, so nothing jumps while the page loads.
 
 ### Photo credits

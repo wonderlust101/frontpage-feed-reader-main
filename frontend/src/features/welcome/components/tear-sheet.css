@@ -1,0 +1,322 @@
+/* The feeds' sticker sheet. The tear line runs from top to bottom beside what the reader starts with; on a phone it runs across, under */
+/* each category's first feeds. The sheet goes by its own width in the reader's own text size (em), not the screen's. */
+@layer components {
+    .welcome-sheet {
+        /* The room at its sides. */
+        --pad: 1.75rem;
+        /* The column with the categories' names. */
+        --names: 12rem;
+        /* Where the tear line runs: how much of the rest is what the reader starts with. */
+        --start: 3fr;
+        --rest: 5fr;
+        --tear-at: 0.375;
+        /* From one feed to the next. */
+        --between: 0.75rem;
+        --tear: 2px dashed color-mix(in oklab, var(--welcome-edge) 40%, transparent);
+
+        container: sheet / inline-size;
+        margin-top: 2rem;
+        font-size: calc(1rem * var(--text-scale));
+    }
+
+    .tear-sheet {
+        display: grid;
+        padding-inline: var(--pad);
+    }
+
+    /* All of them in one place, so on a computer every mood's sheet is as tall as the tallest. */
+    .tear-panel {
+        position: relative;
+        grid-area: 1 / 1;
+        min-width: 0;
+    }
+
+    .tear-panel:not([data-open]) {
+        visibility: hidden;
+    }
+
+    .tear-panel::before {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        left: calc(var(--names) + (100% - var(--names)) * var(--tear-at));
+        border-left: var(--tear);
+    }
+
+    /* With one mood there is no strip above. */
+    .tear-panel:only-child {
+        padding-top: 0.25rem;
+    }
+
+    .tear-heads {
+        display: grid;
+        grid-template-columns: var(--names) minmax(0, var(--start)) minmax(0, var(--rest));
+        padding-top: 0.625rem;
+        font-family: var(--font-display);
+        font-size: var(--text-ui);
+        font-weight: 700;
+    }
+
+    .tear-heads > :first-child {
+        grid-column: 2;
+    }
+
+    .tear-heads > :last-child,
+    .tear-rest {
+        padding-left: 1.75rem;
+    }
+
+    .tear-category {
+        display: grid;
+        grid-template-columns: var(--names) minmax(0, 1fr);
+    }
+
+    .tear-label {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        align-self: center;
+        gap: 0.5rem 0.625rem;
+        min-height: 2.75rem;
+        padding-right: 1.25rem;
+        cursor: pointer;
+    }
+
+    .tear-tape {
+        flex: 1 0 100%;
+        min-width: 0;
+    }
+
+    .tear-count {
+        color: var(--color-ink-2);
+        font-size: var(--text-meta);
+    }
+
+    .tear-feeds {
+        display: grid;
+        grid-template-columns: minmax(0, var(--start)) minmax(0, var(--rest));
+    }
+
+    .tear-start,
+    .tear-rest {
+        display: grid;
+        align-content: start;
+        gap: var(--between);
+        padding-block: 1.25rem 0.5rem;
+    }
+
+    .tear-start {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        padding-right: 0.75rem;
+    }
+
+    .tear-rest {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .tear-more {
+        display: none;
+    }
+
+    @media (width < 115rem) {
+        .welcome-sheet {
+            --pad: 1.25rem;
+            --names: 9.75rem;
+            --between: 0.375rem;
+        }
+
+        .tear-start {
+            padding-right: 0.375rem;
+        }
+
+        .tear-heads > :last-child,
+        .tear-rest {
+            padding-left: 1.125rem;
+        }
+    }
+
+    @media (width < 100rem) {
+        .welcome-sheet {
+            --pad: 1.125rem;
+            --names: 8.25rem;
+
+            margin-top: 1.5rem;
+        }
+
+        .tear-start,
+        .tear-rest {
+            row-gap: 0.5rem;
+        }
+
+        @container sheet (width >= 61.5em) {
+            .tear-label {
+                padding-right: 0.75rem;
+            }
+
+            .tear-tape > .lib-tape {
+                padding-inline: 0.5rem;
+                font-size: calc(0.875rem * var(--text-scale));
+            }
+        }
+    }
+
+    /* No room for a column of names: a category's name stands over its stickers. The steps come from the longest feed names: a */
+    /* sticker needs 6.25rem from one to the next. */
+    @container sheet (width < 61.5em) {
+        .tear-heads {
+            grid-template-columns: minmax(0, var(--start)) minmax(0, var(--rest));
+        }
+
+        .tear-heads > :first-child {
+            grid-column: 1;
+        }
+
+        .tear-panel::before {
+            left: calc(100% * var(--tear-at));
+        }
+
+        .tear-category {
+            display: block;
+            padding-top: 0.875rem;
+        }
+
+        .tear-label {
+            flex-wrap: nowrap;
+            gap: 0.75rem;
+            padding-right: 0;
+        }
+
+        .tear-tape {
+            flex: none;
+            max-width: 100%;
+        }
+
+        .tear-feeds {
+            margin-top: 0.375rem;
+        }
+
+        .tear-start,
+        .tear-rest {
+            padding-block: 0.875rem 0.25rem;
+        }
+    }
+
+    @container sheet (width < 53em) {
+        .tear-sheet {
+            --rest: 4fr;
+            --tear-at: 0.42857;
+        }
+
+        .tear-rest {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    @container sheet (width < 48em) {
+        .tear-sheet {
+            --rest: 3fr;
+            --tear-at: 0.5;
+        }
+
+        .tear-rest {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    /* A phone: the sheet tears across, under what the reader starts with. */
+    @container sheet (width < 40.75em) {
+        .tear-sheet {
+            --between: 0.5rem;
+        }
+
+        .tear-heads,
+        .tear-panel::before {
+            display: none;
+        }
+
+        .tear-category {
+            padding-bottom: 0.625rem;
+        }
+
+        .tear-category + .tear-category {
+            border-top: 1.5px solid color-mix(in oklab, var(--welcome-edge) 22%, transparent);
+        }
+
+        .tear-count {
+            margin-left: auto;
+        }
+
+        .tear-feeds {
+            display: block;
+        }
+
+        .tear-start,
+        .tear-rest {
+            grid-template-columns: repeat(auto-fill, minmax(max(4.75em, var(--cell, 17.5%)), 1fr));
+            row-gap: 0.625rem;
+            padding-inline: 0;
+        }
+
+        .tear-more {
+            display: block;
+            margin: 0.5rem calc(var(--pad) * -1) 0;
+            padding: 0.625rem var(--pad) 0;
+            border-top: var(--tear);
+            font: 700 var(--text-ui) / 1.4 var(--font-display);
+        }
+    }
+
+    @container sheet (width < 34em) {
+        .tear-feeds {
+            --cell: 30%;
+        }
+    }
+
+    /* The buttons stand at the bottom of the screen here, so a mood's sheet may be as long as its own feeds. */
+    @media (width < 60rem) {
+        .tear-panel:not([data-open]) {
+            display: none;
+        }
+    }
+
+    @media (60rem <= width < 100rem) and (height < 47rem) {
+        .welcome-sheet {
+            margin-top: 1.125rem;
+        }
+    }
+
+    @media (30rem <= width < 60rem) and (height < 32rem) {
+        .welcome-sheet {
+            margin-top: 0.5rem;
+        }
+    }
+
+    @media (width < 40rem) {
+        .welcome-sheet {
+            --pad: 0.875rem;
+
+            margin-top: calc(0.625rem + var(--air) + var(--low) * 0.375);
+        }
+
+        .tear-sheet {
+            padding-bottom: 0.5rem;
+        }
+
+        /* The next mood is the sheet's own last strip. */
+        .tear-sheet:has(+ .next-mood) {
+            padding-bottom: 0.25rem;
+            border-bottom: 0;
+            border-radius: var(--radius-stage) var(--radius-stage) 0 0;
+        }
+
+        .tear-category.tear-category {
+            padding-top: calc(0.375rem + var(--low) * 0.5);
+        }
+
+        /* As high as a mood, and large text may stand under each other. */
+        .tear-label.tear-label {
+            flex-wrap: wrap;
+            min-height: 3rem;
+        }
+    }
+}

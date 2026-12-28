@@ -45,10 +45,21 @@
         padding: 2.5rem var(--gutter) 3rem;
     }
 
-    /* The tiles go by this width in the reader's own text size, so larger text gets fewer beside each other. */
-    .welcome-moods {
+    /* What is on a page goes by this width in the reader's own text size, so larger text gets less beside each other. */
+    .welcome-moods,
+    .welcome-feeds {
         container: moods / inline-size;
         font-size: calc(1rem * var(--text-scale));
+    }
+
+    .welcome-feeds {
+        container-name: feeds;
+    }
+
+    /* On page 1 its parts are the page's own. */
+    .welcome-rest,
+    .welcome-column {
+        display: contents;
     }
 
     .welcome-title {
@@ -133,6 +144,36 @@
             align-self: end;
         }
 
+        /* Page 1 is unseen but keeps the page's place; page 2 lies over it, as long as it is. */
+        .welcome-main[data-shows='feeds'] {
+            > .welcome-moods {
+                visibility: hidden;
+            }
+
+            > .welcome-rest {
+                position: absolute;
+                inset: 0 0 auto;
+                display: grid;
+                grid-template-columns: inherit;
+                align-items: start;
+                column-gap: inherit;
+                padding: inherit;
+            }
+
+            .welcome-column {
+                display: block;
+                min-width: 0;
+            }
+
+            .welcome-bar {
+                margin-top: 1.25rem;
+            }
+        }
+
+        .welcome-follow {
+            min-width: 13rem;
+        }
+
         .welcome-buttons:has(.welcome-need) .welcome-where {
             display: none;
         }
@@ -145,8 +186,8 @@
         }
     }
 
-    /* Until here the message would lie on the buttons. */
-    @media (60rem <= width < 85rem) {
+    /* Until here the message would lie on the bar. */
+    @media (60rem <= width < 100rem) {
         .welcome-problem {
             bottom: 5.5rem;
         }
@@ -160,6 +201,10 @@
 
         .welcome-main {
             padding-top: 0.75rem;
+        }
+
+        .welcome-main[data-shows='feeds'] .welcome-bar {
+            margin-top: 0.5rem;
         }
 
         .welcome-frame::after {
@@ -186,6 +231,14 @@
             padding-bottom: 1rem;
         }
 
+        .welcome-main[data-shows='feeds'] > .welcome-moods {
+            display: none;
+        }
+
+        .welcome-feeds {
+            padding-bottom: 1.875rem;
+        }
+
         .welcome-bar {
             margin-top: auto;
             border-top: 1px solid var(--color-edge);
@@ -205,6 +258,18 @@
             min-height: 2.75rem;
             padding: 0;
             background: var(--color-workspace);
+        }
+
+        /* Page 2 has no such line: above the bar, as a part of it. */
+        .welcome-main[data-shows='feeds'] .welcome-need {
+            inset: auto 0 100%;
+            min-height: 0;
+            padding-block: 0.5rem 0.375rem;
+            border-top: 1px solid var(--color-edge);
+        }
+
+        .welcome-main[data-shows='feeds'] .welcome-bar:has(.welcome-need) {
+            border-top-color: transparent;
         }
 
         .welcome-problem {
@@ -233,6 +298,10 @@
         /* 17vw: "Welcome," stays whole on the smallest phone with the largest text. */
         .welcome-title {
             font-size: min(calc(1.875rem * var(--text-scale)), 17vw);
+        }
+
+        .welcome-feeds > .welcome-title {
+            font-size: calc((1.625rem + var(--low) * 0.25) * var(--text-scale));
         }
 
         .welcome-bar {
@@ -279,14 +348,19 @@
         }
 
         .welcome-bar {
-            grid-template-columns: minmax(0, 1fr) auto;
-            align-items: center;
             padding-block: 0.5rem;
         }
 
-        .welcome-need {
-            inset: 0.5rem auto auto 0;
-            width: calc(100% - 15rem);
+        .welcome-main[data-shows='moods'] {
+            .welcome-bar {
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: center;
+            }
+
+            .welcome-need {
+                inset: 0.5rem auto auto 0;
+                width: calc(100% - 15rem);
+            }
         }
     }
     /* The largest text on a low screen: the bar would leave nothing to see above it. */

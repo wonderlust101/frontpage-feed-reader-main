@@ -4,7 +4,7 @@
 // follows and saves nothing itself: its caller does, and answers with what went wrong.
 
 import type { DiscoverResponse } from '@frontpage/shared';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { LoadErrorCard } from '@/components/feedback/load-error-card';
 import { Toast } from '@/components/feedback/toast';
@@ -25,46 +25,58 @@ interface WelcomeProps {
     discover: DiscoverResponse | null;
     startingPicks: Picks;
     onPicksChange: (picks: Picks) => void;
-    // Leaves the page when it works, or answers with what to show.
+    // Both leave the page when they work, or answer with what to show.
+    onFollow: (feedIds: string[]) => Promise<WelcomeFailure | null>;
     onSkip: () => Promise<WelcomeFailure | null>;
+}
+
+type Way = 'follow' | 'skip';
+
+interface Failed extends WelcomeFailure {
+    // The one that was pressed: Try Again presses it once more, and closing the message goes back to it.
+    button: HTMLElement;
 }
 
 // Try Again loads the page afresh, so the card has no tries to count.
 const UNTRIED = { isBusy: false, failedTries: 0, lastTriedAt: null };
 
-export function Welcome({ readerName, discover, startingPicks, onPicksChange, onSkip }: WelcomeProps) {
-    const skipButton = useRef<HTMLButtonElement>(null);
-    const [isSkipping, setIsSkipping] = useState(false);
-    const [failure, setFailure] = useState<WelcomeFailure | null>(null);
+export function Welcome({ readerName, discover, startingPicks, onPicksChange, onFollow, onSkip }: WelcomeProps) {
+    const [leaving, setLeaving] = useState<Way | null>(null);
+    const [failed, setFailed] = useState<Failed | null>(null);
 
     // Next keeps a page the reader left; when they come back to it, its buttons work again.
-    useEffect(() => () => setIsSkipping(false), []);
+    useEffect(() => () => setLeaving(null), []);
 
-    // Stays busy when it worked, until the page is gone.
-    async function skip() {
-        if (isSkipping)
+    // The pressed button stays busy when it worked, until the page is gone; another press meanwhile does nothing.
+    async function leave(way: Way, send: () => Promise<WelcomeFailure | null>, button: HTMLElement) {
+        if (leaving)
             return;
 
-        setIsSkipping(true);
-        setFailure(null);
+        setLeaving(way);
+        setFailed(null);
 
-        const failed = await onSkip();
+        const failure = await send();
 
-        if (failed) {
-            setIsSkipping(false);
-            setFailure(failed);
+        if (failure) {
+            setLeaving(null);
+            setFailed({ ...failure, button });
         }
     }
 
-    function closeFailure() {
-        setFailure(null);
-        skipButton.current?.focus({ preventScroll: true });
+    function closeFailed() {
+        setFailed(null);
+        failed?.button.focus({ preventScroll: true });
     }
 
-    const problem = failure && (
+    function tryAgain() {
+        closeFailed();
+        failed?.button.click();
+    }
+
+    const problem = failed && (
         <div role="alert" className="welcome-problem">
-            <Toast tone="error" lead={failure.title} onRetry={skip} onDismiss={closeFailure}>
-                {failure.reason}
+            <Toast tone="error" lead={failed.title} onRetry={tryAgain} onDismiss={closeFailed}>
+                {failed.reason}
             </Toast>
         </div>
     );
@@ -75,33 +87,41 @@ export function Welcome({ readerName, discover, startingPicks, onPicksChange, on
                 <header className="welcome-top">
                     <Logo size="md" />
                     <button
-                        ref={skipButton}
                         type="button"
-                        aria-busy={isSkipping || undefined}
-                        onClick={skip}
+                        aria-busy={leaving === 'skip' || undefined}
+                        onClick={(event) => void leave('skip', onSkip, event.currentTarget)}
                         className="-mr-2 ml-auto min-h-11 px-2 text-ui font-semibold underline decoration-1 underline-offset-4 hover:decoration-2 aria-busy:cursor-progress"
                     >
                         Skip for Now
                     </button>
                 </header>
                 {/* Neither <main> has id="main": components.css gives that one room below for a message, which would push the page up. */}
-                {discover
-                    ? <WelcomePages readerName={readerName} discover={discover} startingPicks={startingPicks} onPicksChange={onPicksChange} problem={problem} />
-                    : (
-                            <main className="welcome-main">
-                                <section className="welcome-moods">
-                                    <h1 className="welcome-title">Welcome, {readerName}!</h1>
-                                    <LoadErrorCard
-                                        what="Your Moods"
-                                        line="That’s a hiccup on our side. Try again, or skip for now."
-                                        retry={UNTRIED}
-                                        onTryAgain={() => loadPage(window.location.href)}
-                                        className="mt-12 max-w-160"
-                                    />
-                                </section>
-                                {problem}
-                            </main>
-                        )}
+                {discover ? (
+                    <WelcomePages
+                        readerName={readerName}
+                        discover={discover}
+                        startingPicks={startingPicks}
+                        onPicksChange={onPicksChange}
+                        onFollow={(feedIds, button) => void leave('follow', () => onFollow(feedIds), button)}
+                        isFollowing={leaving === 'follow'}
+                        problem={problem}
+                        onTurned={() => setFailed(null)}
+                    />
+                ) : (
+                    <main className="welcome-main">
+                        <section className="welcome-moods">
+                            <h1 className="welcome-title">Welcome, {readerName}!</h1>
+                            <LoadErrorCard
+                                what="Your Moods"
+                                line="That’s a hiccup on our side. Try again, or skip for now."
+                                retry={UNTRIED}
+                                onTryAgain={() => loadPage(window.location.href)}
+                                className="mt-12 max-w-160"
+                            />
+                        </section>
+                        {problem}
+                    </main>
+                )}
             </div>
         </div>
     );

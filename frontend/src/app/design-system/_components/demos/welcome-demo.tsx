@@ -27,5 +27,14 @@ export function WelcomeDemo({ discover }: { discover: DiscoverResponse }) {
         return null;
     }
 
-    return <Welcome readerName="Sam" discover={discover} startingPicks={NO_PICKS} onPicksChange={() => {}} onSkip={() => pretend('Couldn’t Skip the Welcome')} />;
+    return (
+        <Welcome
+            readerName="Sam"
+            discover={discover}
+            startingPicks={NO_PICKS}
+            onPicksChange={() => {}}
+            onFollow={() => pretend('Couldn’t Follow Those Feeds')}
+            onSkip={() => pretend('Couldn’t Skip the Welcome')}
+        />
+    );
 }

@@ -2,11 +2,12 @@
 // elsewhere. A preview only: nothing in it opens.
 
 import type { DiscoverResponse, DiscoverStory } from '@frontpage/shared';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useArrival } from '@/components/feedback/hooks/use-arrival';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { tokenEasing } from '@/lib/token-easing';
 import { feedCount } from '../feed-count';
+import { useImageFailure } from '../hooks/use-image-failure';
 import { followIds, lastPickStory, previewStories, type Picks } from '../picks';
 import './small-front-page.css';
 
@@ -16,6 +17,8 @@ interface SmallFrontPageProps {
     picks: Picks;
     // As the page opened: what is on it then doesn't slide in.
     isUntouched: boolean;
+    // The reader comes in at page 1, so the paper is laid down once.
+    isFirstLook: boolean;
 }
 
 // Three categories on their stickers, pressed on one after the other as the reader comes in.
@@ -25,12 +28,12 @@ const WAITING: { icon: IconName; style: CSSProperties }[] = [
     { icon: 'palette', style: { '--mood': 'var(--color-field-rose)', '--lean': '-2.7deg', '--turn': '-5deg', '--beat': '450ms' } },
 ];
 
-export function SmallFrontPage({ readerName, discover, picks, isUntouched }: SmallFrontPageProps) {
+export function SmallFrontPage({ readerName, discover, picks, isUntouched, isFirstLook }: SmallFrontPageProps) {
     const [lead, ...others] = previewStories(picks, discover);
     const newestPick = lastPickStory(picks, discover);
 
     return (
-        <aside aria-label="Preview of your front page" data-first-look className="small-front-page">
+        <aside aria-label="Preview of your front page" data-first-look={isFirstLook || undefined} className="small-front-page">
             <p className="small-front-page-name">{readerName}’s Front Page</p>
             {lead
                 ? <SmallStories lead={lead} others={others} discover={discover} isUntouched={isUntouched} newestPick={newestPick} />
@@ -124,19 +127,13 @@ function Story({ isNew, className, children }: { isNew: boolean; className?: str
 
 // Its room is kept while it loads. One that fails leaves, and the title stands alone, as it does for a story without one.
 function StoryPhoto({ src }: { src: string | null }) {
-    const [hasFailed, setHasFailed] = useState(false);
-
-    // It can fail before React is there to hear it.
-    function checkPhoto(photo: HTMLImageElement | null) {
-        if (photo?.complete && photo.naturalWidth === 0)
-            setHasFailed(true);
-    }
+    const { hasFailed, ...watch } = useImageFailure();
 
     if (!src || hasFailed)
         return null;
 
     // eslint-disable-next-line @next/next/no-img-element -- already a thumbnail from our API
-    return <img ref={checkPhoto} src={src} alt="" className="small-photo" onError={() => setHasFailed(true)} />;
+    return <img {...watch} src={src} alt="" className="small-photo" />;
 }
 
 function feedTitle(story: DiscoverStory, discover: DiscoverResponse): string | undefined {

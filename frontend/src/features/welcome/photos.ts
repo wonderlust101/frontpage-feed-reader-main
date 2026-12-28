@@ -3,7 +3,7 @@
 
 import { MOODS } from '@frontpage/shared/catalogue';
 
-type CategoryId = (typeof MOODS)[number]['categories'][number];
+export type CategoryId = (typeof MOODS)[number]['categories'][number];
 
 interface Photo {
     src: string;
