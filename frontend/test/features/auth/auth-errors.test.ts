@@ -21,9 +21,16 @@ describe('authErrorMessage', () => {
         ['EMAIL_NOT_VERIFIED', 'confirm your email'],
         ['INVALID_OTP', 'not the code we sent'],
         ['OTP_EXPIRED', 'expired'],
-        ['TOO_MANY_ATTEMPTS', 'too many wrong codes'],
+        ['TOO_MANY_ATTEMPTS', 'one wrong code too many'],
     ])('maps %s', (code, expected) => {
         expect(authErrorMessage({ code, status: 400 })).toContain(expected);
+    });
+
+    test.each([
+        ['EMAIL_IN_USE', 409, 'That email’s already in use. Try another.'],
+        ['EMAIL_UNCHANGED', 400, 'That’s already your email.'],
+    ])('says %s in full', (code, status, message) => {
+        expect(authErrorMessage({ code, status })).toBe(message);
     });
 
     test('says how long to wait when rate-limited', () => {
@@ -32,6 +39,15 @@ describe('authErrorMessage', () => {
         expect(authErrorMessage({ status: 429, retryAfterSeconds: 287 })).toBe('That’s a lot of tries in a row. Try again in 5 minutes.');
         expect(authErrorMessage({ status: 429, retryAfterSeconds: 61 })).toBe('That’s a lot of tries in a row. Try again in 2 minutes.');
         expect(authErrorMessage({ status: 429 })).toBe('That’s a lot of tries in a row. Take a minute, then try again.');
+    });
+
+    // Only the limit on codes lasts longer than the 5 minutes of the one on passwords.
+    test.each([
+        [300, 'That’s a lot of tries in a row. Try again in 5 minutes.'],
+        [301, 'You’ve asked for a lot of codes. Try again in 6 minutes.'],
+        [3600, 'You’ve asked for a lot of codes. Try again in 60 minutes.'],
+    ])('a wait of %d seconds says what there was too much of', (retryAfterSeconds, message) => {
+        expect(authErrorMessage({ status: 429, retryAfterSeconds })).toBe(message);
     });
 
     test('reports server and network trouble', () => {

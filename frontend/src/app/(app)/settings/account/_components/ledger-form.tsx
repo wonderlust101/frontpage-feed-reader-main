@@ -1,6 +1,6 @@
 'use client';
 
-// An open row's form and its two buttons: its first field takes the focus and Escape closes it. While it saves, nothing on
+// An open row's form and its two buttons: its first field takes the focus and Escape closes it. While it is busy, nothing on
 // the page can close it or send it twice, so a failure has its form to show in.
 
 import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type SubmitEvent } from 'react';
@@ -11,16 +11,19 @@ import { BusyLabel } from './busy-label';
 interface LedgerFormProps {
     isBusy: boolean;
     submitLabel: string;
+    busyLabel?: string;
     closeLabel: string;
     // After the buttons: how the form stands.
     note?: ReactNode;
     className: string;
     onSubmit: (event: SubmitEvent<HTMLFormElement>) => Promise<void>;
     onClose: () => void;
+    // What Escape does, when that isn't what the second button does.
+    onEscape?: () => void;
     children: ReactNode;
 }
 
-export function LedgerForm({ isBusy, submitLabel, closeLabel, note, className, onSubmit, onClose, children }: LedgerFormProps) {
+export function LedgerForm({ isBusy, submitLabel, busyLabel = 'Saving…', closeLabel, note, className, onSubmit, onClose, onEscape = onClose, children }: LedgerFormProps) {
     const form = useRef<HTMLFormElement>(null);
 
     // Not the form library's setFocus: it waits a tick, and useFocusWhenClosed would take the focus in between.
@@ -31,7 +34,7 @@ export function LedgerForm({ isBusy, submitLabel, closeLabel, note, className, o
         field?.select();
     }, []);
 
-    useSaySlow(isBusy, 'Saving…');
+    useSaySlow(isBusy, busyLabel);
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         if (isBusy)
@@ -47,8 +50,8 @@ export function LedgerForm({ isBusy, submitLabel, closeLabel, note, className, o
 
     // Escape also cancels a word being composed (Japanese, Chinese); that one is not for the form.
     function closeOnEscape(event: KeyboardEvent) {
-        if (event.key === 'Escape' && !event.nativeEvent.isComposing)
-            close();
+        if (event.key === 'Escape' && !event.nativeEvent.isComposing && !isBusy)
+            onEscape();
     }
 
     return (
@@ -56,7 +59,7 @@ export function LedgerForm({ isBusy, submitLabel, closeLabel, note, className, o
             {children}
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 <Button type="submit" size="grow" aria-busy={isBusy || undefined}>
-                    <BusyLabel isBusy={isBusy} label={submitLabel} busyLabel="Saving…" />
+                    <BusyLabel isBusy={isBusy} label={submitLabel} busyLabel={busyLabel} />
                 </Button>
                 <Button variant="quiet" aria-disabled={isBusy || undefined} onClick={close}>
                     {closeLabel}

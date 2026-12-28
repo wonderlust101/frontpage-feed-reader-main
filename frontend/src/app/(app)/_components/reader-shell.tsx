@@ -25,7 +25,7 @@ import { leastUsedField } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, type SidebarSort } from '@/features/categories/sidebar-sort';
 import type { ItemScope } from '@/features/items/items-query';
 import { SortMenu } from '@/features/categories/components/sort-menu';
-import { CHANGE_PASSWORD_HREF, DELETE_ACCOUNT_HREF, isSettingsPath, READER_HOME, readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
+import { CHANGE_EMAIL_HREF, CHANGE_PASSWORD_HREF, DELETE_ACCOUNT_HREF, isSettingsPath, READER_HOME, readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
 import { addFeedCommand, AddFeedButton, AddFeedContext, AddFeedDialog, type AddFeedOptions, type OpenAddFeed } from './add-feed';
 import type { AddedFeed } from './add-feed-dialog';
 import { ArrangeTip } from './arrange-tip';
@@ -178,11 +178,11 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
         actions.showOnRow({ id: first, word: 'Added', others });
     }
 
-    // The password form and the Delete account row take the focus themselves.
+    // The email and password forms and the Delete account row take the focus themselves.
     function afterJump(href: string) {
         openFresh(href);
 
-        if (href !== CHANGE_PASSWORD_HREF && href !== DELETE_ACCOUNT_HREF)
+        if (href !== CHANGE_EMAIL_HREF && href !== CHANGE_PASSWORD_HREF && href !== DELETE_ACCOUNT_HREF)
             focusPageHeading({ href });
     }
 

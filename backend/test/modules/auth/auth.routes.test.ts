@@ -3,7 +3,10 @@
 
 import { connect } from 'node:net';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { like } from 'drizzle-orm';
 import { createApp } from '../../../src/app';
+import type { Email } from '../../../src/lib/email';
+import { verifications } from '../../../src/modules/auth/auth.schema';
 import { createAuth } from '../../../src/modules/auth/auth.service';
 import { recordOutput, type RecordedOutput } from '../../helpers/output';
 import { signIn, signUp, SITE_ORIGIN, startTestApp, type ApiClient, type TestApp } from '../../helpers/test-app';
@@ -11,9 +14,12 @@ import { createTestDb } from '../../helpers/test-db';
 import { startTestServer } from '../../helpers/test-server';
 
 let server: TestApp;
+const sentEmails: Email[] = [];
 
 beforeAll(async () => {
-    server = await startTestApp();
+    server = await startTestApp(async (email) => {
+        sentEmails.push(email);
+    });
 });
 
 afterAll(async () => {
@@ -260,9 +266,189 @@ describe('POST /api/auth/delete-user', () => {
     });
 });
 
+describe('changing the email', () => {
+    const PASSWORD = 'correct horse battery staple';
+    const WRONG_PASSWORD = 'not the password';
+    const REQUEST_ROUTE = 'email-otp/request-email-change';
+    const CHANGE_ROUTE = 'email-otp/change-email';
+
+    const newAddress = () => `${crypto.randomUUID()}@example.com`;
+
+    const emailsTo = (address: string) => sentEmails.filter((email) => email.to === address);
+
+    const codeFor = (address: string) => emailsTo(address).at(-1)?.text.match(/\b\d{6}\b/)?.[0];
+
+    const emailOf = async (reader: ApiClient) => ((await (await reader.get('/api/auth/get-session')).json()) as { user: { email: string } }).user.email;
+
+    const waitingCodes = (reader: ApiClient) => server.db.select().from(verifications).where(like(verifications.identifier, `change-email-otp-${reader.userId}:%`));
+
+    const askForCode = (reader: ApiClient, body: object) => reader.send('POST', `/api/auth/${REQUEST_ROUTE}?reader=${reader.userId}`, body);
+
+    const enterCode = (reader: ApiClient, body: object) => reader.send('POST', `/api/auth/${CHANGE_ROUTE}?reader=${reader.userId}`, body);
+
+    async function answerOf(res: Response) {
+        return { status: res.status, code: ((await res.json()) as { code?: string }).code };
+    }
+
+    test('without the right password no code is sent', async () => {
+        const reader = await signUp(server.url);
+        const newEmail = newAddress();
+
+        for (const password of [undefined, '', WRONG_PASSWORD, 'x'.repeat(2000), 12345678]) {
+            const answer = await answerOf(await askForCode(reader, { newEmail, password }));
+
+            expect([password, answer]).toEqual([password, { status: 400, code: 'INVALID_PASSWORD' }]);
+        }
+
+        expect(emailsTo(newEmail)).toEqual([]);
+        expect(await waitingCodes(reader)).toEqual([]);
+    });
+
+    test('a taken address is said plainly, and nothing is sent', async () => {
+        const reader = await signUp(server.url);
+
+        await signUp(server.url, 'taken@example.com');
+
+        const before = emailsTo('taken@example.com').length;
+
+        for (const newEmail of ['taken@example.com', 'Taken@Example.com'])
+            expect(await answerOf(await askForCode(reader, { newEmail, password: PASSWORD }))).toEqual({ status: 400, code: 'EMAIL_IN_USE' });
+
+        expect(emailsTo('taken@example.com')).toHaveLength(before);
+        expect(await waitingCodes(reader)).toEqual([]);
+    });
+
+    test('the wrong password is said before anything about the address', async () => {
+        const reader = await signUp(server.url);
+        const taken = await emailOf(await signUp(server.url));
+
+        for (const newEmail of [taken, await emailOf(reader), 'not an address', undefined])
+            expect(await answerOf(await askForCode(reader, { newEmail, password: WRONG_PASSWORD }))).toEqual({ status: 400, code: 'INVALID_PASSWORD' });
+    });
+
+    test('the reader’s own address is refused, in capitals too, and so is one that isn’t an address', async () => {
+        const reader = await signUp(server.url);
+        const own = await emailOf(reader);
+
+        for (const newEmail of [own, own.toUpperCase()])
+            expect(await answerOf(await askForCode(reader, { newEmail, password: PASSWORD }))).toEqual({ status: 400, code: 'EMAIL_UNCHANGED' });
+
+        expect(await answerOf(await askForCode(reader, { newEmail: 'not an address', password: PASSWORD }))).toEqual({ status: 400, code: 'INVALID_EMAIL' });
+        expect((await askForCode(reader, { newEmail: 42, password: PASSWORD })).status).toBe(400);
+        expect(await waitingCodes(reader)).toEqual([]);
+    });
+
+    test('at most 5 codes an hour, counting only those sent', async () => {
+        const reader = await signUp(server.url);
+        const other = await signUp(server.url);
+        const statuses: number[] = [];
+
+        for (const password of [...Array<string>(3).fill(WRONG_PASSWORD), ...Array<string>(5).fill(PASSWORD)])
+            statuses.push((await askForCode(reader, { newEmail: newAddress(), password })).status);
+
+        expect(statuses).toEqual([400, 400, 400, 200, 200, 200, 200, 200]);
+
+        const newEmail = newAddress();
+        const refused = await askForCode(reader, { newEmail, password: PASSWORD });
+
+        expect(refused.status).toBe(429);
+        expect(Number(refused.headers.get('X-Retry-After'))).toBeGreaterThan(3500);
+        expect(emailsTo(newEmail)).toEqual([]);
+        expect((await askForCode(other, { newEmail, password: PASSWORD })).status).toBe(200);
+    });
+
+    test('shares its 10 tries with the password and the delete', async () => {
+        const reader = await signUp(server.url);
+        const newEmail = newAddress();
+        const tries = [
+            ...(await guess(reader, 4)),
+            ...(await guess(reader, 3, '/api/auth/delete-user', { password: WRONG_PASSWORD })),
+            ...(await guess(reader, 3, `/api/auth/${REQUEST_ROUTE}`, { newEmail, password: WRONG_PASSWORD })),
+        ];
+
+        expect(tries.map((res) => res.status)).toEqual(Array<number>(TRIES).fill(400));
+
+        const next = [
+            await askForCode(reader, { newEmail, password: PASSWORD }),
+            ...(await guess(reader, 1)),
+            ...(await guess(reader, 1, '/api/auth/delete-user', { password: PASSWORD })),
+        ];
+
+        expect(next.map((res) => res.status)).toEqual([429, 429, 429]);
+        expect(emailsTo(newEmail)).toEqual([]);
+    });
+
+    test('no other spelling of the first address gets past the limit', async () => {
+        const reader = await signUp(server.url);
+        const body = { newEmail: newAddress(), password: PASSWORD };
+
+        await guess(reader, TRIES, `/api/auth/${REQUEST_ROUTE}`, { ...body, password: WRONG_PASSWORD });
+
+        for (const path of [...otherSpellings(REQUEST_ROUTE), '/api/auth/email-otp//request-email-change', '/api/auth/email-otp%2Frequest-email-change']) {
+            const [res] = await guess(reader, 1, path, body);
+
+            expect([path, [404, 429].includes(res?.status ?? 0)]).toEqual([path, true]);
+        }
+
+        await expectRewrittenAddressesRefused(reader, REQUEST_ROUTE, body);
+        expect(emailsTo(body.newEmail)).toEqual([]);
+    });
+
+    test('no other spelling of the second address gets past the check on whose page it is', async () => {
+        const reader = await signUp(server.url);
+        const shown = await signUp(server.url);
+        const email = await emailOf(reader);
+        const newEmail = newAddress();
+
+        await askForCode(reader, { newEmail, password: PASSWORD });
+
+        const body = { newEmail, otp: codeFor(newEmail) };
+
+        for (const path of [...otherSpellings(CHANGE_ROUTE), '/api/auth/email-otp//change-email', '/api/auth/email-otp%2Fchange-email']) {
+            const res = await reader.send('POST', `${path}${path.includes('?') ? '&' : '?'}reader=${shown.userId}`, body);
+
+            expect([path, [401, 404].includes(res.status)]).toEqual([path, true]);
+        }
+
+        await expectRewrittenAddressesRefused(reader, CHANGE_ROUTE, body);
+        expect(await emailOf(reader)).toBe(email);
+        // The code was good all along.
+        expect((await enterCode(reader, body)).status).toBe(200);
+        expect(await emailOf(reader)).toBe(newEmail);
+    });
+
+    test('another site can use neither route, and never uses up the reader’s tries', async () => {
+        const reader = await signUp(server.url);
+        const email = await emailOf(reader);
+        const newEmail = newAddress();
+
+        await askForCode(reader, { newEmail, password: PASSWORD });
+
+        const forged = (route: string, body: object, headers: Record<string, string>) =>
+            fetch(`${server.url}/api/auth/${route}?reader=${reader.userId}`, { method: 'POST', headers: { Origin: 'https://evil.example', ...headers }, body: JSON.stringify(body) });
+        const request = { newEmail: newAddress(), password: PASSWORD };
+        const change = { newEmail, otp: codeFor(newEmail) };
+
+        // Without the cookie, as a browser sends it from another site.
+        for (let i = 0; i <= TRIES; i += 1)
+            expect((await forged(REQUEST_ROUTE, request, { 'Content-Type': 'text/plain' })).status).toBe(401);
+
+        expect((await forged(CHANGE_ROUTE, change, { 'Content-Type': 'text/plain' })).status).toBe(401);
+
+        // Even with it, the password and the code.
+        for (const [route, body] of [[REQUEST_ROUTE, request], [CHANGE_ROUTE, change]] as const)
+            expect((await forged(route, body, { 'Content-Type': 'application/json', Cookie: reader.cookie })).status).toBe(403);
+
+        expect(emailsTo(request.newEmail)).toEqual([]);
+        expect(await emailOf(reader)).toBe(email);
+        expect((await askForCode(reader, { ...request, password: WRONG_PASSWORD })).status).toBe(400);
+    });
+});
+
 // Another account signed in since, in another tab: the page still shows the first reader's name and email.
 describe('a change from a page left open by another reader', () => {
     const PASSWORDS = { currentPassword: 'correct horse battery staple', newPassword: 'a brand new password', revokeOtherSessions: true };
+    const NEW_EMAIL = 'left-open@example.com';
 
     const nameOf = async (reader: ApiClient) => ((await (await reader.get('/api/auth/get-session')).json()) as { user: { name: string } } | null)?.user.name;
 
@@ -270,6 +456,8 @@ describe('a change from a page left open by another reader', () => {
         ['update-user', { name: 'Eve' }],
         ['change-password', PASSWORDS],
         ['delete-user', { password: PASSWORDS.currentPassword }],
+        ['email-otp/request-email-change', { newEmail: NEW_EMAIL, password: PASSWORDS.currentPassword }],
+        ['email-otp/change-email', { newEmail: NEW_EMAIL, otp: '123456' }],
     ])('%s → 401, and nothing of the reader who is signed in changes', async (route, body) => {
         const reader = await signUp(server.url);
         const shown = await signUp(server.url);
@@ -282,6 +470,7 @@ describe('a change from a page left open by another reader', () => {
         }
 
         expect(await nameOf(reader)).toBe('Ada');
+        expect(sentEmails.filter((email) => email.to === NEW_EMAIL)).toEqual([]);
         // The old password still works.
         expect((await reader.send('POST', `/api/auth/change-password?reader=${reader.userId}`, PASSWORDS)).status).toBe(200);
     });

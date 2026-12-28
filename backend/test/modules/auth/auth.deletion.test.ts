@@ -20,7 +20,8 @@ afterAll(async () => {
     await testDb.close();
 });
 
-// A reader with a session, a password, a category, a subscription, an unused code of each kind and a reset link.
+// A reader with a session, a password, a category, a subscription, an unused code of each kind, codes for two new emails
+// and a reset link.
 async function addReader(name: string) {
     const { db } = testDb;
     const reader = { id: name, email: `${name}@example.com` };
@@ -35,6 +36,7 @@ async function addReader(name: string) {
     await db.insert(subscriptions).values({ userId: name, feedId: feed!.id, categoryId: category!.id, slug: name });
     await db.insert(verifications).values([
         ...CODE_KINDS.map((kind) => ({ id: `${kind}-${name}`, identifier: `${kind}-otp-${reader.email}`, value: '123456:0', expiresAt: EXPIRES_AT })),
+        ...['a', 'b'].map((to) => ({ id: `change-${to}-${name}`, identifier: `change-email-otp-${reader.id}:${to}@example.com`, value: '123456:0', expiresAt: EXPIRES_AT })),
         { id: `reset-${name}`, identifier: `reset-password:${name}`, value: reader.id, expiresAt: EXPIRES_AT },
     ]);
 
@@ -104,11 +106,14 @@ describe('deleteReader', () => {
         const reader = await addReader('ada');
 
         await addReader('grandada');
+        // Its id starts with the deleted reader's.
+        await addReader('adam');
 
         await deleteReader(testDb.db, reader);
 
         expect(await verificationsOf('ada')).toEqual([]);
-        expect(await verificationsOf('grandada')).toEqual(['email-verification-grandada', 'forget-password-grandada', 'reset-grandada', 'sign-in-grandada']);
+        expect(await verificationsOf('adam')).toHaveLength(CODE_KINDS.length + 3);
+        expect(await verificationsOf('grandada')).toEqual(['change-a-grandada', 'change-b-grandada', 'email-verification-grandada', 'forget-password-grandada', 'reset-grandada', 'sign-in-grandada']);
     });
 
     test('a failure puts everything back', async () => {
@@ -121,6 +126,6 @@ describe('deleteReader', () => {
 
         expect(await testDb.db.select().from(users).where(eq(users.id, reader.id))).toHaveLength(1);
         expect(await testDb.db.select().from(sessions).where(eq(sessions.userId, reader.id))).toHaveLength(1);
-        expect(await verificationsOf('stuck')).toEqual(['email-verification-stuck', 'forget-password-stuck', 'reset-stuck', 'sign-in-stuck']);
+        expect(await verificationsOf('stuck')).toEqual(['change-a-stuck', 'change-b-stuck', 'email-verification-stuck', 'forget-password-stuck', 'reset-stuck', 'sign-in-stuck']);
     });
 });
