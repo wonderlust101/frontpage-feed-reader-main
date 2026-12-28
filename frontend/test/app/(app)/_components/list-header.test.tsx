@@ -107,6 +107,21 @@ describe('ListHeader', () => {
         expect(container.querySelector('header > div > p')?.textContent).toBe('12 unread · 214 articles');
     });
 
+    test('the front page of a reader without feeds has no counts line, from the server’s first draw on: the page says it itself', () => {
+        const props = { scope: { kind: 'all' }, title: 'Front Page', color: 'var(--color-field-lemon)' } as const;
+
+        seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 0 }, subscriptions: { subscriptions: [] }, preferences: PREFERENCES });
+
+        const server = document.createElement('div');
+
+        server.innerHTML = renderToString(header(props));
+
+        for (const container of [server, renderHeader(props, { total: { items: 0, unread: 0 }, categories: [], feeds: [] }).container]) {
+            expect(container.querySelector('h1')?.textContent).toBe('Front Page');
+            expect(container.querySelector('header > div > p')).toBeNull();
+        }
+    });
+
     test('"N unread" is set in bold ink, and the rest of the line stays meta grey', () => {
         const { container } = renderHeader({ scope: { kind: 'all' }, title: 'Front Page', color: 'var(--color-field-lemon)' });
         const line = found(container.querySelector<HTMLElement>('header > div > p') ?? undefined);

@@ -16,10 +16,11 @@ export function NoFeeds() {
     return (
         <div className="pt-3">
             <h2 className="type-state-page text-balance">Nothing to Read Yet</h2>
-            <p className="mt-2 text-ui text-ink-2">Pick a few moods, and we’ll fill it for you. Or have a look around.</p>
+            <p className="mt-2 text-ui text-ink-2">Pick a few moods, and we’ll fill it for you.</p>
             <Link href={WELCOME_PAGE} className={buttonClassName('primary', 'mt-4 justify-center max-sm:min-h-12 max-sm:w-full')}>
                 Pick My Moods
             </Link>
+            <h3 className="type-title mt-8">Or Look Around on Discover</h3>
             {/* The role is spelled out: Safari drops it from a list without bullets. */}
             <ul role="list" className="no-feeds-moods">
                 {MOODS.map((mood) => (
