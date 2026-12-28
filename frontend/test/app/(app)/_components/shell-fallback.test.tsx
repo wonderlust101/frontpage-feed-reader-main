@@ -76,4 +76,21 @@ describe('ShellFallback', () => {
         expect(screen.getAllByRole('link', { name: 'Back to Front Page', hidden: true }).length).toBeGreaterThan(0);
         expect(screen.getAllByRole('link', { name: 'Subscriptions', hidden: true }).length).toBeGreaterThan(0);
     });
+
+    test('on the welcome nothing of the shell shows, and nothing in it can be reached', () => {
+        path.name = '/welcome';
+
+        const { container } = render(<ShellFallback />);
+        const shell = container.querySelector('header')!.closest('.contents')!;
+
+        // What the shell's class goes by: happy-dom has no Tailwind to hide it with.
+        expect(shell.className).toContain('[[data-on-welcome]~&]:hidden');
+        expect(shell.matches('[data-on-welcome] ~ *')).toBe(true);
+    });
+
+    test('on any other page the shell shows', () => {
+        const { container } = render(<ShellFallback />);
+
+        expect(container.querySelector('[data-on-welcome]')).toBeNull();
+    });
 });

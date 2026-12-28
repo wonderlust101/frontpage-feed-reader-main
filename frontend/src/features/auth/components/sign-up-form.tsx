@@ -54,7 +54,7 @@ export function SignUpForm() {
         }
 
         rememberPendingEmail(values.email);
-        router.push('/verify-email');
+        router.push('/verify-email?from=sign-up');
     }
 
     return (

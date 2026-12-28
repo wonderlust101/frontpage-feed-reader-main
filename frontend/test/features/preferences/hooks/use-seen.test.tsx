@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 import { parseGuestLayouts } from '../../../../src/features/guest/guest-layouts';
 import { guestPreferences } from '../../../../src/features/guest/guest-library';
 import { useSeen } from '../../../../src/features/preferences/hooks/use-seen';
+import type { RequestFailure } from '../../../../src/lib/api/browser';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { PREFERENCES_KEY } from '../../../../src/lib/query/keys';
 import { stubApi, type ApiStub } from '../../../helpers/api';
@@ -44,16 +45,16 @@ function having(...seen: Hint[]): PreferencesResponse {
 }
 
 // Lets the held save answer, and the query cache tell its observers.
-async function settle(marking: Promise<boolean> | undefined) {
-    let isSaved: boolean | undefined;
+async function settle(marking: Promise<RequestFailure | null> | undefined) {
+    let failure: RequestFailure | null | undefined;
 
     await act(async () => {
         api.release();
-        isSaved = await marking;
+        failure = await marking;
         await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    return isSaved;
+    return failure;
 }
 
 describe('has', () => {
@@ -97,7 +98,7 @@ describe('mark', () => {
         api.answer('PATCH', '/api/preferences', { held: true });
 
         const { result, client } = setup(having('welcome'));
-        let marking: Promise<boolean> | undefined;
+        let marking: Promise<RequestFailure | null> | undefined;
 
         await act(async () => {
             marking = result.current.mark('tip-feed');
@@ -107,23 +108,23 @@ describe('mark', () => {
         await waitFor(() => expect(result.current.has('tip-feed')).toBe(true));
         expect(client.getQueryData<PreferencesResponse>(PREFERENCES_KEY)).toEqual(having('welcome', 'tip-feed'));
 
-        expect(await settle(marking)).toBe(true);
-        expect(await result.current.mark('tip-feed')).toBe(true);
+        expect(await settle(marking)).toBeNull();
+        expect(await result.current.mark('tip-feed')).toBeNull();
         expect(api.requests.map(({ method, path, body }) => ({ method, path, body }))).toEqual([{ method: 'PATCH', path: '/api/preferences', body: { seen: ['tip-feed'] } }]);
     });
 
-    test('a failed save takes back only its own hint, and answers false', async () => {
+    test('a failed save takes back only its own hint, and answers why', async () => {
         api.answer('PATCH', '/api/preferences', { held: true, networkError: true }, {});
 
         const { result } = setup(having('welcome'));
-        let failing: Promise<boolean> | undefined;
+        let failing: Promise<RequestFailure | null> | undefined;
 
         await act(async () => {
             failing = result.current.mark('tip-feed');
             await result.current.mark('tip-category');
         });
 
-        expect(await settle(failing)).toBe(false);
+        expect(await settle(failing)).toMatchObject({ status: 0 });
         expect(result.current.has('tip-feed')).toBe(false);
         expect(result.current.has('tip-category')).toBe(true);
         expect(result.current.has('welcome')).toBe(true);
@@ -134,7 +135,7 @@ describe('mark', () => {
 
         const { result } = setup(null);
 
-        expect(await settle(result.current.mark('welcome'))).toBe(true);
+        expect(await settle(result.current.mark('welcome'))).toBeNull();
         expect(api.requests).toHaveLength(1);
     });
 });

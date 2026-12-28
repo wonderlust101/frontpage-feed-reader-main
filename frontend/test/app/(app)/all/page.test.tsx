@@ -1,5 +1,5 @@
 // The /all address: a guest gets the catalogue's first page (none with Unread only, so the browser fills the skeleton);
-// an ended session goes through /signed-out and back.
+// an ended session goes through /signed-out and back, and a new reader to the welcome.
 
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
@@ -8,6 +8,7 @@ import { SectionSwitch } from '../../../../src/components/app-shell/section-swit
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import '../../../helpers/navigation';
 import { renderPageBody } from '../../../helpers/page-body';
+import { PREFERENCES, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 import { request } from '../../../helpers/request-headers';
 
 mock.module('server-only', () => ({}));
@@ -91,6 +92,8 @@ describe('feed page, for a reader', () => {
         request.cookie = `better-auth.session_token=abc${dismissedBy ? `; frontpage-verify-dismissed=${dismissedBy}` : ''}`;
         api.answer('GET', '/api/auth/get-session', { body: { session: {}, user: { id: 'reader-a', name: 'Ada', email: 'ada@example.com', emailVerified } } });
         api.answer('GET', '/api/items', { body: PAGE });
+        api.answer('GET', '/api/preferences', { body: PREFERENCES });
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
 
         const page = (await renderPageBody(AllItemsPage())) as ReactElement<{ children: (ReactElement<{ userId?: string }> | false)[] }>;
 
@@ -110,6 +113,18 @@ describe('feed page, for a reader', () => {
         ['who dismissed it here', false, 'reader-a'],
     ] as const)('a reader %s gets only the list', async (_who, emailVerified, dismissedBy) => {
         expect((await drawn(emailVerified, dismissedBy)).map((child) => child.type)).toEqual([ReaderListPage]);
+    });
+
+    test('a new reader without feeds goes to the welcome, until they have seen it', async () => {
+        api.answer('GET', '/api/auth/get-session', ...Array.from({ length: 2 }, () => ({ body: { session: {}, user: { id: 'reader-a', name: 'Ada', email: 'ada@example.com', emailVerified: true } } })));
+        api.answer('GET', '/api/items', { body: PAGE }, { body: PAGE });
+        api.answer('GET', '/api/preferences', { body: PREFERENCES }, { body: { preferences: { ...PREFERENCES.preferences, seen: ['welcome'] } } });
+        api.answer('GET', '/api/subscriptions', { body: { subscriptions: [] } }, { body: { subscriptions: [] } });
+
+        const error = await renderPageBody(AllItemsPage()).catch((caught: { digest: string }) => caught);
+
+        expect((error as { digest: string }).digest).toContain(';/welcome;');
+        expect(await renderPageBody(AllItemsPage())).toHaveProperty('props');
     });
 
     test("another reader's dismissal doesn't hide it", async () => {

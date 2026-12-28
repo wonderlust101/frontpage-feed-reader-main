@@ -3,6 +3,8 @@
 
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { SectionSwitch } from '@/components/app-shell/section-switch';
 import { VerifyEmailNotice } from '@/features/auth/components/verify-email-notice';
@@ -11,10 +13,13 @@ import { requireUser } from '@/features/auth/require-user';
 import { parseVerifyDismissed, VERIFY_DISMISSED_COOKIE } from '@/features/auth/verify-dismissed';
 import { readGuestFirstPage } from '@/features/guest/guest-server';
 import { readFirstPage, readUnreadOnly } from '@/features/items/items-server';
+import { readPreferences } from '@/features/preferences/preferences-server';
+import { readSubscriptions } from '@/features/subscriptions/subscriptions-server';
 import { HOME_NAME } from '@/lib/home-name';
 import { READER_HOME } from '@/lib/routes';
 import { GuestListPage } from '../_components/guest-list-page';
 import { ReaderListPage } from '../_components/reader-list-page';
+import { firstStop } from '../_lib/first-stop';
 
 export const metadata: Metadata = { title: 'Your Front Page' };
 
@@ -41,6 +46,15 @@ async function AllItems() {
     const firstPage = readFirstPage('all', null);
 
     const user = await requireUser(READER_HOME);
+    // The shell reads both too, so they are asked for once.
+    const stop = firstStop(await readPreferences(), await readSubscriptions());
+
+    if (stop !== READER_HOME) {
+        // Asked anew each time: Next would keep this answer for a minute, and send a reader who has just pressed Skip back.
+        await connection();
+        redirect(stop);
+    }
+
     const isDismissed = parseVerifyDismissed((await cookies()).get(VERIFY_DISMISSED_COOKIE)?.value, user.id);
 
     return (

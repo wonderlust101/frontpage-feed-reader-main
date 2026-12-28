@@ -4,6 +4,7 @@
 
 import type { Hint, Preferences } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { RequestFailure } from '@/lib/api/browser';
 import { preferencesQuery } from '../preferences-query';
 import { usePreferencesWrite } from './use-preferences-write';
 
@@ -18,17 +19,17 @@ export function useSeen() {
         return data?.preferences.seen?.includes(hint) ?? true;
     }
 
-    // Resolves false when the save failed, with the hint unseen again; the caller decides what to say.
-    async function mark(hint: Hint): Promise<boolean> {
+    // Resolves to why it couldn't be saved (null: it was), with the hint unseen again; the caller decides what to say.
+    async function mark(hint: Hint): Promise<RequestFailure | null> {
         if (client.getQueryData(preferencesQuery.queryKey)?.preferences.seen?.includes(hint))
-            return true;
+            return null;
 
         const failure = await save({ seen: [hint] });
 
         if (failure)
             client.setQueryData(preferencesQuery.queryKey, (known) => known && { preferences: without(known.preferences, hint) });
 
-        return !failure;
+        return failure;
     }
 
     return { has, mark };

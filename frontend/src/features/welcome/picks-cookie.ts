@@ -24,6 +24,17 @@ export function readPicks(value: string | undefined, userId: string): Picks {
     return { moods: knownNames(moods, MOOD_IDS), on: knownNames(on, FEED_SLUGS), out: knownNames(out, FEED_SLUGS), off: knownNames(off, CATEGORY_IDS) };
 }
 
+// This browser's own copy, newer than what a page Next kept was drawn with; null on the server, which reads the request's.
+export function readOwnPicks(userId: string): Picks | null {
+    if (typeof document === 'undefined')
+        return null;
+
+    const entry = document.cookie.split('; ').find((part) => part.startsWith(`${PICKS_COOKIE}=`));
+
+    // As written, so nothing is decoded that someone could have broken.
+    return readPicks(entry?.slice(PICKS_COOKIE.length + 1), encodeURIComponent(userId));
+}
+
 // The Set-Cookie string for document.cookie, as is clearPicks's; Secure on https.
 export function writePicks({ moods, on, out, off }: Picks, userId: string): string {
     const lists = [moods, on, out, off].map((names) => names.join('.')).join(':');

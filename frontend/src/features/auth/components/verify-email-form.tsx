@@ -3,6 +3,7 @@
 // The code step shows only when a code is known to be on its way (sent from this tab, or the code email's link names the
 // address); otherwise the reader first gives an address.
 
+import type { Route } from 'next';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { useForm } from 'react-hook-form';
@@ -10,7 +11,7 @@ import type { z } from 'zod/mini';
 import { FormAlert } from '@/components/ui/form-alert';
 import { FormSkeleton } from '@/components/ui/form-skeleton';
 import { SubmitButton } from '@/components/ui/submit-button';
-import { ACCOUNT_PAGE, READER_HOME } from '@/lib/routes';
+import { ACCOUNT_PAGE, READER_HOME, WELCOME_PAGE } from '@/lib/routes';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { forgetPendingEmail, readLinkedEmail, readPendingEmail, rememberPendingEmail } from '../email-storage';
 import { authErrorMessage } from '../auth-errors';
@@ -23,22 +24,20 @@ import { VerifyEmailCodeStep } from './verify-email-code-step';
 
 type EmailValues = z.infer<typeof emailSchema>;
 
+interface WayOn { href: Route; links: FrameLinks }
+
 interface EmailStepProps {
     defaultEmail: string;
     focusEmail: boolean;
     onSent: (email: string) => void;
 }
 
-const SIGNED_IN_LINKS: FrameLinks = {
-    switchLink: { prompt: 'Not now?', label: 'Do This Later', href: READER_HOME, onClick: forgetPendingEmail },
-    guestLink: false,
-};
+// Where a signed-in reader goes on to, with the right code or by the link that puts it off: a new one to the welcome.
+const TO_FRONT_PAGE = wayOn(READER_HOME, 'Do This Later');
 
-// Opened from Settings › Account (`?from=settings`), the ways out go back there.
-const FROM_SETTINGS_LINKS: FrameLinks = {
-    switchLink: { prompt: 'Not now?', label: 'Back to Account', href: ACCOUNT_PAGE, onClick: forgetPendingEmail },
-    guestLink: false,
-};
+const TO_WELCOME = wayOn(WELCOME_PAGE, 'Do This Later');
+
+const TO_ACCOUNT = wayOn(ACCOUNT_PAGE, 'Back to Account');
 
 // A skeleton shows until storage and the session are read, so neither step flashes before the other.
 export function VerifyEmailForm() {
@@ -50,12 +49,12 @@ export function VerifyEmailForm() {
     );
     const storedEmail = useSyncExternalStore(subscribeToNothing, readPendingEmail, () => null);
     const linkedEmail = useSyncExternalStore(subscribeToNothing, readLinkedEmail, () => null);
-    const isFromSettings = useSyncExternalStore(subscribeToNothing, () => new URLSearchParams(window.location.search).get('from') === 'settings', () => false);
+    const { href, links } = useSyncExternalStore(subscribeToNothing, readWayOn, () => TO_FRONT_PAGE);
     const [sentTo, setSentTo] = useState<string | null>(null);
     const [changingEmail, setChangingEmail] = useState(false);
     const signedIn = Boolean(session);
 
-    useAuthFrameLinks(signedIn ? (isFromSettings ? FROM_SETTINGS_LINKS : SIGNED_IN_LINKS) : null);
+    useAuthFrameLinks(signedIn ? links : null);
 
     // Next keeps a left page alive (hidden), so this visit's code is forgotten and the next visit goes by storage alone.
     useLayoutEffect(() => {
@@ -81,12 +80,26 @@ export function VerifyEmailForm() {
             <VerifyEmailCodeStep
                 email={codeSentTo}
                 accountReady={signedIn && sentTo === null}
-                doneHref={isFromSettings ? ACCOUNT_PAGE : READER_HOME}
+                doneHref={href}
                 onChangeEmail={() => setChangingEmail(true)}
             />
         );
 
     return <EmailStep defaultEmail={session?.user.email ?? ''} focusEmail={changingEmail} onSent={handleSent} />;
+}
+
+// By where the page was opened from.
+function readWayOn(): WayOn {
+    const from = new URLSearchParams(window.location.search).get('from');
+
+    if (from === 'settings')
+        return TO_ACCOUNT;
+
+    return from === 'sign-up' ? TO_WELCOME : TO_FRONT_PAGE;
+}
+
+function wayOn(href: Route, label: string): WayOn {
+    return { href, links: { switchLink: { prompt: 'Not now?', label, href, onClick: forgetPendingEmail }, guestLink: false } };
 }
 
 // sessionStorage has no change events in a tab; this still reads it safely, and tells whether it runs in the browser yet.

@@ -32,7 +32,7 @@ interface CodeInputEvent { target: { value: string }; nativeEvent?: { inputType?
 interface VerifyEmailCodeStepProps {
     email: string;
     accountReady: boolean;
-    // Where a confirmed reader goes: the reader, or Settings when it was opened from there.
+    // Where a confirmed reader goes: the front page, the welcome or Settings (verify-email-form.tsx).
     doneHref: Route;
     onChangeEmail: () => void;
 }

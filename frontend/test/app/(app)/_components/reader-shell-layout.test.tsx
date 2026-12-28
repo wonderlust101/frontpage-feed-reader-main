@@ -1,7 +1,7 @@
 // The signed-in shell hands its pages the layout a new reader starts with: the server's HTML has it, skeleton included,
-// and the browser's first render agrees.
+// and the browser's first render agrees. Around the welcome it draws nothing.
 
-import '../../../helpers/navigation';
+import { path } from '../../../helpers/navigation';
 import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import type { PageLayout, Preferences } from '@frontpage/shared';
@@ -27,6 +27,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    path.name = '/all';
     errors.mockRestore();
     api.restore();
     document.body.replaceChildren();
@@ -40,12 +41,14 @@ function settled<T>(value: T): Promise<T> {
     return Object.assign(Promise.resolve(value), { status: 'fulfilled', value });
 }
 
-function shell(startLayout: PageLayout, preferences: Preferences) {
+const FRONT_PAGE = <ReaderListPage scope={{ kind: 'all' }} title="Front Page" color="red" firstPage={settled(null)} unreadOnly={false} />;
+
+function shell(startLayout: PageLayout, preferences: Preferences, page = FRONT_PAGE) {
     const lists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: { preferences }, sidebarSort: 'yours' as const, readerKey: 'r1', startLayout };
 
     return (
         <ReaderShell lists={settled(lists)} account={null}>
-            <ReaderListPage scope={{ kind: 'all' }} title="Front Page" color="red" firstPage={settled(null)} unreadOnly={false} />
+            {page}
         </ReaderShell>
     );
 }
@@ -57,6 +60,18 @@ function skeletonLayout(host: HTMLElement) {
 function switcherLayout(host: HTMLElement) {
     return host.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.dataset.layout;
 }
+
+describe('ReaderShell on the welcome', () => {
+    test('draws no header, sidebar, search or <main> of its own around it', () => {
+        path.name = '/welcome';
+
+        const host = document.createElement('div');
+
+        host.innerHTML = renderToString(shell('list', NOTHING_PICKED, <main>The welcome</main>));
+
+        expect(host.innerHTML).toBe('<main>The welcome</main>');
+    });
+});
 
 describe('ReaderShell', () => {
     test.each<[string, PageLayout, Preferences, PageLayout]>([
