@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
 import { sendEmail, type Email } from '../lib/email';
-import { accountDeletedEmail, passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from '../modules/auth/auth.emails';
+import { accountDeletedEmail, emailChangeCodeEmail, emailChangedEmail, passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from '../modules/auth/auth.emails';
 
 if (env.NODE_ENV === 'production') {
     console.error('email:preview is for local use.');
@@ -30,6 +30,8 @@ const samples: Email[] = [
     passwordResetEmail({ email: to, name: 'Not shown: unverified', emailVerified: false }, resetUrl, site),
     passwordChangedEmail({ email: to, name: 'Maximiliana Featherstonehaugh', emailVerified: true }, site, new Date(), 'account'),
     accountDeletedEmail({ email: to, name: 'Ada', emailVerified: true }, site, new Date()),
+    emailChangeCodeEmail(to, '402917', site),
+    emailChangedEmail({ email: to, name: 'Ada', emailVerified: true }, site, new Date()),
 ];
 
 for (const email of samples) {

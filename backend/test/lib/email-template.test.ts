@@ -185,6 +185,21 @@ describe('renderEmail', () => {
         expect(html).toContain('Ignore this&nbsp;email.');
     });
 
+    test('a steps block is a numbered list, one item per line in the plain text, with every item escaped', () => {
+        const { html, text } = renderEmail({ ...CONTENT, blocks: [{ kind: 'steps', items: ['Open Settings.', 'Press <b>Save</b>.'] }] }, SITE);
+        const list = html.match(/<ol [^>]*>(.*?)<\/ol>/)?.[1] ?? '';
+
+        expect([...list.matchAll(/<li [^>]*><span [^>]*>(.*?)<\/span><\/li>/g)].map((item) => item[1])).toEqual(['Open Settings.', 'Press &lt;b&gt;Save&lt;/b&gt;.']);
+        expect(html).not.toContain('<b>Save');
+        expect(text).toContain('\n\n1. Open Settings.\n2. Press <b>Save</b>.\n\n');
+    });
+
+    test('a steps block sits as close to the block above as text does', () => {
+        const { html } = renderEmail({ ...CONTENT, blocks: [{ kind: 'text', text: 'Do this:' }, { kind: 'steps', items: ['Open Settings.'] }] }, SITE);
+
+        expect(html).toMatch(/<td style="padding-top:16px;"><ol /);
+    });
+
     test('a text block can link some of its words; the plain text puts the URL after them', () => {
         const linked = { ...CONTENT, blocks: [{ kind: 'text' as const, text: 'After that, grab a fresh one on Frontpage.', link: { words: 'grab a fresh one', url: 'https://www.example.com/forgot-password' } }] };
         const { html, text } = renderEmail(linked, SITE);

@@ -74,6 +74,78 @@ export function verificationCodeEmail(to: string, code: string, siteUrl: string)
 }
 
 /**
+ * The email with the code for a new address. No name and no link: whoever gets it may be a stranger, and the sign-up
+ * code page would have no account for them.
+ *
+ * @param to - The new address.
+ * @param code - The code.
+ * @param siteUrl - The website the email's images and footer link come from.
+ * @returns The email to send.
+ */
+export function emailChangeCodeEmail(to: string, code: string, siteUrl: string): Email {
+    return renderEmail(
+        {
+            to,
+            recipientName: '',
+            // No code here either, as in verificationCodeEmail.
+            subject: 'Your Frontpage confirmation code',
+            preheader: `Enter this code to confirm your new email. It expires in ${CODE_LIFETIME_MINUTES} minutes.`,
+            heading: 'Confirm your new email',
+            art: 'band-code',
+            blocks: [
+                { kind: 'text', text: `Hi! Pop these ${CODE_LENGTH} digits into Frontpage to confirm your new email address.` },
+                { kind: 'code', code, caption: `This code works for ${CODE_LIFETIME_MINUTES} minutes from when we sent it.` },
+                { kind: 'note', lead: "Didn't ask for this?", text: 'Ignore this email and nothing changes.' },
+            ],
+            addressNote: 'the address entered on Frontpage',
+        },
+        siteUrl,
+    );
+}
+
+/**
+ * The heads-up to the old address once the email is changed. It never names the new address, and has no button: the
+ * reader it wasn't acts from a device that is still signed in.
+ *
+ * @param user - The reader as they were before the change: the email goes to the old address.
+ * @param siteUrl - The website the email's images and footer link come from.
+ * @param changedAt - When it changed, shown in UTC.
+ * @returns The email to send.
+ */
+export function emailChangedEmail(user: EmailUser, siteUrl: string, changedAt: Date): Email {
+    const name = displayName(user);
+
+    return renderEmail(
+        {
+            to: user.email,
+            recipientName: name,
+            subject: 'Your Frontpage email was changed',
+            preheader: "Changed just now. Wasn't you? Here's what to do.",
+            heading: 'Your email was changed',
+            art: 'band-changed',
+            blocks: [
+                {
+                    kind: 'text',
+                    text: `${name ? `Hi ${name}. ` : ''}Your Frontpage account got a new email address just before we sent this, at ${utcStamp(changedAt)}. If that was you, you're all set. Use the new address next time you sign in.`,
+                },
+                { kind: 'question', text: "Wasn't you?" },
+                { kind: 'text', text: "Then someone else has your password. On a device where you're still signed in, do this right away:" },
+                {
+                    kind: 'steps',
+                    items: [
+                        'Open Settings, then Account.',
+                        'Change your password, and leave "Sign out other devices" ticked to lock them out.',
+                        'Change your email back to this one.',
+                    ],
+                },
+            ],
+            addressNote: 'the old address on your Frontpage account',
+        },
+        siteUrl,
+    );
+}
+
+/**
  * The notice that a reader's password was changed. Calm on purpose: most readers changed it themselves, so it tells
  * them first that they're set, and the way out ("Reset your password") is a secondary button, not the Lemon one.
  *
