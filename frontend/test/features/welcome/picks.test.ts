@@ -4,7 +4,7 @@
 import { describe, expect, test } from 'bun:test';
 import { slugify, type CategoryColor, type DiscoverCategory, type DiscoverResponse, type DiscoverStory } from '@frontpage/shared';
 import { CATALOGUE, MOODS, type MoodId } from '@frontpage/shared/catalogue';
-import { categoryState, feedsOn, followIds, isFeedOn, lastPickStory, NO_PICKS, previewStories, toggleCategory, toggleFeed, toggleMood, type Picks } from '../../../src/features/welcome/picks';
+import { categoryState, feedsOn, followIds, isFeedOn, NO_PICKS, previewStories, toggleCategory, toggleFeed, toggleMood, type Picks } from '../../../src/features/welcome/picks';
 
 interface Today {
     busy?: string[];
@@ -243,45 +243,50 @@ describe('previewStories', () => {
             'the-verge': [story('tech-1', 15), story('tech-2', 8)],
         },
     });
+    const shown = (picks: Picks, today = discover) => ids(previewStories(picks, today));
 
-    test('leads with the newest of all, then the last pick, then the next newest', () => {
-        expect(ids(previewStories(pick('teach-me', 'feed-me'), discover))).toEqual(['science-1', 'food-1', 'science-2']);
-        expect(ids(previewStories(pick('teach-me', 'feed-me', 'get-nerdy'), discover))).toEqual(['science-1', 'tech-1', 'science-2']);
+    test('leads with the last pick, then the one before it, whichever is newer', () => {
+        expect(shown(pick('teach-me', 'feed-me')).slice(0, 2)).toEqual(['food-1', 'science-1']);
+        expect(shown(pick('teach-me', 'feed-me', 'get-nerdy'))).toEqual(['tech-1', 'food-1', 'science-1']);
     });
 
-    test('shows a last pick that is also the newest only once', () => {
-        expect(ids(previewStories(pick('feed-me', 'teach-me'), discover))).toEqual(['science-1', 'science-2', 'science-3']);
+    test('a mood shows its first category that has a story, not a newer one of its others', () => {
+        const health = discoverToday({ stories: { 'psychology-today': [story('health-1', 22)], 'bon-appetit': [story('food-1', 10)] } });
+
+        expect(shown(pick('feed-me'), health)).toEqual(['food-1', 'health-1']);
+        expect(shown(toggleCategory(pick('feed-me'), categoryOf('food-cooking')), health)).toEqual(['health-1']);
+    });
+
+    test('after the picks comes the newest, and no feed has two while another has one', () => {
+        const more = discoverToday({
+            stories: { 'quanta-magazine': [story('science-1', 20), story('science-2', 19)], 'bon-appetit': [story('food-1', 10)], 'psychology-today': [story('health-1', 7)] },
+        });
+
+        expect(shown(pick('teach-me', 'feed-me'), more)).toEqual(['food-1', 'science-1', 'health-1']);
+        expect(shown(pick('teach-me', 'feed-me'))).toEqual(['food-1', 'science-1', 'science-2']);
+        expect(shown(pick('teach-me'))).toEqual(['science-1', 'science-2', 'science-3']);
     });
 
     test('splits stories of the same time by id, highest first, as the front page does', () => {
-        const sameTime = discoverToday({ stories: { 'quanta-magazine': [story('a', 12)], 'bon-appetit': [story('c', 12)], 'the-verge': [story('b', 12)] } });
+        const [first, second] = SCIENCE.feeds;
+        const sameTime = discoverToday({ stories: { [first!.slug]: [story('a', 12)], [second!.slug]: [story('b', 12)] } });
 
-        expect(ids(previewStories(pick('feed-me', 'get-nerdy', 'teach-me'), sameTime))).toEqual(['c', 'a', 'b']);
+        expect(shown(pick('teach-me'), sameTime)).toEqual(['b', 'a']);
     });
 
     test('leaves out the stories of a feed or a category that is off', () => {
         const picks = pick('feed-me', 'teach-me');
         const quanta = SCIENCE.feeds.find((feed) => feed.slug === 'quanta-magazine')!;
 
-        expect(ids(previewStories(toggleFeed(picks, SCIENCE, quanta), discover))).toEqual(['food-1', 'food-2']);
-        expect(ids(previewStories(toggleCategory(picks, SCIENCE), discover))).toEqual(['food-1', 'food-2']);
-    });
-
-    test('stays as it is when a mood that shows no story goes', () => {
-        const picks = pick('feed-me', 'teach-me', 'get-nerdy');
-
-        expect(ids(previewStories(toggleMood(picks, 'feed-me'), discover))).toEqual(ids(previewStories(picks, discover)));
+        expect(shown(toggleFeed(picks, SCIENCE, quanta))).toEqual(['food-1', 'food-2']);
+        expect(shown(toggleCategory(picks, SCIENCE))).toEqual(['food-1', 'food-2']);
     });
 
     test('is empty before the first pick', () => {
-        expect(previewStories(NO_PICKS, discover)).toEqual([]);
-        expect(lastPickStory(NO_PICKS, discover)).toBeNull();
+        expect(shown(NO_PICKS)).toEqual([]);
     });
 
     test('the last pick without a story gives its place to the pick before it', () => {
-        const picks = pick('teach-me', 'feed-me', 'have-fun');
-
-        expect(lastPickStory(picks, discover)?.id).toBe('food-1');
-        expect(ids(previewStories(picks, discover))).toEqual(['science-1', 'food-1', 'science-2']);
+        expect(shown(pick('teach-me', 'feed-me', 'have-fun'))).toEqual(['food-1', 'science-1', 'science-2']);
     });
 });

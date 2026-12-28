@@ -9,7 +9,7 @@ import { tokenEasing } from '@/lib/token-easing';
 import { feedCount } from '../feed-count';
 import { FRONT_PAGE_TRANSITION, letReaderGoFirst } from '../front-page-opening';
 import { useImageFailure } from '../hooks/use-image-failure';
-import { followIds, lastPickStory, previewStories, type Picks } from '../picks';
+import { followIds, previewStories, type Picks } from '../picks';
 import type { WelcomeDiscover, WelcomeStory } from '../welcome-discover';
 import './small-front-page.css';
 
@@ -32,14 +32,13 @@ const WAITING: { category: string; mood: MoodId; style: CSSProperties }[] = [
 
 export function SmallFrontPage({ readerName, discover, picks, isUntouched, isFirstLook }: SmallFrontPageProps) {
     const [lead, ...others] = previewStories(picks, discover);
-    const newestPick = lastPickStory(picks, discover);
 
     return (
         <ViewTransition {...FRONT_PAGE_TRANSITION} onShare={letReaderGoFirst}>
             <aside aria-label="Preview of your front page" data-first-look={isFirstLook || undefined} className="small-front-page">
                 <p className="small-front-page-name">{readerName}’s Front Page</p>
                 {lead
-                    ? <SmallStories lead={lead} others={others} discover={discover} isUntouched={isUntouched} newestPick={newestPick} />
+                    ? <SmallStories lead={lead} others={others} discover={discover} isUntouched={isUntouched} />
                     : <Waiting isUntouched={isUntouched} />}
                 {picks.moods.length > 0 && <p className="small-from">From {feedCount(followIds(picks, discover).length)}</p>}
             </aside>
@@ -47,8 +46,8 @@ export function SmallFrontPage({ readerName, discover, picks, isUntouched, isFir
     );
 }
 
-// The last pick's story, on screens without room for the page itself.
-export function LatestStory({ story }: { story: WelcomeStory | null }) {
+// The lead story, on screens without room for the page itself.
+export function LatestStory({ story }: { story: WelcomeStory | undefined }) {
     if (!story) {
         return (
             <p className="latest-story text-meta text-ink-2">
@@ -74,25 +73,22 @@ interface SmallStoriesProps {
     others: WelcomeStory[];
     discover: WelcomeDiscover;
     isUntouched: boolean;
-    newestPick: WelcomeStory | null;
 }
 
-function SmallStories({ lead, others, discover, isUntouched, newestPick }: SmallStoriesProps) {
+function SmallStories({ lead, others, discover, isUntouched }: SmallStoriesProps) {
     return (
         <div>
-            <Story key={lead.id} isNew={!isUntouched} className="small-lead">
+            <Lead key={lead.id} isNew={!isUntouched}>
                 <StoryPhoto src={lead.imageUrl} />
                 <strong>{lead.title}</strong>
                 <small>{feedTitle(lead, discover)}</small>
-            </Story>
+            </Lead>
             {others.length > 0 && (
                 <ul className="small-stories">
                     {others.map((story) => (
                         <li key={story.id}>
-                            <Story isNew={!isUntouched && story === newestPick}>
-                                <strong>{story.title}</strong>
-                                <small>{feedTitle(story, discover)}</small>
-                            </Story>
+                            <strong>{story.title}</strong>
+                            <small>{feedTitle(story, discover)}</small>
                         </li>
                     ))}
                 </ul>
@@ -116,14 +112,15 @@ function Waiting({ isUntouched }: { isUntouched: boolean }) {
     );
 }
 
-function Story({ isNew, className, children }: { isNew: boolean; className?: string; children: ReactNode }) {
+// The last pick's story: it slides in on top as the reader picks.
+function Lead({ isNew, children }: { isNew: boolean; children: ReactNode }) {
     const ref = useArrival<HTMLDivElement>((story) => {
         if (isNew)
             story.animate({ opacity: [0, 1], translate: ['0 -0.5rem', '0 0'] }, { duration: 240, easing: tokenEasing('out') });
     });
 
     return (
-        <div ref={ref} className={className}>
+        <div ref={ref} className="small-lead">
             {children}
         </div>
     );

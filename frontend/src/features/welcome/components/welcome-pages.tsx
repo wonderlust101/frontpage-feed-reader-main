@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { feedCount } from '../feed-count';
 import { usePageTurn } from '../hooks/use-page-turn';
-import { followIds, lastPickStory, toggleMood, type Picks } from '../picks';
+import { followIds, previewStories, toggleMood, type Picks } from '../picks';
 import { FeedsPage } from './feeds-page';
 import { MoodTiles } from './mood-tiles';
 import { LatestStory, SmallFrontPage } from './small-front-page';
@@ -85,7 +85,7 @@ export function WelcomePages({ readerName, discover, startingPicks, onPicksChang
                     )}
                     <WelcomeButtons
                         page={page}
-                        above={<LatestStory story={lastPickStory(picks, discover)} />}
+                        above={<LatestStory story={previewStories(picks, discover)[0]} />}
                         feeds={feedIds.length}
                         isFollowing={isFollowing}
                         needsPick={needsPick}

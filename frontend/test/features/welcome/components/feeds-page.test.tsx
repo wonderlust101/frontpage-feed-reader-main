@@ -54,14 +54,15 @@ describe('how a feed works', () => {
 });
 
 describe('the strip of moods', () => {
-    test('is a tab list with every picked mood, in the moods’ own order, each with how many of its feeds are on', () => {
+    test('is a tab list with every picked mood, in the moods’ own order, each with how many of its feeds are on, seen and read out', () => {
         render(<Page startingPicks={pick('get-nerdy', 'feed-me')} />);
 
         expect(screen.getByRole('tablist', { name: 'Your moods' })).toBeTruthy();
         expect(screen.getAllByRole('tab').map((each) => [...each.children].slice(1).map((part) => part.textContent))).toEqual([
-            ['Feed Me', '6 feeds'],
-            ['Let’s Get Nerdy', '9 feeds'],
+            ['Feed Me', '6 feeds picked', '6'],
+            ['Let’s Get Nerdy', '9 feeds picked', '9'],
         ]);
+        expect(screen.getByRole('tab', { name: 'Feed Me 6 feeds picked' })).toBeTruthy();
         expect(tab('Feed Me').getAttribute('aria-selected')).toBe('true');
         expect(tab('Nerdy').getAttribute('aria-selected')).toBe('false');
     });

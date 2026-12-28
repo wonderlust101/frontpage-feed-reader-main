@@ -66,7 +66,7 @@ describe('SmallFrontPage', () => {
 
 describe('LatestStory', () => {
     test('an empty spot until there is a story', () => {
-        const { rerender } = render(<LatestStory story={null} />);
+        const { rerender } = render(<LatestStory story={undefined} />);
 
         expect(screen.getByText('Your first story lands here.')).toBeTruthy();
 
