@@ -8,11 +8,12 @@
     }
 
     html:has(.landing-main :focus, .landing-footer :focus) {
-        scroll-padding-block: calc(var(--landing-bar-h) + 1rem) 1rem;
+        /* A whole button's room at the top: Firefox leaves a link that shows even in part where it is, half under the bar. */
+        scroll-padding-block: calc(var(--landing-bar-h) + 3.5rem) 1rem;
     }
 
     /* Too little screen to give any away: very large text, a short window, a phone on its side. */
-    @media (width < 20rem), (max-height: 26rem) {
+    @media (width < 20rem), (height < 26rem) {
         html:has(.landing-page) {
             --landing-bar-h: 0px;
         }

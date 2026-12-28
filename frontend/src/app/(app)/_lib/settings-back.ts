@@ -7,15 +7,15 @@ import { createContext } from 'react';
 import { fieldOrNone } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import type { ItemScope } from '@/features/items/items-query';
-import { READER_HOME, readerArticleHref, readerListHref } from '@/lib/routes';
+import { HOME_NAME } from '@/lib/home-name';
+import { DISCOVER_PAGE, isDiscoverPath, READER_HOME, readerArticleHref, readerListHref } from '@/lib/routes';
 import { articleFromPath, resolvePathScope, scopeFromPath } from './page-scope';
-import { ALL_ITEMS_NAME } from './resolve-layout';
 
 export interface BackTarget {
     href: Route;
     // The page's name as the link says it: "Back to {label}".
     label: string;
-    // The category's field for the link's dot; null for All Items and Uncategorized, which have no field.
+    // The category's field for the link's dot; null for All Items, Discover and Uncategorized, which have no field.
     color: string | null;
 }
 
@@ -26,18 +26,24 @@ interface BackLists {
     articleTitle?: (scope: ItemScope, shortId: string) => string | undefined;
 }
 
-const ALL_ITEMS: BackTarget = { href: READER_HOME, label: ALL_ITEMS_NAME, color: null };
+const ALL_ITEMS: BackTarget = { href: READER_HOME, label: HOME_NAME, color: null };
+
+const DISCOVER: BackTarget = { href: DISCOVER_PAGE, label: 'Discover', color: null };
 
 // Settings' way back as the shell has it, for the pages inside (the phone bar on Settings' home).
 export const SettingsBackContext = createContext<BackTarget>(ALL_ITEMS);
 
 // `remembered`: the list as the shell last resolved it, which finds it by id once a rename has changed its slug.
 export function backTarget(path: string, lists: BackLists, remembered: ItemScope | null = null): BackTarget {
+    // An article's title there is in its page's own cache.
+    if (isDiscoverPath(path))
+        return articleFromPath(path) ? { href: path as Route, label: 'the article', color: null } : DISCOVER;
+
     const pathScope = scopeFromPath(path);
     // Only for the address it was resolved from, so an older page's list is never borrowed.
     const isRemembered = remembered?.kind !== 'all' && pathScope?.kind === remembered?.kind && pathScope !== null && 'slug' in pathScope && pathScope.slug === remembered?.slug;
     const scope = pathScope && (resolvePathScope(pathScope, lists) ?? (isRemembered ? currentScope(remembered, lists) : null));
-    const list = scope && (scope.kind === 'all' ? { label: ALL_ITEMS_NAME, color: null } : listOf(scope.kind, scope.id, lists));
+    const list = scope && (scope.kind === 'all' ? { label: HOME_NAME, color: null } : listOf(scope.kind, scope.id, lists));
 
     if (!scope || !list)
         return ALL_ITEMS;

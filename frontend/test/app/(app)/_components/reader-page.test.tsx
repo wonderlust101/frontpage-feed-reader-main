@@ -2,20 +2,24 @@
 // not-found state (from the server or the browser), focus after Next, and Back.
 
 import '../../../helpers/popover';
-import { backs } from '../../../helpers/navigation';
+import { backs, navigations } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import type { ItemCountsResponse, ItemDetail, ItemListResponse, ItemNeighbour, ItemResponse, ItemSummary } from '@frontpage/shared';
 import { type QueryClient } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { ReaderLoading } from '../../../../src/app/(app)/_components/reader-loading';
 import { ReaderPage } from '../../../../src/app/(app)/_components/reader-page';
 import { AccountOffer } from '../../../../src/features/auth/components/account-offer';
 import { ReadingSettingsLink } from '../../../../src/app/(app)/_components/reading-settings-link';
+import { useCanonicalAddress } from '../../../../src/app/(app)/_hooks/use-canonical-address';
+import { LibrarySourceContext, type LibrarySource } from '../../../../src/app/(app)/_lib/library-source';
+import { READER_SOURCE } from '../../../../src/app/(app)/_lib/reader-source';
+import { categoriesQuery } from '../../../../src/features/categories/categories-query';
 import { seedReaderCache } from '../../../../src/app/(app)/_components/reader-session';
 import { ReaderNavStoreProvider, useReaderNavStore, type OpenedFrom } from '../../../../src/app/(app)/_lib/reader-nav-store';
-import { itemCountsQuery, itemQuery, type ItemScope } from '../../../../src/features/items/items-query';
+import { itemCountsQuery, itemQuery, itemsKey, type ItemScope } from '../../../../src/features/items/items-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { ITEMS_KEY } from '../../../../src/lib/query/keys';
 import { reloadList } from '../../../../src/lib/query/client';
@@ -596,5 +600,90 @@ describe('ReaderPage', () => {
         await screen.findByRole('heading', { level: 1, name: 'Article B' });
 
         expect(readerNav?.getState().steppedTo).toBeNull();
+    });
+});
+
+// A library that isn't the reader's own: every link on the reading page comes from the source.
+const ELSEWHERE: LibrarySource = {
+    ...READER_SOURCE,
+    places: {
+        list: () => '/discover' as never,
+        article: (scope, shortId) => `/discover/${scope.kind === 'all' ? 'all' : scope.slug}/${shortId}` as never,
+        feed: (slug) => `/discover#${slug}` as never,
+        category: (slug) => `/discover#${slug}` as never,
+        back: 'Discover',
+    },
+};
+
+function elsewhere(element: ReactNode) {
+    return <LibrarySourceContext value={ELSEWHERE}>{element}</LibrarySourceContext>;
+}
+
+function hrefs(name: RegExp) {
+    return [...document.querySelectorAll('a')].filter((link) => name.test(link.textContent ?? '')).map((link) => link.getAttribute('href'));
+}
+
+describe("a source's own places", () => {
+    test('lead Back, the byline and the neighbours', async () => {
+        await show(elsewhere(reader('a', settled(A))));
+
+        expect(await screen.findByRole('heading', { level: 1, name: 'Article A' })).toBeTruthy();
+        // The Back row, the docked bar and the phone bar.
+        expect(hrefs(/^Back$/)).toEqual(['/discover', '/discover', '/discover']);
+        expect(hrefs(/^CSS-Tricks$/)).toEqual(['/discover#f-css']);
+        expect(new Set(hrefs(/Article [ZB]$/))).toEqual(new Set(['/discover/design/z', '/discover/design/b']));
+    });
+
+    test('lead the loading screen', async () => {
+        client.setQueryData(itemQuery(DESIGN, 'a').queryKey, A);
+        await show(elsewhere(<ReaderLoading scope={DESIGN} shortId="b" />));
+
+        expect(hrefs(/^Back$/)).toEqual(['/discover']);
+        expect(hrefs(/^CSS-Tricks$/)).toEqual(['/discover#f-css']);
+    });
+
+    test('lead the gone page, which names where it goes', async () => {
+        client.setQueryData(itemsKey(DESIGN), { pages: [{ items: [summary('n', 'Newest')], nextCursor: null, asOf: new Date(NOW).toISOString(), hasPictures: null }], pageParams: [null] });
+        await show(elsewhere(reader('gone', settled(null))));
+
+        expect((await screen.findByRole('link', { name: 'Go to Discover' })).getAttribute('href')).toBe('/discover');
+        expect(screen.getByRole('link', { name: 'Newest' }).getAttribute('href')).toBe('/discover/design/n');
+    });
+
+    test("are where a renamed list's address follows to", async () => {
+        navigations.length = 0;
+        renderHook(() => useCanonicalAddress(DESIGN, 'a'), { wrapper: ({ children }) => <Session>{elsewhere(children)}</Session> });
+
+        act(() => {
+            client.setQueryData(categoriesQuery.queryKey, {
+                ...CATEGORY_LIST,
+                categories: CATEGORY_LIST.categories.map((category) => (category.id === 'design' ? { ...category, slug: 'design-2' } : category)),
+            });
+        });
+
+        await waitFor(() => expect(navigations).toEqual(['/discover/design-2/a']));
+    });
+});
+
+describe('ReaderPage slots', () => {
+    test("besideFeed sits in the byline, beside the feed's name", async () => {
+        await show(<ReaderPage scope={DESIGN} shortId="a" response={settled(A)} besideFeed={<button type="button">Beside</button>} />);
+
+        const beside = await screen.findByRole('button', { name: 'Beside' });
+
+        expect(screen.getAllByRole('button', { name: 'Beside' })).toHaveLength(1);
+        expect(within(beside.parentElement!).getByRole('link', { name: 'CSS-Tricks' })).toBeTruthy();
+    });
+
+    test('inBar sits in both bars, just before their controls, and not on the page', async () => {
+        await show(<ReaderPage scope={DESIGN} shortId="a" response={settled(A)} inBar={<span data-testid="in-bar" />} />);
+        await screen.findByRole('heading', { level: 1, name: 'Article A' });
+
+        const slots = screen.getAllByTestId('in-bar');
+
+        expect(slots.map((slot) => slot.closest('.reader-dock, .reader-phone')?.classList[0])).toEqual(['reader-dock', 'reader-phone']);
+
+        for (const slot of slots)
+            expect(slot.nextElementSibling?.querySelector('.reader-aa')).toBeTruthy();
     });
 });

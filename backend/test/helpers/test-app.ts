@@ -1,5 +1,6 @@
 import { createApp } from '../../src/app';
 import type { Database } from '../../src/db';
+import type { Email } from '../../src/lib/email';
 import { createAuth } from '../../src/modules/auth/auth.service';
 import { createTestDb } from './test-db';
 import { startTestServer } from './test-server';
@@ -13,6 +14,8 @@ export interface TestApp {
 /** What a signed-in reader's browser sends: their session cookie, and the site's Origin. */
 export interface ApiClient {
     userId: string;
+    /** For a request the other two can't make. */
+    cookie: string;
     get: (path: string) => Promise<Response>;
     send: (method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, signal?: AbortSignal) => Promise<Response>;
 }
@@ -23,14 +26,14 @@ export const SITE_ORIGIN = 'http://localhost:3000';
 const PASSWORD = 'correct horse battery staple';
 
 /**
- * Starts the real API (createApp) on a random port, with its own in-memory database and emails discarded. Call
- * `close()` in afterAll.
+ * Starts the real API (createApp) on a random port, with its own in-memory database. Call `close()` in afterAll.
  *
+ * @param send - Given each auth email; by default they are discarded.
  * @returns Its URL, its database, and `close`.
  */
-export async function startTestApp(): Promise<TestApp> {
+export async function startTestApp(send: (email: Email) => Promise<void> = async () => {}): Promise<TestApp> {
     const testDb = await createTestDb();
-    const server = await startTestServer(createApp({ db: testDb.db, auth: createAuth(testDb.db, async () => {}) }));
+    const server = await startTestServer(createApp({ db: testDb.db, auth: createAuth(testDb.db, send) }));
 
     return {
         url: server.url,
@@ -95,6 +98,7 @@ async function startSession(baseUrl: string, action: 'sign-up' | 'sign-in', body
 
     return {
         userId: user.id,
+        cookie,
         get: (path) => fetch(`${baseUrl}${path}`, { headers }),
         send: (method, path, body, signal) =>
             fetch(`${baseUrl}${path}`, {

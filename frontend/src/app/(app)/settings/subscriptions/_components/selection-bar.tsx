@@ -9,6 +9,7 @@ import { RowActions, type RowAction } from '@/components/ui/row-actions';
 import { Icon } from '@/components/ui/icon';
 import { LAYOUT_ICONS, layoutName } from '@/features/items/page-layouts';
 import type { FeedDestination } from '@/features/subscriptions/reader-subscriptions';
+import { HOME_NAME } from '@/lib/home-name';
 import { plural } from '../../_lib/plural';
 import { batchLimitHint, feedCounts, selectionLabel, type SelectionSummary } from '../_lib/manager-view';
 
@@ -230,7 +231,7 @@ function actions({ summary, destinations, onMove, onMoveToNew, onLayout, onUnsub
         case 'categories':
             return (
                 <>
-                    <LayoutMenu label={`Layout for ${plural(summary.categories.length, 'category', 'categories')}`} parent="All Items" onLayout={onLayout} />
+                    <LayoutMenu label={`Layout for ${plural(summary.categories.length, 'category', 'categories')}`} parent={HOME_NAME} onLayout={onLayout} />
                     <PinButton label={pinLabel} onPin={onPin} className="max-md:hidden" />
                     {/* The label counts them, so the button stays one word wide (its name says how many). */}
                     <button type="button" aria-haspopup="dialog" onClick={onDelete} className={`${ON_INK_BUTTON} border-[1.5px] border-error-inverse whitespace-nowrap text-error-inverse hover:bg-ground/10`}>

@@ -130,6 +130,13 @@ describe('retryOnClash', () => {
         expect(calls).toBe(3);
     });
 
+    test('takes several indexes, and counts clashes on any of them together', async () => {
+        const clashes = ['x_slug_unique', 'x_name_unique'];
+        const write = () => (clashes.length > 0 ? Promise.reject(clash(clashes.pop()!)) : Promise.resolve('done'));
+
+        expect(await retryOnClash(write, 'x_slug_unique', 'x_name_unique')).toBe('done');
+    });
+
     test('gives up after three clashes', async () => {
         let calls = 0;
 

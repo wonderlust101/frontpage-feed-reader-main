@@ -1,7 +1,7 @@
 import { escapeHtml, type Email } from './email';
 
 /** The sticker band image at the top of an email, one per email (frontend/public/brand/email/<art>.png). */
-export type EmailArt = 'band-code' | 'band-reset' | 'band-changed';
+export type EmailArt = 'band-code' | 'band-reset' | 'band-changed' | 'band-deleted';
 
 /** One piece of an email's content, in reading order. */
 export type EmailBlock =
@@ -9,6 +9,8 @@ export type EmailBlock =
     | { kind: 'text'; text: string; link?: EmailLink }
     /** A short question that heads the blocks after it, e.g. "Wasn't you?". */
     | { kind: 'question'; text: string }
+    /** Things to do in order, as a numbered list. */
+    | { kind: 'steps'; items: string[] }
     | { kind: 'code'; code: string; caption: string }
     | { kind: 'button'; label: string; url: string; look: 'primary' | 'secondary' }
     /** `lead` is a bold question in front of the text, e.g. "Didn't ask for this?". */
@@ -52,6 +54,8 @@ const SHEET_MAX = 680;
 // The band fills the sheet inside its 2px left and 5px right borders; Outlook takes the width attribute literally.
 const BAND_WIDTH = SHEET_MAX - 7;
 const DEFAULT_ADDRESS_NOTE = 'the address on your Frontpage account';
+// What an inbox turns into a link by itself: "https://…", "www.…" or "evil.example". Not "J.R.R. Tolkien" or "Dr. Ada".
+const LINK_LIKE = /:\/\/|www\.|[\p{L}\p{N}]\.\p{L}{2,}/iu;
 
 // Phone sizes are the base (clients that drop <style> get them); the queries widen desktop and tighten small phones.
 // Light only: Apple Mail keeps it light in dark mode; the Gmail app and Outlook.com recolour anyway (accepted).
@@ -79,13 +83,14 @@ export function renderEmail(content: EmailContent, siteUrl: string): Email {
 
 /**
  * The name an email may show: only a verified reader's, because anyone can sign up with someone else's address and
- * choose a name that reads like a message from us.
+ * choose a name that reads like a message from us. Nor one with a web address in it: a thief could rename the account
+ * to put their own link in our email.
  *
  * @param user - The reader's name and whether their email is verified.
  * @returns The trimmed name, or '' when it must not be shown.
  */
 export function displayName(user: { name: string; emailVerified: boolean }): string {
-    return user.emailVerified ? user.name.trim() : '';
+    return user.emailVerified && !LINK_LIKE.test(user.name) ? user.name.trim() : '';
 }
 
 /**
@@ -119,7 +124,7 @@ function trustLine(siteUrl: string): string {
 }
 
 /**
- * The space above a block: 8 under a question (it belongs to it), 16 before text or a secondary button, 24 otherwise.
+ * The space above a block: 8 under a question (it belongs to it), 16 before text, steps or a secondary button, 24 otherwise.
  *
  * @param previous - The block above, or undefined under the heading.
  * @param next - The block being placed.
@@ -129,7 +134,7 @@ function gapBefore(previous: EmailBlock | undefined, next: EmailBlock): number {
     if (previous?.kind === 'question')
         return 8;
 
-    if (next.kind === 'text' || (next.kind === 'button' && next.look === 'secondary'))
+    if (next.kind === 'text' || next.kind === 'steps' || (next.kind === 'button' && next.look === 'secondary'))
         return 16;
 
     return 24;
@@ -149,6 +154,9 @@ function renderText(content: EmailContent, siteUrl: string): string {
 
         if (block.kind === 'button')
             return `${block.label}:\n${block.url}`;
+
+        if (block.kind === 'steps')
+            return block.items.map((item, i) => `${i + 1}. ${item}`).join('\n');
 
         const text = block.kind === 'note' && block.lead ? `${block.lead} ${block.text}` : block.text;
 
@@ -261,6 +269,14 @@ function renderBlock(block: EmailBlock): string {
     // A heading, so screen reader users can jump to the email's one decision.
     if (block.kind === 'question')
         return `<h2 style="margin:0;font-family:${FONT};font-size:17px;line-height:1.3;font-weight:800;color:${INK};">${escapeHtml(block.text)}</h2>`;
+
+    if (block.kind === 'steps') {
+        // The li's weight and ink reach only the number; the span puts the words back to body text.
+        const items = block.items.map((item, i) => `<li style="margin-top:${i ? 10 : 0}px;font-weight:800;color:${INK};"><span style="font-weight:400;color:${INK_2};">${tieLastWord(escapeHtml(item))}</span></li>`);
+
+        // Indented by margin: Outlook on Windows ignores a list's padding.
+        return `<ol style="margin:0 0 0 28px;padding:0;font-family:${FONT};font-size:17px;line-height:1.55;${WRAP}">${items.join('')}</ol>`;
+    }
 
     if (block.kind === 'note') {
         const lead = block.lead ? `<b style="color:${INK};">${escapeHtml(block.lead)}</b> ` : '';

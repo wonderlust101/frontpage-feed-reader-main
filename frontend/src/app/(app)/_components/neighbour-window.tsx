@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { Icon } from '@/components/ui/icon';
 import { TITLE_FOCUS, TITLE_LINK } from '@/features/items/components/article-row';
 import { readerDayOptions, timeOf } from '@/features/items/day-groups';
+import { inList } from '@/lib/home-name';
 import { useNow } from '@/lib/hooks/use-now';
 import { isPlainClick } from '../_lib/plain-click';
 
@@ -97,7 +98,8 @@ export function NeighbourWindow(props: NeighbourWindowProps) {
         return null;
 
     // The end form says what it offers ("Next in Design"), so its heading differs from the margin's.
-    const heading = form === 'end' ? `Next in ${listName}` : `In ${listName}`;
+    const within = inList(listName);
+    const heading = form === 'end' ? `Next ${within}` : `${within.charAt(0).toUpperCase()}${within.slice(1)}`;
 
     return (
         // Both forms can be on the page: the end one is named apart for a screen reader.

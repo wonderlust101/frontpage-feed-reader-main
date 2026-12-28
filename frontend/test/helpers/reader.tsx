@@ -4,13 +4,16 @@
 import type { CategoryListResponse, PreferencesResponse, Subscription, SubscriptionListResponse } from '@frontpage/shared';
 import { QueryClientProvider, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useReaderLibrary, type LibraryFocus, type ReaderLibrary } from '../../src/app/(app)/_hooks/use-reader-library';
+import { ReaderProviders } from '../../src/app/(app)/_components/reader-providers';
 import { ReaderSession, type ReaderLists } from '../../src/app/(app)/_components/reader-session';
+import { SidebarDialogs } from '../../src/app/(app)/_components/sidebar-dialogs';
 import { LibrarySourceContext } from '../../src/app/(app)/_lib/library-source';
 import { READER_SOURCE } from '../../src/app/(app)/_lib/reader-source';
 import { ReaderNavStoreProvider } from '../../src/app/(app)/_lib/reader-nav-store';
 import { LayoutActionsContext, SharedLibraryContext, type LayoutActions } from '../../src/app/(app)/_lib/shared-library';
+import { SidebarStoreProvider } from '../../src/app/(app)/_lib/sidebar-store';
 import { FeedbackProvider, useFeedbackStore } from '../../src/components/feedback/feedback-store';
 import { trackNavigations } from './navigation';
 
@@ -31,7 +34,7 @@ export const CATEGORY_LIST: CategoryListResponse = {
     itemTotal: 10,
 };
 
-// The feedback store of the library rendered last, for shownToast().
+// The feedback store of the library rendered last, for shownToast() and announced().
 let feedback: ReturnType<typeof useFeedbackStore> | undefined;
 
 export const SUBSCRIPTION_LIST: SubscriptionListResponse = {
@@ -107,6 +110,11 @@ export function shownToast() {
     return feedback?.getState().queue.shown ?? null;
 }
 
+// What a screen reader heard last, with no toast, in the library rendered last.
+export function announced() {
+    return feedback?.getState().said.message ?? '';
+}
+
 export function subscription(id: string, feedId: string, title: string, categoryId: string | null): Subscription {
     return {
         id,
@@ -147,6 +155,38 @@ function SharedLibraryValue({ children }: { children: ReactNode }) {
         <SharedLibraryContext value={shared}>
             <LayoutActionsContext value={layoutActions}>{children}</LayoutActionsContext>
         </SharedLibraryContext>
+    );
+}
+
+// What the shell puts around every screen (the reader's session, library, toasts, and the sidebar's questions), without the
+// shell itself.
+export function ReaderScreen({ lists = DEFAULT_LISTS, children }: { lists?: FixtureLists; children: ReactNode }) {
+    return (
+        <ReaderSession lists={lists}>
+            <FeedbackProvider>
+                <SidebarStoreProvider init={{ sort: 'yours', pathname: '/all', openCategory: null }}>
+                    <ReaderNavStoreProvider>
+                        <ReaderScreenContent>{children}</ReaderScreenContent>
+                    </ReaderNavStoreProvider>
+                </SidebarStoreProvider>
+            </FeedbackProvider>
+        </ReaderSession>
+    );
+}
+
+function ReaderScreenContent({ children }: { children: ReactNode }) {
+    const { library, shared } = useReaderLibrary(recordingFocus().focus);
+    const store = useFeedbackStore();
+
+    useEffect(() => {
+        feedback = store;
+    });
+
+    return (
+        <ReaderProviders library={library} shared={shared}>
+            {children}
+            <SidebarDialogs library={library} rows={{ categories: [], pinned: [], shownCategories: [] }} />
+        </ReaderProviders>
     );
 }
 

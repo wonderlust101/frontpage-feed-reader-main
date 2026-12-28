@@ -1,4 +1,4 @@
-// What Frontpage keeps about people, who else sees it, and how to have it deleted. Every line describes what the code
+// What Frontpage keeps about people, who else sees it, and how to delete it. Every line describes what the code
 // does: change the code, and this page and its date change with it.
 
 import type { Metadata } from 'next';
@@ -17,9 +17,7 @@ interface PartProps {
     children: ReactNode;
 }
 
-const UPDATED = { date: '2026-12-26', label: 'December 26, 2026' };
-
-const CONTACT = 'privacy@readfrontpage.com';
+const UPDATED = { date: '2026-12-27', label: 'December 27, 2026' };
 
 const HISTORY = 'https://github.com/wonderlust101/frontpage-feed-reader-main/commits/development/frontend/src/app/(marketing)/privacy/page.tsx';
 
@@ -27,7 +25,7 @@ const SHORT_VERSION = [
     'No ads, trackers or analytics.',
     'Your data isn’t for sale.',
     'You don’t need an account to read.',
-    'We’ll delete your account if you ask.',
+    'You can delete your account whenever you like.',
 ];
 
 const HELPERS = [
@@ -46,7 +44,7 @@ const LINK = 'font-semibold wrap-anywhere underline decoration-1 underline-offse
 
 export const metadata: Metadata = {
     title: 'Privacy',
-    description: 'What Frontpage keeps about you, who else sees it, and how to get it deleted.',
+    description: 'What Frontpage keeps about you, who else sees it, and how to delete it.',
     alternates: { canonical: '/privacy' },
 };
 
@@ -73,7 +71,7 @@ export default function Privacy() {
                         <h1 className="type-display text-balance wrap-anywhere">Privacy in Plain Words</h1>
                         <p className="mt-5 max-w-measure type-body text-ink-2">
                             Frontpage has to remember a few things about you, like which feeds you follow and where you left off. Here’s what we keep,
-                            who else sees it, and how to get it deleted.
+                            who else sees it, and how to delete it.
                         </p>
                         <p className="mt-4 text-meta text-muted">
                             Last updated <time dateTime={UPDATED.date}>{UPDATED.label}</time>
@@ -118,8 +116,8 @@ export default function Privacy() {
                 <Part title="The Feeds You Add">
                     <p>Our server picks up your feeds for you, so the sites you follow see us, not you.</p>
                     <p>
-                        We keep one copy of each feed for everyone who follows it, and we hold on to its address even if you unsubscribe. So if a
-                        newsletter gave you a private feed address, treat it like a password and don’t add it here.
+                        We keep one copy of each feed for everyone who follows it, and we hold on to its address even if you unsubscribe or delete
+                        your account. So if a newsletter gave you a private feed address, treat it like a password and don’t add it here.
                     </p>
                 </Part>
                 <Part title="Pictures, Videos and Links">
@@ -137,8 +135,9 @@ export default function Privacy() {
                 </Part>
                 <Part title="Emails From Us">
                     <p>
-                        We’ll email you a code to confirm your address, a link if you forget your password, and a heads-up when your password changes.
-                        There’s no newsletter, which is a little odd for a feed reader.
+                        We’ll email you a code to confirm your address, a link if you forget your password, a heads-up when your password or email changes, and
+                        a goodbye if you delete your account. Those last two only go to an address you’ve confirmed. There’s no newsletter, which is a
+                        little odd for a feed reader.
                     </p>
                 </Part>
                 <Part title="Who Helps Us Run It">
@@ -156,16 +155,15 @@ export default function Privacy() {
                         password are never in it.
                     </p>
                 </Part>
-                <Part title="Get a Copy, or Delete It All">
+                <Part title="Delete It All">
                     <p>
-                        Email{' '}
-                        <a href={`mailto:${CONTACT}`} className={LINK}>
-                            {CONTACT}
-                        </a>{' '}
-                        from the address on your account, and we’ll send you a copy of your data or delete your account, whichever you want.
-                        Deleting it removes your name, email, feeds, categories, read marks and sign-ins, and we can’t bring them back.
+                        You don’t need to ask us: go to Settings, then Account, and press Delete Account. We’ll want your password first, so if
+                        you’ve forgotten it, reset it before you start.
                     </p>
-                    <p>Questions can go there too.</p>
+                    <p>
+                        That deletes your name, email, feeds, categories, sign-ins and our record of what you’ve read, and we can’t bring any of it
+                        back.
+                    </p>
                 </Part>
                 <Part title="If This Page Changes">
                     <p>

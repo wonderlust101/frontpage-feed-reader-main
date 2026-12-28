@@ -4,6 +4,7 @@
 import type { ItemSummary } from '@frontpage/shared';
 import type { IconName } from '@/components/ui/icon';
 import type { RowTime } from '@/features/items/day-groups';
+import { HOME_NAME } from '@/lib/home-name';
 
 export type SampleCategory = 'Cooking' | 'Football' | 'News';
 
@@ -31,7 +32,7 @@ export interface SampleView {
 }
 
 export interface SampleCategoryRow {
-    name: SampleCategory | 'All Items';
+    name: SampleCategory | typeof HOME_NAME;
     field: string;
     unread: number;
 }
@@ -185,7 +186,7 @@ export const ALL_UNREAD = UNREAD.News + UNREAD.Cooking + UNREAD.Football;
 export const SAMPLE_VIEWS: SampleView[] = [
     {
         key: 'all',
-        name: 'All Items',
+        name: HOME_NAME,
         icon: 'all-items',
         field: 'var(--color-field-lemon)',
         heading: 'Today',
@@ -213,7 +214,7 @@ export const SAMPLE_VIEWS: SampleView[] = [
 ];
 
 export const SAMPLE_CATEGORY_ROWS: SampleCategoryRow[] = [
-    { name: 'All Items', field: 'var(--color-field-lemon)', unread: ALL_UNREAD },
+    { name: HOME_NAME, field: 'var(--color-field-lemon)', unread: ALL_UNREAD },
     { name: 'News', field: SAMPLE_FIELDS.News, unread: UNREAD.News },
     { name: 'Cooking', field: SAMPLE_FIELDS.Cooking, unread: UNREAD.Cooking },
     { name: 'Football', field: SAMPLE_FIELDS.Football, unread: UNREAD.Football },

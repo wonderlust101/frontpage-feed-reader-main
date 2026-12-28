@@ -1,4 +1,5 @@
 import { ICON_SIZES, Icon, type IconName, type IconSize } from '@/components/ui/icon';
+import { HOME_NAME } from '@/lib/home-name';
 import { DocSection, Specimen } from './doc-section';
 
 interface IconGroup {
@@ -12,7 +13,7 @@ const ICON_GROUPS: IconGroup[] = [
         title: 'Navigation',
         description: 'Sidebar, top bar and moving between views.',
         items: [
-            ['all-items', 'All Items'],
+            ['all-items', HOME_NAME],
             ['categories', 'Categories'],
             ['saved', 'Saved'],
             ['digest', 'Digest'],

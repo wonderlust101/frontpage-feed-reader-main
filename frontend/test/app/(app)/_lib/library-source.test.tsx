@@ -76,6 +76,7 @@ const STUB_SOURCE: LibrarySource = {
     preferences: { ...preferencesQuery, queryFn: async () => PREFERENCES },
     isGuest: false,
     categoryColor: READER_SOURCE.categoryColor,
+    places: READER_SOURCE.places,
 };
 
 // A promise that has already answered, as React reads it without suspending.
@@ -119,7 +120,7 @@ describe('the library source seam', () => {
                 <Suspense>
                     <ListFrame
                         scope={SCOPE}
-                        title="All Items"
+                        title="Front Page"
                         color="var(--color-field-lemon)"
                         firstPage={settled(null)}
                         unreadOnly={false}

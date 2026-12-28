@@ -21,7 +21,15 @@ const SIZES = {
     header: 'size-11 text-[1.25em]',
     // On a card's picture: a tenth of the card (its container), from the byline's size to half as big again.
     card: 'size-[clamp(1.5em,10cqw,2.25em)] text-meta',
+    // Beside Follow on Discover's reading page: at the feed's name, and in the question after the article.
+    name: 'size-10 text-[1.15em]',
+    ask: 'size-12 text-[1.25em]',
 };
+
+// The two beside Follow are larger than a row's and stand alone, so their edge is thinner, and they lean alike.
+const EDGE = 'rounded-tag border-[2.5px]';
+const THIN_EDGE = 'rounded-[22%] border-[1.5px]';
+const FOLLOW_TILT = -4;
 
 const TILTS = [-7, -5, -3, 3, 5, 7];
 
@@ -36,11 +44,13 @@ function tiltFor(seed: string): number {
 }
 
 export function FeedSticker({ feedId, title, size, iconUrl, seed = feedId }: FeedStickerProps) {
+    const isByFollow = size === 'name' || size === 'ask';
+
     return (
         <span
             aria-hidden="true"
-            className={`${SIZES[size]} grid flex-none place-items-center rounded-tag border-[2.5px] border-on-field bg-paper font-display leading-none font-bold text-on-field [forced-color-adjust:none] ${iconUrl ? 'overflow-hidden' : ''}`}
-            style={{ rotate: `${tiltFor(seed)}deg` }}
+            className={`${SIZES[size]} ${isByFollow ? THIN_EDGE : EDGE} grid flex-none place-items-center border-on-field bg-paper font-display leading-none font-bold text-on-field [forced-color-adjust:none] ${iconUrl ? 'overflow-hidden' : ''}`}
+            style={{ rotate: `${isByFollow ? FOLLOW_TILT : tiltFor(seed)}deg` }}
         >
             {iconUrl ? <FeedIcon key={iconUrl} src={iconUrl} letter={feedInitial(title)} loading={size === 'byline' || size === 'card' ? 'lazy' : 'eager'} /> : feedInitial(title)}
         </span>

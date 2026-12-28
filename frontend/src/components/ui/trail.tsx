@@ -1,13 +1,16 @@
-// The breadcrumb above a list page's title (or beside an article's Back): All Items, then the category, then the feed.
+// The breadcrumb above a list page's title (or beside an article's Back): its start, then the category, then the feed.
 // A crumb with an `href` is a link; a list page's own crumb has none. Long names are cut by CSS.
 
 import type { Route } from 'next';
 import Link from 'next/link';
+import { HOME_NAME } from '@/lib/home-name';
 import { FeedSticker } from './feed-sticker';
 import { Icon, type IconName } from './icon';
 
 interface TrailProps {
     home: Route;
+    // What `home` is, where it isn't the front page.
+    start?: { name: string; icon: IconName };
     // No `href` when the category is this page. A built-in entry (Uncategorized) brings its `icon`, drawn in place of the
     // field dot, as the sidebar draws it.
     category?: { name: string; color: string; href?: Route; icon?: IconName };
@@ -21,7 +24,9 @@ interface TrailProps {
 const LINK = 'inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-tag text-ink-2 hover:text-ink hover:underline pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5';
 const LAST = 'inline-flex min-h-6 max-w-full items-center gap-1.5 text-ink';
 
-export function Trail({ home, category, feed, landmark = true, parentOnlyOnPhone = false }: TrailProps) {
+const FRONT_PAGE = { name: HOME_NAME, icon: 'all-items' } as const;
+
+export function Trail({ home, start = FRONT_PAGE, category, feed, landmark = true, parentOnlyOnPhone = false }: TrailProps) {
     const Wrapper = landmark ? 'nav' : 'div';
     const dot =
         category &&
@@ -48,8 +53,8 @@ export function Trail({ home, category, feed, landmark = true, parentOnlyOnPhone
         </>
     );
 
-    // The page one step up: a feed's category, or All Items.
-    const parent = feed && category?.href ? { href: category.href, lead: dot, name: category.name } : { href: home, lead: <Icon name="all-items" size="inline" />, name: 'All Items' };
+    // The page one step up: a feed's category, or the start.
+    const parent = feed && category?.href ? { href: category.href, lead: dot, name: category.name } : { href: home, lead: <Icon name={start.icon} size="inline" />, name: start.name };
 
     return (
         <Wrapper aria-label={landmark ? 'Breadcrumb' : undefined} className="min-w-0 text-ui">
@@ -63,8 +68,8 @@ export function Trail({ home, category, feed, landmark = true, parentOnlyOnPhone
             <ol className={`flex min-w-0 flex-wrap items-center gap-x-2 ${parentOnlyOnPhone ? 'max-sm:hidden' : ''}`}>
                 <li>
                     <Link href={home} className={LINK}>
-                        <Icon name="all-items" size="inline" />
-                        All Items
+                        <Icon name={start.icon} size="inline" />
+                        {start.name}
                     </Link>
                 </li>
                 {category && (

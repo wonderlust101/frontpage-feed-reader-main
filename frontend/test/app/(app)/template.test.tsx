@@ -22,7 +22,7 @@ describe('AppTemplate', () => {
         const { container, rerender } = render(
             <AppTemplate>
                 <div>
-                    <p>All Items</p>
+                    <p>Front Page</p>
                 </div>
             </AppTemplate>,
         );
@@ -141,7 +141,7 @@ describe('AppTemplate', () => {
         render(
             <AppTemplate>
                 <div>
-                    <p>All Items</p>
+                    <p>Front Page</p>
                 </div>
             </AppTemplate>,
         );
@@ -170,7 +170,7 @@ describe('AppTemplate', () => {
         render(
             <AppTemplate>
                 <div>
-                    <p>All Items</p>
+                    <p>Front Page</p>
                 </div>
             </AppTemplate>,
         );

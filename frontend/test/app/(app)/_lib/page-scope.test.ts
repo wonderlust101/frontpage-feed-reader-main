@@ -33,6 +33,11 @@ describe('scopeFromPath', () => {
         expect(scopeFromPath('/feed')).toBeNull();
         expect(scopeFromPath('/category/tech-news/x7Kp2mQa/more')).toBeNull();
     });
+
+    test('Discover, and an article read there, are in none of the reader\'s lists', () => {
+        expect(scopeFromPath('/discover')).toBeNull();
+        expect(scopeFromPath('/discover/nasa/x7Kp2mQa')).toBeNull();
+    });
 });
 
 describe('articleFromPath', () => {
@@ -43,6 +48,12 @@ describe('articleFromPath', () => {
         expect(articleFromPath('/feed/the-verge')).toBeNull();
         expect(articleFromPath('/all')).toBeNull();
         expect(articleFromPath('/settings/reading')).toBeNull();
+    });
+
+    test('an article read on Discover, after its feed', () => {
+        expect(articleFromPath('/discover/nasa/x7Kp2mQa')).toBe('x7Kp2mQa');
+        expect(articleFromPath('/discover/nasa')).toBeNull();
+        expect(articleFromPath('/discover')).toBeNull();
     });
 });
 

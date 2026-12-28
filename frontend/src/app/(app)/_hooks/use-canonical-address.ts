@@ -5,7 +5,6 @@ import { useQuery } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import type { ScopeIds } from '@/features/items/items-query';
-import { readerArticleHref, readerListHref } from '@/lib/routes';
 import { useLibrarySource } from '../_lib/library-source';
 import { useCategory } from './use-reader-list';
 
@@ -26,10 +25,10 @@ export function useCanonicalAddress(scope: ScopeIds, shortId: string | null): vo
         if (scope.kind === 'all' || slug === undefined || was === undefined || slug === was)
             return;
 
-        const list = { kind: scope.kind, slug };
-        const href = shortId === null ? readerListHref(list) : readerArticleHref(list, shortId);
+        const list = { ...scope, slug };
+        const href = shortId === null ? source.places.list(list) : source.places.article(list, shortId);
 
         if (href !== pathname)
             router.replace(href);
-    }, [slug, scope.kind, shortId, pathname, router]);
+    }, [slug, scope, shortId, pathname, router, source]);
 }

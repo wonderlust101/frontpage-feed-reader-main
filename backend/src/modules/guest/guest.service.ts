@@ -17,9 +17,14 @@ import type { ItemRef } from '../items/items.types';
 import type { GuestListQuery, GuestScope } from './guest.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Failed checks in a row that make a catalogue feed failing; no time limit, unlike a reader's "needs attention". */
+export const FAILING_AFTER = 5;
 const CATALOGUE_CATEGORY_IDS = CATALOGUE.map((category) => category.id);
 // The catalogue's site URLs by feed URL (how the catalogue sync matches feeds), for feeds not refreshed yet.
 const CATALOGUE_SITE_URLS = new Map(CATALOGUE.flatMap((category) => category.feeds.map((feed) => [feed.feedUrl, feed.siteUrl] as const)));
+// By title, not URL: a feed that permanently redirects moves to a new URL, and its starter row keeps the title.
+const CATALOGUE_DESCRIPTIONS = new Map(CATALOGUE.flatMap((category) => category.feeds.map((feed) => [feed.title, feed.description] as const)));
 
 /**
  * One page of the guest catalogue's items, by keyset pagination: the last 30 days of every catalogue feed (or one
@@ -243,8 +248,9 @@ export async function countGuestItems(db: Database, since: Date, now = new Date(
  * The catalogue's feeds, in catalogue order (categories, then each one's feeds), under the catalogue's titles.
  *
  * @param db - Database to read.
- * @returns Each feed with its category slug, site URL and icon link (content-addressed, null when it has none). The site URL is the feed's own, else the
- * catalogue's, and null unless it is a web URL.
+ * @returns Each feed with its category slug, site URL, icon link (content-addressed, null when it has none), the
+ * catalogue's description and whether it is failing. The site URL is the feed's own, else the catalogue's, and null
+ * unless it is a web URL.
  */
 export async function listGuestFeeds(db: Database): Promise<GuestFeedSummary[]> {
     const rows = await db
@@ -255,6 +261,7 @@ export async function listGuestFeeds(db: Database): Promise<GuestFeedSummary[]> 
             url: feeds.url,
             siteUrl: feeds.siteUrl,
             iconHash: feeds.iconHash,
+            consecutiveFailures: feeds.consecutiveFailures,
         })
         .from(starterFeeds)
         .innerJoin(feeds, eq(feeds.id, starterFeeds.feedId))
@@ -266,12 +273,14 @@ export async function listGuestFeeds(db: Database): Promise<GuestFeedSummary[]> 
 
     return rows
         .sort((a, b) => byCategory(a) - byCategory(b))
-        .map(({ id, title, categoryId, url, siteUrl, iconHash }) => ({
+        .map(({ id, title, categoryId, url, siteUrl, iconHash, consecutiveFailures }) => ({
             id,
             title,
             slug: slugify(title, 'feed'),
             categoryId,
             siteUrl: resolveUrl(siteUrl ?? CATALOGUE_SITE_URLS.get(url)),
             iconUrl: iconLink(id, iconHash),
+            description: CATALOGUE_DESCRIPTIONS.get(title) ?? '',
+            isFailing: consecutiveFailures >= FAILING_AFTER,
         }));
 }

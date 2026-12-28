@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import type { ScopeIds } from '@/features/items/items-query';
 import { layoutName } from '@/features/items/page-layouts';
 import { pinAction, pinEntriesOf } from '@/features/pins/pins';
+import { HOME_NAME } from '@/lib/home-name';
 import type { ReaderLibrary } from '../../../_hooks/use-reader-library';
 import { plural } from '../../_lib/plural';
 import { feedCounts, filterNames, type ManagerQuery, type ManagerView, type SelectionSummary } from '../_lib/manager-view';
@@ -53,7 +54,7 @@ export function ManagerTools(props: ManagerToolsProps) {
     function setLayouts(layout: PageLayout | null) {
         const scopes: ScopeIds[] = summary.kind === 'feeds' ? summary.feeds.map((feed) => ({ kind: 'feed', id: feed.feedId })) : summary.categories.map((category) => ({ kind: 'category', id: category.id }));
         const rows = summary.kind === 'feeds' ? plural(summary.feeds.length, 'feed', 'feeds') : plural(summary.categories.length, 'category', 'categories');
-        const follow = summary.kind === 'feeds' ? 'their category' : 'All Items';
+        const follow = summary.kind === 'feeds' ? 'their category' : HOME_NAME;
 
         void library.setPageLayouts(scopes, layout, layout ? `${rows} now show ${layoutName(layout)}.` : `${rows} now follow ${follow}.`);
     }

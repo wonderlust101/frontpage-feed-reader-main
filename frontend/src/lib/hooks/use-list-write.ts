@@ -2,7 +2,7 @@
 // counts as in flight (no refetch until it settles), and sends the reader to sign in on a 401. Failures are data.
 
 import 'client-only';
-import { useMutation, useQueryClient, type MutationKey } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type MutationKey, type QueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { apiRequest, type Method, type RequestResult } from '../api/browser';
 import { endSession } from '../full-page-load';
@@ -26,8 +26,9 @@ export function writeKey(keys: readonly ListKey[], tag?: string): MutationKey {
 }
 
 // `tag` sets these writes apart in the cache's count, e.g. a category reorder that waits for the one before it.
-export function useListWrite(keys: readonly ListKey[], tag?: string): Send {
-    const client = useQueryClient();
+// `owner`: the cache these lists are in, where it isn't the nearest one.
+export function useListWrite(keys: readonly ListKey[], tag?: string, owner?: QueryClient): Send {
+    const client = useQueryClient(owner);
     const { mutateAsync } = useMutation({
         mutationKey: writeKey(keys, tag),
         mutationFn: async ({ method, path, body, options }: WriteRequest) => {
@@ -39,7 +40,7 @@ export function useListWrite(keys: readonly ListKey[], tag?: string): Send {
 
             return result;
         },
-    });
+    }, client);
 
     // Kept by hand: Next's build leaves this file out of the React Compiler (seen in its output), and every list hook builds
     // its actions on this function, so a new one each render would redraw the sidebar's rows.

@@ -19,6 +19,7 @@ import { rememberPendingEmail, rememberSignInEmail } from '../email-storage';
 import { authErrorMessage } from '../auth-errors';
 import { signUpSchema, NEW_PASSWORD_HINT } from '../schemas';
 import { useFormErrors } from '../hooks/use-form-errors';
+import { useSayInvalid } from '../hooks/use-say-invalid';
 import { EmailField } from './email-field';
 
 type SignUpValues = z.infer<typeof signUpSchema>;
@@ -38,6 +39,7 @@ export function SignUpForm() {
     } = useForm<SignUpValues>({ resolver: zodResolver(signUpSchema), defaultValues: { name: '', email: '', password: '' }, reValidateMode: 'onChange' });
     const { isSubmitting } = formState;
     const { errors, attempt } = useFormErrors(formState);
+    const sayInvalid = useSayInvalid();
 
     async function signUp(values: SignUpValues) {
         const { failure } = await authRequest((fetchOptions) => authClient.signUp.email(values, fetchOptions));
@@ -58,7 +60,7 @@ export function SignUpForm() {
     }
 
     return (
-        <form noValidate method="post" onSubmit={handleSubmit(signUp)} className="flex flex-col gap-6">
+        <form noValidate method="post" onSubmit={handleSubmit(signUp, sayInvalid)} className="flex flex-col gap-6">
             {errors.root?.message && (
                 <FormAlert
                     lead="Couldn’t create your account."

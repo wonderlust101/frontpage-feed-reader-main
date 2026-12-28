@@ -17,17 +17,8 @@ type TextFieldProps = Omit<ComponentProps<'input'>, 'id'> & {
 export function TextField({ id, label, hint, error, action, describedBy, className = '', ...inputProps }: TextFieldProps) {
     const hintId = `${id}-hint`;
     const errorId = `${id}-error`;
-    const describedByIds: string[] = [];
-
-    if (error) {
-        describedByIds.push(errorId);
-    } else if (hint) {
-        describedByIds.push(hintId);
-    }
-
-    if (describedBy)
-        describedByIds.push(describedBy);
-
+    // Read in this order: an error is the news; a hint only adds to what the page says of the field.
+    const describedByIds = error ? [errorId, describedBy] : [describedBy, hint ? hintId : undefined];
     const borderClasses = error ? 'border-2 border-error' : 'border-[1.5px] border-control-edge';
 
     return (
@@ -39,7 +30,7 @@ export function TextField({ id, label, hint, error, action, describedBy, classNa
                 <input
                     id={id}
                     aria-invalid={error ? true : undefined}
-                    aria-describedby={describedByIds.join(' ') || undefined}
+                    aria-describedby={describedByIds.filter(Boolean).join(' ') || undefined}
                     className={`text-field-input h-12 w-full rounded-control bg-control-fill px-5 text-field text-ink placeholder:text-muted disabled:cursor-not-allowed disabled:bg-control-locked read-only:bg-control-locked ${action ? 'pr-14' : ''} ${borderClasses}`}
                     {...inputProps}
                 />

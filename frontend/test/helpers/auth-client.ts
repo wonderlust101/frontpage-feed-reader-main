@@ -6,18 +6,20 @@ import { mock } from 'bun:test';
 // `wait`: the seconds a 429 asks for, in the header the API sends.
 interface AuthAnswer { data: unknown; error: { status: number; code?: string } | null; wait?: number }
 
-interface FetchOptions { onError: (context: { response: Response }) => void; query?: { reader: string } }
+interface FetchOptions { onError: (context: { response: Response }) => void; signal: AbortSignal; query?: { reader: string } }
 
 type Answer = AuthAnswer | (() => Promise<AuthAnswer>);
+
+type ChangeRoute = 'updateUser' | 'changePassword' | 'deleteUser' | 'verifyEmail' | 'requestEmailChange' | 'changeEmail';
 
 // What the auth server answers the next request (a function holds it, or fails it); each test sets it.
 export const authServer: { answer: Answer } = { answer: { data: null, error: null } };
 
-// What getSession answers (a live session or none); a test sets it.
-export const authSession: { answer: AuthAnswer } = { answer: { data: null, error: null } };
+// What getSession answers (a live session or none); a test sets it. `limit`: the time limit the last one was asked with.
+export const authSession: { answer: AuthAnswer; limit?: AbortSignal } = { answer: { data: null, error: null } };
 
 // The account changes sent, in order; a test that reads them empties it first.
-export const authChanges: { route: 'updateUser' | 'changePassword'; body: unknown }[] = [];
+export const authChanges: { route: ChangeRoute; body: unknown }[] = [];
 
 // Whose page each of them came from, in the same order.
 export const changedFrom: (string | undefined)[] = [];
@@ -26,10 +28,20 @@ mock.module('../../src/features/auth/auth-client', () => ({
     authClient: {
         signIn: { email: answer },
         signOut: answer,
-        getSession: async () => authSession.answer,
+        getSession: async (_: unknown, options?: FetchOptions) => {
+            authSession.limit = options?.signal;
+
+            return authSession.answer;
+        },
         useSession: () => ({ data: authSession.answer.data, isPending: false }),
         updateUser: (body: unknown, options: FetchOptions) => change('updateUser', body, options),
         changePassword: (body: unknown, options: FetchOptions) => change('changePassword', body, options),
+        deleteUser: (body: unknown, options: FetchOptions) => change('deleteUser', body, options),
+        emailOtp: {
+            verifyEmail: (body: unknown, options: FetchOptions) => change('verifyEmail', body, options),
+            requestEmailChange: (body: unknown, options: FetchOptions) => change('requestEmailChange', body, options),
+            changeEmail: (body: unknown, options: FetchOptions) => change('changeEmail', body, options),
+        },
     },
     sendVerificationCode: async () => ({ data: null, failure: null }),
 }));
@@ -38,7 +50,7 @@ async function answer(): Promise<AuthAnswer> {
     return typeof authServer.answer === 'function' ? authServer.answer() : authServer.answer;
 }
 
-async function change(route: 'updateUser' | 'changePassword', body: unknown, options: FetchOptions): Promise<AuthAnswer> {
+async function change(route: ChangeRoute, body: unknown, options: FetchOptions): Promise<AuthAnswer> {
     authChanges.push({ route, body });
     changedFrom.push(options.query?.reader);
 

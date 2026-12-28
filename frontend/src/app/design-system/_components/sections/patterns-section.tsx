@@ -1,5 +1,6 @@
 import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline } from '@/features/items/components/article-view';
 import { BRAND_FIELD } from '@/features/categories/fields';
+import { HOME_NAME } from '@/lib/home-name';
 import { readerFeedHref } from '@/lib/routes';
 import { SAMPLE_ITEMS, getCategory } from '../../_data/sample-data';
 import { MediaCardDemo, PostmarkDemo } from '../demos/reader-pieces-demo';
@@ -32,7 +33,7 @@ export function PatternsSection() {
             <Specimen
                 title="App Shell"
                 stage="frame"
-                description="A header over a sidebar, one frame lighter toward what you read in. The header holds the sections once there are two (the current one in a paper box), the current category as its color tag, search (Ctrl or ⌘ + K) and the account, or a guest’s Sign in and outlined Create account. The sidebar collapses away with its button or [, and a guest finds what an account adds at its foot. Category names wrap rather than being cut, and the selected category shows its color in its row, the header and the title. Signed in, + New beside the heading opens a form at the top of the sidebar (a name, a colour already picked), Uncategorized sits under All Items with an inbox icon, and each row’s ⋯ menu offers Rename (in place, or F2), Change color and Delete, which asks first and then offers Undo (or Ctrl or ⌘ + Z); a guest can recolor. Below lg it all moves into a drawer, and a toast moves into it too."
+                description={`A header over a sidebar, one frame lighter toward what you read in. The header holds the sections once there are two (the current one in a paper box), the current category as its color tag, search (Ctrl or ⌘ + K) and the account, or a guest’s Sign in and outlined Create account. The sidebar collapses away with its button or [, and a guest finds what an account adds at its foot. Category names wrap rather than being cut, and the selected category shows its color in its row, the header and the title. Signed in, + New beside the heading opens a form at the top of the sidebar (a name, a colour already picked), Uncategorized sits under ${HOME_NAME} with an inbox icon, and each row’s ⋯ menu offers Rename (in place, or F2), Change color and Delete, which asks first and then offers Undo (or Ctrl or ⌘ + Z); a guest can recolor. Below lg it all moves into a drawer, and a toast moves into it too.`}
             >
                 <AppShellDemo />
             </Specimen>
@@ -42,7 +43,7 @@ export function PatternsSection() {
                     title="Feed List"
                     stage="frame"
                     className="xl:col-span-2"
-                    description="Day folders in the page colour (Lemon on All Items): Today’s tab solid, older days tinted. The title opens the original in a new tab, and the whole row is its target; hover or keyboard focus underlines it in ink and shows the Postmark. A row with no link to the original shows its whole excerpt instead. Sample data: titles are illustrative."
+                    description={`Day folders in the page colour (Lemon on ${HOME_NAME}): Today’s tab solid, older days tinted. The title opens the original in a new tab, and the whole row is its target; hover or keyboard focus underlines it in ink and shows the Postmark. A row with no link to the original shows its whole excerpt instead. Sample data: titles are illustrative.`}
                 >
                     <SampleFolders items={SAMPLE_ITEMS} color={BRAND_FIELD.color} />
                 </Specimen>

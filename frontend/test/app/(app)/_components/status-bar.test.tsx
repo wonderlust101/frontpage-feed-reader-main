@@ -60,7 +60,7 @@ function Shell({ children }: { children: ReactNode }) {
 
     return (
         <ListRefreshContext value={refresh}>
-            <main><h1 tabIndex={-1}>All Items</h1></main>
+            <main><h1 tabIndex={-1}>Front Page</h1></main>
             {children}
             <StatusBar />
             <Said />
@@ -246,7 +246,7 @@ describe('StatusBar', () => {
         Element.prototype.checkVisibility = checkVisibility;
 
         expect(hasBar()).toBe(false);
-        expect(document.activeElement?.textContent).toBe('All Items');
+        expect(document.activeElement?.textContent).toBe('Front Page');
 
         await refetch();
         expect(hasBar()).toBe(false);

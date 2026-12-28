@@ -8,6 +8,7 @@ import {
     categoriesUndoBody,
     categoryIdsBody,
     createCategoryBody,
+    followCatalogueBody,
     markAllReadBody,
     markItemsReadBody,
     moveSubscriptionsBody,
@@ -322,6 +323,25 @@ describe('subscribeBody', () => {
     });
 });
 
+describe('followCatalogueBody', () => {
+    test('lowercases the ids, and takes the same one twice (it counts once)', () => {
+        expect(followCatalogueBody.parse({ feedIds: [SAMPLE_UUID, SAMPLE_UUID.toUpperCase()] })).toEqual({ feedIds: [SAMPLE_UUID, SAMPLE_UUID] });
+    });
+
+    test('accepts 200 ids', () => {
+        expect(followCatalogueBody.parse({ feedIds: uuids(200) }).feedIds).toHaveLength(200);
+    });
+
+    test.each([
+        ['not a list', { feedIds: SAMPLE_UUID }],
+        ['an empty list', { feedIds: [] }],
+        ['201 ids', { feedIds: uuids(201) }],
+        ['a value that is not a UUID', { feedIds: ['feed'] }],
+    ])('refuses %s', (_case, body) => {
+        expect(isRefused(followCatalogueBody, body)).toBe(true);
+    });
+});
+
 describe('updatePreferencesBody', () => {
     test('takes a layout, an uncategorizedLayout (or null) or both', () => {
         expect(updatePreferencesBody.parse({ layout: 'cards' })).toEqual({ layout: 'cards' });
@@ -423,12 +443,18 @@ describe('removeSubscriptionsBody', () => {
         expect(removeSubscriptionsBody.parse({ ids: [SAMPLE_UUID.toUpperCase()] })).toEqual({ ids: [SAMPLE_UUID] });
     });
 
+    test.each([0, 16])('takes %p categories to delete if empty', (count) => {
+        expect(removeSubscriptionsBody.parse({ ids: [SAMPLE_UUID], emptyCategoryIds: uuids(count) }).emptyCategoryIds).toHaveLength(count);
+    });
+
     test.each([
         ['not a list', { ids: SAMPLE_UUID }],
         ['an empty list', { ids: [] }],
         ['one id too many', { ids: uuids(MAX_SUBSCRIPTION_BATCH + 1) }],
         ['a value that is not a UUID', { ids: ['feed'] }],
         ['the same id twice', { ids: [SAMPLE_UUID, SAMPLE_UUID] }],
+        ['17 categories', { ids: [SAMPLE_UUID], emptyCategoryIds: uuids(17) }],
+        ['a category that is not a UUID', { ids: [SAMPLE_UUID], emptyCategoryIds: ['science'] }],
     ])('refuses %s', (_case, body) => {
         expect(isRefused(removeSubscriptionsBody, body)).toBe(true);
     });

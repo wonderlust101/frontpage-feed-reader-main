@@ -17,6 +17,7 @@ import { countsSinces, guestUnread, isNeighbourRead, isUnread, markAll, markItem
 import { isFocusLostToToast, MARKED_GROUP, markedToast } from '@/features/items/marked-toast';
 import { unreadShifts } from '@/features/items/read-state';
 import { markCachedItems, markCachedScope } from '@/features/items/read-sync';
+import { inList } from '@/lib/home-name';
 import { CATEGORIES_KEY, ITEM_COUNTS_KEY, ITEM_KEY, ITEMS_KEY, PREFERENCES_KEY, SUBSCRIPTIONS_KEY, type ScopeIds } from '@/lib/query/keys';
 import { doneWords } from '../_lib/layout-words';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
@@ -81,7 +82,7 @@ export function useGuestLibrary(): { readActions: ReadActions; layoutActions: La
             saveReadMarks(undo);
         }
 
-        toasts.show(markedToast(`Everything in ${name}`, unmark, refocus));
+        toasts.show(markedToast(`Everything ${inList(name)}`, unmark, refocus));
 
         return true;
     };

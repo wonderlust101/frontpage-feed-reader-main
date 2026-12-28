@@ -12,7 +12,7 @@ const LISTS = {
     ],
 };
 
-const ALL_ITEMS = { href: '/all', label: 'All Items', color: null };
+const ALL_ITEMS = { href: '/all', label: 'Front Page', color: null };
 
 // The target with its href read as a plain string, so the expected values can be written as text.
 function back(path: string): { href: string; label: string; color: string | null } {
@@ -74,6 +74,11 @@ describe('backTarget', () => {
         // An id where the slug goes names no list.
         expect(back('/feed/f1')).toEqual(ALL_ITEMS);
         expect(back('/category/deleted/i1')).toEqual(ALL_ITEMS);
+    });
+
+    test('Discover goes back to Discover, and an article read there to itself', () => {
+        expect(back('/discover')).toEqual({ href: '/discover', label: 'Discover', color: null });
+        expect(back('/discover/magnum/x7Kp2mQa')).toEqual({ href: '/discover/magnum/x7Kp2mQa', label: 'the article', color: null });
     });
 
     test('a path that is no reader page falls back to All Items', () => {

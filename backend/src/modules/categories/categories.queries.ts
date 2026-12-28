@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { Database, Transaction } from '../../db';
 import { NotFoundError } from '../../errors';
 import { categories } from './categories.schema';
@@ -40,6 +40,18 @@ export async function lockOwnCategory(tx: Transaction, userId: string, categoryI
 
     if (!category)
         throw categoryNotFoundError();
+}
+
+/**
+ * Takes the reader's library lock, held until the transaction ends: writes that may add several categories (a catalogue
+ * follow, undoing a category delete) take turns. An advisory lock, because a category being added has no row to lock.
+ *
+ * @remarks Goes after the pin lock and before any row. Creating or renaming one category doesn't take it.
+ * @param tx - Transaction to hold it in.
+ * @param userId - The signed-in reader.
+ */
+export async function takeLibraryLock(tx: Transaction, userId: string): Promise<void> {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`library:${userId}`}, 0))`);
 }
 
 /**

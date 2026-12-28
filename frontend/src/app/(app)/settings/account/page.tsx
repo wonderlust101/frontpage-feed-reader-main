@@ -23,17 +23,13 @@ export default function AccountPage() {
                         <h1 tabIndex={-1} className="type-headline leading-none font-extrabold tracking-[-0.03em]">
                             Account
                         </h1>
-                        <p className="mt-2 max-w-[40em] text-ui text-ink-2">Your name, your password and where you’re signed in.</p>
+                        <p className="mt-2 max-w-[40em] text-ui text-ink-2">Your name, email and password, and where you’re signed in.</p>
                     </div>
                 </div>
             </header>
-            <div className="ledger-box">
-                <div className="ledger">
-                    <Suspense fallback={<AccountSkeleton />}>
-                        <SignedIn />
-                    </Suspense>
-                </div>
-            </div>
+            <Suspense fallback={<AccountSkeleton />}>
+                <SignedIn />
+            </Suspense>
         </div>
     );
 }

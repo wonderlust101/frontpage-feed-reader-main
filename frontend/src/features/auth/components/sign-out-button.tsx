@@ -19,7 +19,11 @@ export function SignOutButton() {
         setSigningOut(true);
 
         // Loaded on the press: the auth client and its checks (Better Auth, zod) stay out of every reader page's bundle.
-        const [{ authClient }, { authErrorMessage }] = await Promise.all([import('../auth-client'), import('../auth-errors')]);
+        const [{ authClient }, { authErrorMessage }, { forgetEmailChange, forgetPendingEmail }] = await Promise.all([
+            import('../auth-client'),
+            import('../auth-errors'),
+            import('../email-storage'),
+        ]);
         const { failure } = await authRequest((fetchOptions) => authClient.signOut({ fetchOptions }));
 
         if (failure) {
@@ -29,6 +33,9 @@ export function SignOutButton() {
             return;
         }
 
+        // Storage outlives the page: the next reader of this tab shouldn't find the last one's addresses.
+        forgetEmailChange();
+        forgetPendingEmail();
         loadPage('/');
     }
 

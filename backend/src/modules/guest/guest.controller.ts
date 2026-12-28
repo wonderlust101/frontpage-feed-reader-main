@@ -1,6 +1,7 @@
-import type { GuestFeedListResponse, ItemCountsResponse, ItemListResponse, ItemResponse } from '@frontpage/shared';
+import type { DiscoverResponse, GuestFeedListResponse, ItemCountsResponse, ItemListResponse, ItemResponse } from '@frontpage/shared';
 import type { Database } from '../../db';
 import type { ApiHandler } from '../../types/api-request';
+import { getDiscover } from './guest.discover';
 import { countGuestItems, getGuestItem, listGuestFeeds, listGuestItems } from './guest.service';
 import { parseItemRef } from '../items/items.validation';
 import { parseGuestCountsQuery, parseGuestListQuery, parseGuestScopeQuery } from './guest.validation';
@@ -65,5 +66,20 @@ export function listGuestFeedsController(db: Database): ApiHandler<GuestFeedList
 
         res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
         res.json({ feeds });
+    };
+}
+
+/**
+ * GET /api/guest/discover: every catalogue category with its working feeds and their newest stories. Public.
+ *
+ * @param db - Database to read.
+ * @returns The handler; it answers with the categories, cacheable for 5 minutes.
+ */
+export function getDiscoverController(db: Database): ApiHandler<DiscoverResponse> {
+    return async (_req, res) => {
+        const discover = await getDiscover(db);
+
+        res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+        res.json(discover);
     };
 }

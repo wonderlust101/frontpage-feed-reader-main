@@ -222,7 +222,7 @@ describe('markAllRead', () => {
 
         const { result } = renderReaderLibrary();
 
-        await act(async () => void (await result.current.markAllRead({ kind: 'all' }, 'All Items')));
+        await act(async () => void (await result.current.markAllRead({ kind: 'all' }, 'Front Page')));
 
         expect(api.requests.at(-1)?.body).toEqual({});
     });

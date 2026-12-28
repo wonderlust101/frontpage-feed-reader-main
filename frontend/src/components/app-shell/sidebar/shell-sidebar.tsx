@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { DESKTOP } from '@/lib/breakpoints';
+import { HOME_NAME } from '@/lib/home-name';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import type { RailPlace } from '../nav-entries';
 import { useShell, type ShellData } from '../shell-context';
@@ -16,7 +17,7 @@ import { SidebarToggle } from './sidebar-toggle';
 export function ShellSidebar({ id, action, className = '' }: { id: string; action?: ReactNode; className?: string }) {
     const { previews, nav, foot, homeHref, categories, place, rail } = useShell();
     // Settings gives its own places; otherwise All Items and the categories, once there are any.
-    const allItems: RailPlace = { href: homeHref, name: 'All Items', color: 'var(--color-field-lemon)', icon: 'all-items' };
+    const allItems: RailPlace = { href: homeHref, name: HOME_NAME, color: 'var(--color-field-lemon)', icon: 'all-items' };
     const railPlaces = rail ?? (categories.length > 0 ? { label: 'Lists', places: [allItems, ...categories], current: place.category } : null);
     // Below lg the sidebar is hidden and the drawer draws the list, so drawing it here too would double every change's
     // work on the slowest devices. The server draws it (wide screens show it at once); a phone drops it once hydrated.

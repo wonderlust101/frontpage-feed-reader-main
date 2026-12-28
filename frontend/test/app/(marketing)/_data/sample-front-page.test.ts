@@ -55,14 +55,14 @@ describe('sample views', () => {
 
     test('count as many unread as the sidebar does, and All Items is the sum of the categories', () => {
         const inSidebar = Object.fromEntries(SAMPLE_CATEGORY_ROWS.map((row) => [row.name, row.unread]));
-        const { 'All Items': all, ...categories } = inSidebar;
+        const { 'Front Page': all, ...categories } = inSidebar;
 
         expect(SAMPLE_VIEWS.filter((view) => view.unread !== inSidebar[view.name])).toEqual([]);
         expect(all).toBe(Object.values(categories).reduce((sum, count) => sum + count, 0));
     });
 
     test('open on a story from the first tab after All Items, whose feed the note below them jokes about', () => {
-        expect(SAMPLE_VIEWS.map((view) => view.name)).toEqual(['All Items', 'Cooking', 'Football']);
+        expect(SAMPLE_VIEWS.map((view) => view.name)).toEqual(['Front Page', 'Cooking', 'Football']);
         expect(SAMPLE_VIEWS[0]!.articles[0]).toEqual(SAMPLE_VIEWS[1]!.articles[0]!);
         expect(SAMPLE_VIEWS[1]!.articles[0]!.source).toBe('Sunday Skillet');
     });
@@ -83,7 +83,7 @@ describe('sample views', () => {
 describe('viewSummary', () => {
     test('names the view, its unread count and where its unread stories come from', () => {
         expect(SAMPLE_VIEWS.map(viewSummary)).toEqual([
-            'All Items: 7 unread, from Sunday Skillet, Half Time, Nearby Ledger, Tap-In and Tea and Cranky Loaf.',
+            'Front Page: 7 unread, from Sunday Skillet, Half Time, Nearby Ledger, Tap-In and Tea and Cranky Loaf.',
             'Cooking: 2 unread, from Sunday Skillet and Cranky Loaf.',
             'Football: 2 unread, from Half Time and Tap-In and Tea.',
         ]);

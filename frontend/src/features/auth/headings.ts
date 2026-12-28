@@ -48,6 +48,11 @@ export const VERIFY_EMAIL_HEADINGS = {
     emailStep: { title: 'Where Should the Code Go?', description: `Pop in your email and we’ll send ${CODE_LENGTH} digits over.` },
 } satisfies Record<string, Heading>;
 
+// Before the code is sent, to a signed-in reader's own address.
+export function sendCodeHeading(email: string): Heading {
+    return { title: VERIFY_EMAIL_HEADINGS.default.title, description: `We’ll send a ${CODE_LENGTH}-digit code to ${email}.` };
+}
+
 export function codeStepHeading(email: string): Heading {
     return {
         title: VERIFY_EMAIL_HEADINGS.default.title,

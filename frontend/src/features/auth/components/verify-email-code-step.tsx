@@ -3,7 +3,6 @@
 // While a code is being resent the button stays (busy), so focus doesn't drop.
 
 import type { Route } from 'next';
-import { CODE_LENGTH } from '@frontpage/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -12,22 +11,21 @@ import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { FormNotice } from '@/components/ui/form-notice';
 import { SubmitButton } from '@/components/ui/submit-button';
-import { TextField } from '@/components/ui/text-field';
 import { loadPage } from '@/lib/full-page-load';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { authRequest } from '../auth-request';
 import { forgetPendingEmail, rememberPendingEmail } from '../email-storage';
-import { authErrorMessage } from '../auth-errors';
+import { authErrorMessage, CODE_ERRORS, USED_UP_ERRORS } from '../auth-errors';
 import { codeStepHeading } from '../headings';
 import { useAuthDescriptionId, useAuthHeading } from '../hooks/use-auth-step';
 import { useFormErrors } from '../hooks/use-form-errors';
+import { useSayInvalid } from '../hooks/use-say-invalid';
 import { codeSchema } from '../schemas';
+import { CodeField } from './code-field';
 
 type CodeValues = z.input<typeof codeSchema>;
 
 type CheckedCode = z.output<typeof codeSchema>;
-
-interface CodeInputEvent { target: { value: string }; nativeEvent?: { inputType?: string } }
 
 interface VerifyEmailCodeStepProps {
     email: string;
@@ -53,8 +51,6 @@ interface ResendCodeProps {
 // The "new code sent" notice says "in a minute"; change the two together.
 const RESEND_COOLDOWN_SECONDS = 60;
 
-const CODE_FIELD_CODES = ['INVALID_OTP', 'OTP_EXPIRED', 'TOO_MANY_ATTEMPTS'];
-
 export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEmail }: VerifyEmailCodeStepProps) {
     const descriptionId = useAuthDescriptionId();
     const heading = useMemo(() => codeStepHeading(email), [email]);
@@ -64,6 +60,8 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
     const [failedResends, setFailedResends] = useState(0);
     // Set once verified: the button stays busy while the reader loads, so the code isn't sent twice.
     const [leaving, setLeaving] = useState(false);
+    // What a used-up code was refused with (USED_UP_ERRORS).
+    const [usedUp, setUsedUp] = useState<string | null>(null);
 
     const {
         register,
@@ -79,6 +77,7 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
     });
     const { isSubmitting } = formState;
     const { errors, attempt } = useFormErrors(formState, leaving);
+    const sayInvalid = useSayInvalid();
 
     useAuthHeading(heading);
 
@@ -95,13 +94,30 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
         return () => clearTimeout(timer);
     }, [cooldown]);
 
+    function refuse(message: string) {
+        sayInvalid({ code: { type: 'server', message } });
+        setError('code', { message }, { shouldFocus: true });
+    }
+
     async function verify({ code }: CheckedCode) {
+        if (usedUp) {
+            refuse(usedUp);
+
+            return;
+        }
+
         const { failure } = await authRequest((fetchOptions) => authClient.emailOtp.verifyEmail({ email, otp: code }, fetchOptions));
 
         if (failure) {
-            const isCodeError = failure.code !== undefined && CODE_FIELD_CODES.includes(failure.code);
+            const message = authErrorMessage(failure);
 
-            setError(isCodeError ? 'code' : 'root', { message: authErrorMessage(failure) }, { shouldFocus: true });
+            if (failure.code && USED_UP_ERRORS.includes(failure.code))
+                setUsedUp(message);
+
+            if (failure.code && CODE_ERRORS.includes(failure.code))
+                refuse(message);
+            else
+                setError('root', { message });
 
             return;
         }
@@ -126,33 +142,31 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
             return;
         }
 
-        clearErrors('root');
+        clearErrors();
+        setUsedUp(null);
         rememberPendingEmail(email);
         setResentCount((count) => count + 1);
         setCooldown(RESEND_COOLDOWN_SECONDS);
     }
 
-    function handleCodeInput(event: CodeInputEvent) {
-        if (isWholeCodeInserted(event) && !isSubmitting && !leaving)
-            void handleSubmit(verify)();
+    const submit = handleSubmit(verify, (invalid) => (usedUp ? refuse(usedUp) : sayInvalid(invalid)));
+
+    function sendWholeCode() {
+        if (!isSubmitting && !leaving)
+            void submit();
     }
 
     return (
-        <form noValidate method="post" onSubmit={handleSubmit(verify)} className="flex flex-col gap-6">
+        <form noValidate method="post" onSubmit={submit} className="flex flex-col gap-6">
             <CodeStepNotice error={errors.root?.message} attempt={attempt + failedResends} resentCount={resentCount} accountReady={accountReady} />
 
-            <TextField
-                aria-required
+            <CodeField
                 id="code"
-                label="Code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoCapitalize="none"
-                spellCheck={false}
-                className="[&_input]:font-semibold [&_input]:tracking-[0.35em] [&_input]:tabular-nums [&_input]:text-title"
                 error={errors.code?.message}
-                {...register('code', { onChange: handleCodeInput })}
+                attempt={attempt}
+                {...register('code')}
                 describedBy={descriptionId}
+                onWholeCode={sendWholeCode}
             />
 
             <SubmitButton pending={isSubmitting || leaving} pendingLabel="Checking…">
@@ -170,15 +184,6 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
             </div>
         </form>
     );
-}
-
-// A paste or autofill drops the whole code in at once (it isn't typed text), so it can be confirmed straight away.
-function isWholeCodeInserted(event: CodeInputEvent): boolean {
-    const inputType = event.nativeEvent?.inputType;
-    const isTyped = inputType?.startsWith('insertText') || inputType?.startsWith('delete');
-    const digits = event.target.value.replace(/\s/g, '');
-
-    return !isTyped && digits.length === CODE_LENGTH && /^\d+$/.test(digits);
 }
 
 // One message at a time: an error first, then a resent code, then the welcome straight after sign-up.

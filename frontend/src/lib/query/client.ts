@@ -5,7 +5,7 @@ import 'client-only';
 import { QueryCache, QueryClient } from '@tanstack/react-query';
 import { RequestError } from '../api/browser';
 import { endSession } from '../full-page-load';
-import { ITEM_KEY, ITEMS_KEY, type ListKey } from './keys';
+import { CATEGORIES_KEY, ITEM_COUNTS_KEY, ITEM_KEY, ITEMS_KEY, type ListKey } from './keys';
 
 export const STALE_MS = 30_000;
 
@@ -13,13 +13,16 @@ export const STALE_MS = 30_000;
 // fails at once, so the reader sees why without waiting out the retries.
 const READ_RETRIES = 2;
 
+// How many deletes of the account hold back the 401 rule, per cache. A count, because two can overlap.
+const holds = new WeakMap<QueryClient, number>();
+
 // One per browser tab and visitor, made where their pages start (ReaderSession, GuestShell), never at module level: on
 // the server, a module-level cache would be shared by every request. A guest has no session, so a 401 ends none.
 export function createQueryClient({ isGuest = false }: { isGuest?: boolean } = {}): QueryClient {
     const client: QueryClient = new QueryClient({
         queryCache: new QueryCache({
             onError: (error) => {
-                if (!isGuest && error instanceof RequestError && error.failure.status === 401)
+                if (!isGuest && !holds.get(client) && error instanceof RequestError && error.failure.status === 401)
                     endSession();
             },
         }),
@@ -44,6 +47,21 @@ export function createQueryClient({ isGuest = false }: { isGuest?: boolean } = {
     return client;
 }
 
+// While the account is being deleted, and for good once it is: a list's 401 would leave before the reader is told. Returns
+// what takes this hold back, for a delete that failed.
+export function holdEndingSession(client: QueryClient): () => void {
+    let held = true;
+
+    holds.set(client, (holds.get(client) ?? 0) + 1);
+
+    return () => {
+        if (held)
+            holds.set(client, holds.get(client)! - 1);
+
+        held = false;
+    };
+}
+
 // Asks for a list again (the article lists bring the cached articles along). During a write it is only marked stale,
 // and the next return to the tab reads it.
 export async function reloadList(client: QueryClient, key: ListKey): Promise<void> {
@@ -53,4 +71,13 @@ export async function reloadList(client: QueryClient, key: ListKey): Promise<voi
         client.invalidateQueries({ queryKey: key, refetchType }),
         key === ITEMS_KEY && client.invalidateQueries({ queryKey: ITEM_KEY, refetchType }),
     ]);
+}
+
+// Feeds were followed, moved or left: each list holds other articles, and the counts and totals are others. Resolves once
+// the categories are in, whose names a caller may be waiting for.
+export async function reloadCounts(client: QueryClient): Promise<void> {
+    void reloadList(client, ITEM_COUNTS_KEY);
+    void reloadList(client, ITEMS_KEY);
+
+    await reloadList(client, CATEGORIES_KEY);
 }

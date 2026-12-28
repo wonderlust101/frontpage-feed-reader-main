@@ -8,7 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import { usePinnedHeight } from '@/lib/hooks/use-pinned-height';
 import type { ReaderBars as ReaderBarsState, ReaderPlace } from '../_hooks/use-reader-bars';
 import { READER_FRAME_X } from '../_lib/reader-frame';
-import { ReaderControlsPlaceholder } from './reader-text-controls';
+import { CONTROLS, ReaderControlsPlaceholder } from './reader-text-controls';
 
 interface ReaderBarsProps {
     // The article's title, which the title button goes back to.
@@ -20,6 +20,8 @@ interface ReaderBarsProps {
     title: string;
     // Aa and ⋯, shown in whichever bar is active (a placeholder of the same size in the other).
     controls: ReactNode;
+    // The page's own button, before them in both bars. On a phone it takes the title's place: beside it, a title was cut to a word or two.
+    beforeControls?: ReactNode;
 }
 
 // Under the lg header (4rem); hidden, it fades out and, being inert, is out of the keyboard's reach.
@@ -34,10 +36,22 @@ const PHONE_PLACE = {
     up: 'translate-y-0',
 };
 
-export function ReaderBars({ titleRef, bars, backRow, back, title, controls }: ReaderBarsProps) {
+export function ReaderBars({ titleRef, bars, backRow, back, title, controls, beforeControls }: ReaderBarsProps) {
     const dockRef = useRef<HTMLElement>(null);
     const phoneRef = useRef<HTMLDivElement>(null);
-    const slot = (place: ReaderPlace) => (bars.active === place ? controls : <ReaderControlsPlaceholder />);
+    const slot = (place: ReaderPlace) => {
+        const own = bars.active === place ? controls : <ReaderControlsPlaceholder />;
+
+        if (!beforeControls)
+            return own;
+
+        return (
+            <span className={CONTROLS}>
+                {beforeControls}
+                {own}
+            </span>
+        );
+    };
 
     // The bar on screen at this width, for the scroll padding that keeps focus clear of it.
     usePinnedHeight(bars.isDesktop ? dockRef : phoneRef, '--reader-bar-h');
@@ -85,7 +99,7 @@ export function ReaderBars({ titleRef, bars, backRow, back, title, controls }: R
                 <nav aria-label="Article" inert={bars.phonePlace !== 'up'} {...bars.focusProps('phone')} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1 pr-2">
                     {back}
                     {/* No steps here: the margin and the end's Next row carry them, as in the docked bar. */}
-                    <TopButton title={title} onClick={backToTop} className="-ml-1 min-w-0 pr-3 pl-2 text-left @max-[14em]:hidden" />
+                    <TopButton title={title} onClick={backToTop} className={`-ml-1 min-w-0 pr-3 pl-2 text-left @max-[14em]:hidden ${beforeControls ? 'max-sm:hidden' : ''}`} />
                     {slot('phone')}
                 </nav>
                 <ReadingProgress />
@@ -105,7 +119,7 @@ const INSET_FOCUS = 'focus-visible:-outline-offset-[5px]! focus-visible:shadow-[
 
 function TopButton({ title, onClick, className }: { title: string; onClick: () => void; className: string }) {
     return (
-        <button type="button" title="Back to the top" onClick={onClick} className={`group/top flex flex-1 items-center gap-1.5 self-stretch rounded-tag text-ui font-bold ${INSET_FOCUS} ${className}`}>
+        <button type="button" title="Back to the top" onClick={onClick} className={`group/top flex flex-1 items-center gap-1.5 self-stretch rounded-tag text-ui font-medium ${INSET_FOCUS} ${className}`}>
             <span dir="auto" className="min-w-0 truncate group-hover/top:underline">
                 <span className="sr-only">Back to the top: </span>
                 {title}

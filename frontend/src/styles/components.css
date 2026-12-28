@@ -1101,13 +1101,43 @@
 
     /* Settings › Account's ledger: one row per fact, under a strong rule. The label, the value and its action; the row
        lays itself out by its own width in em, so large text stacks it as a small screen does. */
+    .ledger-page {
+        /* Named, so the rows' own queries keep measuring .ledger-box; the font size makes the em below follow text size. */
+        container: ledger-page / inline-size;
+        font-size: var(--text-ui);
+    }
+
+    .ledger-columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+
+        > * {
+            min-width: 0;
+        }
+    }
+
+    /* Two columns once each has room for a whole row, else the two read as one list. */
+    @container ledger-page (width >= 72em) {
+        .ledger-columns {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: start;
+            column-gap: 3.5rem;
+        }
+    }
+
+    @container ledger-page (width < 72em) {
+        .ledger-columns > :last-child > .ledger {
+            margin-top: 0;
+            border-top: 1px solid var(--color-rule-soft);
+        }
+    }
+
     .ledger-box {
         container-type: inline-size;
         font-size: var(--text-ui);
     }
 
     .ledger {
-        max-width: 51em;
         margin-top: 2rem;
         border-top: var(--rule-width) solid var(--color-rule);
     }
@@ -1122,8 +1152,20 @@
         border-bottom: 1px solid var(--color-rule-soft);
     }
 
-    .ledger-row:last-child {
+    .ledger-row:last-child,
+    .ledger-row:has(+ .ledger-apart) {
         border-bottom: 0;
+    }
+
+    /* The last row, kept apart from the facts above it. */
+    .ledger-apart {
+        margin-top: 3rem;
+        border-top: var(--rule-width) solid var(--color-rule);
+    }
+
+    /* Unseen until the devices above it are known: it would show up here, then jump down as they arrive. */
+    .ledger-row:has([data-loading]) + .ledger-apart {
+        visibility: hidden;
     }
 
     .ledger-row[data-open] {
@@ -1146,6 +1188,16 @@
         grid-row: 1;
     }
 
+    /* An unverified email's two buttons. */
+    .ledger-pair {
+        display: flex;
+        gap: 0.75rem;
+
+        > * {
+            justify-content: center;
+        }
+    }
+
     /* The name's row holds the reader's sticker; open, the label lines up with the field beside it. */
     .ledger-row:has(.name-sticker) {
         padding-block: 1.5rem;
@@ -1156,7 +1208,7 @@
     }
 
     /* Waiting for a save to end: dimmed only once it is slow, so a quick one doesn't flicker. */
-    .ledger-row button[aria-disabled='true'] {
+    :is(.ledger-row button, .delete-account button, .delete-account a)[aria-disabled='true'] {
         cursor: not-allowed;
         animation: ledger-wait 150ms 400ms var(--ease-out) forwards;
     }
@@ -1177,6 +1229,82 @@
         max-width: 26em;
     }
 
+    /* Changing the email (email-form.tsx): two steps in one place, their buttons at the bottom, so nothing moves from one
+       to the other. Step 2 isn't there yet while step 1 shows, so its height is kept free from the start. In rem, what
+       keeps its size whatever the text's: the gaps, the field, the row of links, the button's padding. In em, the lines:
+       the title, three for the sentence (an address of 28 letters needs the third), the label, two under the field, the
+       button's. Measured in a browser: measure again when step 2's words or spacing change. */
+    .email-steps {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        min-height: calc(11rem + 11.85em);
+    }
+
+    .email-step {
+        display: grid;
+        grid-area: 1 / 1;
+        grid-template-columns: minmax(0, 1fr);
+
+        > form {
+            grid-template-rows: 1fr auto;
+        }
+    }
+
+    /* The swap, as in the delete dialog: step 1 fades where it stands, then step 2 rises into the gap. On the way back
+       step 1 rises too. Seen again at once, never by a transition: it takes the focus in that moment. */
+    .email-step[data-step='ask'] {
+        transition:
+            opacity 180ms var(--ease-out),
+            translate 180ms var(--ease-out);
+    }
+
+    .email-step[data-step='ask'][inert] {
+        opacity: 0;
+        translate: 0 4px;
+        visibility: hidden;
+        transition:
+            opacity 100ms linear,
+            translate 0ms 100ms,
+            visibility 100ms;
+    }
+
+    .email-step[data-step='code']:not([data-resumed]) {
+        animation: line-in 180ms 100ms var(--ease-out) backwards;
+    }
+
+    /* Reduced motion: the same swap, only fading (an !important here beats the global rule). */
+    @media (prefers-reduced-motion: reduce) {
+        .email-step[data-step='ask'] {
+            transition: opacity 100ms linear !important;
+        }
+
+        .email-step[data-step='ask'][inert] {
+            translate: none;
+            transition:
+                opacity 100ms linear,
+                visibility 100ms !important;
+        }
+
+        .email-step[data-step='code']:not([data-resumed]) {
+            animation: fade-in 100ms 100ms linear backwards !important;
+        }
+    }
+
+    :where(:root[data-motion='reduce']) .email-step[data-step='ask'] {
+        transition: opacity 100ms linear !important;
+    }
+
+    :where(:root[data-motion='reduce']) .email-step[data-step='ask'][inert] {
+        translate: none;
+        transition:
+            opacity 100ms linear,
+            visibility 100ms !important;
+    }
+
+    :where(:root[data-motion='reduce']) .email-step[data-step='code']:not([data-resumed]) {
+        animation: fade-in 100ms 100ms linear backwards !important;
+    }
+
     .ledger-list {
         grid-column: 2 / -1;
         min-width: 0;
@@ -1187,7 +1315,9 @@
         align-items: start;
 
         > h2 {
-            padding-top: 1.4rem;
+            display: grid;
+            align-content: center;
+            min-height: 5.25rem;
         }
     }
 
@@ -1206,6 +1336,15 @@
         border-bottom: 0;
     }
 
+    /* Beside both buttons the address would be squeezed: they take a line of their own, under the hint. */
+    @container (width < 46em) {
+        .ledger-row > .ledger-pair {
+            grid-column: 2 / -1;
+            grid-row: 3;
+            margin-top: 0.375rem;
+        }
+    }
+
     @container (width < 34em) {
         .ledger-row {
             grid-template-columns: minmax(0, 1fr) auto;
@@ -1219,7 +1358,7 @@
         }
 
         .ledger-row[data-list] > h2 {
-            padding-top: 0;
+            min-height: 0;
         }
 
         .device {
@@ -1246,6 +1385,15 @@
             grid-row: 2;
         }
 
+        /* Two halves, stacked once a half can't hold its words. */
+        .ledger-row > .ledger-pair {
+            display: grid;
+            grid-column: 1 / -1;
+            grid-row: 4;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25em), 1fr));
+            margin-top: 0.75rem;
+        }
+
         .ledger-row[data-open]:has(.name-sticker) > h2 {
             padding-top: 0;
         }
@@ -1262,7 +1410,7 @@
             grid-area: auto;
         }
 
-        .ledger-row > :last-child:not(.ledger-value, .ledger-list) {
+        .ledger-row > :last-child:not(.ledger-value, .ledger-list, .ledger-pair) {
             justify-self: start;
             margin-top: 0.5em;
         }
@@ -1276,6 +1424,26 @@
             grid-column: 2;
             justify-self: start;
             margin-top: 0.5em;
+        }
+    }
+
+    /* Step 2 of changing the email, as above, plus a second row of links: they stack. */
+    @container (width < 20em) {
+        .email-steps {
+            min-height: calc(13.75rem + 11.85em);
+        }
+    }
+
+    /* 200% text on a phone: its words take about four more lines, then two more again. */
+    @container (width < 14.5em) {
+        .email-steps {
+            min-height: calc(13.75rem + 17.4em);
+        }
+    }
+
+    @container (width < 11.8em) {
+        .email-steps {
+            min-height: calc(13.75rem + 20.7em);
         }
     }
 
@@ -1356,7 +1524,7 @@
         rotate: -4deg;
     }
 
-    .name-sticker-face > svg {
+    :is(.name-sticker-face, .delete-account-shade, .delete-account-face) > svg {
         display: block;
         width: 100%;
         overflow: visible;
@@ -1366,6 +1534,466 @@
     .name-sticker-face[data-old] {
         opacity: 0;
         transform-origin: 0 100%;
+    }
+
+    /* Settings › Account's delete dialog: whose account on one side; on the other the question, which each answer replaces
+       in its place. Only the sticker moves until the goodbye, and the dialog keeps its size. Its Lemon and its springs are
+       owner-approved. */
+    .delete-account {
+        container-type: inline-size;
+        width: min(47rem, calc(100vw - 2rem));
+        /* The browser's own takes 2em off, which grows with the text. */
+        max-width: none;
+        max-height: calc(100dvh - 2rem);
+        overflow: auto;
+        /* On a short screen Chromium scrolls just enough to show the focused button: this adds room for its ring. */
+        scroll-padding-block: 0.5rem;
+        /* The em of the narrow layout below follows the reader's text size. */
+        font-size: var(--text-ui);
+    }
+
+    .delete-account-body {
+        display: grid;
+        grid-template-columns: 15rem minmax(0, 1fr);
+    }
+
+    .delete-account-who {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.25rem;
+        padding: 2rem 1rem;
+        border-right: 1px solid var(--color-edge);
+        background: var(--color-ground-2);
+        text-align: center;
+    }
+
+    .delete-account-name {
+        overflow-wrap: anywhere;
+    }
+
+    .delete-account-say {
+        --say-pad: 2rem;
+
+        padding: var(--say-pad);
+    }
+
+    /* It moves by parts of its own size, so the phone's small one makes the same gesture. */
+    .delete-account-sticker {
+        --sheet-edge: light-dark(var(--color-on-field), var(--color-paper));
+        --peel-rise: -42%;
+
+        position: relative;
+        flex: none;
+        width: 8.5rem;
+        aspect-ratio: 1;
+        rotate: -5deg;
+    }
+
+    .delete-account-slot {
+        position: absolute;
+        inset: 5%;
+        border: 2px dashed color-mix(in oklab, var(--color-ink) 40%, transparent);
+        border-radius: 50%;
+    }
+
+    .delete-account-shade,
+    .delete-account-face {
+        position: absolute;
+        inset: 0;
+        transform-origin: 15% 85%;
+        /* Pressed back on. A transition, so a new try lifts it from wherever it is. */
+        transition: transform 420ms var(--ease-spring);
+    }
+
+    /* The sheet's shadow, the same drawing in one colour: it falls further behind as the sheet lifts. */
+    .delete-account-shade {
+        --sheet-edge: var(--color-slab);
+        --color-field-lemon: var(--color-slab);
+        --color-paper: var(--color-slab);
+        --color-on-field: var(--color-slab);
+        --lifted: translate(calc(4% + 4px), calc(-7% + 4px)) rotate(9deg) scale(1.06);
+        --peeled: translate(calc(26% + 12px), calc(var(--peel-rise) + 16px)) rotate(24deg) scale(0.98);
+
+        transform: translate(2px, 2px);
+    }
+
+    .delete-account-face {
+        --lifted: translate(4%, -7%) rotate(9deg) scale(1.06);
+        --peeled: translate(26%, var(--peel-rise)) rotate(26deg) scale(1.04);
+    }
+
+    .delete-account[data-phase='deleting'] :is(.delete-account-shade, .delete-account-face) {
+        transform: var(--lifted);
+        transition: transform 200ms var(--ease-out);
+    }
+
+    /* The shadow goes first: it would show through the fading sheet. */
+    .delete-account[data-phase='deleted'] :is(.delete-account-shade, .delete-account-face) {
+        opacity: 0;
+        animation: delete-account-peel 300ms var(--ease-arrive) forwards;
+        transition: opacity 60ms linear;
+    }
+
+    .delete-account[data-phase='deleted'] .delete-account-face {
+        transition: opacity 240ms 60ms linear;
+    }
+
+    @keyframes delete-account-peel {
+        from {
+            transform: var(--lifted);
+        }
+
+        to {
+            transform: var(--peeled);
+        }
+    }
+
+    #delete-password {
+        transition:
+            border-color 150ms,
+            background-color 150ms;
+    }
+
+    /* Words that swap in one place (the field's own hint and error too, from text-field.tsx): the old ones leave first,
+       then the new ones rise into the gap. Hidden, not gone, so the dialog keeps its size. */
+    .delete-account :is(.delete-account-name, .delete-account-ask, .delete-account-why, #delete-password-hint) {
+        transition:
+            opacity 100ms linear,
+            visibility 100ms;
+    }
+
+    .delete-account[data-phase='deleted'] :is(.delete-account-name, .delete-account-ask),
+    .delete-account[data-failed] .delete-account-why,
+    #delete-password-hint:has(+ #delete-password-error) {
+        opacity: 0;
+        visibility: hidden;
+    }
+
+    /* Room under a field for its longest error, on small screens a line or more longer than the hint. Not in the hint:
+       "Caps Lock is on." takes its place. */
+    .delete-account-ask :has(> #delete-password-hint)::after,
+    .email-step :has(> :is(#new-email-hint, #email-password-hint, #email-change-code-hint))::after {
+        content: var(--longest-error);
+        grid-area: 1 / 1;
+        padding-left: 1.375rem;
+        font-size: var(--text-meta);
+        font-weight: 600;
+        text-wrap: pretty;
+        visibility: hidden;
+    }
+
+    .delete-account-failed,
+    #delete-password-error > * {
+        animation: line-in 180ms 100ms var(--ease-out) backwards;
+    }
+
+    /* The answer line by line, its title in place before the sticker has gone. */
+    .delete-account-done > * {
+        --line-rise: 8px;
+
+        animation: line-in 220ms 110ms var(--ease-out) backwards;
+    }
+
+    .delete-account-done > p {
+        --line-rise: 6px;
+
+        animation-delay: 145ms;
+    }
+
+    .delete-account-done > :last-child {
+        --line-rise: 0px;
+
+        animation-delay: 170ms;
+    }
+
+    /* As tall as the question, whatever it holds: large text scrolls instead of stretching the dialog. */
+    .delete-account-done {
+        height: 0;
+        min-height: 100%;
+    }
+
+    /* Scrolled to, it clears the strip below. */
+    .delete-account-done > h2 {
+        scroll-margin-bottom: calc(4 * var(--text-ui) + 1.5rem);
+    }
+
+    /* Always in view in a dialog taller than the screen, on a strip of its own that the words slide under. */
+    .delete-account-done > :last-child {
+        position: sticky;
+        bottom: 0;
+        margin-inline: calc(-1 * var(--say-pad));
+        margin-bottom: -0.75rem;
+        padding: 0.75rem var(--say-pad);
+        background: var(--color-ground);
+    }
+
+    /* The farewell (farewell.tsx), after the sticker has gone: the hand is pressed into its slot, the card lands and is
+       signed, and they wave. Only the hand springs: the card is read next, beside the button. */
+    .farewell-hand {
+        position: absolute;
+        inset: 9%;
+        rotate: 17deg;
+        animation: farewell-hand 420ms 300ms var(--ease-spring) backwards;
+
+        > svg {
+            display: block;
+            overflow: visible;
+        }
+    }
+
+    .farewell-palm {
+        transform-origin: 52px 86px;
+        animation: farewell-wave 900ms 820ms ease-in-out;
+    }
+
+    .farewell-air {
+        stroke: color-mix(in oklab, var(--color-ink) 62%, transparent);
+        animation: fade-in 150ms 820ms linear backwards;
+    }
+
+    .farewell-card {
+        --sheet-edge: light-dark(var(--color-on-field), var(--color-paper));
+
+        margin-block: 1.5rem 0.5rem;
+        padding: 1rem 1.25rem 0.9rem;
+        border: 1.5px solid var(--color-ink);
+        border-radius: var(--radius-control);
+        background: light-dark(var(--color-workspace), var(--color-ground-2));
+        box-shadow: 2px 2px 0 var(--color-slab);
+        font-size: var(--text-ui);
+        rotate: -1.6deg;
+    }
+
+    .delete-account-done > .farewell-card {
+        animation: farewell-card 280ms 420ms var(--ease-out) backwards;
+    }
+
+    .farewell-wish {
+        font-family: var(--font-display);
+        /* Its longest word still fits a small phone at large text. */
+        font-size: min(1.5em, 14cqi);
+        font-weight: 800;
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+        text-wrap: balance;
+    }
+
+    .farewell-from {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.25rem 1rem;
+        margin-top: 0.6rem;
+        color: var(--color-ink-2);
+    }
+
+    /* The side padding is for the arms, which reach out of their drawings. */
+    .farewell-signed {
+        display: flex;
+        gap: 0.45rem;
+        padding-inline: 0.5rem 0.35rem;
+
+        > span {
+            width: 2.1rem;
+            rotate: -7deg;
+            animation: farewell-sign 200ms 620ms var(--ease-out) backwards;
+        }
+
+        > :nth-child(2) {
+            rotate: 4deg;
+            animation-delay: 680ms;
+        }
+
+        > :nth-child(3) {
+            rotate: 9deg;
+            animation-delay: 740ms;
+        }
+
+        svg {
+            display: block;
+            overflow: visible;
+        }
+    }
+
+    .farewell-arm {
+        transform-box: view-box;
+        animation: farewell-arm 800ms 920ms ease-in-out;
+    }
+
+    /* As every slab does there. */
+    @media (forced-colors: active) {
+        .farewell-slab {
+            display: none;
+        }
+    }
+
+    @keyframes farewell-hand {
+        from {
+            opacity: 0;
+            transform: scale(1.18) rotate(-10deg);
+        }
+
+        35% {
+            opacity: 1;
+        }
+    }
+
+    @keyframes farewell-wave {
+        18% {
+            transform: rotate(15deg);
+        }
+
+        42% {
+            transform: rotate(-9deg);
+        }
+
+        64% {
+            transform: rotate(12deg);
+        }
+
+        84% {
+            transform: rotate(-4deg);
+        }
+    }
+
+    @keyframes farewell-card {
+        from {
+            opacity: 0;
+            transform: translateY(12px) rotate(2deg);
+        }
+    }
+
+    @keyframes farewell-sign {
+        from {
+            opacity: 0;
+            transform: scale(1.25);
+        }
+    }
+
+    @keyframes farewell-arm {
+        25% {
+            transform: rotate(calc(16deg * var(--side)));
+        }
+
+        50% {
+            transform: rotate(calc(-8deg * var(--side)));
+        }
+
+        75% {
+            transform: rotate(calc(12deg * var(--side)));
+        }
+    }
+
+    /* By the dialog's own width: at large text a wide screen takes this shape too, where a long name has room. */
+    @container (width < 39em) {
+        .delete-account-body {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .delete-account-who {
+            flex-direction: row;
+            justify-content: start;
+            gap: 1rem;
+            padding: 1.25rem 1.5rem;
+            border-right: 0;
+            border-bottom: 1px solid var(--color-edge);
+            text-align: left;
+        }
+
+        .delete-account-sticker {
+            --peel-rise: -26%;
+
+            width: 4rem;
+        }
+
+        .delete-account-say {
+            --say-pad: 1.5rem;
+        }
+    }
+
+    /* Reduced motion: the same moments as short fades, and nothing travels (an !important here beats the global rule). The
+       sheet and its shadow fade as one, so the shadow never shows through. */
+    @media (prefers-reduced-motion: reduce) {
+        .delete-account-face {
+            --lifted: none;
+        }
+
+        .delete-account-shade {
+            --lifted: translate(2px, 2px);
+        }
+
+        .delete-account :is(.delete-account-decal, .delete-account-name, .delete-account-ask, .delete-account-why, #delete-password-hint) {
+            transition:
+                opacity 100ms linear,
+                visibility 100ms !important;
+        }
+
+        .delete-account :is(button, a)[aria-disabled='true'] {
+            animation-duration: 150ms !important;
+        }
+
+        .delete-account[data-phase='deleted'] .delete-account-decal {
+            opacity: 0;
+        }
+
+        .delete-account[data-phase='deleted'] :is(.delete-account-shade, .delete-account-face) {
+            opacity: 1;
+            animation: none;
+        }
+
+        .delete-account-failed,
+        #delete-password-error > *,
+        .delete-account-done > *,
+        .farewell-hand {
+            animation: fade-in 100ms 100ms linear backwards !important;
+        }
+
+        :is(.farewell-palm, .farewell-air, .farewell-arm, .farewell-signed > span) {
+            animation: none;
+        }
+    }
+
+    :where(:root[data-motion='reduce']) .delete-account-face {
+        --lifted: none;
+    }
+
+    :where(:root[data-motion='reduce']) .delete-account-shade {
+        --lifted: translate(2px, 2px);
+    }
+
+    :where(:root[data-motion='reduce'])
+        .delete-account
+        :is(.delete-account-decal, .delete-account-name, .delete-account-ask, .delete-account-why, #delete-password-hint) {
+        transition:
+            opacity 100ms linear,
+            visibility 100ms !important;
+    }
+
+    :where(:root[data-motion='reduce']) .delete-account :is(button, a)[aria-disabled='true'] {
+        animation-duration: 150ms !important;
+    }
+
+    :where(:root[data-motion='reduce']) .delete-account[data-phase='deleted'] .delete-account-decal {
+        opacity: 0;
+    }
+
+    :where(:root[data-motion='reduce']) .delete-account[data-phase='deleted'] :is(.delete-account-shade, .delete-account-face) {
+        opacity: 1;
+        animation: none;
+    }
+
+    :where(:root[data-motion='reduce']) .delete-account-failed,
+    :where(:root[data-motion='reduce']) #delete-password-error > *,
+    :where(:root[data-motion='reduce']) .delete-account-done > *,
+    :where(:root[data-motion='reduce']) .farewell-hand {
+        animation: fade-in 100ms 100ms linear backwards !important;
+    }
+
+    :where(:root[data-motion='reduce']) :is(.farewell-palm, .farewell-air, .farewell-arm, .farewell-signed > span) {
+        animation: none;
     }
 
     /* Settings › Subscriptions' rows, one shape in All, Categories and Feeds (FRR-98): the box (select mode only), the
@@ -2175,7 +2803,7 @@
 @keyframes line-in {
     from {
         opacity: 0;
-        translate: 0 4px;
+        translate: 0 var(--line-rise, 4px);
     }
 }
 

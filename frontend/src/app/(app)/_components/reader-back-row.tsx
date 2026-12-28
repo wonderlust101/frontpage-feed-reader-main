@@ -1,6 +1,6 @@
 'use client';
 
-// Above an article: Back to its list, then the trail to the article's category (and feed, on a feed's list). Back goes
+// Above an article: Back to its list, then the trail to the article's category (and feed, on a feed's own list). Back goes
 // back in history when this tab opened the article from that list (keeping its scroll), else it links to the list (D7).
 
 import { useQuery } from '@tanstack/react-query';
@@ -11,7 +11,6 @@ import { Icon } from '@/components/ui/icon';
 import { Trail } from '@/components/ui/trail';
 import type { ItemScope } from '@/features/items/items-query';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
-import { READER_HOME, readerCategoryHref, readerFeedHref, readerListHref } from '@/lib/routes';
 import { useCategory } from '../_hooks/use-reader-list';
 import { isPlainClick } from '../_lib/plain-click';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
@@ -35,11 +34,15 @@ interface ReaderBackLinkProps {
     className: string;
 }
 
+const ALL_ITEMS = { kind: 'all' } as const;
+
 export function ReaderBackRow({ scope, shortId, categoryId, inBar = false, controls }: ReaderBackRowProps) {
     const source = useLibrarySource();
+    const { places } = source;
     const { data: subscriptions } = useQuery(source.subscriptions);
     const feed = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
     const category = useCategory(categoryId !== undefined ? categoryId : scope.kind === 'category' ? scope.id : feed?.categoryId);
+    const trailFeed = places.back === null ? feed : undefined;
 
     // Aa and ⋯ in the DOM where they show: beside Back below sm (the trail wraps under both), at the row's end from sm.
     // Until the screen is known they sit beside Back, and sm:order-last draws them at the end meanwhile.
@@ -58,9 +61,10 @@ export function ReaderBackRow({ scope, shortId, categoryId, inBar = false, contr
             <span aria-hidden="true" className={`mr-2.5 h-5.5 w-px flex-none bg-rule max-sm:hidden ${inBar ? CRAMPED_BAR_HIDES : ''}`} />
             <div className={`min-w-0 ${inBar ? `${ONE_LINE_TRAIL} ${CRAMPED_BAR_HIDES}` : `${PAGE_TRAIL} max-sm:basis-full`}`}>
                 <Trail
-                    home={READER_HOME}
-                    category={category && { ...category, href: readerCategoryHref(category.slug) }}
-                    feed={feed && { id: feed.feedId, title: feed.title, iconUrl: feed.iconUrl, href: readerFeedHref(feed.slug) }}
+                    home={places.list(ALL_ITEMS)}
+                    start={places.back === null ? undefined : { name: places.back, icon: 'website' }}
+                    category={category && { ...category, href: places.category(category.slug) }}
+                    feed={trailFeed && { id: trailFeed.feedId, title: trailFeed.title, iconUrl: trailFeed.iconUrl, href: places.feed(trailFeed.slug) }}
                     landmark={!inBar}
                 />
             </div>
@@ -85,7 +89,7 @@ const CRAMPED_BAR_HIDES = '@max-[34em]/bar:hidden';
 export function ReaderBackLink({ scope, shortId, className }: ReaderBackLinkProps) {
     const router = useRouter();
     const readerNav = useReaderNavStore();
-    const listHref = readerListHref(scope);
+    const listHref = useLibrarySource().places.list(scope);
 
     function back(event: MouseEvent<HTMLAnchorElement>) {
         const nav = readerNav.getState();

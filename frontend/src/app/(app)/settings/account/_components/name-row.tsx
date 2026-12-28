@@ -149,7 +149,8 @@ function NameForm({ user, startName, onType, onSaved, onClose, onSaving }: NameF
             return;
         }
 
-        client.setQueryData<SessionUser>(sessionUserKey(user.id), { ...user, name });
+        // From the reader as last saved: the email may have changed since this was sent.
+        client.setQueryData<SessionUser>(sessionUserKey(user.id), (saved = user) => ({ ...saved, name }));
         announce(`Name saved. You’re now ${name}.`);
         onSaved();
     }

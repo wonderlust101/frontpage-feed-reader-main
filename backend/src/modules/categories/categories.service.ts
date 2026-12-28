@@ -1,7 +1,7 @@
 // Writes that lock rows lock categories before subscriptions (and subscriptions in feed order), so two can't deadlock.
 // Every query is scoped to the reader: another reader's category is "not found" (404), like one that doesn't exist.
 
-import { and, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import {
     MAX_CATEGORIES,
     MAX_UNDO_ENTRIES,
@@ -9,6 +9,7 @@ import {
     slugify,
     type CategoriesUndo,
     type Category,
+    type CategoryColor,
     type CategoryListResponse,
     type CategoryUndo,
     type CreateCategoryRequest,
@@ -23,7 +24,7 @@ import { isFreeSlug, pickFreeSlug } from '../../lib/slug';
 import { countItems } from '../items/items.queries';
 import { restoredPinPositions } from '../pins/pins.queries';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
-import { categoryNotFoundError } from './categories.queries';
+import { categoryNotFoundError, takeLibraryLock } from './categories.queries';
 import { categories } from './categories.schema';
 import type { CategoryRef } from './categories.types';
 
@@ -32,6 +33,9 @@ type RestoreOutcome = 'restored' | 'already_restored' | RestoreCategoriesRespons
 
 const NAME_UNIQUE_INDEX = 'categories_user_id_name_unique';
 const SLUG_UNIQUE_INDEX = 'categories_user_id_slug_unique';
+
+/** What {@link ensureCategories} can clash on, for the retryOnClash around its transaction. */
+export const CATEGORY_UNIQUE_INDEXES = [NAME_UNIQUE_INDEX, SLUG_UNIQUE_INDEX];
 
 const CATEGORY_COLUMNS = {
     id: categories.id,
@@ -105,13 +109,11 @@ export async function createCategory(db: Database, userId: string, { name, color
     if (await db.$count(categories, eq(categories.userId, userId)) >= MAX_CATEGORIES)
         throw limitReachedError();
 
-    const endOfList = sql<number>`(select coalesce(max(${categories.position}) + 1, 0) from ${categories} where ${categories.userId} = ${userId})`;
-
     return retryOnClash(async () => {
         const slug = pickFreeSlug(slugify(name, 'category'), await takenSlugs(db, userId));
         const [created] = await db
             .insert(categories)
-            .values({ userId, name, slug, color, position: endOfList })
+            .values({ userId, name, slug, color, position: endOfList(userId) })
             .returning(CATEGORY_COLUMNS)
             .catch((err: unknown) => {
                 throw isConstraintViolation(err, NAME_UNIQUE_INDEX) ? nameTakenError() : err;
@@ -122,6 +124,70 @@ export async function createCategory(db: Database, userId: string, { name, color
 
         return created;
     }, SLUG_UNIQUE_INDEX);
+}
+
+/**
+ * The reader's categories with these names, adding the ones they don't have at the end of their list. Their own are
+ * found ignoring case and never changed.
+ *
+ * @remarks Take the library lock first (`takeLibraryLock`). Creating or renaming a category doesn't take it, so one of
+ * those can still get a missing name or slug first; the unique index then refuses the insert, so run the transaction in
+ * `retryOnClash` with {@link CATEGORY_UNIQUE_INDEXES}: the next run finds that category.
+ * @param tx - Transaction to run in; the categories can't be deleted until it commits.
+ * @param userId - The signed-in reader.
+ * @param wanted - Each name once, ignoring case, and the color it gets if it's new.
+ * @returns The categories in the order of `wanted`, and whether each was added just now.
+ * @throws {ConflictError} `category_limit_reached` (409) when the new ones take the reader past MAX_CATEGORIES.
+ */
+export async function ensureCategories(
+    tx: Transaction,
+    userId: string,
+    wanted: { name: string; color: CategoryColor }[],
+): Promise<{ id: string; name: string; isNew: boolean }[]> {
+    const names = wanted.map(({ name }) => name);
+    // Postgres lowers both sides, so a name matches exactly when the unique index says so. In id order, like every write.
+    const own = await tx
+        .select({ id: categories.id, name: categories.name, place: sql<number>`wanted.place::integer - 1` })
+        .from(categories)
+        .innerJoin(sql`unnest(${sql.param(names)}::text[]) with ordinality as wanted(name, place)`, sql`lower(wanted.name) = lower(${categories.name})`)
+        .where(eq(categories.userId, userId))
+        .orderBy(categories.id)
+        .for('key share', { of: categories });
+    const ensured = new Map(own.map(({ id, name, place }) => [place, { id, name, isNew: false }]));
+
+    if (ensured.size < wanted.length) {
+        const taken = await takenSlugs(tx, userId);
+        const added = wanted.flatMap(({ name, color }, place) => {
+            if (ensured.has(place))
+                return [];
+
+            const slug = pickFreeSlug(slugify(name, 'category'), taken);
+            const id = crypto.randomUUID();
+
+            taken.add(slug);
+            ensured.set(place, { id, name, isNew: true });
+
+            return { id, userId, name, slug, color };
+        });
+
+        await tx.insert(categories).values(added.map((row, index) => ({ ...row, position: sql<number>`${endOfList(userId)} + ${index}::integer` })));
+
+        // Counted after the insert, so throwing here adds none of them.
+        if (await tx.$count(categories, eq(categories.userId, userId)) > MAX_CATEGORIES)
+            throw limitReachedError();
+    }
+
+    return wanted.flatMap((_, place) => ensured.get(place) ?? []);
+}
+
+/**
+ * The position after the reader's last category, worked out by the insert that uses it.
+ *
+ * @param userId - The signed-in reader.
+ * @returns The SQL expression: 0 when they have none.
+ */
+function endOfList(userId: string): SQL<number> {
+    return sql<number>`(select coalesce(max(${categories.position}) + 1, 0) from ${categories} where ${categories.userId} = ${userId})`;
 }
 
 /**
@@ -273,6 +339,10 @@ export async function restoreCategories(db: Database, userId: string, { deleted 
         // The pin lock first (the lock order): an old pin position taken since the delete goes after the last pin.
         const pinPositions = await restoredPinPositions(tx, userId, deleted.map((undo) => undo.category.pinPosition));
         const placed = deleted.map((undo, index) => ({ ...undo, category: { ...undo.category, pinPosition: pinPositions[index] ?? null } }));
+
+        // Then the library lock: a catalogue follow adds the same names in another order, and each would wait for the other.
+        await takeLibraryLock(tx, userId);
+
         // Highest position first. Each one pushes the categories at or after its place down one, so restoring B before D
         // in A B C D would push D under C (A B D C). Equal positions (two deletes with a reorder between) go most recent
         // first: `deleted` is oldest first, and the sort is stable, so the reversed order holds among ties.

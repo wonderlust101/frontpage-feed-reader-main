@@ -43,6 +43,6 @@ describe('SectionBar', () => {
 
         render(<SectionBar />);
 
-        expect(screen.getByRole('link', { name: 'Back to All Items' }).getAttribute('href')).toBe('/all');
+        expect(screen.getByRole('link', { name: 'Back to Front Page' }).getAttribute('href')).toBe('/all');
     });
 });
