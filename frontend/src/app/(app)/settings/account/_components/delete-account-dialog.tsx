@@ -65,6 +65,7 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
     const hasLeft = useHasLeft();
     const [isDeleted, setIsDeleted] = useState(false);
     const [canLeave, setCanLeave] = useState(false);
+    const [isLeaving, setIsLeaving] = useState(false);
     const { register, handleSubmit, setError, resetField, formState } = useForm<DeleteAccountValues>({
         resolver: zodResolver(deleteAccountSchema),
         defaultValues: { password: '' },
@@ -192,8 +193,12 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
     }
 
     function goHome() {
-        if (canLeave)
-            loadPage('/');
+        if (!canLeave)
+            return;
+
+        // Until the homepage is here. Pressed again, it is asked for again: the browser may have been told to stop.
+        setIsLeaving(true);
+        loadPage('/');
     }
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -336,8 +341,8 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
                             </p>
                             <FarewellCard id={cardId} />
                             <div className={`mt-auto ${ACTION_ROW}`}>
-                                <Button className={ACTION_BUTTON} onClick={goHome}>
-                                    Go to Homepage
+                                <Button className={ACTION_BUTTON} aria-busy={isLeaving || undefined} onClick={goHome}>
+                                    <BusyLabel isBusy={isLeaving} label="Go to Homepage" busyLabel="Opening…" />
                                 </Button>
                             </div>
                         </div>
@@ -346,6 +351,7 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
             </div>
             <p role="status" className="sr-only">
                 {phase === 'deleting' && 'Deleting…'}
+                {isLeaving && 'Opening…'}
             </p>
         </dialog>
     );

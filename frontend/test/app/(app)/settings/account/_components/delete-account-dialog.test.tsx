@@ -498,6 +498,25 @@ describe('deleted', () => {
         expect(fullLoads).toEqual(['/']);
     });
 
+    // The homepage can take seconds to come on a slow connection.
+    test.each([
+        ['Go to Homepage', () => fireEvent.click(homeButton())],
+        ['Escape', () => pressEscape()],
+    ])('after %s the button says it is opening, aloud too, and can be pressed again', async (_, leave) => {
+        await deleteIt();
+        fireEvent.click(homeButton());
+        expect(homeButton().getAttribute('aria-busy')).toBeNull();
+        passGuard();
+        leave();
+
+        const opening = inside().getByRole('button', { name: 'Opening…' });
+
+        expect(opening.getAttribute('aria-busy')).toBe('true');
+        expect(inside().getByRole('status').textContent).toBe('Opening…');
+        fireEvent.click(opening);
+        expect(fullLoads).toEqual(['/', '/']);
+    });
+
     test('Escape does too, and the dialog stays until it has', async () => {
         await deleteIt();
         passGuard();
