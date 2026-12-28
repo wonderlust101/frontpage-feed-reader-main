@@ -1,8 +1,8 @@
 // What a new reader picks on the welcome, as plain data a small cookie can keep (picks-cookie.ts). It holds what the reader chose,
 // not what differs from the start: which feeds start on can change between two visits, and a choice must not change with it.
 
-import type { DiscoverCategory, DiscoverFeed, DiscoverResponse, DiscoverStory } from '@frontpage/shared';
-import type { MoodId } from '@frontpage/shared/catalogue';
+import { slugify, type DiscoverCategory, type DiscoverFeed, type DiscoverResponse, type DiscoverStory } from '@frontpage/shared';
+import { CATALOGUE, type MoodId } from '@frontpage/shared/catalogue';
 
 export interface Picks {
     // In the order they were picked.
@@ -15,6 +15,9 @@ export interface Picks {
 }
 
 export const NO_PICKS: Picks = { moods: [], on: [], out: [], off: [] };
+
+// Every feed's slug by category, as the API makes them (guest.service.ts), also of those that fail and so miss today's answer.
+export const CATEGORY_SLUGS: ReadonlyMap<string, string[]> = new Map(CATALOGUE.map(({ id, feeds }) => [id, feeds.map((feed) => slugify(feed.title, 'feed'))]));
 
 const STARTING_FEEDS = 3;
 
@@ -46,16 +49,17 @@ export function toggleMood(picks: Picks, mood: MoodId): Picks {
     return { ...picks, moods: toggled(picks.moods, mood) };
 }
 
-// In a category that is off, only this feed comes on, not the ones that were on before.
+// In a category that is off, only this feed comes on: not the ones that were on before, nor later one that is failing today.
 export function toggleFeed(picks: Picks, category: DiscoverCategory, feed: DiscoverFeed): Picks {
     if (picks.off.includes(category.id)) {
-        const rest = withoutChoices(picks, category.feeds);
-        const allOut = { ...rest, out: [...rest.out, ...category.feeds.map((other) => other.slug)], off: toggled(picks.off, category.id) };
+        const slugs = everySlug(category);
+        const rest = withoutChoices(picks, slugs);
+        const allOut = { ...rest, out: [...rest.out, ...slugs], off: toggled(picks.off, category.id) };
 
         return toggleFeed(allOut, category, feed);
     }
 
-    const rest = withoutChoices(picks, [feed]);
+    const rest = withoutChoices(picks, [feed.slug]);
     const turnsOn = !isFeedOn(picks, category, feed);
 
     // Back to how it starts: nothing to keep.
@@ -72,7 +76,7 @@ export function toggleCategory(picks: Picks, category: DiscoverCategory): Picks 
 
     const back = { ...picks, off: picks.off.filter((id) => id !== category.id) };
 
-    return feedsOn(back, category).length > 0 ? back : withoutChoices(back, category.feeds);
+    return feedsOn(back, category).length > 0 ? back : withoutChoices(back, everySlug(category));
 }
 
 // Every feed that is on, of every picked mood, in the answer's order: as the moods and their categories are listed, then by rank.
@@ -106,9 +110,14 @@ function newestFirst(feeds: DiscoverFeed[]): DiscoverStory[] {
     return feeds.flatMap((feed) => feed.newest).sort((a, b) => ((a.sortAt === b.sortAt ? a.id < b.id : a.sortAt < b.sortAt) ? 1 : -1));
 }
 
+// Today's too: the design system's sample feeds aren't in the catalogue.
+function everySlug(category: DiscoverCategory): string[] {
+    return [...new Set([...(CATEGORY_SLUGS.get(category.id) ?? []), ...category.feeds.map((feed) => feed.slug)])];
+}
+
 // These feeds back to how they start.
-function withoutChoices(picks: Picks, feeds: DiscoverFeed[]): Picks {
-    const isOther = (slug: string) => !feeds.some((feed) => feed.slug === slug);
+function withoutChoices(picks: Picks, slugs: string[]): Picks {
+    const isOther = (slug: string) => !slugs.includes(slug);
 
     return { ...picks, on: picks.on.filter(isOther), out: picks.out.filter(isOther) };
 }

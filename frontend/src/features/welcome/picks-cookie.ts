@@ -1,9 +1,8 @@
 // The welcome's picks, kept per device until Follow, so a reload or Skip loses nothing and the server draws them in the first
 // paint. The reader's id comes first, so another account in this browser starts empty: `<id>:<moods>:<on>:<out>:<off>`.
 
-import { slugify } from '@frontpage/shared';
-import { CATALOGUE, MOODS } from '@frontpage/shared/catalogue';
-import { NO_PICKS, type Picks } from './picks';
+import { MOODS } from '@frontpage/shared/catalogue';
+import { CATEGORY_SLUGS, NO_PICKS, type Picks } from './picks';
 
 export const PICKS_COOKIE = 'frontpage-welcome-picks';
 
@@ -11,10 +10,9 @@ const THIRTY_DAYS_IN_SECONDS = 60 * 60 * 24 * 30;
 
 const MOOD_IDS = MOODS.map((mood) => mood.id);
 
-const CATEGORY_IDS = CATALOGUE.map((category) => category.id);
+const CATEGORY_IDS = [...CATEGORY_SLUGS.keys()];
 
-// As the API makes them (guest.service.ts).
-const FEED_SLUGS = CATALOGUE.flatMap((category) => category.feeds.map((feed) => slugify(feed.title, 'feed')));
+const FEED_SLUGS = [...CATEGORY_SLUGS.values()].flat();
 
 // `value` as next/headers gives it: already decoded, so it must not be decoded again. Names the catalogue doesn't have are dropped.
 export function readPicks(value: string | undefined, userId: string): Picks {
@@ -26,15 +24,19 @@ export function readPicks(value: string | undefined, userId: string): Picks {
     return { moods: knownNames(moods, MOOD_IDS), on: knownNames(on, FEED_SLUGS), out: knownNames(out, FEED_SLUGS), off: knownNames(off, CATEGORY_IDS) };
 }
 
-// The Set-Cookie string for document.cookie, as is clearPicks's.
+// The Set-Cookie string for document.cookie, as is clearPicks's; Secure on https.
 export function writePicks({ moods, on, out, off }: Picks, userId: string): string {
     const lists = [moods, on, out, off].map((names) => names.join('.')).join(':');
 
-    return `${PICKS_COOKIE}=${encodeURIComponent(userId)}:${lists}; path=/; max-age=${THIRTY_DAYS_IN_SECONDS}; samesite=lax`;
+    return `${PICKS_COOKIE}=${encodeURIComponent(userId)}:${lists}; path=/; max-age=${THIRTY_DAYS_IN_SECONDS}; samesite=lax${secure()}`;
 }
 
 export function clearPicks(): string {
-    return `${PICKS_COOKIE}=; path=/; max-age=0; samesite=lax`;
+    return `${PICKS_COOKIE}=; path=/; max-age=0; samesite=lax${secure()}`;
+}
+
+function secure(): string {
+    return location.protocol === 'https:' ? '; secure' : '';
 }
 
 // In the order written, each once.

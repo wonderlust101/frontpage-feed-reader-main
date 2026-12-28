@@ -10,6 +10,7 @@ import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import type { ScopeIds } from '@/features/items/items-query';
 import { layoutName } from '@/features/items/page-layouts';
 import { usePreferencesWrite } from '@/features/preferences/hooks/use-preferences-write';
+import { preferencesQuery } from '@/features/preferences/preferences-query';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import type { RequestFailure } from '@/lib/api/browser';
 import { failureMessage } from '@/lib/failure-message';
@@ -78,6 +79,11 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
         return { show: () => subscriptions.showLayout(subscription.id, layout), set: () => subscriptions.setLayout(subscription.id, layout) };
     }
 
+    // As the API answers before the first pick.
+    function showNothingPicked() {
+        client.setQueryData(preferencesQuery.queryKey, (known) => known && { preferences: { ...known.preferences, layout: 'list' as const, isLayoutPicked: false } });
+    }
+
     // A page gone elsewhere takes no layout, so the lists are read again (a 404 isn't retryable, so fail offers no Try again).
     function showFailure(scope: ScopeIds, failure: RequestFailure, retry: () => void, refocus?: () => void) {
         const gone = failure.code && GONE[failure.code];
@@ -99,7 +105,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
     }
 
     // When a save answers, the layout showing then is sent if it differs: it is what the reader wants now, whatever
-    // happened to the one before. `confirmed`: the page's own layout as the server last accepted it.
+    // happened to the one before. `confirmed`: the page's own layout as the server last accepted it (All Items' null: never picked).
     const saveFrom = async (scope: ScopeIds, layout: PageLayout | null, confirmed: PageLayout | null): Promise<LayoutFailure | null> => {
         const failure = await writeFor(scope, layout)?.set();
         const showing = ownLayout(scope);
@@ -128,7 +134,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
             return running;
         }
 
-        const saves = saveFrom(scope, layout, ownLayout(scope));
+        const saves = saveFrom(scope, layout, resolveLayout(scope, readLayoutSources(client, startLayout)).own);
 
         async function settle() {
             const failed = await saves;
@@ -139,7 +145,11 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
                 return true;
 
             readerNav.getState().captureLayoutAnchor();
-            writeFor(scope, failed.confirmed)?.show();
+
+            if (scope.kind === 'all' && failed.confirmed === null)
+                showNothingPicked();
+            else
+                writeFor(scope, failed.confirmed)?.show();
 
             if (onFailed) {
                 onFailed(failed.failure);

@@ -6,7 +6,7 @@ import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import type { PageLayout, Preferences } from '@frontpage/shared';
 import { act } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { ReaderListPage } from '../../../../src/app/(app)/_components/reader-list-page';
@@ -17,13 +17,17 @@ import { CATEGORY_LIST, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 withDom();
 
 let api: ApiStub;
+let errors: Mock<typeof console.error>;
 
 beforeEach(() => {
+    // Silent, as React also reports the dialogs' autofocus here, which happy-dom reads otherwise.
+    errors = spyOn(console, 'error').mockImplementation(() => {});
     api = stubApi();
     api.answer('GET', /^\/api\//, ...Array.from({ length: 5 }, () => ({ held: true })));
 });
 
 afterEach(() => {
+    errors.mockRestore();
     api.restore();
     document.body.replaceChildren();
 });
@@ -62,8 +66,6 @@ describe('ReaderShell', () => {
     ])('%s: the server and the browser draw the same layout first', async (_case, startLayout, preferences, layout) => {
         const host = document.createElement('div');
         const mismatches: unknown[] = [];
-        // Silent, as React also reports the dialogs' autofocus here, which happy-dom reads otherwise.
-        const errors = spyOn(console, 'error').mockImplementation(() => {});
 
         document.body.append(host);
         host.innerHTML = renderToString(shell(startLayout, preferences));
@@ -79,6 +81,5 @@ describe('ReaderShell', () => {
         expect(errors.mock.calls.join(' ')).not.toMatch(/data-layout|aria-checked/);
 
         await act(async () => root.unmount());
-        errors.mockRestore();
     });
 });

@@ -213,6 +213,19 @@ describe('setPageLayout for a new reader on a phone, whose front page starts wit
 
         expect(frontPageLayout(result.current.client)).toBe('media');
         expect(toast(result)).toMatchObject({ lead: 'Layout not saved', message: `Back to Media. ${NO_ANSWER}` });
+        // Still nothing picked, so a computer starts with List.
+        expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'list', uncategorizedLayout: null, isLayoutPicked: false, seen: [] } });
+    });
+
+    test('a pick that was saved stays picked when the next one is refused', async () => {
+        api.answer('PATCH', '/api/preferences', {}, { networkError: true });
+
+        const { result } = render({ startsWith: 'media' });
+
+        await press(result, { kind: 'all' }, 'cards');
+        await press(result, { kind: 'all' }, 'list');
+
+        expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'cards', uncategorizedLayout: null, isLayoutPicked: true, seen: [] } });
     });
 
     test('"Same as" names Media', async () => {

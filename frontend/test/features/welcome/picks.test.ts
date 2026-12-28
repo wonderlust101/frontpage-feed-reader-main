@@ -153,6 +153,13 @@ describe('what the reader chose, on a later day', () => {
 
         expect(slugsOn(picks, withoutFirst)).toEqual([SECOND.slug]);
     });
+
+    test('and also when a feed that was failing then works again, one turned on by hand too', () => {
+        const withoutFourth = categoryOf('science', discoverToday({ failing: [FIRST.slug, FOURTH.slug] }));
+        const off = toggleCategory(toggleFeed(NO_PICKS, SCIENCE, FOURTH), SCIENCE);
+
+        expect(slugsOn(toggleFeed(off, withoutFourth, SECOND))).toEqual([SECOND.slug]);
+    });
 });
 
 describe('toggleCategory', () => {

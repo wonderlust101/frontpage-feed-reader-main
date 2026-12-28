@@ -34,6 +34,19 @@ describe('writePicks', () => {
         );
     });
 
+    test('is Secure on https, and so is what ends it', () => {
+        const happyDom = (window as unknown as { happyDOM: { setURL: (url: string) => void } }).happyDOM;
+
+        happyDom.setURL('https://readfrontpage.com/welcome');
+
+        try {
+            expect(writePicks(PICKS, SAM)).toEndWith('; samesite=lax; secure');
+            expect(clearPicks()).toEndWith('; samesite=lax; secure');
+        } finally {
+            happyDom.setURL('http://localhost:3000/feed');
+        }
+    });
+
     test('fits in 4 KB with all 97 feeds changed', () => {
         const cookie = writePicks(EVERYTHING, SAM);
 
