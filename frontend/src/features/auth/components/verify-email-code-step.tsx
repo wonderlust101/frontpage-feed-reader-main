@@ -189,7 +189,7 @@ function CodeStepNotice({ error, attempt, resentCount, accountReady }: CodeStepN
     if (resentCount > 0) {
         return (
             <FormNotice key={resentCount} icon="newsletter" lead="New code sent." takesFocus>
-                Use the code in the newest email; older ones stop working. You can send another in a minute.
+                Use the code in the newest email. The older ones don’t work anymore. You can send another in a minute.
             </FormNotice>
         );
     }

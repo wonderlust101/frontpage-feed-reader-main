@@ -28,8 +28,8 @@ export function FeedHelpToggle({ label, isOpen, onToggle, controls }: FeedHelpTo
 export function FeedHelp({ id, site }: { id: string; site: string | null }) {
     return (
         <p id={id} className="mt-2 text-meta text-pretty text-ink-2">
-            Look for an RSS or Atom icon, or a “Feed” or “RSS” link, often in the site’s footer, and paste that link here. Some
-            sites don’t have a feed.
+            Look for an RSS or Atom icon, or a link that says “Feed” or “RSS”. It’s often at the bottom of the page. Copy that link
+            and paste it here. Some sites don’t have a feed.
             {site && (
                 <>
                     {' '}

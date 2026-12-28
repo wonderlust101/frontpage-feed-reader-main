@@ -24,22 +24,22 @@ export function AppearanceSettings({ values, onChange }: AppearanceSettingsProps
 
     return (
         <>
-            <SettingLine name={READING_SETTINGS.theme.fullName} help={`Follows your device unless you pick one. Device is currently ${isDeviceDark ? 'dark' : 'light'}.`} place="below">
+            <SettingLine name={READING_SETTINGS.theme.fullName} help={`Follows your device until you pick one. It’s set to ${isDeviceDark ? 'dark' : 'light'} right now.`} place="below">
                 {(ids) => <ThemeCards value={values.theme} onChange={(value) => onChange('theme', value)} ids={ids} />}
             </SettingLine>
             <SettingLine
                 name={READING_SETTINGS.contrast.fullName}
                 help={
                     asksMoreContrast
-                        ? 'High makes lines heavier and grey text darker. Device is currently high; Standard turns that off here.'
-                        : 'High makes lines heavier and grey text darker. Device is currently standard.'
+                        ? 'High makes lines thicker and gray text darker. Your device is set to high right now. Pick Standard to turn that off here.'
+                        : 'High makes lines thicker and gray text darker. Your device is set to standard right now.'
                 }
             >
                 {(ids) => <ChoiceSegments setting="contrast" value={values.contrast} onChange={(value) => onChange('contrast', value)} ids={ids} />}
             </SettingLine>
             <SettingLine
                 name={READING_SETTINGS.motion.fullName}
-                help={`Follows your device unless you pick Reduced. Reduced keeps fades and tilts; nothing slides or springs. There’s no Full: when your device asks for less motion, Frontpage always listens. Device is currently ${reducesMotion ? 'reduced' : 'full'} motion.`}
+                help={`Follows your device unless you pick Reduced. Reduced keeps the fades and tilts, but nothing slides or springs. There’s no Full: if your device asks for less motion, Frontpage always listens. Your device is set to ${reducesMotion ? 'reduced' : 'full'} motion right now.`}
             >
                 {(ids) => <ChoiceSegments setting="motion" value={values.motion} onChange={(value) => onChange('motion', value)} ids={ids} />}
             </SettingLine>

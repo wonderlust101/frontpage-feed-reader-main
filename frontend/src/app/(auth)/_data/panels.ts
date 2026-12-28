@@ -116,7 +116,7 @@ export const AUTH_PANELS = {
     }),
     resetPassword: panel({
         headline: 'Same Feeds,\nNew Key.',
-        line: 'Everything you saved stays right where it was.',
+        line: 'Your feeds are right where you left them.',
         guestLink: true,
         wide: [
             null,

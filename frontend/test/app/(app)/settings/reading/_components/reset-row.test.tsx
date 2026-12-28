@@ -24,7 +24,7 @@ describe('ResetRow', () => {
 
         const button = screen.getByRole('button', { name: 'Reset to Defaults' });
 
-        expect(screen.getByText('All settings are at their defaults.')).toBeDefined();
+        expect(screen.getByText('Everything’s set to default.')).toBeDefined();
         expect(button.getAttribute('aria-disabled')).toBe('true');
 
         fireEvent.click(button);
@@ -38,14 +38,14 @@ describe('ResetRow', () => {
         act(() => result.current.setAll(changed));
         render(<Row />, { wrapper: WithFeedback });
 
-        expect(screen.getByText('3 settings changed from the defaults.')).toBeDefined();
+        expect(screen.getByText('You’ve changed 3 settings.')).toBeDefined();
 
         fireEvent.click(screen.getByRole('button', { name: 'Reset to Defaults' }));
 
         expect(result.current.values).toEqual(READING_DEFAULTS);
         expect(document.documentElement.dataset.motion).toBeUndefined();
         expect(screen.getByTestId('toast').textContent).toBe('Reset Typeface, Line spacing, and Motion back to default.');
-        expect(screen.getByText('All settings are at their defaults.')).toBeDefined();
+        expect(screen.getByText('Everything’s set to default.')).toBeDefined();
 
         fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
@@ -77,6 +77,6 @@ describe('ResetRow', () => {
         act(() => result.current.set('size', '150'));
         render(<Row />, { wrapper: WithFeedback });
 
-        expect(screen.getByText('1 setting changed from the defaults.')).toBeDefined();
+        expect(screen.getByText('You’ve changed 1 setting.')).toBeDefined();
     });
 });

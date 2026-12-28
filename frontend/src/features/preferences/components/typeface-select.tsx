@@ -18,7 +18,7 @@ interface TypefaceSelectProps {
 }
 
 export const FACES: Record<Face, { family: string; line: string }> = {
-    auto: { family: 'font-(family-name:--font-onest)', line: 'The house face. Even and calm.' },
+    auto: { family: 'font-(family-name:--font-onest)', line: 'Frontpage’s usual font. Even and calm.' },
     atkinson: { family: 'font-(family-name:--font-atkinson)', line: 'Built for low vision: every letter shape stands apart.' },
     lexend: { family: 'font-(family-name:--font-lexend)', line: 'Wide and open. Some readers with dyslexia find it steadier.' },
 };

@@ -134,7 +134,7 @@ describe('ArticleView', () => {
     test('preview-only article ends with the note and Read the rest on theverge.com', () => {
         renderArticle({});
 
-        expect(screen.getByText('The Verge only sends the opening of this article.')).toBeTruthy();
+        expect(screen.getByText('The Verge only sends the start of this article.')).toBeTruthy();
 
         const rest = screen.getByRole('link', { name: /^Read the Rest on theverge\.com/ });
 
@@ -145,7 +145,7 @@ describe('ArticleView', () => {
     test("the preview note drops its rule when the feed's own closing rule is just above", () => {
         renderArticle({ hasFullContent: false });
 
-        const note = screen.getByText('The Verge only sends the opening of this article.').parentElement!;
+        const note = screen.getByText('The Verge only sends the start of this article.').parentElement!;
 
         expect(note.className).toContain(':border-t-0');
         expect(note.className).toContain(':pt-0');
@@ -154,7 +154,7 @@ describe('ArticleView', () => {
     test('a full article has no note and no Read the rest', () => {
         renderArticle({ hasFullContent: true });
 
-        expect(screen.queryByText(/only sends the opening/)).toBeNull();
+        expect(screen.queryByText(/only sends the start/)).toBeNull();
         expect(screen.queryByRole('link', { name: /Read the rest/ })).toBeNull();
     });
 

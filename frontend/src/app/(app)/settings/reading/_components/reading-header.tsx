@@ -30,8 +30,8 @@ export function ReadingHeader({ isSavedShown, isBlocked }: ReadingHeaderProps) {
                             <p>
                                 This browser isn’t letting Frontpage save. Your settings work until you close this tab.
                                 <span className="mt-1 block text-ink-2">
-                                    To keep them, allow site data for Frontpage in your browser settings, then reload; reloading resets them, so set them again
-                                    after.
+                                    To keep them, allow site data for Frontpage in your browser settings, then reload. Reloading resets them, so you’ll need to
+                                    set them once more.
                                 </span>
                             </p>
                         </div>

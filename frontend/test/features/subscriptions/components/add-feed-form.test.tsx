@@ -60,7 +60,7 @@ describe('AddFeedForm', () => {
 
         expect(box.checked).toBe(true);
         expect(box.disabled).toBe(false);
-        expect(document.getElementById(box.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Stops following the broken feed once this one is added.');
+        expect(document.getElementById(box.getAttribute('aria-describedby') ?? '')?.textContent).toBe('We’ll unfollow the broken feed once this one’s added.');
 
         rerender(<Form replaces={replaces} status="searching" />);
 

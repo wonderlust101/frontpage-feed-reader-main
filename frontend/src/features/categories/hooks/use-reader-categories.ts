@@ -257,7 +257,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
                 void refresh();
                 showFailure(category, 'Couldn’t move', { ...failure, retryable: false }, () => {}, {
                     name: category.name,
-                    reason: 'Your categories changed in another tab, so the list was reloaded. Try the move again.',
+                    reason: 'Your categories changed in another tab. We’ve reloaded them, so try the move again.',
                 });
 
                 return;

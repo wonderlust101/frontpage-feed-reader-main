@@ -40,7 +40,7 @@ describe('ReadingHeader', () => {
         expect(saved?.className).toContain('opacity-0');
         expect(notSaved?.className).not.toContain('invisible');
         expect(screen.getByText(/This browser isn’t letting Frontpage save\. Your settings work until you close this tab\./)).toBeDefined();
-        expect(screen.getByText(/reloading resets them, so set them again after\.$/)).toBeDefined();
+        expect(screen.getByText(/Reloading resets them, so you’ll need to set them once more\.$/)).toBeDefined();
         expect(screen.queryByRole('link')).toBeNull();
     });
 });
