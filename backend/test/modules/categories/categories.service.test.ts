@@ -552,6 +552,24 @@ describe('deleteCategories', () => {
 });
 
 describe('restoreCategories', () => {
+    test('takes the pin lock, then the library lock, before it writes, so it can\'t deadlock with a catalogue follow', async () => {
+        const reader = await newUser(testDb.db);
+        const { id } = await createCategory(testDb.db, reader, { name: 'Design' });
+
+        await pinTargets(testDb.db, reader, [{ type: 'category', id }]);
+
+        const { undo } = await deleteCategories(testDb.db, reader, [id]);
+
+        testDb.queries.length = 0;
+        await restoreCategories(testDb.db, reader, undo!);
+
+        // PGlite has one connection, so the deadlock itself can't happen here; test/live/read-state-race.live.test.ts has it.
+        const locks = testDb.queries.flatMap((query, index) => (query.includes('pg_advisory_xact_lock') ? [index] : []));
+
+        expect(locks).toHaveLength(2);
+        expect(locks[1]).toBeLessThan(testDb.queries.findIndex((query) => query.startsWith('insert into "categories"')));
+    });
+
     // Deletes the middle of A, B, C and returns its undo, with one feed in B.
     async function deleteMiddle(reader: string): Promise<{ undo: CategoryUndo; feedId: string }> {
         await createCategory(testDb.db, reader, { name: 'A' });

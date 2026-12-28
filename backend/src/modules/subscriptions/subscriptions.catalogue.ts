@@ -1,5 +1,5 @@
-// Following catalogue feeds: one from Discover, or many at once from the welcome. Their articles are stored already, so
-// nothing is fetched. Locks go categories, feeds, subscriptions, each in id order, like every other write.
+// Following catalogue feeds: one from Discover, or many at once from the welcome. The locks, in this order: the reader's
+// library lock, the categories and then the feeds by id, and the new subscriptions, added in feed order.
 
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { MAX_SUBSCRIPTIONS, slugify, type CategoryColor, type FollowCatalogueRequest, type FollowCatalogueResponse } from '@frontpage/shared';
@@ -8,6 +8,7 @@ import type { Database, Transaction } from '../../db';
 import { NotFoundError } from '../../errors';
 import { retryOnClash } from '../../lib/error-code';
 import { pickFreeSlug } from '../../lib/slug';
+import { takeLibraryLock } from '../categories/categories.queries';
 import { CATEGORY_UNIQUE_INDEXES, ensureCategories } from '../categories/categories.service';
 import { feeds, starterFeeds } from '../feeds/feeds.schema';
 import { takenSlugs } from './subscriptions.queries';
@@ -23,8 +24,8 @@ const FEED_UNIQUE_KEY = 'subscriptions_user_id_feed_id_unique';
  * Follows catalogue feeds, all or none, each in the reader's category named after its topic (made if they have none).
  * Safe to repeat: a feed they follow already is answered as it is.
  *
- * @remarks A request that overlaps another one of the same reader fails on a unique index and runs again, so it finds
- * what the other one added.
+ * @remarks One reader's follows take turns (the library lock), so a double press finds what the first one added. A
+ * subscribe, or a category made or renamed meanwhile, doesn't take the lock: a clash with one runs the follow again.
  * @param db - Database to write.
  * @param userId - The signed-in reader.
  * @param request - The feeds' ids; one listed twice counts once.
@@ -58,6 +59,9 @@ export async function followCatalogueFeeds(db: Database, userId: string, request
  * @throws {ConflictError} `subscription_limit_reached` or `category_limit_reached` (409).
  */
 async function followMissing(tx: Transaction, userId: string, feedIds: string[]): Promise<{ subscriptionIds: string[]; newCategoryIds: string[] }> {
+    // Before any read, so what the reader's other follows added is seen.
+    await takeLibraryLock(tx, userId);
+
     const topicOf = await findTopics(tx, feedIds);
     const followed = await tx
         .select({ id: subscriptions.id, feedId: subscriptions.feedId })

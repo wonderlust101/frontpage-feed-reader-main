@@ -24,7 +24,7 @@ import { isFreeSlug, pickFreeSlug } from '../../lib/slug';
 import { countItems } from '../items/items.queries';
 import { restoredPinPositions } from '../pins/pins.queries';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
-import { categoryNotFoundError } from './categories.queries';
+import { categoryNotFoundError, takeLibraryLock } from './categories.queries';
 import { categories } from './categories.schema';
 import type { CategoryRef } from './categories.types';
 
@@ -130,8 +130,9 @@ export async function createCategory(db: Database, userId: string, { name, color
  * The reader's categories with these names, adding the ones they don't have at the end of their list. Their own are
  * found ignoring case and never changed.
  *
- * @remarks Another write can take a missing one's name or slug first; its unique index then refuses the insert, so run
- * the transaction in `retryOnClash` with {@link CATEGORY_UNIQUE_INDEXES}: the next run finds that category.
+ * @remarks Take the library lock first (`takeLibraryLock`). Creating or renaming a category doesn't take it, so one of
+ * those can still get a missing name or slug first; the unique index then refuses the insert, so run the transaction in
+ * `retryOnClash` with {@link CATEGORY_UNIQUE_INDEXES}: the next run finds that category.
  * @param tx - Transaction to run in; the categories can't be deleted until it commits.
  * @param userId - The signed-in reader.
  * @param wanted - Each name once, ignoring case, and the color it gets if it's new.
@@ -168,10 +169,8 @@ export async function ensureCategories(
 
             return { id, userId, name, slug, color };
         });
-        const rows = added.map((row, index) => ({ ...row, position: sql<number>`${endOfList(userId)} + ${index}::integer` }));
 
-        // In name order: two requests adding the same names in opposite orders would each wait for the other (a deadlock).
-        await tx.insert(categories).values(rows.sort((a, b) => a.name.localeCompare(b.name)));
+        await tx.insert(categories).values(added.map((row, index) => ({ ...row, position: sql<number>`${endOfList(userId)} + ${index}::integer` })));
 
         // Counted after the insert, so throwing here adds none of them.
         if (await tx.$count(categories, eq(categories.userId, userId)) > MAX_CATEGORIES)
@@ -340,6 +339,10 @@ export async function restoreCategories(db: Database, userId: string, { deleted 
         // The pin lock first (the lock order): an old pin position taken since the delete goes after the last pin.
         const pinPositions = await restoredPinPositions(tx, userId, deleted.map((undo) => undo.category.pinPosition));
         const placed = deleted.map((undo, index) => ({ ...undo, category: { ...undo.category, pinPosition: pinPositions[index] ?? null } }));
+
+        // Then the library lock: a catalogue follow adds the same names in another order, and each would wait for the other.
+        await takeLibraryLock(tx, userId);
+
         // Highest position first. Each one pushes the categories at or after its place down one, so restoring B before D
         // in A B C D would push D under C (A B D C). Equal positions (two deletes with a reorder between) go most recent
         // first: `deleted` is oldest first, and the sort is stable, so the reversed order holds among ties.

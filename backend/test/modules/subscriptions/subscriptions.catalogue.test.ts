@@ -2,12 +2,13 @@
 // feeds the catalogue has, each in its topic's category, and safe to repeat.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, not, sql } from 'drizzle-orm';
 import { MAX_CATEGORIES, MAX_SUBSCRIPTIONS } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import type { Database } from '../../../src/db';
 import { categories, feeds, itemReadStates, items, starterFeeds, subscriptions } from '../../../src/db/schema';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
+import { IS_READ, readStateJoin } from '../../../src/modules/items/items.queries';
 import { followCatalogueFeeds } from '../../../src/modules/subscriptions/subscriptions.catalogue';
 import { httpErrorFrom } from '../../helpers/errors';
 import { SAMPLE_UUID, followManyFeeds, newCategory, newFeed, newUser, uniqueSlug } from '../../helpers/factories';
@@ -44,17 +45,22 @@ async function addArticles(feedId: string, count: number): Promise<void> {
         await newGuestItem(testDb.db, feedId, NOW, n, `Article ${n}`);
 }
 
-// The titles of the reader's unread articles in a feed, newest first.
+// The titles of the reader's unread articles in a feed, newest first, by the app's own read rule.
 async function unreadTitles(userId: string, feedId: string): Promise<string[]> {
     const rows = await testDb.db
         .select({ title: items.title })
         .from(items)
         .innerJoin(subscriptions, and(eq(subscriptions.feedId, items.feedId), eq(subscriptions.userId, userId)))
-        .leftJoin(itemReadStates, and(eq(itemReadStates.itemId, items.id), eq(itemReadStates.userId, userId)))
-        .where(and(eq(items.feedId, feedId), sql`not coalesce(${itemReadStates.isRead}, ${items.firstSeenAt} < ${subscriptions.readCutoff})`))
+        .leftJoin(itemReadStates, readStateJoin(userId))
+        .where(and(eq(items.feedId, feedId), not(IS_READ)))
         .orderBy(desc(items.sortAt));
 
     return rows.map((row) => row.title);
+}
+
+// Gives the reader `count` categories in one insert.
+async function fillCategories(userId: string, count: number): Promise<void> {
+    await testDb.db.insert(categories).values(Array.from({ length: count }, (_, position) => ({ userId, name: `C${position}`, slug: uniqueSlug(), position })));
 }
 
 // The reader's categories in sidebar order.
@@ -169,6 +175,23 @@ describe('followCatalogueFeeds', () => {
         expect(await categoriesOf(reader)).toHaveLength(2);
     });
 
+    test("another reader's feeds and categories don't count: the same feed is followed by each, in a category of their own", async () => {
+        const [reader, other] = [await newUser(testDb.db), await newUser(testDb.db)];
+        const feedIds = await feedsOf('science', 1);
+
+        await followManyFeeds(testDb.db, other, MAX_SUBSCRIPTIONS - 1);
+        await fillCategories(other, MAX_CATEGORIES - 1);
+
+        const others = await followCatalogueFeeds(testDb.db, other, { feedIds }, NOW);
+        const ours = await followCatalogueFeeds(testDb.db, reader, { feedIds }, NOW);
+
+        expect(ours.subscriptions).toHaveLength(1);
+        expect(ours.subscriptions[0]?.id).not.toBe(others.subscriptions[0]!.id);
+        expect(ours.newCategoryIds).toEqual((await categoriesOf(reader)).map((category) => category.id));
+        expect(ours.newCategoryIds).toHaveLength(1);
+        expect(await followCatalogueFeeds(testDb.db, other, { feedIds }, NOW)).toEqual({ subscriptions: others.subscriptions, newCategoryIds: [] });
+    });
+
     test('two feeds with the same title get a slug each', async () => {
         const reader = await newUser(testDb.db);
         const feedIds = await feedsOf('science', 2);
@@ -246,7 +269,7 @@ describe('followCatalogueFeeds refuses the whole request', () => {
     test('past MAX_CATEGORIES: 409 category_limit_reached', async () => {
         const reader = await newUser(testDb.db);
 
-        await testDb.db.insert(categories).values(Array.from({ length: MAX_CATEGORIES }, (_, position) => ({ userId: reader, name: `C${position}`, slug: uniqueSlug(), position })));
+        await fillCategories(reader, MAX_CATEGORIES);
 
         expect(await refusal(reader, await feedsOf('science', 1))).toMatchObject({ status: 409, code: 'category_limit_reached' });
     });
@@ -255,6 +278,21 @@ describe('followCatalogueFeeds refuses the whole request', () => {
 // PGlite has one connection, so two requests never overlap here; test/live/read-state-race.live.test.ts overlaps them on
 // real Postgres.
 describe('two followCatalogueFeeds at once', () => {
+    test("the reader's library lock comes first, then categories, then feeds, each in id order", async () => {
+        const reader = await newUser(testDb.db);
+        const feedIds = await feedsOf('science', 2);
+
+        testDb.queries.length = 0;
+        await followCatalogueFeeds(testDb.db, reader, { feedIds });
+
+        const locks = testDb.queries.filter((query) => query.includes('for key share'));
+
+        expect(testDb.queries[0]).toContain('pg_advisory_xact_lock');
+        expect(locks.map((query) => /from "(\w+)"/.exec(query)?.[1])).toEqual(['categories', 'feeds']);
+        expect(locks[0]).toContain('order by "categories"."id" for key share');
+        expect(locks[1]).toContain('order by "feeds"."id" for key share');
+    });
+
     test('the same call twice gives one subscription and one category, and both succeed', async () => {
         const reader = await newUser(testDb.db);
         const feedIds = await feedsOf('science', 1);
