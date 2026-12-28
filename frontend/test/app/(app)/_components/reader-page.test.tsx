@@ -263,7 +263,7 @@ describe('ReaderPage', () => {
         setMedia('(width >= 40rem)', false);
     });
 
-    test('an article with nothing to read shows where it is instead of a body, and no "only sends the opening"', async () => {
+    test('an article with nothing to read shows where it is instead of a body, and no "only sends the start"', async () => {
         const linkOnly = { ...detail('a', 'Article A'), url: 'https://www.cockroachlabs.com/blog/v26', isLinkOnly: true, hasFullContent: false, contentHtml: '<a href="https://news.ycombinator.com/item?id=1">Comments</a>' };
 
         render(reader('a', settled({ ...A, item: linkOnly })), { wrapper: Session });
@@ -271,7 +271,7 @@ describe('ReaderPage', () => {
         expect((await screen.findByRole('heading', { level: 2, name: 'This Article Is on cockroachlabs.com' })).textContent).toBeTruthy();
         expect(screen.getAllByRole('link', { name: 'Read It There (opens in new tab)' }).length).toBe(1);
         expect(screen.queryByText('Comments')).toBeNull();
-        expect(screen.queryByText(/only sends the opening/)).toBeNull();
+        expect(screen.queryByText(/only sends the start/)).toBeNull();
         expect(screen.getAllByRole('region', { name: 'Next in Design' })).toHaveLength(1);
     });
 

@@ -32,16 +32,16 @@ describe('AppearanceSettings', () => {
         setMedia('(prefers-reduced-motion: reduce)', true);
         render(<AppearanceSettings values={VALUES} onChange={() => {}} />);
 
-        expect(screen.getByText(/Device is currently dark\.$/)).toBeDefined();
-        expect(screen.getByText(/Device is currently standard\.$/)).toBeDefined();
-        expect(screen.getByText(/Device is currently reduced motion\.$/)).toBeDefined();
+        expect(screen.getByText(/It’s set to dark right now\.$/)).toBeDefined();
+        expect(screen.getByText(/Your device is set to standard right now\.$/)).toBeDefined();
+        expect(screen.getByText(/Your device is set to reduced motion right now\.$/)).toBeDefined();
     });
 
     test('Contrast says Standard turns off a device that asks for more', () => {
         setMedia('(prefers-contrast: more)', true);
         render(<AppearanceSettings values={VALUES} onChange={() => {}} />);
 
-        expect(screen.getByText(/Device is currently high; Standard turns that off here\.$/)).toBeDefined();
+        expect(screen.getByText(/Your device is set to high right now\. Pick Standard to turn that off here\.$/)).toBeDefined();
     });
 
     test('a chosen theme card shows its check; choosing Dark calls onChange with its key and value', () => {

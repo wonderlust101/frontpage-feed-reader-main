@@ -305,7 +305,7 @@ export function ArticleEnd({ feedTitle, url, hasFullContent, children, afterLast
         <>
             {!hasFullContent && (
                 <div className={`mt-8 border-t-[1.5px] border-rule pt-4.5 ${AFTER_FEED_RULE}`}>
-                    <p className="text-ui">{feedTitle} only sends the opening of this article.</p>
+                    <p className="text-ui">{feedTitle} only sends the start of this article.</p>
                     <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2">
                         {site && url && (
                             <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClassName('primary', 'max-w-full text-center wrap-anywhere', 'grow')}>

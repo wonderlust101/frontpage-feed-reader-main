@@ -11,7 +11,7 @@ const MESSAGES: Partial<Record<string, string>> = {
     subscription_limit_reached: `${MAX_SUBSCRIPTIONS} feeds is the limit. Unfollow one to make room.`,
     category_limit_reached: `${MAX_CATEGORIES} categories is the limit. Delete one to make room.`,
     already_subscribed: 'It’s already back in your feeds.',
-    feed_not_found: 'Sorry, that feed doesn’t exist any more.',
+    feed_not_found: 'Sorry, that feed doesn’t exist anymore.',
     subscription_exists: 'Sorry, it can’t be brought back.',
     bad_request: `That title won’t work. Try one up to ${MAX_CUSTOM_TITLE_LENGTH} characters long.`,
 };

@@ -38,8 +38,8 @@ const PARALLEL_SAVES = 4;
 
 // A refusal because the page itself is gone: the toast says so instead of "Back to …".
 const GONE: Partial<Record<ApiErrorCode, string>> = {
-    category_not_found: 'That category no longer exists.',
-    subscription_not_found: 'You no longer follow that feed.',
+    category_not_found: 'That category doesn’t exist anymore.',
+    subscription_not_found: 'You don’t follow that feed anymore.',
 };
 
 export function useSetPageLayout({ categories, subscriptions }: { categories: LayoutList; subscriptions: LayoutList }) {

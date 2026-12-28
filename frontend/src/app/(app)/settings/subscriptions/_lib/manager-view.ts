@@ -232,7 +232,7 @@ export function batchLimitHint({ feeds }: SelectionSummary): string | null {
     if (feeds.length <= MAX_SUBSCRIPTION_BATCH)
         return null;
 
-    return `You can move or unsubscribe up to ${MAX_SUBSCRIPTION_BATCH.toLocaleString('en')} feeds at a time. Deselect a few to go on.`;
+    return `You can move or unsubscribe from up to ${MAX_SUBSCRIPTION_BATCH.toLocaleString('en')} feeds at a time. Deselect a few to carry on.`;
 }
 
 // The row keys on screen in a view, in order (only that view's rows are given). All's are its feeds: a heading's box

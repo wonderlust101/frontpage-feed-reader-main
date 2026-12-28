@@ -137,7 +137,7 @@ describe('MarkAllRead', () => {
             fireEvent.click(button()!);
 
             expect(screen.getByRole('heading', { name: title, hidden: true })).toBeTruthy();
-            expect(screen.getByText('In every feed you follow. New articles you haven’t shown yet stay unread.')).toBeTruthy();
+            expect(screen.getByText('In every feed you follow. New articles that aren’t on the page yet stay unread.')).toBeTruthy();
         });
     });
 

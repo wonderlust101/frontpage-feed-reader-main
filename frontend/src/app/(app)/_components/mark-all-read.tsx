@@ -84,7 +84,7 @@ export function MarkAllRead({ scope, name, waiting = 0 }: MarkAllReadProps) {
             </button>
             {isLive && scope.kind === 'all' && createPortal(
                 <ConfirmDialog open={isConfirming} title={`Mark ${waiting === 0 ? 'All ' : ''}${isLost ? '' : count}Unread Articles as Read?`} confirmLabel="Mark as Read" tone="primary" onConfirm={confirm} onCancel={() => setIsConfirming(false)}>
-                    {waiting === 0 ? 'Everything in every feed you follow.' : 'In every feed you follow. New articles you haven’t shown yet stay unread.'}
+                    {waiting === 0 ? 'Everything in every feed you follow.' : 'In every feed you follow. New articles that aren’t on the page yet stay unread.'}
                 </ConfirmDialog>,
                 document.body,
             )}

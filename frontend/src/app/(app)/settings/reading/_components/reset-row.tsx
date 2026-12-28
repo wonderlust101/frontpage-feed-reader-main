@@ -52,7 +52,7 @@ export function ResetRow({ values, setAll }: ResetRowProps) {
                 Reset
             </h2>
             <p className="text-ui text-ink-2">
-                {count === 0 ? 'All settings are at their defaults.' : `${count} ${count === 1 ? 'setting' : 'settings'} changed from the defaults.`}
+                {count === 0 ? 'Everything’s set to default.' : `You’ve changed ${count} ${count === 1 ? 'setting' : 'settings'}.`}
             </p>
             {/* aria-disabled, not disabled: focus stays on the button once it has reset everything. */}
             <Button ref={buttonRef} variant="secondary" aria-disabled={count === 0 || undefined} onClick={reset} className="aria-disabled:cursor-not-allowed aria-disabled:text-ink-2">

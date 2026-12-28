@@ -63,7 +63,7 @@ export const changeEmailSchema = z.object({ newEmail: emailOrAsk('Enter your new
 export const changePasswordSchema = z.object({ currentPassword, newPassword, revokeOtherSessions: z.boolean() }).check(
     z.refine((values) => values.newPassword !== values.currentPassword, {
         path: ['newPassword'],
-        error: 'Choose a password that is different from your current one.',
+        error: 'That’s your current password. Choose a different one.',
     }),
 );
 

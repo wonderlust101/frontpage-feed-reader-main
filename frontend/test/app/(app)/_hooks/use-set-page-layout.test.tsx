@@ -138,7 +138,7 @@ describe('setPageLayout', () => {
         expect(await press(result, PHOTOS, 'cards')).toBe(false);
 
         expect(categoryLayout(result.current.client, 'photos')).toBeNull();
-        expect(toast(result)).toMatchObject({ lead: 'Layout not saved', message: 'That category no longer exists.' });
+        expect(toast(result)).toMatchObject({ lead: 'Layout not saved', message: 'That category doesn’t exist anymore.' });
         expect(toast(result)?.onRetry).toBeUndefined();
         await answerHeld(undefined);
         await waitFor(() => expect(api.requests.filter((request) => request.method === 'GET').map((request) => request.path).sort()).toEqual(['/api/categories', '/api/subscriptions']));
@@ -153,7 +153,7 @@ describe('setPageLayout', () => {
 
         expect(await press(result, { kind: 'feed', id: 'f-css', slug: 'f-css' }, 'media')).toBe(false);
 
-        expect(toast(result)).toMatchObject({ lead: 'Layout not saved', message: 'You no longer follow that feed.' });
+        expect(toast(result)).toMatchObject({ lead: 'Layout not saved', message: 'You don’t follow that feed anymore.' });
         expect(toast(result)?.onRetry).toBeUndefined();
         expect(result.current.client.getQueryData<typeof SUBSCRIPTION_LIST>(SUBSCRIPTIONS_KEY)?.subscriptions[0]?.layout).toBeNull();
         await waitFor(() => expect(api.requests.filter((request) => request.method === 'GET').map((request) => request.path).sort()).toEqual(['/api/categories', '/api/subscriptions']));

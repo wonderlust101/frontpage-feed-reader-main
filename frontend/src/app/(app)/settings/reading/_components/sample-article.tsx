@@ -22,7 +22,7 @@ export function SampleArticle({ length }: SampleArticleProps) {
                         Roast the bones until they are properly brown, keep the pot just below a simmer, and hold the salt until the very end. We tried four
                         methods side by side, and the slow, quiet one won every time.
                     </p>
-                    <p>Skimming matters less than you would think. What matters is patience: gentle heat pulls the flavour out without clouding the broth.</p>
+                    <p>Skimming matters less than you’d think. Be patient instead: gentle heat pulls the flavor out without clouding the broth.</p>
                 </div>
             </div>
             <p className="mt-2 text-meta text-ink-2">
