@@ -1230,8 +1230,10 @@
     }
 
     /* Changing the email (email-form.tsx): two steps in one place, their buttons at the bottom, so nothing moves from one
-       to the other. Step 2 isn't there yet while step 1 shows, so its height is kept free from the start: three lines for
-       its sentence, as an address of 28 letters needs. */
+       to the other. Step 2 isn't there yet while step 1 shows, so its height is kept free from the start. In rem, what
+       keeps its size whatever the text's: the gaps, the field, the row of links, the button's padding. In em, the lines:
+       the title, three for the sentence (an address of 28 letters needs the third), the label, two under the field, the
+       button's. Measured in a browser: measure again when step 2's words or spacing change. */
     .email-steps {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -1425,14 +1427,14 @@
         }
     }
 
-    /* Step 2 of changing the email: its two links stack. */
+    /* Step 2 of changing the email, as above, plus a second row of links: they stack. */
     @container (width < 20em) {
         .email-steps {
             min-height: calc(13.75rem + 11.85em);
         }
     }
 
-    /* Its words take more and more lines: 200% text on a phone. */
+    /* 200% text on a phone: its words take about four more lines, then two more again. */
     @container (width < 14.5em) {
         .email-steps {
             min-height: calc(13.75rem + 17.4em);

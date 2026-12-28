@@ -15,6 +15,12 @@ const NOT_VERIFIED = { ...ADA, emailVerified: false };
 
 const OK = { data: {}, error: null };
 
+const refused = (status: number, code: string) => ({ data: null, error: { status, code } });
+
+const MINUTE_MS = 60 * 1000;
+
+const realNow = Date.now;
+
 let api: ApiStub;
 
 beforeEach(() => {
@@ -31,6 +37,7 @@ beforeEach(() => {
 afterEach(() => {
     api.restore();
     sessionStorage.clear();
+    Date.now = realNow;
 });
 
 const emailRow = () => within(row('Email'));
@@ -282,7 +289,7 @@ describe('left before the answer came', () => {
     test('the address was taken: a toast says so, and the row is closed', async () => {
         rememberEmailChange(ADA.id, 'new@example.com');
 
-        const page = await leaveWhile(pasteCode, { data: null, error: { status: 400, code: 'EMAIL_IN_USE' } });
+        const page = await leaveWhile(pasteCode, refused(400, 'EMAIL_IN_USE'));
 
         expect(page.toast.shown).toBe('error: Couldn’t change your email. That email’s already in use. Try another.');
         page.comeBack();
@@ -299,6 +306,115 @@ describe('left before the answer came', () => {
 
         expect(hasFocus(code())).toBe(true);
         expect(password().value).toBe('');
+    });
+});
+
+describe('come back to, or loaded again, before the answer came', () => {
+    async function comeBackWhile(send: () => void) {
+        const page = renderAccountPage();
+        const give = holdAnswer();
+
+        send();
+        await waitFor(() => expect(authChanges).toHaveLength(1));
+        page.leave();
+        page.comeBack();
+
+        return { page, give };
+    }
+
+    test('the code is being checked: the row is closed, and shows the new address once it has changed', async () => {
+        rememberEmailChange(ADA.id, 'new@example.com');
+
+        const { give } = await comeBackWhile(pasteCode);
+
+        expect(isClosed()).toBe(true);
+        await act(async () => give(OK));
+
+        // The cached reader tells the page a moment later.
+        await waitFor(() => expect(row('Email').textContent).toContain('new@example.com'));
+        expect(isClosed()).toBe(true);
+    });
+
+    test('the code was wrong: a toast says so, the row stays as it is, and its button goes on with the code', async () => {
+        rememberEmailChange(ADA.id, 'new@example.com');
+
+        const { page, give } = await comeBackWhile(pasteCode);
+
+        await act(async () => give(refused(400, 'INVALID_OTP')));
+
+        expect(page.toast.shown).toStartWith('error: Couldn’t change your email. That’s not the code we sent.');
+        expect(isClosed()).toBe(true);
+
+        fireEvent.click(openButton());
+        expect(hasFocus(code())).toBe(true);
+    });
+
+    test('loaded again while the code is being checked, whatever became of it: the row is closed', async () => {
+        rememberEmailChange(ADA.id, 'new@example.com');
+
+        const page = renderAccountPage();
+
+        holdAnswer();
+        pasteCode();
+        await waitFor(() => expect(authChanges).toHaveLength(1));
+        page.unmount();
+        renderAccountPage({ isReloaded: true });
+
+        expect(isClosed()).toBe(true);
+    });
+
+    test('the code was sent: closing another row doesn’t open this one', async () => {
+        const { give } = await comeBackWhile(sendCode);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Edit Name' }));
+        await act(async () => give(OK));
+        expect(readEmailChange(ADA.id)).toBe('new@example.com');
+        fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+
+        expect(isClosed()).toBe(true);
+        expect(document.activeElement?.textContent).toBe('Edit Name');
+    });
+});
+
+describe('left on a code that was refused', () => {
+    async function refuse(answer: ReturnType<typeof refused>) {
+        rememberEmailChange(ADA.id, 'new@example.com');
+
+        const page = renderAccountPage();
+
+        Date.now = () => realNow() + 6 * MINUTE_MS;
+        authServer.answer = answer;
+        pasteCode();
+        await waitFor(() => expect(code().getAttribute('aria-invalid')).toBe('true'));
+        page.leave();
+
+        return page;
+    }
+
+    test.each([
+        ['expired', refused(400, 'OTP_EXPIRED')],
+        ['one of too many', refused(403, 'TOO_MANY_ATTEMPTS')],
+    ])('%s: it can’t work any more, so the row is closed', async (_, answer) => {
+        const page = await refuse(answer);
+
+        page.comeBack();
+
+        expect(isClosed()).toBe(true);
+    });
+
+    test('only wrong: step 2 again, until 10 minutes after the code was sent, not after the wrong try', async () => {
+        const page = await refuse(refused(400, 'INVALID_OTP'));
+
+        // Asked for again on each return.
+        api.answer('GET', '/api/devices', { body: { devices: [THIS_DEVICE] } });
+        Date.now = () => realNow() + 9 * MINUTE_MS;
+        page.comeBack();
+        expect(hasFocus(code())).toBe(true);
+
+        page.leave();
+        Date.now = () => realNow() + 11 * MINUTE_MS;
+        page.comeBack();
+        expect(isClosed()).toBe(true);
     });
 });
 

@@ -371,10 +371,10 @@ describe('step 2, the code', () => {
     });
 
     test.each([
-        [400, 'INVALID_OTP', WRONG_CODE],
-        [400, 'OTP_EXPIRED', 'That code has expired. Send a new one.'],
-        [403, 'TOO_MANY_ATTEMPTS', 'That’s a few too many wrong codes. Send a new one.'],
-    ])('%d %s is said under the box, which gets the focus and keeps the code', async (status, answer, message) => {
+        [400, 'INVALID_OTP', WRONG_CODE, 'new@example.com'],
+        [400, 'OTP_EXPIRED', 'That code has expired. Send a new one.', null],
+        [403, 'TOO_MANY_ATTEMPTS', 'That’s a few too many wrong codes. Send a new one.', null],
+    ])('%d %s is said under the box, which gets the focus and keeps the code; it is remembered only if it can still work', async (status, answer, message, remembered) => {
         authServer.answer = refused(status, answer);
 
         const { told } = renderCodeStep();
@@ -387,7 +387,21 @@ describe('step 2, the code', () => {
         expect(hasFocus(code())).toBe(true);
         expect(code().value).toBe('123456');
         expect(told.changed).toEqual([]);
-        expect(readEmailChange(ADA.id)).toBe('new@example.com');
+        expect(readEmailChange(ADA.id)).toBe(remembered);
+    });
+
+    // The server answers "wrong code" to any code once it has deleted the right one.
+    test('a wrong code after too many of them doesn’t bring the used-up code back', async () => {
+        authServer.answer = refused(403, 'TOO_MANY_ATTEMPTS');
+        renderCodeStep();
+        paste();
+        await screen.findByText(/^That’s a few too many/);
+
+        authServer.answer = refused(400, 'INVALID_OTP');
+        press('Change Email');
+        await screen.findByText(WRONG_CODE);
+
+        expect(readEmailChange(ADA.id)).toBeNull();
     });
 
     test('an address taken meanwhile goes back to step 1, said under New email until another one is typed', async () => {
@@ -434,10 +448,11 @@ describe('a lost answer is checked before it’s called a failure', () => {
     });
 
     test.each([
-        ['still has the old address', sessionOf('ada@example.com')],
-        ['can’t be read', refused(500)],
-        ['is somebody else’s now', sessionOf('new@example.com', 'user-2')],
-    ])('no answer, and the account %s: an alert, and the code is kept', async (_, session) => {
+        // Only then is it sure that the code still works.
+        ['still has the old address', sessionOf('ada@example.com'), 'new@example.com'],
+        ['can’t be read', refused(500), null],
+        ['is somebody else’s now', sessionOf('new@example.com', 'user-2'), null],
+    ])('no answer, and the account %s: an alert, and the code stays in its box', async (_, session, remembered) => {
         authServer.answer = NO_ANSWER;
         authSession.answer = session;
 
@@ -448,7 +463,7 @@ describe('a lost answer is checked before it’s called a failure', () => {
         await alert('Couldn’t change your email.');
         expect(told).toEqual({ changed: [], closed: 0, saving: [true, false] });
         expect(code().value).toBe('123456');
-        expect(readEmailChange(ADA.id)).toBe('new@example.com');
+        expect(readEmailChange(ADA.id)).toBe(remembered);
     });
 
     test('trying again after the alert, refused because the address is already theirs: it changed', async () => {
@@ -517,7 +532,6 @@ describe('while a request is running', () => {
 
         expect(told.closed).toBe(0);
         expect(code().readOnly).toBe(true);
-        expect(readEmailChange(ADA.id)).toBe('new@example.com');
         answer(OK);
         await waitFor(() => expect(told.changed).toHaveLength(1));
     });

@@ -13,6 +13,7 @@ import {
     rememberEmailChange,
     rememberPendingEmail,
     rememberSignInEmail,
+    takeEmailChange,
     takeSignInEmail,
 } from '../../../src/features/auth/email-storage';
 import { restoreGlobals, setGlobal } from '../../helpers/globals';
@@ -83,6 +84,34 @@ describe('email change', () => {
         expect(readEmailChange('reader-a')).toBeNull();
     });
 
+    test('taken out, it is gone; put back, it lapses as if it had never left', () => {
+        rememberEmailChange('reader-a', 'ada@example.com');
+
+        const putBack = takeEmailChange();
+
+        expect(readEmailChange('reader-a')).toBeNull();
+        Date.now = () => realNow() + CODE_LIFETIME_MS - 1000;
+        putBack();
+        expect(readEmailChange('reader-a')).toBe('ada@example.com');
+        Date.now = () => realNow() + CODE_LIFETIME_MS + 1;
+        expect(readEmailChange('reader-a')).toBeNull();
+    });
+
+    test('put back, it never replaces a newer one, and nothing comes from nothing', () => {
+        const putNothingBack = takeEmailChange();
+
+        putNothingBack();
+        expect(readEmailChange('reader-a')).toBeNull();
+
+        rememberEmailChange('reader-a', 'ada@example.com');
+
+        const putBack = takeEmailChange();
+
+        rememberEmailChange('reader-a', 'grace@example.com');
+        putBack();
+        expect(readEmailChange('reader-a')).toBe('grace@example.com');
+    });
+
     test('is null for broken or unexpected saved values', () => {
         for (const saved of ['not json', 'null', '{"email":"ada@example.com","savedAt":1e15}', '{"readerId":"reader-a","email":42,"savedAt":1e15}']) {
             sessionStorage.setItem('frontpage-email-change', saved);
@@ -94,6 +123,7 @@ describe('email change', () => {
         setGlobal('sessionStorage', blockedStorage());
         expect(() => rememberEmailChange('reader-a', 'ada@example.com')).not.toThrow();
         expect(() => forgetEmailChange()).not.toThrow();
+        expect(() => takeEmailChange()()).not.toThrow();
         expect(readEmailChange('reader-a')).toBeNull();
     });
 });

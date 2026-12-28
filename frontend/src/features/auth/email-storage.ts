@@ -41,6 +41,21 @@ export function forgetEmailChange(): void {
     tryStorage(() => sessionStorage.removeItem(CHANGE_KEY), undefined);
 }
 
+// Forgets the change while its code is being checked. The answer puts it back, with its own time so it never outlives the
+// code, unless a newer one is remembered by then.
+export function takeEmailChange(): () => void {
+    const saved = tryStorage(() => sessionStorage.getItem(CHANGE_KEY), null);
+
+    forgetEmailChange();
+
+    return function putBack() {
+        tryStorage(() => {
+            if (saved && !sessionStorage.getItem(CHANGE_KEY))
+                sessionStorage.setItem(CHANGE_KEY, saved);
+        }, undefined);
+    };
+}
+
 export function rememberSignInEmail(email: string): void {
     tryStorage(() => localStorage.setItem(SIGN_IN_KEY, JSON.stringify({ email, savedAt: Date.now() })), undefined);
 }

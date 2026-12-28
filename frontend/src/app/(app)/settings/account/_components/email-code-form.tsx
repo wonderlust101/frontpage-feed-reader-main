@@ -15,7 +15,7 @@ import { authClient } from '@/features/auth/auth-client';
 import { authErrorMessage, CODE_ERRORS } from '@/features/auth/auth-errors';
 import { authRequest } from '@/features/auth/auth-request';
 import { CodeField } from '@/features/auth/components/code-field';
-import { forgetEmailChange } from '@/features/auth/email-storage';
+import { takeEmailChange } from '@/features/auth/email-storage';
 import { codeStepHeading } from '@/features/auth/headings';
 import { useFormErrors } from '@/features/auth/hooks/use-form-errors';
 import { codeSchema } from '@/features/auth/schemas';
@@ -54,13 +54,17 @@ export function EmailCodeForm({ user, email, onChanged, onAskAgain, onClose, onS
     const { isSubmitting } = formState;
     const { errors, attempt } = useFormErrors(formState);
 
-    async function isAlreadyChanged(): Promise<boolean> {
+    // undefined when the account can't be read, or somebody else is signed in by now.
+    async function readCurrentEmail(): Promise<string | undefined> {
         const { data } = await authRequest((fetchOptions) => authClient.getSession(undefined, fetchOptions));
 
-        return data?.user.id === user.id && data.user.email === email;
+        return data?.user.id === user.id ? data.user.email : undefined;
     }
 
     async function change({ code }: CheckedCode) {
+        // Most answers use the code up, and a page left or loaded again may never hear which: nothing may open on it by then.
+        const putBack = takeEmailChange();
+
         onSaving(true);
 
         const { failure } = await authRequest((fetchOptions) => authClient.emailOtp.changeEmail({ newEmail: email, otp: code }, fetchOptions), user.id);
@@ -73,39 +77,38 @@ export function EmailCodeForm({ user, email, onChanged, onAskAgain, onClose, onS
         }
 
         // No code of its own: no answer, a server error, or a second try refused because the address is already theirs.
-        const hasChanged = !failure || (!failure.code && (await isAlreadyChanged()));
+        const currentEmail = failure && !failure.code ? await readCurrentEmail() : undefined;
 
         onSaving(false);
 
-        if (!hasChanged) {
-            const message = authErrorMessage(failure);
-            const isTaken = failure.code === 'EMAIL_IN_USE';
-
-            // That code is used up: coming back mustn't open on it.
-            if (isTaken)
-                forgetEmailChange();
-
-            if (hasLeft()) {
-                show({ tone: 'error', lead: 'Couldn’t change your email', message });
-
-                return;
-            }
-
-            if (isTaken) {
-                onAskAgain('newEmail', message);
-
-                return;
-            }
-
-            const field = failure.code && CODE_ERRORS.includes(failure.code) ? 'code' : 'root';
-
-            sayError(field, message);
-            setError(field, { message }, { shouldFocus: true });
+        if (!failure || currentEmail === email) {
+            onChanged(email);
 
             return;
         }
 
-        onChanged(email);
+        // The two failures that leave the code working: a wrong one was typed, or the account still has its old email.
+        if (failure.code === 'INVALID_OTP' || currentEmail)
+            putBack();
+
+        const message = authErrorMessage(failure);
+
+        if (hasLeft()) {
+            show({ tone: 'error', lead: 'Couldn’t change your email', message });
+
+            return;
+        }
+
+        if (failure.code === 'EMAIL_IN_USE') {
+            onAskAgain('newEmail', message);
+
+            return;
+        }
+
+        const field = failure.code && CODE_ERRORS.includes(failure.code) ? 'code' : 'root';
+
+        sayError(field, message);
+        setError(field, { message }, { shouldFocus: true });
     }
 
     const submit = handleSubmit(change, (invalid) => sayError('code', invalid.code?.message));

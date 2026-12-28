@@ -55,11 +55,12 @@ function Rows({ user }: { user: SessionUser }) {
 
         if (asked === 'delete')
             setIsDeleteAsked(true);
-    } else if (changingTo && !hasResumed) {
-        // Back from their inbox. Once: from here on, what is open is up to the reader.
+    } else if (changingTo !== undefined && !hasResumed) {
+        // Back from their inbox. Settled once, even with no code waiting: one sent later mustn't open the row, and from here
+        // on what is open is up to the reader.
         setHasResumed(true);
 
-        if (!openRow && !isDeleteAsked)
+        if (changingTo && !openRow && !isDeleteAsked)
             setOpenRow('email');
     }
 
