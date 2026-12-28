@@ -21,8 +21,8 @@ function placed(at: Parameters<typeof placeBubble>[0]) {
 }
 
 describe('the side', () => {
-    test('is below, with its middle under the control, 22px away', () => {
-        expect(placeBubble({ target: box(700, 300, 40, 40), keepClear: [], bubble: BUBBLE, view: DESKTOP })).toEqual({ side: 'bottom', x: 720 - 323 / 2, y: 362 });
+    test('is below, with its middle under the control, 18px away', () => {
+        expect(placeBubble({ target: box(700, 300, 40, 40), keepClear: [], bubble: BUBBLE, view: DESKTOP })).toEqual({ side: 'bottom', x: 720 - 323 / 2, y: 358 });
     });
 
     // ☰ on a phone: under it the bubble would hang off to one side.
@@ -30,7 +30,7 @@ describe('the side', () => {
         const at = (width: number) => placed({ target: box(12, 12, 44, 44), keepClear: [], bubble: { width: 285, height: 142 }, view: box(0, 0, width, 780) });
 
         expect(at(390)).toMatchObject({ side: 'right', box: { left: 78, top: 12 } });
-        expect(at(320)).toMatchObject({ side: 'bottom', box: { left: 12, top: 78 } });
+        expect(at(320)).toMatchObject({ side: 'bottom', box: { left: 12, top: 74 } });
     });
 
     // A row's check box: centred on it, the bubble would lie over the sidebar.
@@ -38,18 +38,18 @@ describe('the side', () => {
         const row = box(393, 481, 1015, 60);
         const at = { target: box(406, 502, 20, 20), keepClear: [row], bubble: BUBBLE, view: DESKTOP, isAtStart: true };
 
-        expect(placeBubble(at)).toEqual({ side: 'top', x: 384, y: 481 - 22 - 148 });
-        expect(placeBubble({ ...at, target: box(43, 540, 20, 20), keepClear: [box(16, 520, 358, 84)], view: box(0, 0, 390, 844) })).toEqual({ side: 'top', x: 21, y: 520 - 22 - 148 });
+        expect(placeBubble(at)).toEqual({ side: 'top', x: 384, y: 481 - 18 - 148 });
+        expect(placeBubble({ ...at, target: box(43, 540, 20, 20), keepClear: [box(16, 520, 358, 84)], view: box(0, 0, 390, 844) })).toEqual({ side: 'top', x: 21, y: 520 - 18 - 148 });
     });
 
     test('is above where there is no room below', () => {
-        expect(placeBubble({ target: box(700, 800, 40, 40), keepClear: [], bubble: BUBBLE, view: DESKTOP })).toEqual({ side: 'top', x: 720 - 323 / 2, y: 800 - 22 - 148 });
+        expect(placeBubble({ target: box(700, 800, 40, 40), keepClear: [], bubble: BUBBLE, view: DESKTOP })).toEqual({ side: 'top', x: 720 - 323 / 2, y: 800 - 18 - 148 });
     });
 
     test('is above where it would cover the headline below', () => {
         const spot = placed({ target: box(16, 350, 97, 24), keepClear: [box(16, 380, 300, 50)], bubble: BUBBLE, view: box(0, 64, 390, 844) });
 
-        expect(spot).toMatchObject({ side: 'top', box: { left: 12, bottom: 328 } });
+        expect(spot).toMatchObject({ side: 'top', box: { left: 12, bottom: 332 } });
     });
 
     test('is beside where neither fits: right, else left', () => {
@@ -67,7 +67,7 @@ describe('the side', () => {
             view: box(0, 64, 320, 568),
         });
 
-        expect(spot).toMatchObject({ side: 'bottom', box: { top: 222 } });
+        expect(spot).toMatchObject({ side: 'bottom', box: { top: 218 } });
     });
 
     // The first step on a phone, measured: a story's row starts 19px over its dot.
@@ -79,11 +79,11 @@ describe('the side', () => {
     });
 
     test('is above the first story’s dot, as touching the edge of its row covers nothing', () => {
-        expect(inRow(311)).toMatchObject({ side: 'top', box: { bottom: 330 - 22 } });
+        expect(inRow(311)).toMatchObject({ side: 'top', box: { bottom: 330 - 18 } });
     });
 
     test('is past the row on its nearer side when that is in the way', () => {
-        expect(inRow(305)).toMatchObject({ side: 'top', box: { bottom: 305 - 22 } });
+        expect(inRow(305)).toMatchObject({ side: 'top', box: { bottom: 305 - 18 } });
     });
 
     test('is the far edge of the screen as a last resort, still over neither', () => {
@@ -198,7 +198,7 @@ describe('without room', () => {
         const target = box(16, 250, 97, 24);
         const spot = placed({ target, keepClear: [box(16, 280, 288, 50)], bubble: { width: 296, height: 240 }, view: SMALL_PHONE });
 
-        expect(spot).toMatchObject({ side: 'bottom', box: { top: 296 } });
+        expect(spot).toMatchObject({ side: 'bottom', box: { top: 292 } });
         expect(overlaps(spot!.box, target)).toBe(false);
     });
 

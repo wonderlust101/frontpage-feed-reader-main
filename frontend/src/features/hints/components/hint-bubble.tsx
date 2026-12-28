@@ -21,7 +21,7 @@ interface HintBubbleProps {
     // The control's `data-tour` name; the first visible one counts. null: it points at nothing and stays where it stands.
     target: string | null;
     // What it is about besides the control, so kept clear too: a story's headline.
-    keepClear?: (control: HTMLElement) => Element | Range | null | undefined;
+    keepClear?: (control: HTMLElement) => Element | null | undefined;
     // Above its control, starting where that does.
     isAtStart?: boolean;
     // For a tour's step: as it starts, its control is brought into sight and the bubble takes the focus. Without it, page and
@@ -45,15 +45,18 @@ interface PlaceOf {
     // Where it stood last.
     before: Place | null;
     control: HTMLElement | null;
-    about?: Element | Range | null;
+    about?: Element | null;
     focused: Box | null;
+    // With the focus in it the bubble stays: hiding would lose the reader's place.
+    isFocusInside: boolean;
     isAtStart?: boolean;
 }
 
 // `source` isn't in the DOM types yet.
 interface Layer extends HTMLElement { showPopover: (options?: { source: HTMLElement }) => void }
 
-// The ring stands this far round the control, or, near the screen's edge, as much less as keeps it whole.
+// The ring stands this far beside the control, or, near the screen's edge, as much less as keeps it whole. Above and below it
+// is the least, clear of the lines there.
 const RING_PX = 9;
 const RING_LEAST_PX = 5;
 
@@ -156,10 +159,10 @@ export function HintBubble({ id, target, keepClear, isAtStart, takesFocus = fals
         if (takesFocus && isNew)
             focusedRef.current = null;
         else if (!isFocusInside)
-            focusedRef.current = document.activeElement;
+            focusedRef.current = document.activeElement?.matches(':focus-visible') ? document.activeElement : null;
 
         const about = control && keepClear?.(control);
-        const place = sight === 'clear' ? findPlace(bubble, layer, { before, control, about, focused: focusBox(focusedRef.current), isAtStart }) : null;
+        const place = sight === 'clear' ? findPlace(bubble, layer, { before, control, about, focused: focusBox(focusedRef.current), isFocusInside, isAtStart }) : null;
 
         layer.toggleAttribute('data-away', !place);
         setIsShown(place !== null);
@@ -297,13 +300,13 @@ function HintText({ text }: { text: string }) {
 
 // Beside the control. Without one, where it stood before, moved up only if it is too tall for that now. Null also while it
 // could only stand over what the keyboard is on.
-function findPlace(bubble: HTMLElement, layer: HTMLElement, { before, control, about, focused, isAtStart }: PlaceOf): Place | null {
+function findPlace(bubble: HTMLElement, layer: HTMLElement, { before, control, about, focused, isFocusInside, isAtStart }: PlaceOf): Place | null {
     const { width, height: layerHeight } = layer.getBoundingClientRect();
     const view = { left: 0, top: 0, right: width, bottom: Math.min(layerHeight, keyboardTop()) };
     const size = { width: bubble.offsetWidth, height: bubble.offsetHeight };
     const place = control ? besideControl(control) : whereItStood();
 
-    return place && focused && covers(place, size, focused) ? null : place;
+    return place && focused && !isFocusInside && covers(place, size, focused) ? null : place;
 
     function whereItStood(): Place {
         const { side, x, y } = before ?? { side: 'bottom', x: (width - size.width) / 2, y: START_Y };
@@ -368,13 +371,13 @@ function draw(bubble: HTMLElement, ring: HTMLElement | null, { side, x, y }: Pla
 
     const [middle, length] = side === 'top' || side === 'bottom' ? [box.left + box.width / 2 - x, offsetWidth] : [box.top + box.height / 2 - y, offsetHeight];
     const left = ringRoom(box.left);
-    const top = ringRoom(box.top);
+    const top = RING_LEAST_PX;
 
     bubble.style.setProperty('--hint-point', `${clamp(middle, POINT_INSET, length - POINT_INSET)}px`);
     Object.assign(ring.style, {
         translate: `${snap(box.left - left)}px ${snap(box.top - top)}px`,
         width: `${left + box.width + ringRoom(screen.width - box.right)}px`,
-        height: `${top + box.height + ringRoom(screen.height - box.bottom)}px`,
+        height: `${box.height + 2 * RING_LEAST_PX}px`,
     });
     ring.toggleAttribute('data-focused', control.matches(':focus-visible'));
 }

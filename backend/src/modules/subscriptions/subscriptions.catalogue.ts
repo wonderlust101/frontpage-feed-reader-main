@@ -86,7 +86,7 @@ async function followMissing(tx: Transaction, userId: string, feedIds: string[])
     const categoryIds = new Map(topics.map((topic, index) => [topic, ensured[index]?.id]));
 
     // Held: a feed merge deleting one before the insert would fail its foreign key (a 500).
-    const liveFeeds = await tx.select({ id: feeds.id, title: feeds.title }).from(feeds).where(inArray(feeds.id, missing)).orderBy(feeds.id).for('key share');
+    const liveFeeds = await tx.select({ id: feeds.id }).from(feeds).where(inArray(feeds.id, missing)).orderBy(feeds.id).for('key share');
 
     if (liveFeeds.length !== missing.length)
         throw feedNotFoundError();
@@ -98,7 +98,7 @@ async function followMissing(tx: Transaction, userId: string, feedIds: string[])
 
         taken.add(slug);
 
-        return { userId, feedId: feed.id, customTitle: title === feed.title ? null : title, categoryId: categoryIds.get(topic), slug, readCutoff: sql`now()` };
+        return { userId, feedId: feed.id, customTitle: title, categoryId: categoryIds.get(topic), slug, readCutoff: sql`now()` };
     });
     const added = await tx.insert(subscriptions).values(rows).returning({ id: subscriptions.id });
 

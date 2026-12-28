@@ -76,6 +76,20 @@ describe('settings store', () => {
         expect(store.getState()).toMatchObject({ isCreating: false, createDraft: { name: '', pickedField: null } });
     });
 
+    // A category's heading, or the box for all feeds shown, is the reader's own choice as much as one feed's box.
+    test('the tour’s examples go with the reader’s own first tick, a whole category’s too', () => {
+        const store = createSettingsStore();
+        const { actions } = store.getState();
+
+        actions.tickForTour(['feed:a', 'feed:b']);
+        actions.toggleShown(['feed:c', 'feed:d']);
+        expect([...store.getState().selected]).toEqual(['feed:c', 'feed:d']);
+
+        actions.tickForTour(['feed:a', 'feed:b']);
+        actions.toggleShown(['feed:a', 'feed:c']);
+        expect([...store.getState().selected]).toEqual(['feed:a', 'feed:c']);
+    });
+
     test('an arrival stays through a cleared selection, and goes with a tick, a select-all or a search', () => {
         const store = createSettingsStore();
         const { actions } = store.getState();

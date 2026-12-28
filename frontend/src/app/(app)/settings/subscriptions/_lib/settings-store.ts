@@ -5,7 +5,6 @@ import type { Subscription } from '@frontpage/shared';
 import { createStore } from 'zustand/vanilla';
 import { EMPTY_DRAFT, type CreateDraft, type ReaderCategory } from '@/features/categories/reader-categories';
 import { createStoreContext } from '@/lib/store-context';
-import { toggleInSet } from '@/lib/toggle-in-set';
 
 export type Confirming = { kind: 'unsubscribe'; feeds: Subscription[] } | { kind: 'delete'; categories: ReaderCategory[] } | null;
 
@@ -83,19 +82,19 @@ export function createSettingsStore() {
         actions: {
             setSearch: (search) => set({ search, arrivedKey: null }),
             toggle: (key) => set((state) => {
-                const own = toggleInSet(state.selected, key);
+                const own = withoutTours(state);
 
-                for (const other of state.tickedByTour) {
-                    if (other !== key)
-                        own.delete(other);
-                }
+                if (!state.selected.has(key))
+                    own.add(key);
+                else
+                    own.delete(key);
 
                 return { selected: own, tickedByTour: [], lastToggled: key, arrivedKey: null };
             }),
             toggleShown: (shownKeys) =>
                 set((state) => {
                     const isAllShown = shownKeys.every((key) => state.selected.has(key));
-                    const next = new Set(state.selected);
+                    const next = withoutTours(state);
 
                     for (const key of shownKeys) {
                         if (isAllShown)
@@ -134,4 +133,9 @@ export function useSettingsActions(): SettingsActions {
 // A form or dialog is open: a rename refused now would take the reader away from it.
 export function isSettingsBusy(state: SettingsState): boolean {
     return state.isCreating || state.renaming !== null || state.confirming !== null;
+}
+
+// The ticks without the tour's examples, which go with the reader's own first one, whichever box it is.
+function withoutTours({ selected, tickedByTour }: SettingsState): Set<string> {
+    return new Set([...selected].filter((key) => !tickedByTour.includes(key)));
 }

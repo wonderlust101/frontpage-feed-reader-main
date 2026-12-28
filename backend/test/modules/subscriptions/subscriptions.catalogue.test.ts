@@ -92,7 +92,7 @@ describe('followCatalogueFeeds', () => {
 
         expect(science).toMatchObject({ name: 'Science', color: 'aqua' });
         expect(newCategoryIds).toEqual([science!.id]);
-        expect(followed).toMatchObject([{ feedId, categoryId: science!.id, customTitle: null, pinPosition: null, layout: null }]);
+        expect(followed).toMatchObject([{ feedId, categoryId: science!.id, customTitle: expect.any(String), pinPosition: null, layout: null }]);
         expect(await unreadTitles(reader, feedId!)).toEqual(Array.from({ length: 10 }, (_, index) => `Article ${index + 1}`));
     });
 

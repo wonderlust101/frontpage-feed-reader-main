@@ -23,7 +23,7 @@ interface Moment {
 export interface Place { side: Side; x: number; y: number }
 
 // From the control to the bubble, whose point reaches back to the ring.
-const GAP = 22;
+const GAP = { beside: 22, over: 18 };
 
 // The ring round the control, which the bubble stays off too.
 const RING = 16;
@@ -44,7 +44,7 @@ export function placeBubble({ target, keepClear, focused, bubble, view, isAtStar
         return null;
 
     const room = grow(view, -SCREEN_EDGE);
-    const start = isAtStart ? target.left - GAP : midX - bubble.width / 2;
+    const start = isAtStart ? target.left - GAP.beside : midX - bubble.width / 2;
     const x = clamp(start, room.left, room.right - bubble.width);
     const beside = (y: number) => clamp(y, room.top, room.bottom - bubble.height);
     // Too tall for the room under the header, it lies over the header: its foot, with the buttons, stays on the screen.
@@ -53,21 +53,21 @@ export function placeBubble({ target, keepClear, focused, bubble, view, isAtStar
     const clearTop = Math.min(...keepClear.map((box) => box.top), target.top);
     const clearBottom = Math.max(...keepClear.map((box) => box.bottom), target.bottom);
     // Past what the step is about, on the nearer side first.
-    const above: Place = { side: 'top', x, y: clearTop - GAP - bubble.height };
-    const past: Place[] = [{ side: 'bottom', x, y: clearBottom + GAP }, above];
+    const above: Place = { side: 'top', x, y: clearTop - GAP.over - bubble.height };
+    const past: Place[] = [{ side: 'bottom', x, y: clearBottom + GAP.over }, above];
 
     if (target.top - clearTop < clearBottom - target.bottom)
         past.reverse();
 
-    const right: Place = { side: 'right', x: target.right + GAP, y: beside(target.bottom + 8 - bubble.height) };
+    const right: Place = { side: 'right', x: target.right + GAP.beside, y: beside(target.bottom + 8 - bubble.height) };
     const isAtLeftEdge = start < room.left;
     const places: Place[] = [
         ...(isAtStart ? [above] : []),
         ...(isAtLeftEdge ? [right] : []),
-        { side: 'bottom', x, y: target.bottom + GAP },
-        { side: 'top', x, y: target.top - GAP - bubble.height },
+        { side: 'bottom', x, y: target.bottom + GAP.over },
+        { side: 'top', x, y: target.top - GAP.over - bubble.height },
         right,
-        { side: 'left', x: target.left - GAP - bubble.width, y: beside(midY - bubble.height / 2) },
+        { side: 'left', x: target.left - GAP.beside - bubble.width, y: beside(midY - bubble.height / 2) },
         ...past,
         far,
     ];

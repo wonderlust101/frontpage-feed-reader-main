@@ -114,16 +114,16 @@ describe("a tour's step", () => {
         render(<Page takesFocus />);
 
         // On whole pixels: its middle would be at 558.5.
-        expect(bubble().style.translate).toBe('559px 362px');
+        expect(bubble().style.translate).toBe('559px 358px');
         expect(bubble().dataset.side).toBe('bottom');
-        expect(ring()?.getAttribute('style')).toBe('translate: 691px 291px; width: 58px; height: 58px;');
+        expect(ring()?.getAttribute('style')).toBe('translate: 691px 295px; width: 58px; height: 50px;');
     });
 
     test('its ring comes closer to a control at the screen’s edge, so it stays whole', () => {
         controlAt = new DOMRect(13, 10, 44, 44);
         render(<Page takesFocus />);
 
-        expect(ring()?.getAttribute('style')).toBe('translate: 7px 5px; width: 59px; height: 58px;');
+        expect(ring()?.getAttribute('style')).toBe('translate: 7px 5px; width: 59px; height: 54px;');
     });
 
     test('brings its control into sight once, and takes the focus once it is there', () => {

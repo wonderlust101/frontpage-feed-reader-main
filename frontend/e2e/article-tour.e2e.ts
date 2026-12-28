@@ -43,11 +43,11 @@ async function scrollBack(page: Page) {
     await expect(bar(page)).toHaveCSS('opacity', '0');
 }
 
-// The ring is round the Aa that shows, 9px from it.
+// The ring is round the Aa that shows, 9px beside it and 5px above.
 async function expectUnderRing(page: Page) {
     await expect.poll(() => page.evaluate(() => {
         const [ring, control] = ['.hint-ring', '[data-tour="reading-settings"]'].map((part) => document.querySelector(part)!.getBoundingClientRect());
 
         return [control!.left - ring!.left, control!.top - ring!.top].map(Math.round);
-    })).toEqual([9, 9]);
+    })).toEqual([9, 5]);
 }

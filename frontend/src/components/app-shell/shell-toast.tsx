@@ -66,7 +66,7 @@ export function ShellToast({ toast, announcement, bar }: { toast: ShellToastElem
 
             // A dialog that scrolls itself keeps a focused control clear of the message (WCAG 2.4.11).
             if (drawer.hasAttribute('data-scrolls'))
-                drawer.style.scrollPaddingBottom = node.offsetHeight > 0 ? `${node.offsetHeight + 8}px` : '';
+                drawer.style.scrollPaddingBottom = node.offsetHeight > 0 ? `max(7rem, ${Math.ceil(drawer.getBoundingClientRect().bottom - node.getBoundingClientRect().top) + 8}px)` : '';
 
             // A toast shown after focus moved (a move's, once saved) may come up over the focused row: it's brought clear.
             const focused = document.activeElement;

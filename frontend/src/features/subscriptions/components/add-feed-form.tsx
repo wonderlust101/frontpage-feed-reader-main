@@ -54,8 +54,9 @@ interface AddFeedFormProps {
 // The Uncategorized option's value: a select's values are strings.
 const NO_CATEGORY = '';
 
-// It brings the dialog's bottom padding with it (add-feed-dialog.tsx), so no feed shows under it.
-const DONE_ROW = 'sticky bottom-0 mt-5.5 bg-ground pt-2.5 pb-6 md:pb-8 short:pb-3';
+// It brings the dialog's bottom padding with it (add-feed-dialog.tsx), and its ground lies over the padding at its sides, so no
+// feed shows under it or a tilted icon beside it.
+const DONE_ROW = 'sticky bottom-0 mt-5.5 pt-2.5 pb-6 before:absolute before:-inset-x-[min(1.5rem,7.5vw)] before:inset-y-0 before:-z-1 before:bg-ground max-sm:before:-inset-x-[min(1rem,4vw)] md:pb-8 md:before:-inset-x-8 short:pb-3';
 
 const ADDRESS_OR_TOPIC = { label: 'Address or topic', example: 'nngroup.com or cooking', hint: 'Paste a site’s address, or type a topic like cooking.' };
 const ADDRESS_ONLY = { label: 'Site or feed address', example: 'nngroup.com', hint: 'Paste a blog or site’s address. We’ll find its feed if it has one.' };
