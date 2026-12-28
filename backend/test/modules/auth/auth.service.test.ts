@@ -2,7 +2,7 @@
 
 import { CODE_LIFETIME_MINUTES } from '@frontpage/shared';
 import { afterAll, afterEach, beforeAll, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test';
-import { DrizzleQueryError, eq } from 'drizzle-orm';
+import { DrizzleQueryError, eq, sql } from 'drizzle-orm';
 import { env } from '../../../src/config/env';
 import { logger } from '../../../src/config/logger';
 import type { Email } from '../../../src/lib/email';
@@ -38,6 +38,15 @@ afterAll(async () => {
 // Signs up a new user and returns the Cookie header for their session.
 async function signUp(email: string) {
     const { headers } = await auth.api.signUpEmail({ body: { email, password: PASSWORD, name: 'Ada' }, returnHeaders: true });
+
+    return cookieFrom(headers);
+}
+
+// Signs up and verifies the email by code; returns the Cookie header for the signed-in session.
+async function signUpVerified(email: string) {
+    await signUp(email);
+
+    const { headers } = await auth.api.verifyEmailOTP({ body: { email, otp: codeFor(email)! }, returnHeaders: true });
 
     return cookieFrom(headers);
 }
@@ -602,15 +611,6 @@ describe('change password', () => {
 describe('password changed notice', () => {
     const NOTICE = 'Your Frontpage password was changed';
 
-    // Signs up and verifies the email by code; returns the Cookie header for the signed-in session.
-    async function signUpVerified(email: string) {
-        await signUp(email);
-
-        const { headers } = await auth.api.verifyEmailOTP({ body: { email, otp: codeFor(email)! }, returnHeaders: true });
-
-        return cookieFrom(headers);
-    }
-
     function noticesTo(to: string) {
         return sentEmails.filter((email) => email.to === to && email.subject === NOTICE).length;
     }
@@ -703,14 +703,6 @@ describe('password changed notice', () => {
 describe('account deleted email', () => {
     const NOTICE = 'Your Frontpage account was deleted';
 
-    async function signUpVerified(email: string) {
-        const cookie = await signUp(email);
-
-        await testDb.db.update(users).set({ emailVerified: true }).where(eq(users.email, email));
-
-        return cookie;
-    }
-
     function deleteRequest(cookie: string, password = PASSWORD) {
         return new Request(`${API}/api/auth/delete-user`, {
             method: 'POST',
@@ -768,6 +760,222 @@ describe('account deleted email', () => {
 
         expect(responses.map((res) => res.status)).toEqual([200, 200]);
         expect(noticesTo('deleted-twice@example.com')).toBe(1);
+    });
+});
+
+describe('changing the email', () => {
+    const NOTICE = 'Your Frontpage email was changed';
+
+    // A request from the site to one of the two routes; answers with the status and Better Auth's error code.
+    async function post(route: 'request-email-change' | 'change-email', cookie: string, body: Record<string, unknown>, on = auth, ip = '203.0.113.20') {
+        const res = await on.handler(
+            new Request(`${API}/api/auth/email-otp/${route}`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', origin: 'http://localhost:3000', 'x-real-ip': ip, cookie },
+                body: JSON.stringify(body),
+            }),
+        );
+
+        return { status: res.status, code: ((await res.json()) as { code?: string }).code };
+    }
+
+    // Asks for a code with the right password, and reads it from the email.
+    async function askForCode(cookie: string, newEmail: string, on = auth) {
+        expect(await post('request-email-change', cookie, { newEmail, password: PASSWORD }, on)).toEqual({ status: 200, code: undefined });
+
+        return codeFor(newEmail.toLowerCase())!;
+    }
+
+    async function readUser(cookie: string) {
+        const session = await auth.api.getSession({ headers: new Headers({ cookie }) });
+
+        return session!.user;
+    }
+
+    function askForResetLink(email: string) {
+        return auth.api.requestPasswordReset({ body: { email, redirectTo: 'http://localhost:3000/reset-password' } });
+    }
+
+    function noticesTo(to: string) {
+        return sentEmails.filter((email) => email.to === to && email.subject === NOTICE).length;
+    }
+
+    test('the right code moves the account, and every device stays signed in', async () => {
+        const cookie = await signUp('old@example.com');
+        const { headers } = await auth.api.signInEmail({ body: { email: 'old@example.com', password: PASSWORD }, returnHeaders: true });
+        const otp = await askForCode(cookie, 'New@Example.com');
+
+        expect(lastEmailTo('new@example.com')?.text).toContain('confirm your new email address');
+        expect(await post('change-email', cookie, { newEmail: 'New@Example.com', otp })).toEqual({ status: 200, code: undefined });
+
+        for (const device of [cookie, cookieFrom(headers)])
+            expect(await readUser(device)).toMatchObject({ email: 'new@example.com', emailVerified: true });
+
+        await expect(auth.api.signInEmail({ body: { email: 'old@example.com', password: PASSWORD } })).rejects.toThrow();
+        expect((await auth.api.signInEmail({ body: { email: 'new@example.com', password: PASSWORD } })).user.email).toBe('new@example.com');
+    });
+
+    test('a reset link sent before no longer works, and another reader’s still does', async () => {
+        const cookie = await signUp('linked@example.com');
+
+        await signUp('linked-other@example.com');
+        await askForResetLink('linked@example.com');
+        await askForResetLink('linked-other@example.com');
+
+        const otp = await askForCode(cookie, 'linked-new@example.com');
+
+        expect((await post('change-email', cookie, { newEmail: 'linked-new@example.com', otp })).status).toBe(200);
+        await expect(auth.api.resetPassword({ body: { token: resetTokenFor('linked@example.com'), newPassword: NEW_PASSWORD } })).rejects.toMatchObject({ body: { code: 'INVALID_TOKEN' } });
+        expect((await auth.api.resetPassword({ body: { token: resetTokenFor('linked-other@example.com'), newPassword: NEW_PASSWORD } })).status).toBe(true);
+    });
+
+    test('if cancelling the links fails, the email doesn’t change', async () => {
+        const cookie = await signUp('links-stuck@example.com');
+        const before = await readUser(cookie);
+
+        await askForResetLink('links-stuck@example.com');
+
+        const otp = await askForCode(cookie, 'links-stuck-new@example.com');
+
+        await testDb.db.execute(sql`create function refuse() returns trigger language plpgsql as $$ begin raise exception 'refused'; end $$`);
+        await testDb.db.execute(sql`create trigger refuse_links before delete on verifications for each row when (old.identifier like 'reset-password:%') execute function refuse()`);
+
+        try {
+            await expect(post('change-email', cookie, { newEmail: 'links-stuck-new@example.com', otp })).rejects.toBeInstanceOf(DrizzleQueryError);
+        } finally {
+            await testDb.db.execute(sql`drop function refuse cascade`);
+        }
+
+        expect(await readUser(cookie)).toEqual(before);
+    });
+
+    test('the old address hears about it, once, only if it was verified', async () => {
+        const verified = await signUpVerified('heads-up@example.com');
+        const unverified = await signUp('no-heads-up@example.com');
+
+        for (const [cookie, newEmail] of [[verified, 'heads-up-new@example.com'], [unverified, 'no-heads-up-new@example.com']] as const) {
+            const otp = await askForCode(cookie, newEmail);
+
+            expect((await post('change-email', cookie, { newEmail, otp: wrongCode(otp) })).status).toBe(400);
+
+            const answers = await Promise.all([1, 2].map(() => post('change-email', cookie, { newEmail, otp })));
+
+            expect(answers.map((answer) => answer.status).sort()).toEqual([200, 400]);
+        }
+
+        expect(noticesTo('heads-up@example.com')).toBe(1);
+        expect(noticesTo('no-heads-up@example.com')).toBe(0);
+        // Nor does the new address hear of it.
+        expect([noticesTo('heads-up-new@example.com'), noticesTo('no-heads-up-new@example.com')]).toEqual([0, 0]);
+    });
+
+    test('an email that fails to send still answers success', async () => {
+        const logged = spyOn(logger, 'error');
+        // Records each email (so the code can be read), then fails the way a broken email would.
+        const failingAuth = createAuth(testDb.db, (email) => {
+            sentEmails.push(email);
+            throw new Error('mail is down');
+        });
+
+        try {
+            const cookie = await signUpVerified('moved-mail-down@example.com');
+            const otp = await askForCode(cookie, 'moved-mail-down-new@example.com', failingAuth);
+
+            expect((await post('change-email', cookie, { newEmail: 'moved-mail-down-new@example.com', otp }, failingAuth)).status).toBe(200);
+            expect(noticesTo('moved-mail-down@example.com')).toBe(1);
+            expect(logged).toHaveBeenCalledWith({ error: expect.stringContaining('Error: mail is down') }, 'Email failed to build');
+        } finally {
+            logged.mockRestore();
+        }
+    });
+
+    test('only the newest code works', async () => {
+        const cookie = await signUp('two-codes@example.com');
+        const newEmail = 'two-codes-new@example.com';
+        const first = await askForCode(cookie, newEmail);
+        const second = await askForCode(cookie, newEmail);
+
+        expect(await post('change-email', cookie, { newEmail, otp: first })).toEqual({ status: 400, code: 'INVALID_OTP' });
+        expect((await post('change-email', cookie, { newEmail, otp: second })).status).toBe(200);
+    });
+
+    test('another reader can’t use it, nor can it move the account to another address', async () => {
+        const cookie = await signUp('code-owner@example.com');
+        const thief = await signUp('code-thief@example.com');
+        const newEmail = 'code-owner-new@example.com';
+        const otp = await askForCode(cookie, newEmail);
+
+        expect(await post('change-email', thief, { newEmail, otp })).toEqual({ status: 400, code: 'INVALID_OTP' });
+        expect(await post('change-email', cookie, { newEmail: 'unproven@example.com', otp })).toEqual({ status: 400, code: 'INVALID_OTP' });
+        expect((await readUser(thief)).email).toBe('code-thief@example.com');
+        expect((await post('change-email', cookie, { newEmail, otp })).status).toBe(200);
+    });
+
+    test('after 3 wrong codes even the right one fails with TOO_MANY_ATTEMPTS', async () => {
+        const cookie = await signUp('code-guesser@example.com');
+        const newEmail = 'code-guesser-new@example.com';
+        const otp = await askForCode(cookie, newEmail);
+
+        for (let attempt = 0; attempt < 3; attempt++)
+            expect(await post('change-email', cookie, { newEmail, otp: wrongCode(otp) })).toEqual({ status: 400, code: 'INVALID_OTP' });
+
+        expect(await post('change-email', cookie, { newEmail, otp })).toEqual({ status: 403, code: 'TOO_MANY_ATTEMPTS' });
+        expect((await readUser(cookie)).email).toBe('code-guesser@example.com');
+    });
+
+    test('a code older than its lifetime fails with OTP_EXPIRED', async () => {
+        const cookie = await signUp('slow@example.com');
+        const otp = await askForCode(cookie, 'slow-new@example.com');
+
+        setSystemTime(new Date(Date.now() + CODE_LIFETIME_MS + 1000));
+
+        expect(await post('change-email', cookie, { newEmail: 'slow-new@example.com', otp })).toEqual({ status: 400, code: 'OTP_EXPIRED' });
+    });
+
+    test('an address taken in the meantime is said plainly, and the email stays', async () => {
+        const cookie = await signUpVerified('beaten@example.com');
+        const otp = await askForCode(cookie, 'contested@example.com');
+
+        await signUp('contested@example.com');
+
+        expect(await post('change-email', cookie, { newEmail: 'contested@example.com', otp })).toEqual({ status: 400, code: 'EMAIL_IN_USE' });
+        expect((await readUser(cookie)).email).toBe('beaten@example.com');
+        expect(noticesTo('beaten@example.com')).toBe(0);
+    });
+
+    // The library reads the session again after our check: a dropped connection on the first read must not skip the password.
+    test('when the session can’t be read for the password check, no code is sent', async () => {
+        const cookie = await signUp('dropped@example.com');
+        const { internalAdapter } = await auth.$context;
+        const dropped = spyOn(internalAdapter, 'findSession').mockRejectedValueOnce(new Error('connection terminated'));
+
+        try {
+            expect((await post('request-email-change', cookie, { newEmail: 'dropped-new@example.com' })).status).toBe(401);
+        } finally {
+            dropped.mockRestore();
+        }
+
+        expect(lastEmailTo('dropped-new@example.com')).toBeUndefined();
+    });
+
+    test('signed out, both answer 401', async () => {
+        const body = { newEmail: 'nobody-new@example.com', password: PASSWORD, otp: '123456' };
+
+        expect((await post('request-email-change', '', body)).status).toBe(401);
+        expect((await post('change-email', '', body)).status).toBe(401);
+    });
+
+    test('in production the library’s own limit doesn’t cut in', async () => {
+        const prodAuth = createInProduction();
+        const ip = '203.0.113.30';
+        const signedUp = await prodAuth.handler(signInRequest('crowded@example.com', ip, 'sign-up/email', { name: 'Ada' }));
+        const cookie = cookieFrom(signedUp.headers);
+        const newEmail = 'crowded-new@example.com';
+
+        for (let i = 0; i < 4; i += 1) {
+            expect(await post('request-email-change', cookie, { newEmail, password: 'not my password' }, prodAuth, ip)).toEqual({ status: 400, code: 'INVALID_PASSWORD' });
+            expect(await post('change-email', cookie, { newEmail, otp: '123456' }, prodAuth, ip)).toEqual({ status: 400, code: 'INVALID_OTP' });
+        }
     });
 });
 
@@ -832,5 +1040,23 @@ describe("Better Auth's log lines", () => {
         });
 
         expect(printed).not.toMatch(/secret/i);
+    });
+
+    test('a changed email prints no address, password or code, whether it works or not', async () => {
+        const headers = new Headers({ cookie: await signUpVerified('hush@example.com') });
+        const newEmail = 'hush-new@example.com';
+        const ask = (body: { newEmail: string; password: string }) => auth.api.requestEmailChangeEmailOTP({ body, headers }).catch(() => null);
+
+        const printed = await printedDuring(async () => {
+            await ask({ newEmail, password: 'hush guess' });
+            await ask({ newEmail: 'hush@example.com', password: PASSWORD });
+            await ask({ newEmail: 'hush', password: PASSWORD });
+            await ask({ newEmail, password: PASSWORD });
+            await auth.api.changeEmailEmailOTP({ body: { newEmail, otp: wrongCode(codeFor(newEmail)!) }, headers }).catch(() => null);
+            await auth.api.changeEmailEmailOTP({ body: { newEmail, otp: codeFor(newEmail)! }, headers });
+        });
+
+        expect(printed).not.toMatch(/hush|horse/i);
+        expect(printed).not.toContain(codeFor(newEmail)!);
     });
 });

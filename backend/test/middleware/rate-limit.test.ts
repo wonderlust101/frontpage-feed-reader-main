@@ -1,5 +1,6 @@
 // perUserRateLimit and perIpRateLimit on a tiny Express app whose fake auth reads the user id from an `X-User` header:
-// the limit, the 429 body and its Retry-After / X-Retry-After, separate counters per user, and the window resetting.
+// the limit, the 429 body and its Retry-After / X-Retry-After, separate counters per user, the window resetting, and
+// which answers are free.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import express from 'express';
@@ -12,6 +13,9 @@ const LIMIT = 2;
 const WINDOW_MS = 300;
 
 let server: Awaited<ReturnType<typeof startTestServer>>;
+// Told when a request to /leave arrives, and when its connection is gone.
+let onArrival = () => {};
+let onLeft = () => {};
 
 beforeAll(async () => {
     const app = express();
@@ -22,6 +26,16 @@ beforeAll(async () => {
     });
     app.get('/limited', perUserRateLimit({ limit: LIMIT, windowMs: WINDOW_MS, message: 'Slow down' }), (_req, res) => {
         res.sendStatus(204);
+    });
+
+    const refundable = perUserRateLimit({ limit: LIMIT, windowMs: 60_000, message: 'Slow down', isFree: (res) => res.statusCode === 409 });
+
+    app.get('/answer/:status', refundable, (req, res) => {
+        res.sendStatus(Number(req.params.status));
+    });
+    app.get('/leave', refundable, (_req, res) => {
+        res.on('close', () => onLeft());
+        onArrival();
     });
     app.get('/per-ip', perIpRateLimit({ limit: LIMIT, windowMs: 60_000, message: 'Too many images' }), (_req, res) => {
         res.sendStatus(204);
@@ -76,6 +90,33 @@ describe('perUserRateLimit', () => {
 
         await Bun.sleep(WINDOW_MS + 100);
         expect((await hit('linus')).status).toBe(204);
+    });
+});
+
+describe('perUserRateLimit with free answers', () => {
+    const answer = async (user: string, status: number) => (await fetch(`${server.url}/answer/${status}`, { headers: { 'X-User': user } })).status;
+
+    test('a free answer uses up nothing, and the others count', async () => {
+        const statuses: number[] = [];
+
+        for (const status of [409, 409, 409, 204, 204, 204])
+            statuses.push(await answer('edsger', status));
+
+        expect(statuses).toEqual([409, 409, 409, 204, 204, 429]);
+    });
+
+    test('leaving before the answer still counts: the work may have been done', async () => {
+        for (let i = 0; i < LIMIT; i++) {
+            const leave = new AbortController();
+            const left = new Promise<void>((resolve) => (onLeft = resolve));
+
+            onArrival = () => leave.abort();
+
+            await expect(fetch(`${server.url}/leave`, { headers: { 'X-User': 'niklaus' }, signal: leave.signal })).rejects.toThrow();
+            await left;
+        }
+
+        expect(await answer('niklaus', 204)).toBe(429);
     });
 });
 

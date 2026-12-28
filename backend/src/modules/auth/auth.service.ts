@@ -17,7 +17,8 @@ import { sendEmail, type Email } from '../../lib/email';
 import { logger } from '../../config/logger';
 import { describeError } from '../../lib/error-code';
 import { deleteReader } from './auth.deletion';
-import { accountDeletedEmail, passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from './auth.emails';
+import { cancelResetLinks, checkEmailChange, EMAIL_IN_USE } from './auth.email-change';
+import { accountDeletedEmail, emailChangeCodeEmail, emailChangedEmail, passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from './auth.emails';
 import { accounts, sessions, users, verifications } from './auth.schema';
 
 export type Auth = ReturnType<typeof createAuth>;
@@ -31,6 +32,9 @@ type SendAuthEmail = (email: Email) => Promise<void>;
 const SESSION_DAYS = 30;
 const SECONDS_PER_DAY = 60 * 60 * 24;
 const DEV_RATE_LIMIT_DIVISOR = 10;
+// Better Auth's normal limit, for the two routes that change an email: the code plugin's 3 a minute per address would cut
+// in before ours, which count by reader (auth.routes.ts, and 3 wrong tries per code).
+const EMAIL_CHANGE_RATE_LIMIT: RateLimitRule = { window: 10, max: 100 };
 
 const UNUSED_PATHS = [
     // Also says whether a password is the current one, at 100 tries every 10 seconds: a way around the
@@ -41,8 +45,6 @@ const UNUSED_PATHS = [
     '/email-otp/request-password-reset',
     '/forget-password/email-otp',
     '/email-otp/reset-password',
-    '/email-otp/request-email-change',
-    '/email-otp/change-email',
     // Deletes by emailed link, which we don't use.
     '/delete-user/callback',
 ];
@@ -121,9 +123,13 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                 expiresIn: CODE_LIFETIME_MINUTES * 60,
                 overrideDefaultEmailVerification: true,
                 storeOTP: 'hashed',
+                changeEmail: { enabled: true },
                 sendVerificationOTP: async ({ email, otp, type }) => {
                     if (type === 'email-verification')
                         notify(() => verificationCodeEmail(email, otp, siteUrl));
+
+                    if (type === 'change-email')
+                        notify(() => emailChangeCodeEmail(email, otp, siteUrl));
                 },
             }),
         ],
@@ -132,7 +138,17 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
         databaseHooks: {
             user: {
                 create: { before: async (user) => checkUser(user) },
-                update: { before: async (changes) => checkUser(changes) },
+                update: {
+                    // Before the switch: if this fails, the email stays, rather than leaving links that the old inbox can use.
+                    before: async (changes, ctx) => {
+                        const reader = ctx?.context.session?.user;
+
+                        if (changes.email && reader)
+                            await cancelResetLinks(database, reader.id);
+
+                        return checkUser(changes);
+                    },
+                },
             },
         },
         hooks: {
@@ -145,6 +161,9 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                 // tell who has an account without making one or sending an email.
                 if (ctx.path === '/sign-up/email')
                     checkUser({ ...(ctx.body as UserFields) });
+
+                if (ctx.path === '/email-otp/request-email-change')
+                    await checkEmailChange(ctx);
             }),
             // After hooks run even when the route failed (the result is then an APIError).
             after: createAuthMiddleware(async (ctx) => {
@@ -160,6 +179,18 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                     } catch (err) {
                         logger.error({ error: describeError(err) }, 'Old session not ended');
                     }
+                }
+
+                if (ctx.path === '/email-otp/change-email') {
+                    const { returned, session } = ctx.context;
+
+                    // Taken while the code was on its way: the library says so in words only, with no code for the site to read.
+                    if (isAPIError(returned) && returned.body?.message === 'Email already in use')
+                        throw new APIError('BAD_REQUEST', EMAIL_IN_USE);
+
+                    // The session was read before the change, so this is the old address, and whether it was verified.
+                    if (!isAPIError(returned) && session?.user.emailVerified)
+                        notify(() => emailChangedEmail(session.user, siteUrl, new Date()));
                 }
 
                 // Better Auth has no callback for an in-app password change. A wrong current password must not send "your
@@ -184,6 +215,9 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
             enabled: env.NODE_ENV !== 'test',
             customRules: {
                 '/get-session': false,
+                // Above '/**': the first match wins.
+                '/email-otp/request-email-change': EMAIL_CHANGE_RATE_LIMIT,
+                '/email-otp/change-email': EMAIL_CHANGE_RATE_LIMIT,
                 ...(env.NODE_ENV === 'production' ? {} : { '/**': shortenRateLimitWindow }),
             },
         },

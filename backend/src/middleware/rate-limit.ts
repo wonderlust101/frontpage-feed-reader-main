@@ -1,5 +1,5 @@
 import type { Request, RequestHandler, Response } from 'express';
-import { rateLimit, type Options } from 'express-rate-limit';
+import { MemoryStore, rateLimit, type Options } from 'express-rate-limit';
 import { TooManyRequestsError } from '../errors';
 import { currentUser } from './require-auth';
 
@@ -26,15 +26,30 @@ interface PerUserRateLimitOptions extends PerIpRateLimitOptions {
  * @returns The middleware.
  */
 export function perUserRateLimit({ limit, windowMs, message, isFree }: PerUserRateLimitOptions): RequestHandler {
-    return rateLimit({
+    const store = new MemoryStore();
+    const limiter = rateLimit({
         limit,
         windowMs,
+        store,
         standardHeaders: false,
         legacyHeaders: false,
         keyGenerator: (_req, res) => currentUser(res).id,
-        ...(isFree && { skipFailedRequests: true, requestWasSuccessful: (_req: Request, res: Response) => !isFree(res) }),
         handler: rateLimitedHandler(message, windowMs),
     });
+
+    if (!isFree)
+        return limiter;
+
+    return (req, res, next) => {
+        // Not the library's skipFailedRequests: it also gives the try back to a reader who leaves before the answer, when
+        // the work (an email, a feed fetched) was still done.
+        res.on('finish', () => {
+            if (isFree(res))
+                void store.decrement(currentUser(res).id);
+        });
+
+        return limiter(req, res, next);
+    };
 }
 
 /**
