@@ -12,6 +12,7 @@ import { GuestRow } from '@/features/auth/components/guest-row';
 import { ACCOUNT_FEATURE_VIEWS } from '@/features/auth/account-features';
 import { readVisitor } from '@/features/auth/read-visitor';
 import { currentUser } from '@/features/auth/require-user';
+import { parseVerifyDismissed, VERIFY_DISMISSED_COOKIE } from '@/features/auth/verify-dismissed';
 import type { SearchSource } from '@/components/app-shell/search/search-results';
 import { readCategories } from '@/features/categories/categories-server';
 import { GUEST_LAYOUTS_COOKIE, parseGuestLayouts } from '@/features/guest/guest-layouts';
@@ -89,6 +90,8 @@ function Reader({ account, children }: { account: ReactNode; children: ReactNode
             startLayout: startLayoutFor(requestHeaders),
             // Without an id (the session check failed), a key of its own: two such renders must never share a cache.
             readerKey: reader?.id ?? `unknown:${crypto.randomUUID()}`,
+            // As the front page decides whether to show "Verify your email".
+            unverifiedId: reader && !reader.emailVerified && !parseVerifyDismissed(jar.get(VERIFY_DISMISSED_COOKIE)?.value, reader.id) ? reader.id : null,
         }),
     );
 

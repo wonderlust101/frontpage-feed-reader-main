@@ -6,6 +6,7 @@
 import type { ItemResponse } from '@frontpage/shared';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
 import { ArticleView, ArticleViewByline, FACTS_LINE } from '@/features/items/components/article-view';
 import type { ItemScope } from '@/features/items/items-query';
 import { RULE_PENDING } from '@/components/ui/page-rule';
@@ -31,7 +32,8 @@ function cachedNeighbour(client: QueryClient, shortId: string) {
 }
 
 // `scope`: the list, once known; on an article route's first paint the address names it, through the cached lists.
-export function ReaderLoading({ scope: known, shortId }: { scope?: ItemScope; shortId: string }) {
+// `note`: the page's own, over the article, which keeps its place here.
+export function ReaderLoading({ scope: known, shortId, note }: { scope?: ItemScope; shortId: string; note?: ReactNode }) {
     const fromPath = usePathScope(usePathname());
     const scope = known ?? fromPath ?? ALL_ITEMS;
     const source = useLibrarySource();
@@ -48,7 +50,12 @@ export function ReaderLoading({ scope: known, shortId }: { scope?: ItemScope; sh
                 Loading article
             </span>
             <ArticleView
-                lead={<ReaderBackRow scope={scope} shortId={shortId} categoryId={feedCategoryId} />}
+                lead={(
+                    <>
+                        <ReaderBackRow scope={scope} shortId={shortId} categoryId={feedCategoryId} />
+                        {note}
+                    </>
+                )}
                 title={
                     preview?.title ?? (
                         <>

@@ -21,6 +21,7 @@ process.env.API_URL = 'http://api.test';
 const { default: AllItemsPage } = await import('../../../../src/app/(app)/all/page');
 const { ReaderListPage } = await import('../../../../src/app/(app)/_components/reader-list-page');
 const { VerifyEmailNotice } = await import('../../../../src/features/auth/components/verify-email-notice');
+const { TourNote } = await import('../../../../src/app/(app)/_components/tour-note');
 const { GuestListPage } = await import('../../../../src/app/(app)/_components/guest-list-page');
 
 type ListPage = ReactElement<ListPageProps>;
@@ -99,24 +100,25 @@ describe('feed page, for a reader', () => {
         api.answer('GET', '/api/preferences', { body: PREFERENCES });
         api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
 
-        const page = (await renderPageBody(AllItemsPage())) as ReactElement<{ children: (ReactElement<{ userId?: string }> | false)[] }>;
+        const page = (await renderPageBody(AllItemsPage())) as ReactElement<{ children: ReactElement<{ userId?: string; next?: ReactElement }>[] }>;
 
-        return page.props.children.filter((child) => child !== false);
+        return page.props.children;
     }
 
-    test('an unverified reader gets the reminder above the list, for their own id', async () => {
+    test('an unverified reader gets the reminder above the list, for their own id, and the tour’s note after it', async () => {
         const [notice, list] = await drawn(false);
 
         expect(notice?.type).toBe(VerifyEmailNotice);
         expect(notice?.props.userId).toBe('reader-a');
+        expect(notice?.props.next?.type).toBe(TourNote);
         expect(list?.type).toBe(ReaderListPage);
     });
 
     test.each([
         ['verified', true, undefined],
         ['who dismissed it here', false, 'reader-a'],
-    ] as const)('a reader %s gets only the list', async (_who, emailVerified, dismissedBy) => {
-        expect((await drawn(emailVerified, dismissedBy)).map((child) => child.type)).toEqual([ReaderListPage]);
+    ] as const)('a reader %s gets the tour’s note and the list', async (_who, emailVerified, dismissedBy) => {
+        expect((await drawn(emailVerified, dismissedBy)).map((child) => child.type)).toEqual([TourNote, ReaderListPage]);
     });
 
     const READER = { body: { session: {}, user: { id: 'reader-a', name: 'Ada', email: 'ada@example.com', emailVerified: true } } };
@@ -149,7 +151,7 @@ describe('feed page, for a reader', () => {
 
         const page = (await renderPageBody(AllItemsPage())) as ReactElement<{ children: (ReactElement | false)[] }>;
 
-        expect(page.props.children.filter((child) => child !== false).map((child) => child.type)).toEqual([ReaderListPage]);
+        expect(page.props.children.filter((child) => child !== false).map((child) => child.type)).toEqual([TourNote, ReaderListPage]);
         expect(asked()).not.toContain('/api/subscriptions');
     });
 

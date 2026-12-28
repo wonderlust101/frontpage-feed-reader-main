@@ -35,13 +35,15 @@ export function ReaderTextControls({ item, onToggleRead, isTunerOpen, onTunerOpe
 
     return (
         <span data-reader-controls className={CONTROLS}>
-            <button ref={aaRef} type="button" popoverTarget={tunerId} aria-haspopup="dialog" aria-expanded={isTunerOpen} className="reader-aa">
+            <button ref={aaRef} type="button" data-tour="reading-settings" popoverTarget={tunerId} aria-haspopup="dialog" aria-expanded={isTunerOpen} className="reader-aa">
                 <AaFace size={choiceLabel('size', size)} />
             </button>
             <ReaderTuner id={tunerId} aaRef={aaRef} onOpenChange={onTunerOpenChange}>
                 {children}
             </ReaderTuner>
-            <ArticleMenu item={item} onToggleRead={onToggleRead} trigger={more} />
+            <span data-tour="article-menu" className="flex">
+                <ArticleMenu item={item} onToggleRead={onToggleRead} trigger={more} />
+            </span>
         </span>
     );
 }

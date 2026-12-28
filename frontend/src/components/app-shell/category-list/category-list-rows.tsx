@@ -229,6 +229,7 @@ function Row({ row, group, inset, context, health, toggle, isExpanded, drag, sho
     const onRowRename = context.rename?.onStart;
     // A built-in row (Uncategorized) isn't one the reader made: nothing to change in a menu, no name to change.
     const isBuiltIn = Boolean(row.icon);
+    const menu = isBuiltIn ? undefined : rowMenu?.(row, group);
 
     return (
         <NavRow
@@ -239,7 +240,7 @@ function Row({ row, group, inset, context, health, toggle, isExpanded, drag, sho
             isCurrent={key === currentKey}
             count={row.count}
             isCountLost={isCountLost}
-            menu={isBuiltIn ? undefined : rowMenu?.(row, group)}
+            menu={menu && !row.tile ? <span data-tour="category-menu" className="flex">{menu}</span> : menu}
             onRename={onRowRename && !isBuiltIn ? () => onRowRename(row, group) : undefined}
             saved={row.saved}
             undo={row.undo && <RowUndo label={`filing under ${row.name}`} onUndo={row.undo.onUndo} onEnd={row.undo.onEnd} />}

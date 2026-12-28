@@ -9,7 +9,17 @@ export function focusHeadingIfLost() {
     requestAnimationFrame(() => focusPageHeading({ href: window.location.pathname, onlyIfLost: true }));
 }
 
-export function focusPageHeading(page: { href: string; title?: string; onlyIfLost?: boolean }, until = performance.now() + HEADING_WAIT_MS) {
+interface PageToFocus {
+    href: string;
+    title?: string;
+    onlyIfLost?: boolean;
+    // The page stays where the reader has it.
+    preventScroll?: boolean;
+    // The tour's question may come as the page does, and then keeps the focus.
+    unlessAsked?: boolean;
+}
+
+export function focusPageHeading(page: PageToFocus, until = performance.now() + HEADING_WAIT_MS) {
     if (page.onlyIfLost && document.activeElement !== null && document.activeElement !== document.body)
         return;
 
@@ -17,8 +27,11 @@ export function focusPageHeading(page: { href: string; title?: string; onlyIfLos
         ? Array.from(document.querySelectorAll<HTMLElement>('main h1[tabindex="-1"]')).find((element) => (page.title === undefined || element.textContent?.trim() === page.title) && element.checkVisibility())
         : undefined;
 
+    if (heading && page.unlessAsked && document.activeElement?.closest('.hint-bubble:has(.hint-pages)'))
+        return;
+
     if (heading)
-        heading.focus();
+        heading.focus({ preventScroll: page.preventScroll });
     else if (performance.now() < until)
         requestAnimationFrame(() => focusPageHeading(page, until));
 }

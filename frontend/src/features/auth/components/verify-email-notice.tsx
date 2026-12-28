@@ -4,7 +4,7 @@
 // the screen's width: the sidebar takes a share, and large text needs the stacked layout sooner.
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { buttonClassName } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { isVerifyDismissedInBrowser, verifyDismissedCookie } from '../verify-dismissed';
@@ -12,13 +12,14 @@ import { isVerifyDismissedInBrowser, verifyDismissedCookie } from '../verify-dis
 // In px, not rem: with the browser's own text size doubled, 88px squares would leave a phone's title no room.
 const SQUARE = 'inline-flex size-[44px] items-center justify-center';
 
-export function VerifyEmailNotice({ userId }: { userId: string }) {
+// `next`: what takes its place once it is closed, so there are never two notes.
+export function VerifyEmailNotice({ userId, next }: { userId: string; next?: ReactNode }) {
     const noticeRef = useRef<HTMLElement>(null);
     // The browser's cookie wins over a page cached before Dismiss.
     const [isDismissed, setIsDismissed] = useState(() => isVerifyDismissedInBrowser(userId));
 
     if (isDismissed)
-        return null;
+        return next;
 
     function dismiss() {
         document.cookie = verifyDismissedCookie(userId);

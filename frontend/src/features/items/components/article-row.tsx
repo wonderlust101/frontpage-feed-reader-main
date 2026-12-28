@@ -73,13 +73,13 @@ export function ArticleRow({ item, time, target, hasOriginal, onOpen, status, ac
     return (
         <li className={`${ROW_ITEM} ${FOCUS_SCROLL_MARGIN}`}>
             <article tabIndex={-1} className={`${ROW_GRID} ${ROW_ARTICLE}`}>
-                <ArticleRowTime time={time} status={status} className={ROW_TIME_MID} />
+                <ArticleRowTime time={time} status={status} isUnread={!item.isRead} className={ROW_TIME_MID} />
                 <ArticleRowText
                     item={item}
                     target={target}
                     hasOriginal={hasOriginal}
                     onOpen={onOpen}
-                    lead={<BylineTime time={time} status={status} className={ROW_TIME_INLINE} />}
+                    lead={<BylineTime time={time} status={status} isUnread={!item.isRead} className={ROW_TIME_INLINE} />}
                     bylineClass={ROW_BYLINE_TIME_ONLY}
                 >
                     {children}
@@ -91,15 +91,19 @@ export function ArticleRow({ item, time, target, hasOriginal, onOpen, status, ac
     );
 }
 
+interface DotAndTimeProps { time: RowTime; status?: ReactNode; isUnread?: boolean; className?: string }
+
 // A row's time cell: its read dot (`status`) and time. On a wide row the dot and the time stay on one line; the dot never
 // sits alone above its time.
-export function ArticleRowTime({ time, status, className = '' }: { time: RowTime; status?: ReactNode; className?: string }) {
+export function ArticleRowTime({ time, status, isUnread, className = '' }: DotAndTimeProps) {
     return (
         <span className={`${ROW_TIME_CELL} ${ROW_ACTIONS_CLEARANCE} @min-[34em]:whitespace-nowrap ${className}`}>
-            {status}
-            <time dateTime={time.dateTime} title={time.full} className="text-meta whitespace-nowrap text-muted @max-[34em]:whitespace-normal">
-                {time.label}
-            </time>
+            <span data-tour={isUnread ? 'story-dot' : undefined} className="dot-and-time">
+                {status}
+                <time dateTime={time.dateTime} title={time.full} className="text-meta whitespace-nowrap text-muted @max-[34em]:whitespace-normal">
+                    {time.label}
+                </time>
+            </span>
             {time.isNew && <NewMark drops="column" />}
         </span>
     );
@@ -107,9 +111,9 @@ export function ArticleRowTime({ time, status, className = '' }: { time: RowTime
 
 // The read dot and time at the head of the byline line, where a mid-width row has no time column (`className` shows it
 // only there). Unspoken: the time cell, kept for screen readers, says it.
-export function BylineTime({ time, status, className }: { time: RowTime; status?: ReactNode; className: string }) {
+export function BylineTime({ time, status, isUnread, className }: DotAndTimeProps) {
     return (
-        <span data-lead aria-hidden="true" title={time.full} className={`${className} items-center gap-2 font-normal whitespace-nowrap`}>
+        <span data-lead data-tour={isUnread ? 'story-dot' : undefined} aria-hidden="true" title={time.full} className={`${className} items-center gap-2 font-normal whitespace-nowrap`}>
             {status}
             <span className="text-meta text-muted">
                 {time.label}
