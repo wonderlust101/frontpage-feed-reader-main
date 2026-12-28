@@ -1,11 +1,12 @@
 'use client';
 
-// The Account page's rows, one open at a time. Next keeps a left page alive (hidden), so leaving gives the rows a new key:
-// the next visit starts closed, with nothing typed kept and no "just now" from last time.
+// The Account page's rows, one open at a time. Next keeps a left page alive (hidden), so its rows go as the reader leaves
+// and come back new: nothing typed is kept, no "just now" from last time, and what is open goes by what is true by then.
 
 import type { SessionUser } from '@frontpage/shared';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { readEmailChange } from '@/features/auth/email-storage';
 import { useSessionUser } from '@/features/auth/hooks/use-session-user';
 import { ACCOUNT_PAGE } from '@/lib/routes';
 import { DeleteAccountRow } from './delete-account-row';
@@ -16,38 +17,55 @@ import type { OpenableRowProps } from './ledger-row';
 import { NameRow } from './name-row';
 import { PasswordRow } from './password-row';
 
-type RowName = 'name' | 'password';
+type RowName = 'name' | 'email' | 'password';
 
 export function AccountLedger({ user }: { user: SessionUser }) {
-    const [visit, setVisit] = useState(0);
+    const [isLeft, setIsLeft] = useState(false);
 
-    useLayoutEffect(() => () => setVisit((count) => count + 1), []);
+    // Before the browser paints, so nobody sees the page without its rows.
+    useLayoutEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- being shown again draws nothing by itself; on the first visit this changes nothing
+        setIsLeft(false);
 
-    return <Rows key={visit} user={user} />;
+        return () => setIsLeft(true);
+    }, []);
+
+    return isLeft ? null : <Rows user={user} />;
 }
 
 function Rows({ user }: { user: SessionUser }) {
     const reader = useSessionUser(user);
     const [openRow, setOpenRow] = useState<RowName | null>(null);
     const [isSaving, setIsSaving] = useState(false);
-    // Ctrl K's "Change Password" and "Delete Account" (lib/routes.ts), which can come while this page is already open.
+    // Ctrl K's "Change Password" and "Delete Account" (lib/routes.ts), which can come while this page is already open; the
+    // email form is asked for by /verify-email.
     const asked = useSearchParams().get('open');
     const [lastAsked, setLastAsked] = useState<string | null>(null);
     const [isDeleteAsked, setIsDeleteAsked] = useState(false);
+    // The address a code was sent to. Not known (undefined) until the page the server drew is live.
+    const changingTo = useSyncExternalStore(subscribeToNothing, () => readEmailChange(reader.id), () => undefined);
+    const [hasResumed, setHasResumed] = useState(false);
 
-    if (asked !== lastAsked) {
+    // The email row waits until that is known: which step it opens on depends on it.
+    if (asked !== lastAsked && (asked !== 'email' || changingTo !== undefined)) {
         setLastAsked(asked);
 
-        if (asked === 'password' && !isSaving)
-            setOpenRow('password');
+        if ((asked === 'email' || asked === 'password') && !isSaving)
+            setOpenRow(asked);
 
         if (asked === 'delete')
             setIsDeleteAsked(true);
+    } else if (changingTo && !hasResumed) {
+        // Back from their inbox. Once: from here on, what is open is up to the reader.
+        setHasResumed(true);
+
+        if (!openRow && !isDeleteAsked)
+            setOpenRow('email');
     }
 
     // Used once: a refresh of the cleaned address opens nothing.
     useEffect(() => {
-        if (asked === 'password' || asked === 'delete')
+        if (asked === 'email' || asked === 'password' || asked === 'delete')
             window.history.replaceState(null, '', ACCOUNT_PAGE);
     }, [asked]);
 
@@ -70,7 +88,7 @@ function Rows({ user }: { user: SessionUser }) {
             first={(
                 <>
                     <NameRow user={reader} {...rowProps('name')} />
-                    <EmailRow email={reader.email} emailVerified={reader.emailVerified} />
+                    <EmailRow user={reader} {...rowProps('email')} />
                     <PasswordRow user={reader} {...rowProps('password')} />
                 </>
             )}
@@ -82,4 +100,9 @@ function Rows({ user }: { user: SessionUser }) {
             )}
         />
     );
+}
+
+// sessionStorage has no change events in a tab; it is read again as the page is shown.
+function subscribeToNothing(): () => void {
+    return () => {};
 }

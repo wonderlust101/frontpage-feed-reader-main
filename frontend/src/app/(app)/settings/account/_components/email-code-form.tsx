@@ -38,6 +38,9 @@ interface EmailCodeFormProps extends Pick<OpenableRowProps, 'onClose' | 'onSavin
     onAskAgain: (focus: 'newEmail' | 'password', error?: string) => void;
 }
 
+// Its room is kept under the box from the start (components.css), so no error moves the links below.
+const LONGEST_ERROR = authErrorMessage({ status: 400, code: 'INVALID_OTP' });
+
 export function EmailCodeForm({ user, email, onChanged, onAskAgain, onClose, onSaving }: EmailCodeFormProps) {
     const descriptionId = useId();
     const { show } = useFeedbackActions();
@@ -130,7 +133,7 @@ export function EmailCodeForm({ user, email, onChanged, onAskAgain, onClose, onS
                     </p>
                 </div>
                 {errors.root?.message && <FormAlert lead="Couldn’t change your email." message={errors.root.message} attempt={attempt} />}
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1" style={{ '--longest-error': `"${LONGEST_ERROR}"` }}>
                     <CodeField
                         id="email-change-code"
                         hint="Didn’t get it? Check your spam folder."

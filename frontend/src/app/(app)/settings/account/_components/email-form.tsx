@@ -19,7 +19,7 @@ import { authErrorMessage } from '@/features/auth/auth-errors';
 import { authRequest } from '@/features/auth/auth-request';
 import { forgetEmailChange, forgetPendingEmail, readEmailChange, rememberEmailChange } from '@/features/auth/email-storage';
 import { useFormErrors } from '@/features/auth/hooks/use-form-errors';
-import { changeEmailSchema } from '@/features/auth/schemas';
+import { changeEmailSchema, INVALID_EMAIL_MESSAGE } from '@/features/auth/schemas';
 import { endSession } from '@/lib/full-page-load';
 import { sessionUserKey } from '@/lib/query/keys';
 import { useHasLeft } from '../_hooks/use-has-left';
@@ -30,8 +30,9 @@ import type { OpenableRowProps } from './ledger-row';
 
 type EmailValues = z.infer<typeof changeEmailSchema>;
 
-// `focus`: the field that takes the focus when the reader comes back to step 1.
-type Step = { name: 'ask'; focus?: keyof EmailValues } | { name: 'code'; email: string };
+// `focus`: the field that takes the focus when the reader comes back to step 1. `isResumed`: the form opened on the code,
+// so no step 1 was on screen for it to replace.
+type Step = { name: 'ask'; focus?: keyof EmailValues } | { name: 'code'; email: string; isResumed?: true };
 
 interface EmailFormProps extends Pick<OpenableRowProps, 'onClose' | 'onSaving'> {
     user: SessionUser;
@@ -46,6 +47,12 @@ const FIELD_OF_ERROR: Record<string, keyof EmailValues> = {
     EMAIL_IN_USE: 'newEmail',
 };
 
+// Each field's longest error has its room kept from the start (components.css), so none moves what is below.
+const LONGEST_ERROR = {
+    newEmail: { '--longest-error': `"${INVALID_EMAIL_MESSAGE}"` },
+    password: { '--longest-error': `"${authErrorMessage({ status: 400, code: 'INVALID_PASSWORD' })}"` },
+};
+
 export function EmailForm({ user, onChanged, onClose, onSaving }: EmailFormProps) {
     const askStep = useRef<HTMLDivElement>(null);
     const client = useQueryClient();
@@ -56,7 +63,7 @@ export function EmailForm({ user, onChanged, onClose, onSaving }: EmailFormProps
     const [step, setStep] = useState<Step>(() => {
         const email = readEmailChange(user.id);
 
-        return email ? { name: 'code', email } : { name: 'ask' };
+        return email ? { name: 'code', email, isResumed: true } : { name: 'ask' };
     });
     const { register, handleSubmit, setError, clearErrors, resetField, reset, formState } = useForm<EmailValues>({
         resolver: zodResolver(changeEmailSchema),
@@ -172,7 +179,7 @@ export function EmailForm({ user, onChanged, onClose, onSaving }: EmailFormProps
                     onSubmit={handleSubmit(sendCode, sayInvalid)}
                     onClose={cancel}
                 >
-                    <div className="flex flex-col gap-5">
+                    <div className="flex flex-col gap-5" style={LONGEST_ERROR.newEmail}>
                         {/* So a password manager fills in the right login. */}
                         <input hidden readOnly type="text" autoComplete="username" value={user.email} />
                         {errors.root?.message && <FormAlert lead="Couldn’t send a code." message={errors.root.message} attempt={attempt} />}
@@ -190,7 +197,7 @@ export function EmailForm({ user, onChanged, onClose, onSaving }: EmailFormProps
                             {...register('newEmail', { onChange: () => clearErrors('newEmail') })}
                             readOnly={isSubmitting}
                         />
-                        <div className="flex flex-col gap-1">
+                        <div className="flex flex-col gap-1" style={LONGEST_ERROR.password}>
                             <PasswordField
                                 aria-required
                                 id="email-password"
@@ -211,7 +218,7 @@ export function EmailForm({ user, onChanged, onClose, onSaving }: EmailFormProps
                 </LedgerForm>
             </div>
             {step.name === 'code' && (
-                <div data-step="code" className="email-step">
+                <div data-step="code" data-resumed={step.isResumed} className="email-step">
                     <EmailCodeForm user={user} email={step.email} onChanged={finish} onAskAgain={askAgain} onClose={cancel} onSaving={onSaving} />
                 </div>
             )}

@@ -1,33 +1,333 @@
-// The email row: the address, whether it is verified, and the way to verify it when it isn't.
+// The email row: the address and whether it is verified, the form that changes it, and what a visit opens on.
 
-import '../../../../../helpers/navigation';
 import { withDom } from '../../../../../helpers/dom';
-import { render, screen } from '@testing-library/react';
-import { expect, test } from 'bun:test';
-import { EmailRow } from '../../../../../../src/app/(app)/settings/account/_components/email-row';
+import { authChanges, authServer } from '../../../../../helpers/auth-client';
+import { ADA, renderAccountPage, row, THIS_DEVICE } from '../../../../../helpers/account-page';
+import { stubApi, type ApiStub } from '../../../../../helpers/api';
+import { search, trackNavigations } from '../../../../../helpers/navigation';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { readEmailChange, rememberEmailChange } from '../../../../../../src/features/auth/email-storage';
 
 withDom();
 
-test('a verified email says so and offers nothing to do', () => {
-    render(<EmailRow email="ada@example.com" emailVerified />);
+const NOT_VERIFIED = { ...ADA, emailVerified: false };
 
-    expect(screen.getByRole('region', { name: 'Email' }).textContent).toContain('ada@example.com');
-    expect(screen.getByText('Email verified').closest('p')?.querySelector('svg')).toBeTruthy();
-    expect(screen.queryByRole('link')).toBeNull();
-    expect(screen.queryByText(/^Verify it/)).toBeNull();
+const OK = { data: {}, error: null };
+
+let api: ApiStub;
+
+beforeEach(() => {
+    // The devices row reads its list again when the page is come back to.
+    api = stubApi();
+    api.answer('GET', '/api/devices', { body: { devices: [THIS_DEVICE] } });
+
+    trackNavigations();
+    authServer.answer = OK;
+    authChanges.length = 0;
 });
 
-test('a long address may break before the @, never first in the middle of a word', () => {
-    render(<EmailRow email="ada@example.com" emailVerified />);
-
-    expect(document.querySelector('wbr')?.nextSibling?.textContent).toBe('@example.com');
+// What it remembers would open the row in the next test, another file's too.
+afterEach(() => {
+    api.restore();
+    sessionStorage.clear();
 });
 
-test('an unverified email says so in words with an icon, and links to verify it', () => {
-    render(<EmailRow email="ada@example.com" emailVerified={false} />);
+const emailRow = () => within(row('Email'));
+const openButton = () => emailRow().getByRole('button', { name: 'Change Email' });
+const isClosed = () => document.querySelector('.email-steps') === null;
+const newEmail = () => screen.getByLabelText<HTMLInputElement>('New email');
+const password = () => screen.getByLabelText<HTMLInputElement>('Current password');
+const code = () => screen.getByLabelText<HTMLInputElement>('Code');
+const hasFocus = (element: HTMLElement) => document.activeElement === element;
 
-    expect(screen.getByText('Not verified').closest('p')?.querySelector('svg')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Verify Email' }).getAttribute('href')).toBe('/verify-email?from=settings');
-    expect(screen.queryByText('Email verified')).toBeNull();
-    expect(screen.getByText('Verify it so we can reach you for things like password resets.')).toBeTruthy();
+function sendCode() {
+    fireEvent.click(openButton());
+    fireEvent.change(newEmail(), { target: { value: 'new@example.com' } });
+    fireEvent.change(password(), { target: { value: 'my password' } });
+    fireEvent.submit(newEmail().form!);
+}
+
+const pasteCode = () => fireEvent.input(code(), { target: { value: '123456' }, inputType: 'insertFromPaste' });
+
+// The next answer waits until the test gives it.
+function holdAnswer() {
+    const { promise, resolve } = Promise.withResolvers<{ data: unknown; error: { status: number; code: string } | null }>();
+
+    authServer.answer = () => promise;
+
+    return resolve;
+}
+
+function comeWith(query: string) {
+    history.replaceState(null, '', `/settings/account?${query}`);
+    search.params = new URLSearchParams(query);
+}
+
+describe('closed', () => {
+    test('a verified email says so, and can only be changed', () => {
+        renderAccountPage();
+
+        expect(row('Email').textContent).toContain('ada@example.com');
+        expect(emailRow().getByText('Email verified').closest('p')?.querySelector('svg')).toBeTruthy();
+        expect(emailRow().getAllByRole('button').map((button) => button.textContent)).toEqual(['Change Email']);
+        expect(emailRow().queryByRole('link')).toBeNull();
+        expect(emailRow().queryByText(/^Verify it/)).toBeNull();
+    });
+
+    test('a long address may break before the @, never first in the middle of a word', () => {
+        renderAccountPage();
+
+        expect(row('Email').querySelector('wbr')?.nextSibling?.textContent).toBe('@example.com');
+    });
+
+    test('an unverified email says so in words with an icon, and can be verified or, next, changed', () => {
+        renderAccountPage({ user: NOT_VERIFIED });
+
+        expect(emailRow().getByText('Not verified').closest('p')?.querySelector('svg')).toBeTruthy();
+        expect(emailRow().getByRole('link', { name: 'Verify Email' }).getAttribute('href')).toBe('/verify-email?from=settings');
+        expect(emailRow().queryByText('Email verified')).toBeNull();
+        expect(emailRow().getByText('Verify it so we can reach you for things like password resets.')).toBeTruthy();
+        // In the order Tab follows.
+        expect([...row('Email').querySelectorAll('.ledger-pair > :is(a, button)')].map((element) => element.textContent)).toEqual(['Verify Email', 'Change Email']);
+    });
+});
+
+describe('opening and closing', () => {
+    test('opening it closes the row that was open, and New email gets the focus', () => {
+        renderAccountPage();
+        fireEvent.click(screen.getByRole('button', { name: 'Edit Name' }));
+        fireEvent.click(openButton());
+
+        expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
+        expect(hasFocus(newEmail())).toBe(true);
+    });
+
+    test.each([
+        ['Cancel', () => fireEvent.click(emailRow().getByRole('button', { name: 'Cancel' }))],
+        ['Escape', () => fireEvent.keyDown(password(), { key: 'Escape' })],
+    ])('%s takes what was typed off the page and returns the focus to the row’s button', (_, close) => {
+        renderAccountPage();
+        fireEvent.click(openButton());
+        fireEvent.change(password(), { target: { value: 'my password' } });
+        close();
+
+        expect(isClosed()).toBe(true);
+        expect(hasFocus(openButton())).toBe(true);
+
+        fireEvent.click(openButton());
+        expect(password().value).toBe('');
+    });
+
+    test('it waits while another row saves, and the others wait for it', async () => {
+        renderAccountPage();
+        fireEvent.click(screen.getByRole('button', { name: 'Edit Name' }));
+
+        const name = screen.getByRole<HTMLInputElement>('textbox', { name: 'Name' });
+        const saveName = holdAnswer();
+
+        fireEvent.change(name, { target: { value: 'Ada King' } });
+        fireEvent.submit(name.form!);
+        await waitFor(() => expect(openButton().getAttribute('aria-disabled')).toBe('true'));
+        fireEvent.click(openButton());
+        expect(isClosed()).toBe(true);
+
+        saveName(OK);
+        await waitFor(() => expect(openButton().getAttribute('aria-disabled')).toBeNull());
+        holdAnswer();
+        sendCode();
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Change Password' }).getAttribute('aria-disabled')).toBe('true'));
+    });
+});
+
+describe('changed', () => {
+    async function changeIt(user = ADA) {
+        const page = renderAccountPage({ user });
+
+        sendCode();
+        await screen.findByLabelText('Code');
+        pasteCode();
+        await screen.findByText('Changed just now');
+
+        return page;
+    }
+
+    test('the row shows the new address and says so, aloud too, with the focus on its button', async () => {
+        const { said } = await changeIt(NOT_VERIFIED);
+
+        expect(row('Email').textContent).toContain('new@example.com');
+        // The code proved the new address: nothing is left to verify.
+        expect(emailRow().getAllByRole('button').map((button) => button.textContent)).toEqual(['Change Email']);
+        expect(emailRow().queryByRole('link')).toBeNull();
+        expect(emailRow().queryByText('Email verified')).toBeNull();
+        expect(hasFocus(openButton())).toBe(true);
+        expect(said).toEqual(['Email changed to new@example.com.']);
+    });
+
+    test('opening the row again takes "Changed just now" away', async () => {
+        await changeIt();
+        fireEvent.click(openButton());
+        fireEvent.click(emailRow().getByRole('button', { name: 'Cancel' }));
+
+        expect(emailRow().getByText('Email verified')).toBeTruthy();
+        expect(emailRow().queryByText('Changed just now')).toBeNull();
+    });
+});
+
+describe('open from the start', () => {
+    afterEach(() => {
+        search.params = new URLSearchParams();
+        history.replaceState(null, '', '/all');
+    });
+
+    test('?open=email opens the form with New email focused, and the address is cleaned, so a refresh leaves it closed', () => {
+        comeWith('open=email');
+        renderAccountPage();
+
+        expect(hasFocus(newEmail())).toBe(true);
+        expect(window.location.pathname + window.location.search).toBe('/settings/account');
+    });
+
+    test('back from the inbox: a code on its way opens the row on it once the page has loaded, with the focus in Code', () => {
+        rememberEmailChange(ADA.id, 'new@example.com');
+
+        const { html } = renderAccountPage({ isReloaded: true });
+
+        // The server can't know: the browser has to find the page it drew.
+        expect(html).not.toContain('email-steps');
+        expect(screen.getByText('We sent a 6-digit code to new@example.com. It expires in 10 minutes.')).toBeTruthy();
+        expect(hasFocus(code())).toBe(true);
+    });
+
+    test('?open=email with a code on its way: the server draws neither step, as it can’t know which', () => {
+        rememberEmailChange(ADA.id, 'new@example.com');
+        comeWith('open=email');
+
+        const { html } = renderAccountPage({ isReloaded: true });
+
+        expect(html).not.toContain('email-steps');
+        expect(hasFocus(code())).toBe(true);
+        expect(window.location.search).toBe('');
+    });
+
+    test('somebody else’s code opens nothing', () => {
+        rememberEmailChange('user-2', 'new@example.com');
+        renderAccountPage();
+
+        expect(isClosed()).toBe(true);
+    });
+
+    test('it opens by itself once: closed for another row, it stays closed when that one closes', () => {
+        rememberEmailChange(ADA.id, 'new@example.com');
+        renderAccountPage();
+        fireEvent.click(screen.getByRole('button', { name: 'Edit Name' }));
+        expect(isClosed()).toBe(true);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+        expect(isClosed()).toBe(true);
+
+        // The code still waits for them there.
+        fireEvent.click(openButton());
+        expect(hasFocus(code())).toBe(true);
+    });
+
+    test('Cancel closes it for good', () => {
+        rememberEmailChange(ADA.id, 'new@example.com');
+        renderAccountPage();
+        fireEvent.click(emailRow().getAllByRole('button', { name: 'Cancel' }).at(-1)!);
+
+        expect(isClosed()).toBe(true);
+        expect(hasFocus(openButton())).toBe(true);
+    });
+
+    test.each([
+        ['open=password', () => screen.getByLabelText('New password')],
+        ['open=delete', () => screen.getByRole('button', { name: 'Delete Account' })],
+    ])('?%s goes first: the email row stays closed', (query, find) => {
+        rememberEmailChange(ADA.id, 'new@example.com');
+        comeWith(query);
+        renderAccountPage();
+
+        expect(isClosed()).toBe(true);
+        expect(find()).toBeTruthy();
+    });
+});
+
+// Next keeps a left page alive, hidden: the answer comes while nobody sees it, and the next visit goes by that answer.
+describe('left before the answer came', () => {
+    async function leaveWhile(send: () => void, answer: Parameters<ReturnType<typeof holdAnswer>>[0]) {
+        const page = renderAccountPage();
+        const give = holdAnswer();
+
+        send();
+        await waitFor(() => expect(authChanges).toHaveLength(1));
+        page.leave();
+        await act(async () => give(answer));
+
+        return page;
+    }
+
+    test('the email changed: come back to a closed row with the new address, and no "just now"', async () => {
+        rememberEmailChange(ADA.id, 'new@example.com');
+
+        const page = await leaveWhile(pasteCode, OK);
+
+        page.comeBack();
+
+        expect(isClosed()).toBe(true);
+        expect(row('Email').textContent).toContain('new@example.com');
+        expect(emailRow().getByText('Email verified')).toBeTruthy();
+    });
+
+    test('the address was taken: a toast says so, and the row is closed', async () => {
+        rememberEmailChange(ADA.id, 'new@example.com');
+
+        const page = await leaveWhile(pasteCode, { data: null, error: { status: 400, code: 'EMAIL_IN_USE' } });
+
+        expect(page.toast.shown).toBe('error: Couldn’t change your email. That email’s already in use. Try another.');
+        page.comeBack();
+
+        expect(isClosed()).toBe(true);
+        expect(row('Email').textContent).toContain('ada@example.com');
+    });
+
+    test('the code was sent: come back to step 2, with the focus in Code', async () => {
+        const page = await leaveWhile(sendCode, OK);
+
+        expect(readEmailChange(ADA.id)).toBe('new@example.com');
+        page.comeBack();
+
+        expect(hasFocus(code())).toBe(true);
+        expect(password().value).toBe('');
+    });
+});
+
+test('left with nothing on its way: the row is closed, and nothing typed is kept', async () => {
+    const page = renderAccountPage();
+
+    fireEvent.click(openButton());
+    fireEvent.change(newEmail(), { target: { value: 'new@example.com' } });
+    fireEvent.change(password(), { target: { value: 'my password' } });
+    page.leave();
+    // Not only unseen: off the page.
+    await waitFor(() => expect(document.querySelectorAll('.ledger input')).toHaveLength(0));
+    page.comeBack();
+
+    expect(isClosed()).toBe(true);
+    fireEvent.click(openButton());
+    expect(newEmail().value + password().value).toBe('');
+});
+
+test('left on the code and come back: step 2 again, without what was typed', async () => {
+    rememberEmailChange(ADA.id, 'new@example.com');
+
+    const page = renderAccountPage();
+
+    fireEvent.input(code(), { target: { value: '123' }, inputType: 'insertText' });
+    page.leave();
+    await waitFor(() => expect(document.querySelectorAll('.ledger input')).toHaveLength(0));
+    page.comeBack();
+
+    expect(code().value).toBe('');
+    expect(hasFocus(code())).toBe(true);
 });
