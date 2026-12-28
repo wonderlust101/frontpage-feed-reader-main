@@ -1,5 +1,5 @@
 // The /all address: a guest gets the catalogue's first page (none with Unread only, so the browser fills the skeleton);
-// an ended session goes through /signed-out and back.
+// an ended session goes through /signed-out and back, and a new reader to the welcome.
 
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
@@ -7,8 +7,9 @@ import type { ListPageProps } from '../../../../src/app/(app)/_components/list-f
 import { SectionSwitch } from '../../../../src/components/app-shell/section-switch';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import '../../../helpers/navigation';
-import { renderPageBody } from '../../../helpers/page-body';
-import { request } from '../../../helpers/request-headers';
+import { renderPageBody as renderBody } from '../../../helpers/page-body';
+import { PREFERENCES, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { holdConnection, request } from '../../../helpers/request-headers';
 
 mock.module('server-only', () => ({}));
 
@@ -20,9 +21,14 @@ process.env.API_URL = 'http://api.test';
 const { default: AllItemsPage } = await import('../../../../src/app/(app)/all/page');
 const { ReaderListPage } = await import('../../../../src/app/(app)/_components/reader-list-page');
 const { ReaderVerifyNotice } = await import('../../../../src/app/(app)/_components/reader-verify-notice');
+const { TourNote } = await import('../../../../src/app/(app)/_components/tour-note');
 const { GuestListPage } = await import('../../../../src/app/(app)/_components/guest-list-page');
 
 type ListPage = ReactElement<ListPageProps>;
+
+// Inside the <ViewTransition> that the small front page grows into.
+const frameOf = (page: ReactElement) => (page as ReactElement<{ children: ReactElement<{ children: ReactElement[] }> }>).props.children;
+const renderPageBody = (page: ReactElement) => renderBody(frameOf(page));
 
 const PAGE = { items: [], nextCursor: null, asOf: '2026-12-18T15:00:00.000Z', hasPictures: null };
 
@@ -31,7 +37,7 @@ afterEach(() => {
 });
 
 test('has the section tabs first, outside what waits for the visitor', () => {
-    expect(AllItemsPage().props.children[0].type).toBe(SectionSwitch);
+    expect(frameOf(AllItemsPage()).props.children[0]?.type).toBe(SectionSwitch);
 });
 
 describe('All Items page, for a guest', () => {
@@ -91,25 +97,75 @@ describe('feed page, for a reader', () => {
         request.cookie = `better-auth.session_token=abc${dismissedBy ? `; frontpage-verify-dismissed=${dismissedBy}` : ''}`;
         api.answer('GET', '/api/auth/get-session', { body: { session: {}, user: { id: 'reader-a', name: 'Ada', email: 'ada@example.com', emailVerified } } });
         api.answer('GET', '/api/items', { body: PAGE });
+        api.answer('GET', '/api/preferences', { body: PREFERENCES });
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
 
-        const page = (await renderPageBody(AllItemsPage())) as ReactElement<{ children: (ReactElement<{ user?: { id: string } }> | false)[] }>;
+        const page = (await renderPageBody(AllItemsPage())) as ReactElement<{ children: ReactElement<{ user?: { id: string }; next?: ReactElement }>[] }>;
 
-        return page.props.children.filter((child) => child !== false);
+        return page.props.children;
     }
 
-    test('an unverified reader gets the reminder above the list, for their own id', async () => {
+    test('an unverified reader gets the reminder above the list, for their own id, and the tour’s note after it', async () => {
         const [notice, list] = await drawn(false);
 
         expect(notice?.type).toBe(ReaderVerifyNotice);
         expect(notice?.props.user?.id).toBe('reader-a');
+        expect(notice?.props.next?.type).toBe(TourNote);
         expect(list?.type).toBe(ReaderListPage);
     });
 
     test.each([
         ['verified', true, undefined],
         ['who dismissed it here', false, 'reader-a'],
-    ] as const)('a reader %s gets only the list', async (_who, emailVerified, dismissedBy) => {
-        expect((await drawn(emailVerified, dismissedBy)).map((child) => child.type)).toEqual([ReaderListPage]);
+    ] as const)('a reader %s gets the tour’s note and the list', async (_who, emailVerified, dismissedBy) => {
+        expect((await drawn(emailVerified, dismissedBy)).map((child) => child.type)).toEqual([TourNote, ReaderListPage]);
+    });
+
+    const READER = { body: { session: {}, user: { id: 'reader-a', name: 'Ada', email: 'ada@example.com', emailVerified: true } } };
+    const SEEN = { body: { preferences: { ...PREFERENCES.preferences, seen: ['welcome'] } } };
+    const asked = () => api.requests.map((sent) => sent.path);
+
+    test('a new reader without feeds goes to the welcome, asked anew each time', async () => {
+        api.answer('GET', '/api/auth/get-session', READER);
+        api.answer('GET', '/api/items', { body: PAGE });
+        api.answer('GET', '/api/preferences', { body: PREFERENCES });
+        api.answer('GET', '/api/subscriptions', { body: { subscriptions: [] } });
+
+        const connection = holdConnection();
+        let isSent = false;
+        const sent = renderPageBody(AllItemsPage())
+            .catch((caught: { digest: string }) => caught)
+            .finally(() => (isSent = true));
+
+        await connection.asked;
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(isSent).toBeFalse();
+        connection.release();
+        expect(((await sent) as { digest: string }).digest).toContain(';/welcome;');
+    });
+
+    test('once they have seen it they get the list, without waiting for their subscriptions', async () => {
+        api.answer('GET', '/api/auth/get-session', READER);
+        api.answer('GET', '/api/items', { body: PAGE });
+        api.answer('GET', '/api/preferences', SEEN);
+
+        const page = (await renderPageBody(AllItemsPage())) as ReactElement<{ children: (ReactElement | false)[] }>;
+
+        expect(page.props.children.filter((child) => child !== false).map((child) => child.type)).toEqual([TourNote, ReaderListPage]);
+        expect(asked()).not.toContain('/api/subscriptions');
+    });
+
+    test('the preferences are asked for beside the sign-in check, not after it', async () => {
+        api.answer('GET', '/api/auth/get-session', { ...READER, held: true });
+        api.answer('GET', '/api/items', { body: PAGE });
+        api.answer('GET', '/api/preferences', SEEN);
+
+        const page = renderPageBody(AllItemsPage());
+
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        expect(asked()).toContain('/api/preferences');
+        api.release();
+        await page;
     });
 
     test("another reader's dismissal doesn't hide it", async () => {

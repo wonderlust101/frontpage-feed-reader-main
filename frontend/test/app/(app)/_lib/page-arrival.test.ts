@@ -21,6 +21,11 @@ describe('arrivalOf', () => {
         expect(arrivalOf('/discover/nasa/item-1', '/discover')).toBe('back');
     });
 
+    test('the welcome holds still, as it has a first look of its own; what follows it rises', () => {
+        expect(arrivalOf('/all', '/welcome')).toBe('none');
+        expect(arrivalOf('/welcome', '/all')).toBe('rise');
+    });
+
     test('one list after another fades and rises', () => {
         expect(arrivalOf('/all', '/category/design')).toBe('rise');
         expect(arrivalOf('/category/design', '/feed/css-tricks')).toBe('rise');

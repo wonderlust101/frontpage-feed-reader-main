@@ -59,4 +59,15 @@ describe('layoutCommands', () => {
 
         expect(setPageLayout.mock.calls.map((call) => (call as unknown[])[1])).toEqual(['list', null]);
     });
+
+    test('Front Page\'s current one is picked while the reader has picked none, and does nothing after', () => {
+        const setPageLayout = jest.fn(async () => true);
+        const [unpicked, picked] = [null, 'list'].map((own) => layoutCommands({ kind: 'all' }, 'Front Page', { layout: 'list', own: own as 'list' | null, parent: null }, setPageLayout)[0]);
+
+        expect([unpicked?.detail, picked?.detail]).toEqual(['Current', 'Current']);
+        picked?.run();
+        expect(setPageLayout).not.toHaveBeenCalled();
+        unpicked?.run();
+        expect(setPageLayout.mock.calls.map((call) => (call as unknown[])[1])).toEqual(['list']);
+    });
 });

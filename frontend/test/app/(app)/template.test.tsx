@@ -6,6 +6,9 @@ import { withDom } from '../../helpers/dom';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import AppTemplate from '../../../src/app/(app)/template';
+import { isGrowing, openFrontPage } from '../../../src/features/welcome/front-page-opening';
+import { restoreGlobals, setGlobal } from '../../helpers/globals';
+import { resetMedia, setMedia } from '../../helpers/media';
 
 withDom();
 
@@ -54,6 +57,26 @@ describe('AppTemplate', () => {
         expect(arrivalIn(container)).toBe('rise');
         fireEvent.animationEnd(container.querySelector('.page-arrival')!);
         expect(arrivalIn(container)).toBe('none');
+    });
+
+    test('where the small front page grows into the real one, the page has no arrival of its own', async () => {
+        setGlobal('CSS', { supports: () => true });
+        setMedia('(width >= 60rem)', true);
+        path.name = '/welcome';
+
+        const { container, rerender } = render(<AppTemplate><div><p>Welcome</p></div></AppTemplate>);
+
+        openFrontPage();
+        path.name = '/all';
+        rerender(<AppTemplate><div><p>Front Page</p></div></AppTemplate>);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        expect(arrivalIn(container)).toBe('none');
+        // Over with it: the next page arrives as usual.
+        expect(isGrowing()).toBe(false);
+
+        restoreGlobals();
+        resetMedia();
     });
 
     test("a list taking its skeleton's place fades in; content that was there from the start does not", async () => {

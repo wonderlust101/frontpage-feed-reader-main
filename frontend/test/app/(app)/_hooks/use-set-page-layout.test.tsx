@@ -2,8 +2,10 @@
 // to the saved layout when the save fails.
 
 import { withDom } from '../../../helpers/dom';
+import type { QueryClient } from '@tanstack/react-query';
 import { act, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, type Mock } from 'bun:test';
+import { readLayoutSources, resolveLayout } from '../../../../src/app/(app)/_lib/resolve-layout';
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { PREFERENCES_KEY, SUBSCRIPTIONS_KEY } from '../../../../src/lib/query/keys';
 import { stubApi, type ApiStub } from '../../../helpers/api';
@@ -35,6 +37,11 @@ const GONE_CATEGORY = { status: 404, body: { error: { code: 'category_not_found'
 
 function patches() {
     return api.requests.filter((request) => request.method === 'PATCH').map(({ path, body }) => ({ path, body }));
+}
+
+// As a phone shows it.
+function frontPageLayout(client: QueryClient) {
+    return resolveLayout({ kind: 'all' }, readLayoutSources(client, 'media')).layout;
 }
 
 // Lets the held requests answer, then waits for `saving` to settle, all inside act.
@@ -80,7 +87,7 @@ describe('setPageLayout', () => {
         expect(await press(result, { kind: 'all' }, 'cards')).toBe(true);
 
         expect(patches()).toEqual([{ path: '/api/preferences', body: { layout: 'cards' } }]);
-        expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'cards', uncategorizedLayout: null } });
+        expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'cards', uncategorizedLayout: null, isLayoutPicked: true, seen: [] } });
         expect(said(result)).toBe('Front Page now shows Cards, and so do 4 categories and 3 feeds.');
     });
 
@@ -179,8 +186,56 @@ describe('setPageLayout', () => {
         await press(result, { kind: 'category', id: 'uncategorized', slug: 'uncategorized' }, null);
 
         expect(patches()).toEqual([{ path: '/api/preferences', body: { uncategorizedLayout: null } }]);
-        expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'list', uncategorizedLayout: null } });
+        expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'list', uncategorizedLayout: null, isLayoutPicked: true, seen: [] } });
         expect(said(result)).toBe('Uncategorized now shows Front Page’s layout (List), and so does 1 of its feeds.');
+    });
+});
+
+describe('setPageLayout for a new reader on a phone, whose front page starts with Media', () => {
+    test('List, once picked, is saved and shown', async () => {
+        api.answer('PATCH', '/api/preferences', {});
+
+        const { result } = render({ startsWith: 'media' });
+
+        expect(await press(result, { kind: 'all' }, 'list')).toBe(true);
+
+        expect(patches()).toEqual([{ path: '/api/preferences', body: { layout: 'list' } }]);
+        expect(frontPageLayout(result.current.client)).toBe('list');
+        expect(said(result)).toBe('Front Page now shows List, and so do 4 categories and 3 feeds.');
+    });
+
+    test('a refused pick goes back to Media, and says so', async () => {
+        api.answer('PATCH', '/api/preferences', { networkError: true });
+
+        const { result } = render({ startsWith: 'media' });
+
+        expect(await press(result, { kind: 'all' }, 'cards')).toBe(false);
+
+        expect(frontPageLayout(result.current.client)).toBe('media');
+        expect(toast(result)).toMatchObject({ lead: 'Layout not saved', message: `Back to Media. ${NO_ANSWER}` });
+        // Still nothing picked, so a computer starts with List.
+        expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'list', uncategorizedLayout: null, isLayoutPicked: false, seen: [] } });
+    });
+
+    test('a pick that was saved stays picked when the next one is refused', async () => {
+        api.answer('PATCH', '/api/preferences', {}, { networkError: true });
+
+        const { result } = render({ startsWith: 'media' });
+
+        await press(result, { kind: 'all' }, 'cards');
+        await press(result, { kind: 'all' }, 'list');
+
+        expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'cards', uncategorizedLayout: null, isLayoutPicked: true, seen: [] } });
+    });
+
+    test('"Same as" names Media', async () => {
+        api.answer('PATCH', '/api/categories/photos', {});
+
+        const { result } = render({ photos: 'cards', startsWith: 'media' });
+
+        await press(result, PHOTOS, null);
+
+        expect(said(result)).toBe('Photos now shows Front Page’s layout (Media).');
     });
 });
 

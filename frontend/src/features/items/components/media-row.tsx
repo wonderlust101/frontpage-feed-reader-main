@@ -33,14 +33,14 @@ export function MediaRow({ item, time, target, hasOriginal, onOpen, status, acti
     return (
         <li className={`${ROW_ITEM} ${FOCUS_SCROLL_MARGIN}`}>
             <article tabIndex={-1} className={`${MEDIA_GRID} ${ROW_ARTICLE}`}>
-                <ArticleRowTime time={time} status={status} className={MEDIA_TIME_MID} />
+                <ArticleRowTime time={time} status={status} isUnread={!item.isRead} className={MEDIA_TIME_MID} />
                 <div className={PICTURE_CELL}>{picture}</div>
                 <ArticleRowText
                     item={item}
                     target={target}
                     hasOriginal={hasOriginal}
                     onOpen={onOpen}
-                    lead={<BylineTime time={time} status={status} className={MEDIA_TIME_INLINE} />}
+                    lead={<BylineTime time={time} status={status} isUnread={!item.isRead} className={MEDIA_TIME_INLINE} />}
                     bylineClass={MEDIA_BYLINE_TIME_ONLY}
                 >
                     {children}

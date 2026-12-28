@@ -2,6 +2,7 @@
 
 import { PAGE_LAYOUTS, UNCATEGORIZED, type CategoryListResponse, type PageLayout, type PreferencesResponse, type SubscriptionListResponse } from '@frontpage/shared';
 import type { QueryClient } from '@tanstack/react-query';
+import { createContext } from 'react';
 import { categoriesQuery } from '@/features/categories/categories-query';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import type { ScopeIds } from '@/features/items/items-query';
@@ -11,6 +12,8 @@ import { HOME_NAME } from '@/lib/home-name';
 
 export interface LayoutSources {
     allItems: PageLayout;
+    // False while `allItems` is only where a new reader starts.
+    isAllItemsPicked: boolean;
     uncategorized: PageLayout | null;
     categories: readonly { id: string; name: string; layout: PageLayout | null }[];
     feeds: readonly { feedId: string; title: string; categoryId: string | null; layout: PageLayout | null }[];
@@ -22,17 +25,20 @@ interface CachedLists { categories?: CategoryListResponse; subscriptions?: Subsc
 export interface ResolvedLayout {
     // What the page shows.
     layout: PageLayout;
-    // What this page saved; null when it uses its parent's.
+    // What this page saved; null when it uses its parent's, or on All Items while nothing is picked.
     own: PageLayout | null;
     // What "Same as …" points to; null on All Items.
     parent: { name: string; layout: PageLayout } | null;
 }
 
+// Front Page's layout until the reader picks one, chosen by the server for the device: Media on a phone, else List.
+export const StartLayoutContext = createContext<PageLayout>('list');
+
 export function resolveLayout(scope: ScopeIds, sources: LayoutSources): ResolvedLayout {
     const root = { name: HOME_NAME, layout: sources.allItems };
 
     if (scope.kind === 'all')
-        return { layout: sources.allItems, own: sources.allItems, parent: null };
+        return { layout: sources.allItems, own: sources.isAllItemsPicked ? sources.allItems : null, parent: null };
 
     if (scope.kind === 'category')
         return inherit(categoryLayout(scope.id, sources)?.layout ?? null, root);
@@ -66,22 +72,27 @@ function feedSource(feedId: string, sources: LayoutSources): FeedSource | undefi
 
 // The cached lists as layouts read them: one not read yet counts as empty, and All Items as List. A layout this build
 // doesn't know (a newer API's) counts as none, so it never reaches the views' lookup.
-export function layoutSources(lists: CachedLists): LayoutSources {
+export function layoutSources(lists: CachedLists, startLayout: PageLayout): LayoutSources {
+    const preferences = lists.preferences?.preferences;
+    // Only a plain "no" counts: an older API doesn't say, and its layout may be the reader's pick.
+    const isAllItemsPicked = preferences?.isLayoutPicked !== false;
+
     return {
-        allItems: known(lists.preferences?.preferences.layout) ?? 'list',
-        uncategorized: known(lists.preferences?.preferences.uncategorizedLayout),
+        allItems: isAllItemsPicked ? (known(preferences?.layout) ?? 'list') : startLayout,
+        isAllItemsPicked,
+        uncategorized: known(preferences?.uncategorizedLayout),
         categories: (lists.categories?.categories ?? []).map((entry) => ({ ...entry, layout: known(entry.layout) })),
         feeds: (lists.subscriptions?.subscriptions ?? []).map((entry) => ({ ...entry, layout: known(entry.layout) })),
     };
 }
 
 // The sources as the query cache holds them now, for code that runs outside a render (a press, an Undo).
-export function readLayoutSources(client: QueryClient): LayoutSources {
+export function readLayoutSources(client: QueryClient, startLayout: PageLayout): LayoutSources {
     return layoutSources({
         categories: client.getQueryData(categoriesQuery.queryKey),
         subscriptions: client.getQueryData(subscriptionsQuery.queryKey),
         preferences: client.getQueryData(preferencesQuery.queryKey),
-    });
+    }, startLayout);
 }
 
 function known(layout: string | null | undefined): PageLayout | null {

@@ -9,6 +9,7 @@ import { render, screen } from '@testing-library/react';
 import { Activity } from 'react';
 import { renderToString } from 'react-dom/server';
 import { ReaderAccountMenu } from '../../src/app/(app)/_components/reader-account-menu';
+import { TourStoreProvider } from '../../src/app/(app)/_lib/tour-store';
 import { FeedbackProvider, useFeedback } from '../../src/components/feedback/feedback-store';
 import { createQueryClient } from '../../src/lib/query/client';
 import { DEVICES_KEY } from '../../src/lib/query/keys';
@@ -53,7 +54,9 @@ export function renderAccountPage({ devices = [THIS_DEVICE], user = ADA, isReloa
         return (
             <QueryClientProvider client={client}>
                 <FeedbackProvider>
-                    <ReaderAccountMenu user={user} settingsHref="/settings" />
+                    <TourStoreProvider init={null}>
+                        <ReaderAccountMenu user={user} settingsHref="/settings" />
+                    </TourStoreProvider>
                     <Said />
                     <Activity mode={isShown ? 'visible' : 'hidden'}>
                         <AccountLedger user={user} />

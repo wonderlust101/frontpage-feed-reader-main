@@ -34,6 +34,7 @@ import {
     Clock,
     CloudOff,
     Coffee,
+    Compass,
     Contrast,
     Copy,
     Download,
@@ -258,6 +259,7 @@ export const ICONS = {
     'hide-password': EyeOff,
     shortcuts: Keyboard,
     help: CircleHelp,
+    tour: Compass,
     unknown: QuestionMark,
 
     'empty-inbox': Inbox,

@@ -6,8 +6,9 @@ import { navigations, search, trackNavigations } from '../../../../../helpers/na
 import { withDom } from '../../../../../helpers/dom';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
-import type { CategoryListResponse, PreferencesResponse, SubscriptionListResponse } from '@frontpage/shared';
+import type { CategoryListResponse, PageLayout, PreferencesResponse, SubscriptionListResponse } from '@frontpage/shared';
 import { ReaderSession } from '../../../../../../src/app/(app)/_components/reader-session';
+import { StartLayoutContext } from '../../../../../../src/app/(app)/_lib/resolve-layout';
 import { SubscriptionsManager } from '../../../../../../src/app/(app)/settings/subscriptions/_components/subscriptions-manager';
 import { ManagerSkeleton } from '../../../../../../src/app/(app)/settings/subscriptions/_components/manager-skeleton';
 import { FeedbackProvider } from '../../../../../../src/components/feedback/feedback-store';
@@ -33,17 +34,20 @@ afterEach(() => {
 
 interface Lists { categories: CategoryListResponse | null; subscriptions: SubscriptionListResponse | null; preferences: PreferencesResponse | null }
 
-function open(feed: string, lists: Lists, extra: Record<string, string> = {}) {
+// `startLayout`: what a new reader's front page starts with on this device.
+function open(feed: string, lists: Lists, extra: Record<string, string> = {}, startLayout: PageLayout = 'list') {
     search.params = new URLSearchParams({ view: 'feeds', ...(feed ? { feed } : {}), ...extra });
 
     // A new tree each time, so a rerender after the URL changes renders again.
     const tree = () => (
         <ReaderSession lists={lists}>
-            <FeedbackProvider>
-                <SharedLibrary>
-                    <SubscriptionsManager />
-                </SharedLibrary>
-            </FeedbackProvider>
+            <StartLayoutContext value={startLayout}>
+                <FeedbackProvider>
+                    <SharedLibrary>
+                        <SubscriptionsManager />
+                    </SharedLibrary>
+                </FeedbackProvider>
+            </StartLayoutContext>
         </ReaderSession>
     );
 
@@ -434,6 +438,12 @@ describe('the views, on the shared rows', () => {
         open('', LISTS, { view: 'all' });
 
         expect(rowOf('s-css').querySelector('.lib-layout')?.getAttribute('title')).toBe('List, from Design');
+    });
+
+    test('a new reader on a phone: the rows that follow Front Page say Media, as its pages show', () => {
+        open('', { ...LISTS, preferences: { preferences: { ...PREFERENCES.preferences, isLayoutPicked: false } } }, { view: 'all' }, 'media');
+
+        expect(rowOf('s-css').querySelector('.lib-layout')?.getAttribute('title')).toBe('Media, from Design');
     });
 
     test('in select mode, the list head can pick every row shown', () => {

@@ -7,14 +7,34 @@ import { usePathname } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import { ShellFrame } from '@/components/app-shell/app-shell';
 import { SettingsNav } from '@/components/app-shell/sidebar/settings-nav';
-import { DISCOVER_PAGE, isDiscoverPath, isSettingsPath, READER_HOME, SETTINGS_HOME } from '@/lib/routes';
+import { DISCOVER_PAGE, isDiscoverPath, isSettingsPath, READER_HOME, SETTINGS_HOME, WELCOME_PAGE } from '@/lib/routes';
 import { backTarget } from '../_lib/settings-back';
 import { SETTINGS_SECTIONS } from '../_lib/settings-sections';
 import { GUEST_SECTIONS, READER_SECTIONS } from '../_lib/shell-sections';
 
+// The welcome has no shell, from its first HTML on. A mark before the shell hides it, rather than an answer around it: React
+// sends a part as large as the shell apart from its place, so the shell would show first.
+export function ShellFallback() {
+    return (
+        <>
+            <Suspense fallback={null}>
+                <WelcomeMark />
+            </Suspense>
+            <div className="contents [[data-on-welcome]~&]:hidden">
+                <LoadingShell />
+            </div>
+        </>
+    );
+}
+
+// The welcome's own ground (as welcome/page.tsx has it).
+function WelcomeMark() {
+    return usePathname() === WELCOME_PAGE ? <div data-on-welcome className="fixed inset-0 bg-workspace" /> : null;
+}
+
 // No current entry, since reading the URL would suspend on /category/[slug]. Settings is a reader's alone, so its
 // sidebar shows at once there.
-export function ShellFallback() {
+function LoadingShell() {
     return (
         <ShellFrame
             homeHref={READER_HOME}

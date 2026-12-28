@@ -21,10 +21,12 @@ describe('isDiscoverPath', () => {
 });
 
 describe('isSignedInOnlyPath', () => {
-    test('Settings and Discover, with a query or a hash too; the shared pages are not', () => {
+    test('Settings, Discover and the welcome, with a query or a hash too; the shared pages are not', () => {
         expect(isSignedInOnlyPath('/settings/reading?x=1')).toBe(true);
         expect(isSignedInOnlyPath('/discover#science')).toBe(true);
         expect(isSignedInOnlyPath('/discover/the-verge/x7Kp2mQa')).toBe(true);
+        expect(isSignedInOnlyPath('/welcome?page=feeds')).toBe(true);
+        expect(isSignedInOnlyPath('/welcomes')).toBe(false);
         expect(isSignedInOnlyPath('/all')).toBe(false);
     });
 });

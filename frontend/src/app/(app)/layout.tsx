@@ -1,8 +1,10 @@
 // The shell, the reader's or the guest's by the session cookie, streams in behind one <Suspense> (the request and a
 // category page's URL both need one). Its reads never throw: error.tsx doesn't wrap this layout, nor the account menu.
 
+import type { PageLayout } from '@frontpage/shared';
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { userAgent } from 'next/server';
 import { Suspense, type ReactNode } from 'react';
 import { AccountBoundary } from '@/features/auth/components/account-boundary';
 import { GuestActions } from '@/features/auth/components/guest-actions';
@@ -10,6 +12,7 @@ import { GuestRow } from '@/features/auth/components/guest-row';
 import { ACCOUNT_FEATURE_VIEWS } from '@/features/auth/account-features';
 import { readVisitor } from '@/features/auth/read-visitor';
 import { currentUser } from '@/features/auth/require-user';
+import { parseVerifyDismissed, VERIFY_DISMISSED_COOKIE } from '@/features/auth/verify-dismissed';
 import type { SearchSource } from '@/components/app-shell/search/search-results';
 import { readCategories } from '@/features/categories/categories-server';
 import { GUEST_LAYOUTS_COOKIE, parseGuestLayouts } from '@/features/guest/guest-layouts';
@@ -78,14 +81,17 @@ function Guest({ children }: { children: ReactNode }) {
 function Reader({ account, children }: { account: ReactNode; children: ReactNode }) {
     // currentUser throws when the API can't say; here that only means no key, since this layout must never throw.
     const user = currentUser().catch(() => null);
-    const lists = Promise.all([readCategories(), readSubscriptions(), readPreferences(), cookies(), user]).then(
-        ([categories, subscriptions, preferences, jar, reader]) => ({
+    const lists = Promise.all([readCategories(), readSubscriptions(), readPreferences(), cookies(), headers(), user]).then(
+        ([categories, subscriptions, preferences, jar, requestHeaders, reader]) => ({
             categories,
             subscriptions,
             preferences,
             sidebarSort: parseSidebarSort(jar.get(SIDEBAR_SORT_COOKIE)?.value),
+            startLayout: startLayoutFor(requestHeaders),
             // Without an id (the session check failed), a key of its own: two such renders must never share a cache.
             readerKey: reader?.id ?? `unknown:${crypto.randomUUID()}`,
+            // As the front page decides whether to show "Verify your email".
+            verifyFor: reader && !reader.emailVerified && !parseVerifyDismissed(jar.get(VERIFY_DISMISSED_COOKIE)?.value, reader.id) ? reader.id : null,
         }),
     );
 
@@ -94,6 +100,11 @@ function Reader({ account, children }: { account: ReactNode; children: ReactNode
             {children}
         </ReaderShell>
     );
+}
+
+// A new reader starts with pictures on a phone; a tablet counts as a computer.
+function startLayoutFor(requestHeaders: Headers): PageLayout {
+    return userAgent({ headers: requestHeaders }).device.type === 'mobile' ? 'media' : 'list';
 }
 
 // Nothing when the session has ended; the page redirects.

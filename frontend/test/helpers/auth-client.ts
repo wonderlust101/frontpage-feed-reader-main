@@ -27,6 +27,7 @@ export const changedFrom: (string | undefined)[] = [];
 mock.module('../../src/features/auth/auth-client', () => ({
     authClient: {
         signIn: { email: answer },
+        signUp: { email: answer },
         signOut: answer,
         getSession: async (_: unknown, options?: FetchOptions) => {
             authSession.limit = options?.signal;

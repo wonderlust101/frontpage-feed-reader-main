@@ -1,7 +1,7 @@
 // The guest's library in the reader's shapes: every catalogue category in order with the device's unread counts, every
 // feed a healthy subscription (no Settings chip, no Add feed state), and the layouts from the cookie.
 
-import type { GuestFeedSummary, ItemCountsResponse } from '@frontpage/shared';
+import { HINTS, type GuestFeedSummary, type ItemCountsResponse } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { describe, expect, test } from 'bun:test';
 import { emptyKind } from '../../../src/app/(app)/_lib/empty-kind';
@@ -27,7 +27,7 @@ describe('guestLists', () => {
     test('takes each page\'s layout from the cookie, the rest following their parent', () => {
         const lists = guestLists({ feeds: FEEDS }, parseGuestLayouts(`all:c,c/${CATALOGUE[0]!.id}:m,f/${FEEDS[1]!.id}:l`));
 
-        expect(lists.preferences.preferences).toEqual({ layout: 'cards', uncategorizedLayout: null });
+        expect(lists.preferences.preferences).toEqual({ layout: 'cards', uncategorizedLayout: null, isLayoutPicked: true, seen: [...HINTS] });
         expect(lists.categories?.categories.map((category) => category.layout).slice(0, 2)).toEqual(['media', null]);
         expect(lists.subscriptions?.subscriptions.map((feed) => feed.layout).slice(0, 3)).toEqual([null, 'list', null]);
     });
@@ -35,7 +35,7 @@ describe('guestLists', () => {
     test('no feeds (or none read) leaves the lists out, and only the layouts stand', () => {
         const preferences = guestPreferences(NO_LAYOUTS);
 
-        expect(preferences.preferences).toEqual({ layout: 'list', uncategorizedLayout: null });
+        expect(preferences.preferences).toEqual({ layout: 'list', uncategorizedLayout: null, isLayoutPicked: true, seen: [...HINTS] });
 
         expect(guestLists({ feeds: [] }, NO_LAYOUTS)).toEqual({ feeds: null, categories: null, subscriptions: null, preferences });
         expect(guestLists(null, NO_LAYOUTS).categories).toBeNull();

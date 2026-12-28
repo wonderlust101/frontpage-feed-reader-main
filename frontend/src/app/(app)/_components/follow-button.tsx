@@ -36,6 +36,7 @@ export function FollowButton({ feed }: { feed: FollowableFeed }) {
             variant={isFollowed ? 'primary' : 'secondary'}
             size="compact"
             className={`${ONE_SIZE} flex-none justify-center whitespace-nowrap pointer-coarse:h-11`}
+            data-tour={isFollowed ? undefined : 'follow'}
             onClick={pressAndPop}
         >
             <span className={`grid justify-items-center ${isFollowed ? '' : HALF_PIXEL}`}>

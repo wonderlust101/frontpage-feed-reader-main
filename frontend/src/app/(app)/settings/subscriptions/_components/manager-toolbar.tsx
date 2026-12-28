@@ -124,6 +124,7 @@ export function SelectButton({ isSelecting, onSelecting, className = '' }: Selec
         <button
             type="button"
             data-select-toggle
+            data-tour="select-feeds"
             onClick={() => onSelecting(!isSelecting)}
             className={`grid h-11 place-items-center rounded-control border-[1.5px] px-4 text-ui font-semibold ${isSelecting ? 'border-ink bg-ink text-ground' : 'border-control-edge hover:border-ink'} ${className}`}
         >

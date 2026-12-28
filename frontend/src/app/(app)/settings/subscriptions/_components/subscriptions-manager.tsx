@@ -7,7 +7,7 @@ import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
 import type { Route } from 'next';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useDeferredValue, useEffect, useEffectEvent, useRef } from 'react';
+import { use, useDeferredValue, useEffect, useEffectEvent, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { needsAttention } from '@/app/(app)/_lib/feed-status';
 import { focusHeadingIfLost } from '@/app/(app)/_lib/focus-page-heading';
@@ -35,7 +35,7 @@ import {
     type ManagerView,
 } from '../_lib/manager-view';
 import { categoryKey, feedKey, focusLibraryRow } from '../_lib/focus-library-row';
-import { layoutSources, resolveLayout } from '../../../_lib/resolve-layout';
+import { layoutSources, resolveLayout, StartLayoutContext } from '../../../_lib/resolve-layout';
 import { useScreenLibrary } from '../../../_lib/shared-library';
 import { plural } from '../../_lib/plural';
 import { SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
@@ -43,6 +43,7 @@ import { useManagerRename } from '../_hooks/use-manager-rename';
 import { useManagerRowActions } from '../_hooks/use-manager-row-actions';
 import { useSayCount } from '../_hooks/use-say-count';
 import { useSelectMode } from '../_hooks/use-select-mode';
+import { useTourJob } from '../_hooks/use-tour-job';
 import { AllItemsView } from './all-items-view';
 import { CategoriesList } from './categories-list';
 import { FeedsList } from './feeds-list';
@@ -79,6 +80,7 @@ function Manager() {
     const { categories, subscriptions } = library;
     const router = useRouter();
     const { data: preferences } = useQuery(preferencesQuery);
+    const startLayout = use(StartLayoutContext);
     const query = parseManagerQuery(useSearchParams());
     const settings = useSettingsStore();
     const { actions } = settings.getState();
@@ -116,6 +118,14 @@ function Manager() {
     const categoryList = query.view === 'categories' ? categoryRows(allCategories, feeds, query, deferredSearch) : [];
     const feedList = query.view === 'feeds' ? feedRows(feeds, allCategories, query, deferredSearch) : [];
     const shownKeys = shownRowKeys(query.view, { groups, categoryList, feedList });
+
+    useTourJob({
+        feeds: subscriptions.state.status === 'ready' && categories.state.status === 'ready' ? feeds : null,
+        feedKeys: query.view === 'categories' ? null : shownKeys,
+        setSelecting,
+        showFeeds: () => router.replace(SUBSCRIPTIONS_PAGE, { scroll: false }),
+    });
+
     const shownSelected = shownKeys.filter((key) => selected.has(key)).length;
     const selectAll = {
         label: { all: 'Select every feed shown', categories: 'Select every category shown', feeds: 'Select every feed shown' }[query.view],
@@ -156,7 +166,7 @@ function Manager() {
 
     // Each feed's unread count and every row's layout, read once from the lists the cache holds.
     const unread = unreadByFeed(categories.state);
-    const sources = layoutSources({ categories: categories.state, subscriptions: subscriptions.state, preferences });
+    const sources = layoutSources({ categories: categories.state, subscriptions: subscriptions.state, preferences }, startLayout);
     const layoutOf = (scope: ScopeIds) => resolveLayout(scope, sources);
     const kit: RowKit = { renameForm, categoryMenu, feedMenu, fieldColor, categoryName, unreadOf: (feedId) => unread.get(feedId) ?? 0, layoutOf, destinations };
 

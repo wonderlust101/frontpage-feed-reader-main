@@ -15,7 +15,7 @@ afterAll(async () => {
     await server.close();
 });
 
-const DEFAULTS = { preferences: { layout: 'list', uncategorizedLayout: null } };
+const DEFAULTS = { preferences: { layout: 'list', uncategorizedLayout: null, isLayoutPicked: false, seen: [] } };
 
 describe('/api/preferences signed out', () => {
     test.each(['GET', 'PATCH'])('%s → 401 unauthorized', async (method) => {
@@ -47,7 +47,7 @@ describe('/api/preferences signed in', () => {
 
         expect(res.status).toBe(200);
         expect(((await res.json()) as PreferencesResponse).preferences.layout).toBe('cards');
-        expect(await (await reader.get('/api/preferences')).json()).toEqual({ preferences: { layout: 'cards', uncategorizedLayout: null } });
+        expect(await (await reader.get('/api/preferences')).json()).toEqual({ preferences: { layout: 'cards', uncategorizedLayout: null, isLayoutPicked: true, seen: [] } });
     });
 
     test('PATCH { layout: "grid" } → 400 bad_request, and nothing is saved', async () => {
@@ -66,13 +66,32 @@ describe('/api/preferences signed in', () => {
         const res = await reader.send('PATCH', '/api/preferences', { uncategorizedLayout: 'media' });
 
         expect(res.status).toBe(200);
-        expect(await (await reader.get('/api/preferences')).json()).toEqual({ preferences: { layout: 'list', uncategorizedLayout: 'media' } });
+        expect(await (await reader.get('/api/preferences')).json()).toEqual({ preferences: { layout: 'list', uncategorizedLayout: 'media', isLayoutPicked: false, seen: [] } });
     });
 
     test('PATCH { uncategorizedLayout: "grid" } → 400 bad_request, and nothing is saved', async () => {
         const reader = await signUp(server.url);
 
         const res = await reader.send('PATCH', '/api/preferences', { uncategorizedLayout: 'grid' });
+
+        expect(res.status).toBe(400);
+        expect(((await res.json()) as { error: { code: string } }).error.code).toBe('bad_request');
+        expect(await (await reader.get('/api/preferences')).json()).toEqual(DEFAULTS);
+    });
+
+    test('PATCH { seen } → 200, and a later GET gives it with no layout picked', async () => {
+        const reader = await signUp(server.url);
+
+        const res = await reader.send('PATCH', '/api/preferences', { seen: ['welcome', 'welcome'] });
+
+        expect(res.status).toBe(200);
+        expect(await (await reader.get('/api/preferences')).json()).toEqual({ preferences: { ...DEFAULTS.preferences, seen: ['welcome'] } });
+    });
+
+    test('PATCH { seen: ["tour-guide"] } → 400 bad_request, and nothing is saved', async () => {
+        const reader = await signUp(server.url);
+
+        const res = await reader.send('PATCH', '/api/preferences', { seen: ['tour-guide'] });
 
         expect(res.status).toBe(400);
         expect(((await res.json()) as { error: { code: string } }).error.code).toBe('bad_request');

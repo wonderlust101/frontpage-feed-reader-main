@@ -31,6 +31,7 @@ import { CardListItem } from './card-list-item';
 import { ListEnd } from './list-end';
 import { ListLoadError, readFailure } from './list-load-error';
 import { MediaListRow } from './media-list-row';
+import { NoFeeds } from './no-feeds';
 import { useLibrarySource } from '../_lib/library-source';
 import { UnreadCountContext } from '../_lib/unread-count';
 
@@ -288,6 +289,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
         return (
             <ListEmpty
                 addFeed={<AddFeedButton className="justify-center max-sm:w-full" />}
+                noFeeds={scope.kind === 'all' ? <NoFeeds /> : undefined}
                 kind={kind}
                 isGuest={source.isGuest}
                 name={name}

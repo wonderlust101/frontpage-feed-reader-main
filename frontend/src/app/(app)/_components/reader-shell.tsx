@@ -3,7 +3,7 @@
 // The signed-in shell: it unwraps the reader's lists streamed from the layout and owns the sidebar's edits (create,
 // rename, recolor, pin, arrange, delete with Undo); the README's "The sidebar" section describes each.
 
-import { UNCATEGORIZED, type CategoryColor } from '@frontpage/shared';
+import { UNCATEGORIZED, type CategoryColor, type PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { startTransition, use, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -26,7 +26,7 @@ import { leastUsedField } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, type SidebarSort } from '@/features/categories/sidebar-sort';
 import type { ItemScope } from '@/features/items/items-query';
 import { SortMenu } from '@/features/categories/components/sort-menu';
-import { CHANGE_EMAIL_HREF, CHANGE_PASSWORD_HREF, DELETE_ACCOUNT_HREF, DISCOVER_PAGE, isDiscoverPath, isSettingsPath, READER_HOME, readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
+import { CHANGE_EMAIL_HREF, CHANGE_PASSWORD_HREF, DELETE_ACCOUNT_HREF, DISCOVER_PAGE, isDiscoverPath, isSettingsPath, READER_HOME, readerCategoryHref, SETTINGS_HOME, WELCOME_PAGE } from '@/lib/routes';
 import { addFeedCommand, AddFeedButton, AddFeedContext, AddFeedDialog, type AddFeedOptions, type OpenAddFeed } from './add-feed';
 import type { AddedFeed } from './add-feed-dialog';
 import { ArrangeTip } from './arrange-tip';
@@ -53,6 +53,7 @@ import { usePageLayout } from '../_hooks/use-page-layout';
 import { useReaderLibrary } from '../_hooks/use-reader-library';
 import { LibrarySourceContext } from '../_lib/library-source';
 import { READER_SOURCE } from '../_lib/reader-source';
+import { StartLayoutContext } from '../_lib/resolve-layout';
 import { useSidebarRename } from '../_hooks/use-sidebar-rename';
 import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
 import { usePathScope } from '../_hooks/use-reader-list';
@@ -62,6 +63,8 @@ import { SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sideb
 interface ReaderShellLists extends ReaderLists {
     sidebarSort: SidebarSort;
     readerKey: string;
+    verifyFor: string | null;
+    startLayout: PageLayout;
 }
 
 interface ReaderShellProps {
@@ -87,23 +90,25 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     return (
         <ReaderSession key={initial.readerKey} lists={initial}>
             <LibrarySourceContext value={READER_SOURCE}>
-                <FeedbackProvider>
-                    <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
-                        <ReaderNavStoreProvider>
-                            <ShellToastHost>
-                                <ReaderShellContent account={account} readerKey={initial.readerKey}>
-                                    {children}
-                                </ReaderShellContent>
-                            </ShellToastHost>
-                        </ReaderNavStoreProvider>
-                    </SidebarStoreProvider>
-                </FeedbackProvider>
+                <StartLayoutContext value={initial.startLayout}>
+                    <FeedbackProvider>
+                        <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
+                            <ReaderNavStoreProvider>
+                                <ShellToastHost>
+                                    <ReaderShellContent account={account} readerKey={initial.readerKey} verifyFor={initial.verifyFor}>
+                                        {children}
+                                    </ReaderShellContent>
+                                </ShellToastHost>
+                            </ReaderNavStoreProvider>
+                        </SidebarStoreProvider>
+                    </FeedbackProvider>
+                </StartLayoutContext>
             </LibrarySourceContext>
         </ReaderSession>
     );
 }
 
-function ReaderShellContent({ account, readerKey, children }: { account: ReactNode; readerKey: string; children: ReactNode }) {
+function ReaderShellContent({ account, readerKey, verifyFor, children }: Pick<ReaderShellLists, 'readerKey' | 'verifyFor'> & { account: ReactNode; children: ReactNode }) {
     const sidebar = useSidebarStore();
     const client = useQueryClient();
     // Made once for every screen in the shell. The sidebar's actions put focus on its own rows; Settings binds its own.
@@ -193,7 +198,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
 
         // Discover puts the focus on the card's Follow itself.
         if (href !== CHANGE_EMAIL_HREF && href !== CHANGE_PASSWORD_HREF && href !== DELETE_ACCOUNT_HREF && !href.startsWith(`${DISCOVER_PAGE}?`))
-            focusPageHeading({ href });
+            focusPageHeading({ href, unlessAsked: true });
     }
 
     // `focusAt`: the rows to focus, the first one on screen (by its key where its href shows twice: a pinned feed's copy).
@@ -312,8 +317,12 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
         </>
     );
 
+    // The welcome stands alone: it has its own header, <main> and messages.
+    if (pathname === WELCOME_PAGE)
+        return <ReaderProviders library={library} shared={shared} verifyFor={verifyFor}>{children}</ReaderProviders>;
+
     return (
-        <ReaderProviders library={library} shared={shared}>
+        <ReaderProviders library={library} shared={shared} verifyFor={verifyFor}>
             <ArrangeKitContext value={DRAG_KIT}>
                 <AddFeedContext value={openAddFeed}>
                     <SettingsBackContext value={back}>

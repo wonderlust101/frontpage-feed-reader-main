@@ -16,15 +16,17 @@ withDom();
 
 const isShown = () => screen.queryByRole('region', { name: 'Email verification' }) !== null;
 
-test('it is in the server’s HTML, and goes once the reader is verified, though the page’s copy is older', async () => {
+test('it is in the server’s HTML, and makes room for the next note once the reader is verified, though the page’s copy is older', async () => {
     const client = createQueryClient();
-    const page = <QueryClientProvider client={client}><ReaderVerifyNotice user={ADA} /></QueryClientProvider>;
+    const page = <QueryClientProvider client={client}><ReaderVerifyNotice user={ADA} next={<p>What Comes Next</p>} /></QueryClientProvider>;
 
     expect(renderToString(page)).toContain('Verify your email');
     render(page);
     expect(isShown()).toBe(true);
+    expect(screen.queryByText('What Comes Next')).toBeNull();
 
     act(() => void client.setQueryData<SessionUser>(sessionUserKey(ADA.id), { ...ADA, email: 'new@example.com', emailVerified: true }));
 
     await waitFor(() => expect(isShown()).toBe(false));
+    screen.getByText('What Comes Next');
 });

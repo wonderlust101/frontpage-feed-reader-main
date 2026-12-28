@@ -53,6 +53,21 @@ describe('focusPageHeading', () => {
         expect(document.activeElement).not.toBe(heading);
     });
 
+    test.each([
+        ['the tour’s question, which came with the page, keeps it', '<span class="hint-pages"></span>', false],
+        ['a step of the page before doesn’t', '', true],
+    ])('unless asked: %s', async (_what, pages, isTaken) => {
+        history.replaceState(null, '', '/feed/asked');
+        focusPageHeading({ href: '/feed/asked', unlessAsked: true });
+
+        const heading = drawPage('Asked feed');
+
+        document.body.insertAdjacentHTML('beforeend', `<div class="hint-bubble" tabindex="-1">${pages}</div>`);
+        document.querySelector<HTMLElement>('.hint-bubble')?.focus();
+        await frame();
+        expect(document.activeElement === heading).toBe(isTaken);
+    });
+
     test('only if focus was lost: leaves focus that something else took meanwhile', async () => {
         history.replaceState(null, '', '/feed/taken');
         focusPageHeading({ href: '/feed/taken', onlyIfLost: true });

@@ -36,7 +36,7 @@ const FOLLOW_TILTS: Partial<Record<keyof typeof SIZES, number>> = { name: -4, as
 const TILTS = [-7, -5, -3, 3, 5, 7];
 
 // The same seed always leans the same way, with no stored state.
-function tiltFor(seed: string): number {
+export function tiltFor(seed: string): number {
     let hash = 0;
 
     for (const char of seed)

@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { buttonClassName } from '@/components/ui/button';
 import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline } from '@/features/items/components/article-view';
 import { BRAND_FIELD } from '@/features/categories/fields';
 import { HOME_NAME } from '@/lib/home-name';
@@ -36,6 +38,15 @@ export function PatternsSection() {
                 description={`A header over a sidebar, one frame lighter toward what you read in. The header holds the sections once there are two (the current one in a paper box), the current category as its color tag, search (Ctrl or ⌘ + K) and the account, or a guest’s Sign in and outlined Create account. The sidebar collapses away with its button or [, and a guest finds what an account adds at its foot. Category names wrap rather than being cut, and the selected category shows its color in its row, the header and the title. Signed in, + New beside the heading opens a form at the top of the sidebar (a name, a colour already picked), Uncategorized sits under ${HOME_NAME} with an inbox icon, and each row’s ⋯ menu offers Rename (in place, or F2), Change color and Delete, which asks first and then offers Undo (or Ctrl or ⌘ + Z); a guest can recolor. Below lg it all moves into a drawer, and a toast moves into it too.`}
             >
                 <AppShellDemo />
+            </Specimen>
+
+            <Specimen
+                title="Welcome"
+                description="What a new reader sees first: six moods to pick from, then the feeds those moods bring, and a small front page that fills up beside them. It is one design from a phone to a large screen, so it has a page of its own here. Made-up feeds and stories; Follow and Skip fail the first time, to show their message."
+            >
+                <Link href="/design-system/welcome" className={buttonClassName('secondary')}>
+                    Open the Welcome
+                </Link>
             </Specimen>
 
             <div className="grid gap-14 xl:grid-cols-2 xl:gap-x-10">

@@ -77,6 +77,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
                 type="button"
                 aria-haspopup="dialog"
                 data-drawer-open
+                data-tour="menu-button"
                 onClick={open}
                 onFocus={() => (isOpenerFocused.current = true)}
                 onBlur={(event) => {

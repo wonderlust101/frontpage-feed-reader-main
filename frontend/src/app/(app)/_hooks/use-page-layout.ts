@@ -4,8 +4,9 @@
 // the menu or another tab all read one source. List until a list the server couldn't read arrives.
 
 import { useQuery } from '@tanstack/react-query';
+import { use } from 'react';
 import type { ItemScope } from '@/features/items/items-query';
-import { layoutSources, pageName, resolveLayout, type ResolvedLayout } from '../_lib/resolve-layout';
+import { layoutSources, pageName, resolveLayout, StartLayoutContext, type ResolvedLayout } from '../_lib/resolve-layout';
 import { useLibrarySource } from '../_lib/library-source';
 
 export function usePageLayout(scope: ItemScope): ResolvedLayout & { pageName: string } {
@@ -14,7 +15,7 @@ export function usePageLayout(scope: ItemScope): ResolvedLayout & { pageName: st
     const { data: subscriptions } = useQuery(source.subscriptions);
     const { data: preferences } = useQuery(source.preferences);
 
-    const sources = layoutSources({ categories, subscriptions, preferences });
+    const sources = layoutSources({ categories, subscriptions, preferences }, use(StartLayoutContext));
     const resolved = resolveLayout(scope, sources);
     const isMissingList = !categories || !subscriptions || !preferences;
 

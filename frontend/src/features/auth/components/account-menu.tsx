@@ -1,11 +1,13 @@
-// The signed-in reader's account menu in the header and the drawer's account row: Settings first, then the account's
-// own pages, and Sign out as a quiet item under a rule, so the everyday links lead.
+// The signed-in reader's account menu in the header and the drawer's account row: the tour and Settings, then Sign out as
+// a quiet item under a rule, so the everyday links lead.
 
 import type { Route } from 'next';
 import type { SessionUser } from '@frontpage/shared';
+import type { MouseEvent } from 'react';
 import { PopoverMenu } from '@/components/ui/popover-menu';
 import { Icon } from '@/components/ui/icon';
 import { TextLink } from '@/components/ui/text-link';
+import { READER_HOME } from '@/lib/routes';
 import { initialsOf } from '../initials';
 import { ACCOUNT_TRIGGER_CLASSES, AccountTrigger } from './account-trigger';
 import { SignOutButton } from './sign-out-button';
@@ -13,9 +15,11 @@ import { SignOutButton } from './sign-out-button';
 interface AccountMenuProps {
     user: Pick<SessionUser, 'name' | 'email' | 'emailVerified'>;
     settingsHref: Route;
+    // As its link leads to the front page, where the tour starts. None where there is no tour (/design-system).
+    onTakeTour?: (event: MouseEvent) => void;
 }
 
-export function AccountMenu({ user, settingsHref }: AccountMenuProps) {
+export function AccountMenu({ user, settingsHref, onTakeTour }: AccountMenuProps) {
     const avatar = (
         <span aria-hidden="true" className="grid aspect-square min-h-9 min-w-9 max-h-[calc(var(--shell-header-h)-0.5rem)] flex-none place-items-center rounded-full border-[1.5px] border-control-edge bg-ground-2 text-meta font-bold text-ink">
             {initialsOf(user.name, user.email)}
@@ -55,6 +59,13 @@ export function AccountMenu({ user, settingsHref }: AccountMenuProps) {
                 </p>
             )}
             <ul className="mt-3 border-t border-edge pt-1 in-data-[account=row]:[div+&]:mt-0 in-data-[account=row]:[div+&]:border-t-0 in-data-[account=row]:[div+&]:pt-0">
+                {onTakeTour && (
+                    <li>
+                        <TextLink href={READER_HOME} onClick={onTakeTour} standalone className="text-ui">
+                            Take the Tour
+                        </TextLink>
+                    </li>
+                )}
                 <li>
                     <TextLink href={settingsHref} standalone className="text-ui">
                         Settings

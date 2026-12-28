@@ -205,7 +205,7 @@ describe('ReaderListPage', () => {
         expect(document.activeElement === screen.getByRole('heading', { level: 1 })).toBe(true);
 
         // Marked, each until it is read.
-        const marks = () => screen.getAllByRole('article').map((row) => row.querySelector('time')?.parentElement?.textContent?.includes('New'));
+        const marks = () => screen.getAllByRole('article').map((row) => row.querySelector('.dot-and-time')?.parentElement?.textContent?.includes('New'));
 
         expect(marks()).toEqual([true, true, false]);
         await act(async () => markCachedItems(client, ['New 2'], true));
@@ -308,7 +308,7 @@ describe('ReaderListPage', () => {
     });
 
     test('with Media set, the server draws the list in Media: its skeleton too, whether the first page is in or not', () => {
-        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: { preferences: { layout: 'media', uncategorizedLayout: null } } });
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: { preferences: { layout: 'media', uncategorizedLayout: null, isLayoutPicked: true, seen: [] } } });
 
         const skeletons = [firstPage(), new Promise<null>(() => {})].map((first) => {
             const host = document.createElement('div');

@@ -8,6 +8,7 @@ import type { Route } from 'next';
 import type { ReactNode } from 'react';
 import { ArticleRow, ROW_ACTIONS_CLEARANCE, ROW_GRID, type ArticleTarget } from '../../../../src/features/items/components/article-row';
 import { found } from '../../../helpers/reader';
+import { ReadDot } from '../../../../src/features/items/components/read-dot';
 import type { RowTime } from '../../../../src/features/items/day-groups';
 
 withDom();
@@ -65,10 +66,28 @@ describe('ArticleRow', () => {
         );
         const { container, rerender } = render(row(true));
 
-        expect(container.querySelector('time')?.parentElement?.textContent).toBe('2h ago · New');
+        expect(container.querySelector('.dot-and-time')?.parentElement?.textContent).toBe('2h ago · New');
         expect(container.querySelector('[data-lead]')?.textContent).toBe('2h ago · New');
         rerender(row(false));
         expect(container.textContent).not.toContain('New');
+    });
+
+    test("the tour's first step finds the dot and its time in one box, only while the article is unread", () => {
+        const row = (isRead: boolean) => (
+            <ul>
+                <ArticleRow item={item({ isRead })} time={TIME} target={READER} hasOriginal status={<ReadDot isRead={isRead} />}>
+                    {BYLINE}
+                </ArticleRow>
+            </ul>
+        );
+        const { container, rerender } = render(row(false));
+        const named = () => Array.from(container.querySelectorAll('[data-tour="story-dot"]'));
+
+        // The time cell, and the mid-width line's copy.
+        expect(named().map((box) => [box.querySelectorAll('.read-dot').length, box.textContent])).toEqual([[1, '2h ago'], [1, '2h ago']]);
+
+        rerender(row(true));
+        expect(named()).toEqual([]);
     });
 
     test('the title links to the reader in the same tab', () => {
@@ -174,7 +193,7 @@ describe('ArticleRow', () => {
 
         expect([...slot.classList].filter((name) => /^@(max|min)-\[[^\]]+\]:(hidden|invisible)$/.test(name))).toEqual([]);
         expect(ROW_ACTIONS_CLEARANCE).toBe('@max-[34em]:pr-[calc(2.75rem+2rem)]');
-        expect(found(container.querySelector('time')?.parentElement ?? undefined).classList.contains('@max-[34em]:pr-[calc(2.75rem+2rem)]')).toBe(true);
+        expect(found(container.querySelector('.dot-and-time')?.parentElement ?? undefined).classList.contains('@max-[34em]:pr-[calc(2.75rem+2rem)]')).toBe(true);
     });
 
     test('the Open sticker is gone', () => {
@@ -307,7 +326,7 @@ describe('ArticleRow', () => {
 
         expect(container.querySelector('[data-lead]')?.getAttribute('aria-hidden')).toBe('true');
         expect(container.querySelectorAll('time')).toHaveLength(1);
-        expect(container.querySelector('time')?.parentElement?.className).toContain('@min-[34em]:@max-[48em]:sr-only');
+        expect(container.querySelector('.dot-and-time')?.parentElement?.className).toContain('@min-[34em]:@max-[48em]:sr-only');
     });
 
     // E3: title, byline and summary share one width (measured in the browser, as are AC-6's hit areas).

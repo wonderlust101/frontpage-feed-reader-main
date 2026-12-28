@@ -106,7 +106,7 @@ export function useGuestLibrary(): { readActions: ReadActions; layoutActions: La
         if (relaid.subscriptions)
             client.setQueryData<SubscriptionListResponse>(SUBSCRIPTIONS_KEY, relaid.subscriptions);
 
-        const { lead, message } = doneWords(scope, layout, readLayoutSources(client));
+        const { lead, message } = doneWords(scope, layout, readLayoutSources(client, 'list'));
 
         toasts.announce(`${lead} ${message}`);
 

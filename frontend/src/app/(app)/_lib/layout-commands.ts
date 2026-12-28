@@ -14,7 +14,8 @@ export function layoutCommands(scope: ItemScope, pageName: string, { layout, own
     const set = (next: PageLayout | null) => () => void setPageLayout(scope, next, () => focusPageHeading({ href: window.location.pathname }));
     const command = (value: PageLayout, detail?: string, run = set(value)): ShellCommand => ({ label: `Layout for ${pageName}: ${layoutName(value)}`, icon: LAYOUT_ICONS[value], detail, run });
     const following = own === null && parent;
-    const current = following ? command(layout, `Follows ${parent.name} · Enter keeps ${layoutName(layout)} here`) : command(layout, 'Current', () => {});
+    // On a new reader's Front Page, with none of its own yet, the one showing can still be picked.
+    const current = following ? command(layout, `Follows ${parent.name} · Enter keeps ${layoutName(layout)} here`) : command(layout, 'Current', own === null ? set(layout) : () => {});
     // The switcher's order, whichever is current, so the choices sit in the same place on every page.
     const choices = PAGE_LAYOUTS.map((value) => (value === layout ? current : command(value)));
     const same: ShellCommand[] =

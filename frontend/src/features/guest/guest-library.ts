@@ -1,7 +1,7 @@
 // A guest's library in the signed-in shapes the shared screens read: each catalogue feed as a healthy subscription, the
 // catalogue's categories with the device's unread counts, and the page layouts from the cookie.
 
-import { CATEGORY_COLORS, type CategoryColor, type CategoryListResponse, type GuestFeedListResponse, type GuestFeedSummary, type ItemCountsResponse, type PreferencesResponse, type SubscriptionListResponse } from '@frontpage/shared';
+import { CATEGORY_COLORS, HINTS, type CategoryColor, type CategoryListResponse, type GuestFeedListResponse, type GuestFeedSummary, type ItemCountsResponse, type PreferencesResponse, type SubscriptionListResponse } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import type { GuestLayouts } from './guest-layouts';
 
@@ -78,7 +78,8 @@ export function guestCategories(feeds: readonly GuestFeedSummary[], layouts: Gue
 }
 
 export function guestPreferences(layouts: GuestLayouts): PreferencesResponse {
-    return { preferences: { layout: layouts.get('all') ?? 'list', uncategorizedLayout: null } };
+    // Guests get no welcome, tours or tips, and their list is never swapped for pictures.
+    return { preferences: { layout: layouts.get('all') ?? 'list', uncategorizedLayout: null, isLayoutPicked: true, seen: [...HINTS] } };
 }
 
 // The lists with each page's layout from `layouts` (after a change), everything else kept.

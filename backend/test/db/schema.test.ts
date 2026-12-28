@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { eq, sql } from 'drizzle-orm';
 import { bookmarks, categories, feedIcons, feeds, imageThumbnails, itemReadStates, items, subscriptions, userPreferences, users } from '../../src/db/schema';
+import { readPreferences } from '../../src/modules/preferences/preferences.service';
 import { createTestDb } from '../helpers/test-db';
 import { newFeed, newUser, uniqueSlug } from '../helpers/factories';
 
@@ -171,7 +172,7 @@ describe('checks and unique names', () => {
 
         const [defaults] = await testDb.db.insert(userPreferences).values({ userId: user }).returning();
 
-        expect(defaults).toMatchObject({ layout: 'list', refreshIntervalMinutes: 30, itemOrder: 'newest', showRead: true });
+        expect(defaults).toMatchObject({ layout: null, seen: [], refreshIntervalMinutes: 30, itemOrder: 'newest', showRead: true });
     });
 
     test('layout columns accept only list, media or cards, and the nullable ones accept null', async () => {
@@ -188,8 +189,8 @@ describe('checks and unique names', () => {
         await testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'B', position: 0, layout: null });
         await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: user, feedId, layout: null });
 
-        // Every column takes media and cards (list is the defaults above).
-        for (const value of ['media', 'cards'] as const) {
+        // Every column takes all three layouts.
+        for (const value of ['list', 'media', 'cards'] as const) {
             const reader = await newUser(testDb.db);
 
             await testDb.db.insert(userPreferences).values({ userId: reader, layout: value, uncategorizedLayout: value });
@@ -331,5 +332,42 @@ describe('migration 0016, slugs and short ids', () => {
         `);
 
         expect(rows.map((row) => row.is_nullable)).toEqual(['NO', 'NO', 'NO']);
+    });
+});
+
+// Migration 0017: accounts from before the release have seen every hint but the Discover tip, and their list stays a list.
+describe('migration 0017, what a reader has seen', () => {
+    const SEEN = ['welcome', 'tour-front-page', 'tour-article', 'tour-subscriptions', 'tip-category', 'tip-feed', 'tip-add-feed'];
+    const [without, picked] = [crypto.randomUUID(), crypto.randomUUID()];
+    let old: Awaited<ReturnType<typeof createTestDb>>;
+
+    beforeAll(async () => {
+        old = await createTestDb({ upTo: '0016_short_urls' });
+
+        for (const id of [without, picked])
+            await old.db.execute(sql`insert into users (id, name, email) values (${id}, 'R', ${`${id}@example.com`})`);
+
+        await old.db.execute(sql`insert into user_preferences (user_id, layout, show_read) values (${picked}, 'cards', false)`);
+        await old.applyRemaining();
+    });
+
+    afterAll(async () => {
+        await old.close();
+    });
+
+    const rowOf = async (userId: string) => (await old.db.select().from(userPreferences).where(eq(userPreferences.userId, userId)))[0];
+
+    test('a reader without a row gets one, with the list and seven hints seen', async () => {
+        expect(await rowOf(without)).toMatchObject({ layout: 'list', seen: SEEN });
+    });
+
+    test('a reader with a row keeps its values', async () => {
+        expect(await rowOf(picked)).toMatchObject({ layout: 'cards', showRead: false, seen: SEEN });
+    });
+
+    test('someone who signs up afterwards has seen nothing and picked nothing', async () => {
+        const later = await newUser(old.db);
+
+        expect(await readPreferences(old.db, later)).toEqual({ layout: 'list', uncategorizedLayout: null, isLayoutPicked: false, seen: [] });
     });
 });

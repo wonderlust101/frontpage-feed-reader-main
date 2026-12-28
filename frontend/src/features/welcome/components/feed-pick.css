@@ -1,0 +1,206 @@
+/* A feed's sticker and the welcome's lemon check box. The sheet (tear-sheet.css) says how far they stand from each other. */
+@layer components {
+    .feed-pick {
+        --face: 4rem;
+
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+        font-size: var(--text-ui);
+        font-weight: 600;
+        line-height: 1.2;
+        cursor: pointer;
+    }
+
+    /* Off: flat on the sheet inside a dashed line, a little paper round its icon. */
+    .feed-pick-face {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        flex: none;
+        width: var(--face);
+        height: var(--face);
+        overflow: hidden;
+        padding: 4px;
+        border: 2px dashed color-mix(in oklab, var(--welcome-edge) 50%, transparent);
+        border-radius: var(--radius-stage);
+        background: var(--color-paper) content-box;
+        color: var(--color-on-field);
+        font: 700 calc(var(--face) * 0.42) / 1 var(--font-display);
+        transition:
+            rotate 300ms var(--ease-out),
+            translate 300ms var(--ease-out),
+            box-shadow 200ms var(--ease-out);
+    }
+
+    .feed-pick-icon {
+        display: grid;
+        place-items: center;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+        margin: 2px;
+        border-radius: 8px;
+    }
+
+    .feed-pick-face[data-on] {
+        padding: 3px;
+        border: 2.5px solid var(--color-on-field);
+        background-clip: border-box;
+        box-shadow: 2px 2px 0 var(--color-slab);
+        rotate: var(--lean);
+    }
+
+    .feed-pick-face[data-on] > .feed-pick-icon {
+        margin: 0;
+    }
+
+    /* A long name may reach into the gap, but breaks before it touches its neighbor's. */
+    .feed-pick-name {
+        min-width: 0;
+        max-width: calc(100% + var(--between) - 2px);
+        min-height: 2lh;
+    }
+
+    .tear-rest .feed-pick:not(:has(:checked)) .feed-pick-name {
+        color: var(--color-ink-2);
+        font-weight: 400;
+    }
+
+    .feed-pick-busy {
+        display: inline-block;
+        padding-inline: 0.4375rem;
+        border: 1px solid var(--color-control-edge);
+        border-radius: 5px;
+        color: var(--color-ink-2);
+        font-size: var(--text-meta);
+        white-space: nowrap;
+    }
+
+    .pick-box {
+        flex: none;
+        width: 1.5rem;
+        height: 1.5rem;
+        border: 2px dashed color-mix(in oklab, var(--color-ink) 62%, transparent);
+        border-radius: 7px;
+        appearance: none;
+        cursor: pointer;
+        /* A feed's box stands on its corner: its sticker and its name come into view with it. */
+        scroll-margin-block: 2rem calc(var(--welcome-bar-h, 0px) + 4.5rem + 2.5rem * var(--text-scale));
+        transition:
+            scale 300ms var(--spring-press),
+            rotate 300ms var(--spring-press),
+            background-color 120ms;
+    }
+
+    .pick-box:is(:checked, [data-mixed]) {
+        border: 2px solid var(--color-on-field);
+        background: var(--color-field-lemon)
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%230a0a0a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 10.5l3.75 3.75L15.5 6'/%3E%3C/svg%3E")
+            center / 1.125rem no-repeat;
+        rotate: -5deg;
+    }
+
+    .pick-box[data-mixed] {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%230a0a0a' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 10h10'/%3E%3C/svg%3E");
+    }
+
+    .feed-pick > .pick-box {
+        position: absolute;
+        top: -0.625rem;
+        left: calc(var(--face) - 0.5625rem);
+        z-index: 2;
+        border-radius: var(--radius-tag);
+    }
+
+    .feed-pick > .pick-box:not(:checked) {
+        background: light-dark(var(--color-paper), var(--color-ground-2));
+    }
+
+    @media (hover: hover) {
+        :is(.tear-label, .feed-pick):hover > .pick-box:not(:checked) {
+            border-style: solid;
+            border-color: var(--color-ink);
+        }
+
+        .feed-pick:hover .feed-pick-face {
+            box-shadow: 4px 4px 0 var(--color-slab);
+        }
+    }
+
+    /* The whole label shows the keyboard, as it is all to press. */
+    :is(.tear-label, .feed-pick):has(:focus-visible) {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+        border-radius: var(--radius-control);
+        box-shadow: 0 0 0 5px var(--color-focus-halo);
+    }
+
+    .pick-box:focus-visible {
+        outline: none;
+        box-shadow: none;
+    }
+
+    @media (width < 115rem) {
+        .feed-pick {
+            --face: 3.5rem;
+
+            font-size: calc(0.875rem * var(--text-scale));
+        }
+
+        .feed-pick-busy {
+            padding-inline: 0.25rem;
+            font-size: calc(0.875rem * var(--text-scale));
+        }
+    }
+
+    @container sheet (width < 40.75em) {
+        .feed-pick-name {
+            min-height: 0;
+        }
+    }
+
+    @media (width < 22.5rem) {
+        .feed-pick-name {
+            max-width: 100%;
+            overflow-wrap: anywhere;
+        }
+
+        .feed-pick-busy {
+            white-space: normal;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        :where(:root:not([data-motion='reduce'])) .feed-pick {
+            transition: scale 150ms var(--ease-out);
+        }
+
+        :where(:root:not([data-motion='reduce'])) .feed-pick:active {
+            scale: 0.97;
+        }
+
+        :where(:root:not([data-motion='reduce'])) :is(.tear-label, .feed-pick):active > .pick-box {
+            scale: 0.86;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+        :where(:root:not([data-motion='reduce'])) .feed-pick:hover .feed-pick-face {
+            translate: -1px -2px;
+        }
+    }
+
+    @media (forced-colors: active) {
+        .pick-box {
+            appearance: auto;
+            rotate: none;
+        }
+
+        .feed-pick-face {
+            border-color: CanvasText;
+        }
+    }
+}

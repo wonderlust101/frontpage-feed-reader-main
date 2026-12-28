@@ -27,7 +27,8 @@
 /* What a group holds, or has the pointer or focus on. Tailwind's group-has-* says the same as "anything in a group that */
 /* has …", and the browser then checks every element on the page again after each small change; these name what they style. */
 @custom-variant row-focus (:where(.group\/row):has(:focus-visible) &);
-@custom-variant row-menu-open (:where(.group\/row):has(:popover-open) &);
+/* Also while the tour points at the row's menu. */
+@custom-variant row-menu-open (:where(.group\/row):has(:popover-open, [data-hinted]) &);
 @custom-variant row-menu-hover (:where(.group\/row):has(.row-menu-trigger:hover) &);
 @custom-variant row-menu-focus (:where(.group\/row):has(.row-menu-trigger:focus-visible) &);
 @custom-variant line-quiet (:where(.group\/line):has([data-quiet-bar]) &);

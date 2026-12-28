@@ -1,0 +1,410 @@
+/* The strip of moods: one piece of paper with the sheet's own tear lines between the pieces. The strip as a whole is raised, so it */
+/* can be pressed; the open piece is torn loose and lies flat in its color. Where the pieces don't fit in a row they become a block of */
+/* stamps, never with a hole in it. It goes by the sheet's width in the reader's own text size (em), not the screen's. */
+@layer components {
+    .mood-strip {
+        --perforation: 2px dashed color-mix(in oklab, var(--welcome-edge) 38%, transparent);
+
+        position: relative;
+        z-index: 3;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: stretch;
+        width: fit-content;
+        max-width: 100%;
+        margin-bottom: 0.625rem;
+        border: 1.5px solid var(--welcome-edge);
+        border-radius: var(--radius-control);
+        background: light-dark(var(--color-paper), var(--color-ground-2));
+        box-shadow: var(--shadow-slab);
+    }
+
+    .mood-tab {
+        --mark: 2.25rem;
+
+        position: relative;
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 3.25rem;
+        padding: 0.125rem 1rem 0.125rem 0.75rem;
+        isolation: isolate;
+        color: var(--color-ink);
+        text-align: left;
+        scroll-margin-block: 1rem calc(var(--welcome-bar-h, 0px) + 1rem);
+    }
+
+    .mood-tab-name,
+    .next-mood-name {
+        flex: 0 1 auto;
+        min-width: 0;
+        font: 700 calc(1rem * var(--text-scale)) / 1.1 var(--font-display);
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+    }
+
+    .mood-tab .mood-sticker,
+    .next-mood .mood-sticker {
+        border-width: 1.5px;
+    }
+
+    .mood-tab .mood-sticker {
+        transition:
+            rotate 140ms var(--ease-out),
+            scale 140ms var(--ease-out),
+            background-color 140ms var(--ease-out),
+            border-color 140ms var(--ease-out);
+    }
+
+    .mood-tab[data-none] .mood-sticker {
+        border-style: dashed;
+        background: var(--color-paper);
+    }
+
+    /* The tear line on a piece's left. */
+    .mood-tab::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -2;
+        border: 0 solid transparent;
+        border-left: var(--perforation);
+        pointer-events: none;
+    }
+
+    .mood-tab:first-child::after {
+        border-left: 0;
+    }
+
+    /* The open piece's own paper, a little askew, on the corner it still hangs on. */
+    .mood-tab::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border: 1.5px solid var(--color-on-field);
+        border-radius: 5px;
+        background: var(--mood);
+        opacity: 0;
+        transform-origin: 0 100%;
+        transition:
+            opacity 100ms var(--ease-out),
+            rotate 140ms var(--ease-out),
+            scale 140ms var(--ease-out);
+    }
+
+    .mood-tab[aria-selected='true'] {
+        z-index: 1;
+        color: var(--color-on-field);
+    }
+
+    .mood-tab[aria-selected='true']::before {
+        inset: -1.5px;
+        opacity: 1;
+        rotate: -1.5deg;
+        scale: 1.015;
+        transition-duration: 60ms, 200ms, 200ms;
+    }
+
+    .mood-tab[aria-selected='true'] .mood-sticker {
+        border-color: var(--color-on-field);
+        background: var(--color-paper);
+        transition-duration: 200ms;
+    }
+
+    .mood-tab:not([aria-selected='true']):active {
+        background: var(--color-ground-2);
+    }
+
+    @media (hover: hover) {
+        .mood-tab:not([aria-selected='true']):hover {
+            background: color-mix(in oklab, var(--color-ink) 6%, transparent);
+        }
+    }
+
+    /* The ring of the piece the keyboard is on lies above its neighbours; the open one's follows its own paper. */
+    .mood-tab:focus-visible {
+        z-index: 3;
+        border-radius: 6px;
+    }
+
+    .mood-tab[aria-selected='true']:focus-visible {
+        outline-offset: 4px;
+    }
+
+    /* Four and more share the whole width. */
+    .mood-strip:is([data-moods='4'], [data-moods='5'], [data-moods='6']) {
+        width: 100%;
+
+        > .mood-tab {
+            flex: 1 1 auto;
+            min-width: min-content;
+        }
+    }
+
+    @media (width < 100rem) {
+        .mood-tab-name {
+            font-size: calc(0.9375rem * var(--text-scale));
+        }
+    }
+
+    @media (width >= 40rem) {
+        @container sheet (width < 76em) {
+            .mood-strip:is([data-moods='4'], [data-moods='5'], [data-moods='6']) {
+                > .mood-tab {
+                    --mark: 2rem;
+
+                    padding-right: 0.5rem;
+                }
+
+                .mood-tab-name {
+                    font-size: calc(0.875rem * var(--text-scale));
+                    text-wrap: balance;
+                    white-space: normal;
+                }
+            }
+        }
+
+        @container sheet (60em <= width < 76em) {
+            .mood-strip[data-moods='6'] {
+                display: grid;
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+            }
+        }
+
+        @container sheet (50.25em <= width < 58em) {
+            .mood-strip[data-moods='5'] {
+                display: grid;
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+            }
+        }
+
+        @container sheet (40.5em <= width < 48em) {
+            .mood-strip[data-moods='4'] {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+
+        /* Two rows of three; five moods: three and two. */
+        @container sheet (width < 60em) {
+            .mood-strip[data-moods='6'] {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(min-content, 1fr));
+
+                > .mood-tab:nth-child(3n + 1)::after {
+                    border-left: 0;
+                }
+
+                > .mood-tab:nth-child(n + 4)::after {
+                    border-top: var(--perforation);
+                }
+            }
+        }
+
+        @container sheet (width < 50.25em) {
+            .mood-strip[data-moods='5'] {
+                display: grid;
+                grid-template-columns: repeat(6, minmax(min-content, 1fr));
+
+                > .mood-tab {
+                    grid-column: span 2;
+                }
+
+                > .mood-tab:nth-child(n + 4) {
+                    grid-column: span 3;
+                }
+
+                > .mood-tab:nth-child(n + 4)::after {
+                    border-top: var(--perforation);
+                }
+
+                > .mood-tab:nth-child(4)::after {
+                    border-left: 0;
+                }
+            }
+        }
+
+        /* Two of two. */
+        @container sheet (width < 40.5em) {
+            .mood-strip[data-moods='4'] {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(min-content, 1fr));
+
+                > .mood-tab:nth-child(n + 3)::after {
+                    border-top: var(--perforation);
+                }
+
+                > .mood-tab:nth-child(3)::after {
+                    border-left: 0;
+                }
+            }
+        }
+    }
+
+    .next-mood {
+        display: none;
+    }
+
+    /* A phone: a block as wide as the sheet, two across, and a last odd one takes the whole row. */
+    @media (width < 40rem) {
+        .mood-strip.mood-strip {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            width: auto;
+            margin-bottom: 0.875rem;
+        }
+
+        .mood-tab {
+            padding-right: 0.625rem;
+        }
+
+        .mood-tab-name,
+        .next-mood-name {
+            font-size: calc(0.875rem * var(--text-scale));
+            text-wrap: balance;
+            white-space: normal;
+        }
+
+        .mood-tab:nth-child(odd)::after {
+            border-left: 0;
+        }
+
+        .mood-tab:nth-child(n + 3)::after {
+            border-top: var(--perforation);
+        }
+
+        .mood-tab:nth-child(odd):last-child {
+            grid-column: 1 / -1;
+        }
+
+        /* The sheet's last strip, under one more tear line. */
+        .next-mood {
+            --mark: 2.25rem;
+
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            width: 100%;
+            min-height: 3.75rem;
+            padding-inline: 0.875rem 1rem;
+            border: 1.5px solid var(--welcome-edge);
+            border-top: 2px dashed color-mix(in oklab, var(--welcome-edge) 38%, transparent);
+            border-radius: 0 0 var(--radius-stage) var(--radius-stage);
+            background: light-dark(var(--color-paper), var(--color-ground-2));
+            box-shadow: var(--shadow-slab);
+            text-align: left;
+            transition: background-color 140ms var(--ease-out);
+            scroll-margin-bottom: calc(var(--welcome-bar-h, 0px) + 1rem);
+        }
+
+        .next-mood-name {
+            flex: 1;
+        }
+
+        .next-mood:active {
+            background: var(--color-ground-2);
+        }
+    }
+
+    @media (width < 40rem) and (hover: hover) {
+        .next-mood:hover {
+            background: var(--color-ground-2);
+        }
+    }
+
+    @container sheet (width < 34em) {
+        .mood-tab {
+            padding-left: 0.5rem;
+        }
+    }
+
+    @media (width < 24rem) {
+        .mood-tab,
+        .next-mood {
+            --mark: 2rem;
+        }
+
+        .mood-tab {
+            gap: 0.375rem;
+            padding-inline: 0.5rem 0.375rem;
+        }
+    }
+
+    @media (width < 22.5rem) {
+        .mood-tab,
+        .next-mood {
+            --mark: 1.625rem;
+        }
+
+        .mood-tab {
+            gap: 0.3125rem;
+            padding-right: 0.25rem;
+        }
+    }
+
+    /* Large text on a phone: one across. */
+    @media (width < 40rem) {
+        @container sheet (width < 17.5em) {
+            .mood-strip.mood-strip {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .mood-tab.mood-tab::after {
+                border-left: 0;
+            }
+
+            .mood-tab:nth-child(2)::after {
+                border-top: var(--perforation);
+            }
+        }
+    }
+
+    /* A phone on its side is low: one row, to swipe where it doesn't fit, so the sheet stays in sight. */
+    @media (40rem <= width < 60rem) and (height < 32rem) {
+        .mood-strip.mood-strip {
+            display: flex;
+            flex-wrap: nowrap;
+            overflow: auto hidden;
+            overscroll-behavior-x: contain;
+            scrollbar-width: none;
+
+            > .mood-tab::after {
+                border-top: 0;
+                border-left: var(--perforation);
+            }
+
+            > .mood-tab:first-child::after {
+                border-left: 0;
+            }
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        :where(:root:not([data-motion='reduce'])) .mood-tab:active .mood-sticker {
+            scale: 0.93;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+        :where(:root:not([data-motion='reduce'])) .mood-tab:not([aria-selected='true']):hover .mood-sticker {
+            rotate: 0deg;
+        }
+    }
+
+    @media (forced-colors: active) {
+        .mood-tab[aria-selected='true'] {
+            outline: 3px solid Highlight;
+        }
+    }
+
+    /* One of the stickers in the air between the pages (mood-flight.ts). */
+    .mood-sticker-flying {
+        position: fixed;
+        z-index: 60;
+        pointer-events: none;
+    }
+}

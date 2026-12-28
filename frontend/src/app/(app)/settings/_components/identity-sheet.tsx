@@ -25,7 +25,7 @@ const LEFTOVERS: readonly { name: string; icon: IconName }[] = [
 
 export function IdentitySheet({ children }: IdentitySheetProps) {
     return (
-        <section aria-label="Account" className="id-sheet">
+        <section aria-label="Account" className="sticker-paper id-sheet">
             {LEFTOVERS.map((leftover) => (
                 <span key={leftover.name} aria-hidden="true" className="id-leftover" data-leftover={leftover.name}>
                     <Icon name={leftover.icon} />

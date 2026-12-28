@@ -16,6 +16,7 @@ import { READER_FRAME_X } from '../_lib/reader-frame';
 import { ReaderLoading } from './reader-loading';
 import { ReaderPage } from './reader-page';
 import { ReadingSettingsLink } from './reading-settings-link';
+import { TourNote } from './tour-note';
 
 interface ReaderRouteProps {
     // The page's own address, to come back to after signing in.
@@ -26,13 +27,15 @@ interface ReaderRouteProps {
     response: Promise<ItemResponse | null>;
 }
 
+const TOUR_NOTE = <TourNote page="article" />;
+
 export function ReaderRoute(props: ReaderRouteProps) {
     // A read the API couldn't answer (a 500, a timeout) is the article's failure, not the account's: undefined sends it
     // to the browser to read again, where a second failure shows the reader's own error with Try again.
     const response = props.response.catch(() => undefined);
 
     return (
-        <Suspense fallback={<ReaderLoading shortId={props.shortId} />}>
+        <Suspense fallback={<ReaderLoading shortId={props.shortId} note={TOUR_NOTE} />}>
             <CheckedReader {...props} response={response} />
         </Suspense>
     );
@@ -62,7 +65,7 @@ async function CheckedReader({ href, scope: list, shortId, response }: Omit<Read
     if (!scope || (read && read.item.shortId !== shortId))
         notFound();
 
-    return <ReaderPage scope={scope} shortId={shortId} response={response} settingsLink={<ReadingSettingsLink />} />;
+    return <ReaderPage scope={scope} shortId={shortId} response={response} settingsLink={<ReadingSettingsLink />} note={TOUR_NOTE} />;
 }
 
 // The list the address names is gone (renamed or deleted; a catalogue feed retitled): when the article can still be read

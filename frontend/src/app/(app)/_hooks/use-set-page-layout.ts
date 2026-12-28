@@ -5,17 +5,18 @@
 
 import { UNCATEGORIZED, type ApiErrorCode, type PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { use, useRef } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import type { ScopeIds } from '@/features/items/items-query';
 import { layoutName } from '@/features/items/page-layouts';
 import { usePreferencesWrite } from '@/features/preferences/hooks/use-preferences-write';
+import { preferencesQuery } from '@/features/preferences/preferences-query';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import type { RequestFailure } from '@/lib/api/browser';
 import { failureMessage } from '@/lib/failure-message';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { doneWords } from '../_lib/layout-words';
-import { readLayoutSources, resolveLayout } from '../_lib/resolve-layout';
+import { readLayoutSources, resolveLayout, StartLayoutContext } from '../_lib/resolve-layout';
 
 // A list whose rows keep their own layout (categories, subscriptions), by row id.
 interface LayoutList {
@@ -47,21 +48,25 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
     const toasts = useFeedbackActions();
     const preferences = usePreferencesWrite();
     const readerNav = useReaderNavStore();
+    const startLayout = use(StartLayoutContext);
     // Each page's save in flight, which a press meanwhile joins.
     const saving = useRef(new Map<string, Promise<boolean>>());
 
+    // All Items has no parent to go back to: until a layout is picked, the one it starts with stands in.
     function ownLayout(scope: ScopeIds) {
-        return resolveLayout(scope, readLayoutSources(client)).own;
+        const { own, layout } = resolveLayout(scope, readLayoutSources(client, startLayout));
+
+        return scope.kind === 'all' ? layout : own;
     }
 
     // Where the page keeps its own layout. None for All Items with no layout (it has no parent to follow), or for a
     // feed no longer followed.
     function writeFor(scope: ScopeIds, layout: PageLayout | null): LayoutWrite | null {
         if (scope.kind === 'all')
-            return layout && { show: () => preferences.showLayout({ layout }), set: () => preferences.setLayout({ layout }) };
+            return layout && { show: () => preferences.show({ layout }), set: () => preferences.save({ layout }) };
 
         if (scope.kind === 'category' && scope.id === UNCATEGORIZED)
-            return { show: () => preferences.showLayout({ uncategorizedLayout: layout }), set: () => preferences.setLayout({ uncategorizedLayout: layout }) };
+            return { show: () => preferences.show({ uncategorizedLayout: layout }), set: () => preferences.save({ uncategorizedLayout: layout }) };
 
         if (scope.kind === 'category')
             return { show: () => categories.showLayout(scope.id, layout), set: () => categories.setLayout(scope.id, layout) };
@@ -72,6 +77,11 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
             return null;
 
         return { show: () => subscriptions.showLayout(subscription.id, layout), set: () => subscriptions.setLayout(subscription.id, layout) };
+    }
+
+    // As the API answers before the first pick.
+    function showNothingPicked() {
+        client.setQueryData(preferencesQuery.queryKey, (known) => known && { preferences: { ...known.preferences, layout: 'list' as const, isLayoutPicked: false } });
     }
 
     // A page gone elsewhere takes no layout, so the lists are read again (a 404 isn't retryable, so fail offers no Try again).
@@ -86,7 +96,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
         toasts.fail(failure, {
             lead: 'Layout not saved',
             // What shows now, then why (offline, no answer, our side), as the read actions say it.
-            message: gone ? undefined : `Back to ${layoutName(resolveLayout(scope, readLayoutSources(client)).layout)}.`,
+            message: gone ? undefined : `Back to ${layoutName(resolveLayout(scope, readLayoutSources(client, startLayout)).layout)}.`,
             reason: gone ?? failureMessage(failure, {}),
             retry,
             afterRetry: refocus,
@@ -95,7 +105,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
     }
 
     // When a save answers, the layout showing then is sent if it differs: it is what the reader wants now, whatever
-    // happened to the one before. `confirmed`: the page's own layout as the server last accepted it.
+    // happened to the one before. `confirmed`: the page's own layout as the server last accepted it (All Items' null: never picked).
     const saveFrom = async (scope: ScopeIds, layout: PageLayout | null, confirmed: PageLayout | null): Promise<LayoutFailure | null> => {
         const failure = await writeFor(scope, layout)?.set();
         const showing = ownLayout(scope);
@@ -124,7 +134,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
             return running;
         }
 
-        const saves = saveFrom(scope, layout, ownLayout(scope));
+        const saves = saveFrom(scope, layout, resolveLayout(scope, readLayoutSources(client, startLayout)).own);
 
         async function settle() {
             const failed = await saves;
@@ -135,7 +145,11 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
                 return true;
 
             readerNav.getState().captureLayoutAnchor();
-            writeFor(scope, failed.confirmed)?.show();
+
+            if (scope.kind === 'all' && failed.confirmed === null)
+                showNothingPicked();
+            else
+                writeFor(scope, failed.confirmed)?.show();
 
             if (onFailed) {
                 onFailed(failed.failure);
@@ -160,7 +174,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
             return false;
 
         const saved = save(scope, layout, refocus);
-        const { lead, message } = doneWords(scope, layout, readLayoutSources(client));
+        const { lead, message } = doneWords(scope, layout, readLayoutSources(client, startLayout));
 
         toasts.announce(`${lead} ${message}`);
 

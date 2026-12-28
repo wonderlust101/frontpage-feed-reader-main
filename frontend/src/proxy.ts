@@ -1,4 +1,4 @@
-// Sends visitors without a session cookie from Settings and Discover to /sign-in (guests read the rest). Only
+// Sends visitors without a session cookie from Settings, Discover and the welcome to /sign-in (guests read the rest). Only
 // checks the cookie exists (pages check it is valid), and skips prefetches: Next would replay their redirect after sign-in.
 
 import { NextResponse, type NextRequest } from 'next/server';
@@ -18,6 +18,13 @@ export const config = {
         },
         {
             source: '/discover/:path*',
+            missing: [
+                { type: 'header', key: 'next-router-prefetch' },
+                { type: 'header', key: 'purpose', value: 'prefetch' },
+            ],
+        },
+        {
+            source: '/welcome',
             missing: [
                 { type: 'header', key: 'next-router-prefetch' },
                 { type: 'header', key: 'purpose', value: 'prefetch' },

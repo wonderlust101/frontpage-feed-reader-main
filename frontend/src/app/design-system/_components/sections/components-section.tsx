@@ -13,6 +13,7 @@ import { AccountOfferDemo } from '../demos/guest-states-demo';
 import { CategoryFilterDemo } from '../demos/category-filter-demo';
 import { DocSection, Specimen } from './doc-section';
 import { FormControlsDemo } from '../demos/form-controls-demo';
+import { HintBubbleDemo } from '../demos/hint-bubble-demo';
 
 export function ComponentsSection() {
     return (
@@ -87,6 +88,14 @@ export function ComponentsSection() {
                     <div inert className="max-w-3xl">
                         <VerifyEmailNotice userId="sample-reader" />
                     </div>
+                </Specimen>
+
+                <Specimen
+                    title="Tour Step and Tip"
+                    stage="frame"
+                    description="One bubble for both: ink in light and paper in dark, with a Lemon sticker and a Lemon ring round the control it is about. It never covers that control, nor a story’s headline, leaves when the control scrolls out of sight, and waits while a menu is open. A step takes the focus; a tip never does."
+                >
+                    <HintBubbleDemo />
                 </Specimen>
 
                 <Specimen

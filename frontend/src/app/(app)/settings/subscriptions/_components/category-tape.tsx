@@ -1,6 +1,7 @@
 // A category's name on tape in its own colour (All's headings, the Categories view), and the small tag Feeds puts in
 // each row's quiet line. A category without a colour, and Uncategorized, get plain grey tape.
 
+import { CategoryTape as Tape } from '@/components/ui/category-tape';
 import { Icon } from '@/components/ui/icon';
 import { MarkedText } from '@/components/app-shell/search/marked-text';
 import { categoryFieldById } from '@/features/categories/fields';
@@ -21,10 +22,10 @@ export function CategoryTape({ name, color, isUncategorized = false, search = ''
     const field = categoryFieldById(color);
 
     return (
-        <span className="lib-tape" data-plain={field ? undefined : ''} style={field ? { '--tape': field.color } : undefined}>
+        <Tape color={field?.color ?? null}>
             {isUncategorized && <Icon name="empty-inbox" size="inline" />}
             <MarkedText text={name} query={search} markClassName={ON_TAPE} />
-        </span>
+        </Tape>
     );
 }
 

@@ -28,6 +28,9 @@ export const CHANGE_EMAIL_HREF = `${ACCOUNT_PAGE}?open=email` as const;
 // The Account page at its last row. It opens nothing: the reader presses the button there.
 export const DELETE_ACCOUNT_HREF = `${ACCOUNT_PAGE}?open=delete` as const;
 
+// Where a new reader picks their first feeds.
+export const WELCOME_PAGE = '/welcome';
+
 // Settings' home or one of its pages (not a path that only starts with the same letters).
 export function isSettingsPath(pathname: string): boolean {
     return isAtOrUnder(pathname, SETTINGS_HOME);
@@ -42,7 +45,7 @@ export function isDiscoverPath(pathname: string): boolean {
 export function isSignedInOnlyPath(path: string): boolean {
     const [pathname = ''] = path.split(/[?#]/);
 
-    return isSettingsPath(pathname) || isDiscoverPath(pathname);
+    return isSettingsPath(pathname) || isDiscoverPath(pathname) || pathname === WELCOME_PAGE;
 }
 
 // Uncategorized's slug is UNCATEGORIZED.

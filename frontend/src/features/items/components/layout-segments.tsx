@@ -95,7 +95,7 @@ export function LayoutSegments({ layout, onChoose, label, describedBy, title, gr
     }, [layout, groupRef]);
 
     return (
-        <div ref={groupRef} role="radiogroup" aria-label={label} aria-describedby={describedBy} title={title} onKeyDown={handleKeyDown} className={`${SEGMENTS} slide-segments relative`}>
+        <div ref={groupRef} data-tour="page-layout" role="radiogroup" aria-label={label} aria-describedby={describedBy} title={title} onKeyDown={handleKeyDown} className={`${SEGMENTS} slide-segments relative`}>
             <span ref={blockRef} aria-hidden="true" className="slide-block" />
             {PAGE_LAYOUTS.map((value) => {
                 const isChecked = value === layout;

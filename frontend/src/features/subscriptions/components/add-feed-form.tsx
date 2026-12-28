@@ -97,6 +97,7 @@ export function AddFeedForm(props: AddFeedFormProps) {
             <TextField
                 ref={addressRef}
                 id={`${titleId}-address`}
+                data-tour="add-address"
                 label={words.label}
                 className="mt-6 max-sm:mt-3"
                 // Plain text, as a topic is no address, and no inputMode="url": an iPhone's keyboard for addresses has no space bar.
