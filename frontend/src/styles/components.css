@@ -3161,6 +3161,137 @@
         animation-name: toast-timer-still;
         animation-duration: var(--toast-window) !important;
     }
+
+    /* The bubble of a tour's step or a first-time tip, and the ring round its control (hint-bubble.tsx, which places both and */
+    /* moves them). They share a popover as large as the window, which lets every press through to the page. */
+    .hint-layer {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+        border: 0;
+        background: none;
+        pointer-events: none;
+    }
+
+    /* Its control is out of sight, or a menu is open. */
+    .hint-layer[data-away] {
+        visibility: hidden;
+    }
+
+    /* Ink on a light page, paper on a dark one. */
+    .hint-bubble {
+        --color-focus: var(--color-ground);
+        --color-focus-halo: var(--color-ink);
+
+        position: absolute;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0.25rem 0.75rem;
+        width: min(calc(var(--text-ui) * 19), calc(100% - 1.5rem));
+        padding: 0.875rem 1rem 0.5rem;
+        border: 2px solid var(--color-ink);
+        border-radius: var(--radius-panel);
+        background: var(--color-ink);
+        color: var(--color-ground);
+        font-size: var(--text-ui);
+        line-height: var(--leading-ui);
+        overflow-wrap: anywhere;
+        pointer-events: auto;
+    }
+
+    .hint-sticker {
+        display: grid;
+        place-items: center;
+        width: 2.25rem;
+        height: 2.25rem;
+        border: 2px solid var(--color-on-field);
+        border-radius: 50%;
+        background: var(--color-field-lemon);
+        color: var(--color-on-field);
+        rotate: -5deg;
+    }
+
+    .hint-sticker > svg {
+        width: 55%;
+        height: 55%;
+    }
+
+    .hint-title {
+        display: block;
+        font-family: var(--font-display);
+        font-size: var(--text-label);
+        font-weight: 700;
+        line-height: 1.25;
+        letter-spacing: -0.01em;
+    }
+
+    .hint-actions {
+        display: flex;
+        flex-wrap: wrap;
+        grid-column: 1 / -1;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+
+    /* The corner that points at the control: a square on its side, half of it under the bubble's edge. */
+    .hint-point {
+        position: absolute;
+        width: 0.75rem;
+        height: 0.75rem;
+        border: solid var(--color-ink);
+        border-width: 2px 0 0 2px;
+        background: inherit;
+    }
+
+    .hint-bubble[data-side='bottom'] > .hint-point {
+        top: -0.4375rem;
+        left: var(--hint-point);
+        translate: -50% 0;
+        rotate: 45deg;
+    }
+
+    .hint-bubble[data-side='top'] > .hint-point {
+        bottom: -0.4375rem;
+        left: var(--hint-point);
+        translate: -50% 0;
+        rotate: 225deg;
+    }
+
+    .hint-bubble[data-side='right'] > .hint-point {
+        top: var(--hint-point);
+        left: -0.4375rem;
+        translate: 0 -50%;
+        rotate: -45deg;
+    }
+
+    .hint-bubble[data-side='left'] > .hint-point {
+        top: var(--hint-point);
+        right: -0.4375rem;
+        translate: 0 -50%;
+        rotate: 135deg;
+    }
+
+    .hint-ring {
+        position: absolute;
+        border: 3px solid var(--color-ink);
+        border-radius: 12px;
+        box-shadow:
+            0 0 0 5px var(--color-field-lemon),
+            0 0 0 6.5px var(--color-ink);
+    }
+
+    /* The ring lies over the keyboard's own, so that one is drawn again outside it. */
+    .hint-ring[data-focused] {
+        outline: 3px solid var(--color-ink);
+        outline-offset: 10px;
+    }
 }
 
 @keyframes new-articles-in {
