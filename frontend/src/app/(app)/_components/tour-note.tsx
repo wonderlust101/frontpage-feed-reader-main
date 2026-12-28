@@ -4,27 +4,23 @@
 // rest of a tour that was left halfway. It never starts by itself.
 
 import { useQuery } from '@tanstack/react-query';
-import { use, useRef, useSyncExternalStore } from 'react';
+import { useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { isVerifyDismissedInBrowser } from '@/features/auth/verify-dismissed';
 import { dueHint } from '@/features/hints/due-hint';
 import { useControls } from '@/features/hints/hooks/use-controls';
 import { stepsLeft } from '@/features/hints/tour-state';
-import { DECLINED, HINT_OF, offerMessage, resumeMessage, stoppedMessage, TOUR_STEPS } from '@/features/hints/tour-steps';
+import { DECLINED, HINT_OF, offerMessage, resumeMessage, stoppedMessage, TOUR_STEPS, type TourPage } from '@/features/hints/tour-steps';
 import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { tokenEasing } from '@/lib/token-easing';
 import { useTour } from '../_hooks/use-tour';
+import { useVerifyDue } from '../_hooks/use-verify-due';
 import { focusPageHeading } from '../_lib/focus-page-heading';
 import { useLibrarySource } from '../_lib/library-source';
-import { UnverifiedContext } from '../_lib/tour-store';
 
-// The pages with a note of their own so far.
-type NotePage = 'front-page' | 'article';
-
-interface NoteProps { page: NotePage; feeds: number }
+interface NoteProps { page: TourPage; feeds: number }
 
 const DECLINED_MS = 6000;
 
@@ -32,7 +28,7 @@ const DECLINED_MS = 6000;
 const EVERY_CONTROL = Object.values(TOUR_STEPS).flat().map((step) => step.target);
 
 // Its room to the page around it, beside the gap each page has already.
-const PLACE: Record<NotePage, string> = { 'front-page': 'mb-2', article: 'mt-4' };
+const PLACE: Record<TourPage, string> = { 'front-page': 'mb-2', article: 'mt-4', subscriptions: 'mb-5' };
 
 // The front page's offer is one line on a phone, with a cross for No Thanks, so the first story stays in sight; the button goes
 // under the words where even that is too narrow (320px, or large text).
@@ -44,7 +40,7 @@ const SLIM = {
     no: 'max-sm:grid max-sm:size-12 max-sm:place-items-center max-sm:p-0',
 };
 
-export function TourNote({ page }: { page: NotePage }) {
+export function TourNote({ page }: { page: TourPage }) {
     const { subscriptions } = useLibrarySource();
     const { data } = useQuery(subscriptions);
     const feeds = data?.subscriptions.length ?? 0;
@@ -117,18 +113,11 @@ function Note({ page, feeds }: NoteProps) {
 // Which of the two is due here. Not before "Verify your email" is closed, which only the front page shows.
 function useDueNote({ page, feeds }: NoteProps, controls: readonly string[] | null): 'offer' | 'resume' | null {
     const { tour, isSeen } = useTour();
-    const unverified = use(UnverifiedContext);
-    // The browser's own answer each time: the notice may have been closed since the shell was drawn.
-    const verify = useSyncExternalStore(hearNothing, () => unverified !== null && !isVerifyDismissedInBrowser(unverified), () => unverified !== null);
+    const verify = useVerifyDue();
     const seen = isSeen(HINT_OF[page]) ? [HINT_OF[page]] : [];
     const due = dueHint({ verify, tour, seen, page, feeds, controls: controls ?? EVERY_CONTROL, hasJob: false });
 
     return due === 'offer' || due === 'resume' ? due : null;
-}
-
-// A cookie says nothing when it changes.
-function hearNothing(): () => void {
-    return () => {};
 }
 
 // Its words fade first, then what is under it glides up into its room. The focus goes to the page's title.

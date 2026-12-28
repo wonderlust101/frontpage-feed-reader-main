@@ -14,6 +14,8 @@ interface Moment {
     bubble: Size;
     // What the reader can see: the window, without a bar that lies over its top.
     view: Box;
+    // Above all it keeps clear of, if there is room, and starting where the control does rather than with its middle there.
+    isAtStart?: boolean;
 }
 
 export interface Place { side: Side; x: number; y: number }
@@ -31,7 +33,7 @@ const TOUCH = 2;
 
 // The first place that has room and covers nothing. Without one it gives up `keepClear`, then stands at the screen's edge
 // farthest from the control, whatever is there. Null only while the control is out of sight.
-export function placeBubble({ target, keepClear, bubble, view }: Moment): Place | null {
+export function placeBubble({ target, keepClear, bubble, view, isAtStart = false }: Moment): Place | null {
     const midX = (target.left + target.right) / 2;
     const midY = (target.top + target.bottom) / 2;
 
@@ -39,7 +41,8 @@ export function placeBubble({ target, keepClear, bubble, view }: Moment): Place 
         return null;
 
     const room = grow(view, -SCREEN_EDGE);
-    const x = clamp(midX - bubble.width / 2, room.left, room.right - bubble.width);
+    const start = isAtStart ? target.left - GAP : midX - bubble.width / 2;
+    const x = clamp(start, room.left, room.right - bubble.width);
     const beside = (y: number) => clamp(y, room.top, room.bottom - bubble.height);
     // Too tall for the room under the header, it lies over the header: its foot, with the buttons, stays on the screen.
     const foot = room.bottom - bubble.height;
@@ -47,14 +50,16 @@ export function placeBubble({ target, keepClear, bubble, view }: Moment): Place 
     const clearTop = Math.min(...keepClear.map((box) => box.top), target.top);
     const clearBottom = Math.max(...keepClear.map((box) => box.bottom), target.bottom);
     // Past what the step is about, on the nearer side first.
-    const past: Place[] = [{ side: 'bottom', x, y: clearBottom + GAP }, { side: 'top', x, y: clearTop - GAP - bubble.height }];
+    const above: Place = { side: 'top', x, y: clearTop - GAP - bubble.height };
+    const past: Place[] = [{ side: 'bottom', x, y: clearBottom + GAP }, above];
 
     if (target.top - clearTop < clearBottom - target.bottom)
         past.reverse();
 
     const right: Place = { side: 'right', x: target.right + GAP, y: beside(target.bottom + 8 - bubble.height) };
-    const isAtLeftEdge = midX - bubble.width / 2 < room.left;
+    const isAtLeftEdge = start < room.left;
     const places: Place[] = [
+        ...(isAtStart ? [above] : []),
         ...(isAtLeftEdge ? [right] : []),
         { side: 'bottom', x, y: target.bottom + GAP },
         { side: 'top', x, y: target.top - GAP - bubble.height },

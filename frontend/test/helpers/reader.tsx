@@ -14,6 +14,7 @@ import { READER_SOURCE } from '../../src/app/(app)/_lib/reader-source';
 import { ReaderNavStoreProvider } from '../../src/app/(app)/_lib/reader-nav-store';
 import { LayoutActionsContext, SharedLibraryContext, type LayoutActions } from '../../src/app/(app)/_lib/shared-library';
 import { SidebarStoreProvider } from '../../src/app/(app)/_lib/sidebar-store';
+import { TourStoreProvider } from '../../src/app/(app)/_lib/tour-store';
 import { FeedbackProvider, useFeedbackStore } from '../../src/components/feedback/feedback-store';
 import { trackNavigations } from './navigation';
 
@@ -142,7 +143,9 @@ export function subscription(id: string, feedId: string, title: string, category
 export function SharedLibrary({ children }: { children: ReactNode }) {
     return (
         <ReaderNavStoreProvider>
-            <SharedLibraryValue>{children}</SharedLibraryValue>
+            <TourStoreProvider init={null}>
+                <SharedLibraryValue>{children}</SharedLibraryValue>
+            </TourStoreProvider>
         </ReaderNavStoreProvider>
     );
 }
@@ -160,21 +163,23 @@ function SharedLibraryValue({ children }: { children: ReactNode }) {
 
 // What the shell puts around every screen (the reader's session, library, toasts, and the sidebar's questions), without the
 // shell itself.
-export function ReaderScreen({ lists = DEFAULT_LISTS, children }: { lists?: FixtureLists; children: ReactNode }) {
+export function ReaderScreen({ lists = DEFAULT_LISTS, verifyFor = null, children }: { lists?: FixtureLists; verifyFor?: string | null; children: ReactNode }) {
     return (
         <ReaderSession lists={lists}>
-            <FeedbackProvider>
-                <SidebarStoreProvider init={{ sort: 'yours', pathname: '/all', openCategory: null }}>
-                    <ReaderNavStoreProvider>
-                        <ReaderScreenContent>{children}</ReaderScreenContent>
-                    </ReaderNavStoreProvider>
-                </SidebarStoreProvider>
-            </FeedbackProvider>
+            <LibrarySourceContext value={READER_SOURCE}>
+                <FeedbackProvider>
+                    <SidebarStoreProvider init={{ sort: 'yours', pathname: '/all', openCategory: null }}>
+                        <ReaderNavStoreProvider>
+                            <ReaderScreenContent verifyFor={verifyFor}>{children}</ReaderScreenContent>
+                        </ReaderNavStoreProvider>
+                    </SidebarStoreProvider>
+                </FeedbackProvider>
+            </LibrarySourceContext>
         </ReaderSession>
     );
 }
 
-function ReaderScreenContent({ children }: { children: ReactNode }) {
+function ReaderScreenContent({ verifyFor, children }: { verifyFor: string | null; children: ReactNode }) {
     const { library, shared } = useReaderLibrary(recordingFocus().focus);
     const store = useFeedbackStore();
 
@@ -183,7 +188,7 @@ function ReaderScreenContent({ children }: { children: ReactNode }) {
     });
 
     return (
-        <ReaderProviders library={library} shared={shared}>
+        <ReaderProviders library={library} shared={shared} verifyFor={verifyFor}>
             {children}
             <SidebarDialogs library={library} rows={{ categories: [], pinned: [], shownCategories: [] }} />
         </ReaderProviders>

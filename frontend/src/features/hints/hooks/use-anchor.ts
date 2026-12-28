@@ -1,10 +1,10 @@
 // Watches the control a bubble points at for as long as the bubble is there: where it is, and whether anything is over it.
 
 import { useEffect, useEffectEvent, type RefObject } from 'react';
-import { findControl, findOpenLayer } from '../controls';
+import { findControls, findOpenLayer } from '../controls';
 
 export interface Anchor {
-    // The first visible control with that `data-tour` name; null when there is none, or the bubble points at nothing.
+    // A visible control with that `data-tour` name; null when there is none, or the bubble points at nothing.
     control: HTMLElement | null;
     // "away": scrolled out of sight, or under a bar. "aside": a menu or a dialog is open over the page.
     sight: 'clear' | 'away' | 'aside';
@@ -32,15 +32,18 @@ export function useAnchor(bubble: RefObject<HTMLElement | null>, { id, target }:
         const attributes = new MutationObserver(look);
         let moves: IntersectionObserver | undefined;
         let control: HTMLElement | null = null;
+        // It has been in sight, so the bubble stays with it.
+        let isMet = false;
         let over: Element | null = null;
 
         function look() {
-            const found = target === null ? null : findControl(target);
+            const found = target === null ? null : choose(target);
             const open = findOpenLayer(own!, found);
 
             // Gone from the page, both say so by their size alone.
             watchInstead(control, found);
             watchInstead(over, open);
+            isMet = found !== null && ((isMet && found === control) || isInSight(found, own!));
             control = found;
             over = open;
 
@@ -48,6 +51,20 @@ export function useAnchor(bubble: RefObject<HTMLElement | null>, { id, target }:
 
             moves?.disconnect();
             moves = control ? watchPlace(control, look) : undefined;
+        }
+
+        // Of several with that name (Discover's Follows): the one with the focus, as the reader was brought to it, else the
+        // first in sight. It stays that one until it is out of sight and the focus is on another.
+        function choose(name: string): HTMLElement | null {
+            const all = findControls(name);
+            const same = isMet ? all.find((one) => one === control) : undefined;
+
+            if (same && isInSight(same, own!))
+                return same;
+
+            const focused = all.find((one) => one.contains(document.activeElement) && (!same || one.closest('dialog') === same.closest('dialog')));
+
+            return focused ?? same ?? all.find((one) => isInSight(one, own!)) ?? all[0] ?? null;
         }
 
         function watchInstead(before: Element | null, now: Element | null) {

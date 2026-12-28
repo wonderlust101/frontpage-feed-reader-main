@@ -16,6 +16,7 @@ import { AlreadyFollowed, hostOf, SubscribeProblem } from '@/features/subscripti
 import { subscriptionErrorMessage } from '@/features/subscriptions/subscription-errors';
 import { readerFeedHref } from '@/lib/routes';
 import type { ReaderLibrary } from '../_hooks/use-reader-library';
+import { useAddFeedTip } from '../_hooks/use-add-feed-tip';
 import { useScreenMotion } from '../_hooks/use-screen-motion';
 import { answerSentence, answerTo, EMPTY_FORM, NO_ADDRESS, searchingStep, slowStep, withoutAddressAnswer, withoutNameAnswer, type FollowedFeed, type FormAnswer, type Step } from '../_lib/add-feed-step';
 import { focusPageHeading } from '../_lib/focus-page-heading';
@@ -99,6 +100,7 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
     }
 
     useScreenMotion(dialogRef, step.kind, ADDED);
+    useAddFeedTip(!startAddress && !replaces);
 
     // Opens as it mounts (the shell mounts it on each open); leaving stops a search still running.
     useEffect(() => {

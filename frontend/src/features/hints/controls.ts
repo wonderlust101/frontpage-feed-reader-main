@@ -4,9 +4,11 @@ export const OPEN_LAYERS = ':popover-open, dialog[open]';
 
 // The first one that shows.
 export function findControl(name: string): HTMLElement | null {
-    const named = document.querySelectorAll<HTMLElement>(`[data-tour="${name}"]`);
+    return named(name).find(isShown) ?? null;
+}
 
-    return Array.from(named).find((control) => isSeen(control) && !isForScreenReaders(control)) ?? null;
+export function findControls(name: string): HTMLElement[] {
+    return named(name).filter(isShown);
 }
 
 // The names of all that show, or null while the page is still loading: before its title is there, or with a skeleton on it.
@@ -35,6 +37,14 @@ export function findOpenLayer(own: HTMLElement, control: HTMLElement | null): El
     const open = document.querySelectorAll(OPEN_LAYERS);
 
     return Array.from(open).find((other) => !other.contains(own) && !other.contains(control)) ?? null;
+}
+
+function named(name: string): HTMLElement[] {
+    return Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${name}"]`));
+}
+
+function isShown(control: HTMLElement): boolean {
+    return isSeen(control) && !isForScreenReaders(control);
 }
 
 function isSeen(element: HTMLElement): boolean {

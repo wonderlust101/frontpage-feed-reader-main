@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { apiQuery, RequestError } from '../../../src/lib/api/browser';
 import { createQueryClient, holdEndingSession, reloadList } from '../../../src/lib/query/client';
-import { CATEGORIES_KEY } from '../../../src/lib/query/keys';
+import { CATEGORIES_KEY, PREFERENCES_KEY, PREFERENCES_ONLY } from '../../../src/lib/query/keys';
 import { useListWrite } from '../../../src/lib/hooks/use-list-write';
 import { stubApi, type ApiStub } from '../../helpers/api';
 import { navigations, trackNavigations } from '../../helpers/navigation';
@@ -174,6 +174,25 @@ describe('no read during a write', () => {
 
         expect(reads()).toBe(0);
         expect(client.getQueryState(CATEGORIES_KEY)?.isInvalidated).toBeTrue();
+        await act(async () => api.release());
+    });
+
+    // Following a feed on Discover also closes the tip there, and its new category must still be read.
+    test('a write of the preferences alone holds back only their own reload', async () => {
+        api.answer('PATCH', '/api/preferences', { held: true, body: {} });
+        api.answer('GET', '/api/categories', { body: LIST });
+        client.setQueryData(CATEGORIES_KEY, LIST);
+        client.setQueryData(PREFERENCES_KEY, {});
+
+        const { result } = renderHook(() => ({ list: useQuery(READ), send: useListWrite(PREFERENCES_ONLY) }), { wrapper });
+
+        act(() => void result.current.send('PATCH', '/api/preferences', {}));
+        await waitFor(() => expect(client.isMutating()).toBe(1));
+        await act(async () => reloadList(client, PREFERENCES_KEY));
+        await act(async () => reloadList(client, CATEGORIES_KEY));
+
+        expect(reads()).toBe(1);
+        expect(client.getQueryState(PREFERENCES_KEY)?.isInvalidated).toBeTrue();
         await act(async () => api.release());
     });
 });

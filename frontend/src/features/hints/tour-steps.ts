@@ -17,6 +17,8 @@ export interface TourStep {
     target: string;
     title: string;
     text: { mouse: string; touch: string };
+    // The bubble starts where its control does: one at the start of a long row.
+    isAtStart?: boolean;
 }
 
 export interface PageStep extends TourStep {
@@ -89,7 +91,7 @@ export const TOUR_STEPS: Record<TourStop, readonly PageStep[]> = {
     ],
     subscriptions: [
         { target: SELECT, title: 'Change Several at Once', text: byPointer('Select.') },
-        { target: 'feed-checkbox', title: 'Pick a Few Feeds', text: always('Tick the ones you want to change.'), needs: SELECT },
+        { target: 'feed-checkbox', title: 'Pick a Few Feeds', text: always('Tick the ones you want to change.'), needs: SELECT, isAtStart: true },
         { target: 'selection-bar', title: 'Choose What Happens', text: always('Move them to a category, or unsubscribe.'), needs: SELECT, button: 'Finish' },
     ],
 };
@@ -149,10 +151,10 @@ export function stoppedMessage(controls: readonly string[]): TourMessage {
     return { title: `${DECLINED}!`, text: `If you change your mind, the tour is in ${place}.`, no: 'Close' };
 }
 
-function always(text: string): TourStep['text'] {
+export function always(text: string): TourStep['text'] {
     return { mouse: text, touch: text };
 }
 
-function byPointer(what: string): TourStep['text'] {
+export function byPointer(what: string): TourStep['text'] {
     return { mouse: `Press ${what}`, touch: `Tap ${what}` };
 }

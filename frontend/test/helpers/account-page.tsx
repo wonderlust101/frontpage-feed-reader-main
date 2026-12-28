@@ -54,7 +54,7 @@ export function renderAccountPage({ devices = [THIS_DEVICE], user = ADA, isReloa
         return (
             <QueryClientProvider client={client}>
                 <FeedbackProvider>
-                    <TourStoreProvider>
+                    <TourStoreProvider init={null}>
                         <ReaderAccountMenu user={user} settingsHref="/settings" />
                     </TourStoreProvider>
                     <Said />

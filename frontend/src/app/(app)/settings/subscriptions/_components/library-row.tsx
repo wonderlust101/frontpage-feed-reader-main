@@ -37,6 +37,7 @@ interface IconTileProps {
 export function LibraryRow({ rowKey, name, isSelected, isArrived = false, lead, children, unread, layout, menu }: LibraryRowProps) {
     const onTap = useRowTap()(rowKey);
     const { toggle, setArrived } = useSettingsActions();
+    const isFeed = rowKey.startsWith('feed:');
 
     return (
         <li
@@ -51,7 +52,7 @@ export function LibraryRow({ rowKey, name, isSelected, isArrived = false, lead, 
             className={`lib-row ${isSelected || isArrived ? SELECTED_ROW : ROW_HOVER} ${onTap ? 'cursor-pointer' : ''}`}
         >
             <span className="lib-lead">
-                <span className="lib-box">
+                <span data-tour={isFeed ? 'feed-checkbox' : undefined} className="lib-box">
                     <SelectCheckbox label={`Select ${name}`} checked={isSelected} onChange={() => toggle(rowKey)} />
                 </span>
                 {lead}

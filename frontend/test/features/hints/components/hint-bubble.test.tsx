@@ -2,7 +2,7 @@
 
 import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ComponentProps } from 'react';
 import { HintBubble, HintButton, HintLink } from '../../../../src/features/hints/components/hint-bubble';
@@ -47,6 +47,9 @@ const isShown = () => !layer().hasAttribute('data-away');
 const control = () => screen.getByRole('button', { name: 'Follow' });
 const ring = () => layer().querySelector('.hint-ring');
 const spoken = () => screen.getByRole('status').textContent;
+
+// Until the words have followed their live region.
+const told = () => act(() => Bun.sleep(150));
 
 const nextFrame = () => act(() => new Promise((done) => requestAnimationFrame(done)));
 
@@ -186,7 +189,7 @@ describe("a tour's step", () => {
 });
 
 describe('a tip', () => {
-    test('leaves the focus and the page where they are, and is read out politely', () => {
+    test('leaves the focus and the page where they are, and is read out politely', async () => {
         isInSight = false;
 
         const { rerender } = render(<Page hasBubble={false} />);
@@ -199,18 +202,39 @@ describe('a tip', () => {
 
         setInSight(true);
         expect(document.activeElement === screen.getByRole('textbox')).toBe(true);
-        expect(spoken()).toBe('Found Something Good?Press Follow.');
         expect(scrolled).toEqual([]);
+        // Words that come with their region are missed.
+        expect(spoken()).toBe('');
+
+        await told();
+        expect(spoken()).toBe('Found Something Good?Press Follow.');
+    });
+
+    test('is read out once, not again each time its control comes back into sight', async () => {
+        render(<Page />);
+        await told();
+
+        const changes: string[] = [];
+        const region = screen.getByRole('status');
+        const listener = new MutationObserver(() => changes.push(region.textContent ?? ''));
+
+        listener.observe(region, { childList: true, subtree: true, characterData: true });
+        setInSight(false);
+        setInSight(true);
+        await told();
+        listener.disconnect();
+
+        expect(changes).toEqual([]);
     });
 });
 
 describe('a step just done', () => {
-    test('is read out by its title alone: its words were heard as it started', () => {
+    test('is read out by its title alone: its words were heard as it started', async () => {
         const { rerender } = render(<Page takesFocus />);
 
         rerender(<Page title="That’s It!" isTextHeard />);
 
-        expect(spoken()).toBe('That’s It!');
+        await waitFor(() => expect(spoken()).toBe('That’s It!'));
     });
 });
 
@@ -311,8 +335,9 @@ describe('the page around it', () => {
         expect(isShown()).toBe(true);
     });
 
-    test('it goes into the dialog its control is in, live region and all', () => {
+    test('it goes into the dialog its control is in, live region and all', async () => {
         render(<Page hasDialog target="in-dialog" />);
+        await told();
 
         const dialog = screen.getByTestId('dialog');
 

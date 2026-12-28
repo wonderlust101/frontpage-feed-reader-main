@@ -1,6 +1,6 @@
 // The note on top of a page: when it is there, what it says, and what each answer does.
 
-import { bubbleTitle, hideTour, note, openPage, press, Reader, saved, settle, showTour, use } from '../../../helpers/tour';
+import { bubbleTitle, hideTour, note, openPage, press, saved, settle, showTour, use } from '../../../helpers/tour';
 import { withDom } from '../../../helpers/dom';
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -10,7 +10,7 @@ import { verifyDismissedCookie } from '../../../../src/features/auth/verify-dism
 import { DEVICE_REDUCES_MOTION } from '../../../../src/lib/preferences/reduced-motion';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { resetMedia, setMedia } from '../../../helpers/media';
-import { PREFERENCES, shownToast } from '../../../helpers/reader';
+import { PREFERENCES, ReaderScreen, shownToast } from '../../../helpers/reader';
 
 withDom();
 
@@ -70,7 +70,7 @@ describe('the offer', () => {
     });
 
     test.each(['/all', '/all/x7Kp2mQa'])('waits on %s while “Verify your email” is still open, and comes once that is closed', async (address) => {
-        const page = await openPage(address, { unverifiedId: 'reader-a' });
+        const page = await openPage(address, { verifyFor: 'reader-a' });
 
         expect(note()).toBeNull();
 
@@ -91,13 +91,13 @@ describe('the offer', () => {
 
     test('waits for the email notice, and takes its place once that is closed', async () => {
         render(
-            <Reader>
+            <ReaderScreen>
                 <main>
                     <VerifyEmailNotice userId="reader-a" next={<TourNote page="front-page" />} />
                     <h1 tabIndex={-1}>Front Page</h1>
                     <span data-tour="search">Search</span>
                 </main>
-            </Reader>,
+            </ReaderScreen>,
         );
         await settle();
         expect(note()).toBeNull();

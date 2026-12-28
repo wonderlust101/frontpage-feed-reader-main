@@ -22,6 +22,8 @@ interface HintBubbleProps {
     target: string | null;
     // What it is about besides the control, so kept clear too: a story's headline.
     keepClear?: (control: HTMLElement) => Element | null | undefined;
+    // Above its control, starting where that does.
+    isAtStart?: boolean;
     // For a tour's step: as it starts, its control is brought into sight and the bubble takes the focus. Without it, page and
     // focus stay as they are, and the words are read out politely.
     takesFocus?: boolean;
@@ -52,9 +54,12 @@ const POINT_INSET = 16;
 
 const NUDGES_MS = [6000, 12_000];
 
+// From a tip showing to its words being read out: ones that come with their live region are missed.
+const TOLD_AFTER_MS = 100;
+
 const FOCUSABLE = ':is(a[href], button, input, select, textarea, [tabindex]):not([tabindex="-1"], :disabled)';
 
-export function HintBubble({ id, target, keepClear, takesFocus = false, icon = 'tour', title, text, isTextHeard = false, onEscape, children }: HintBubbleProps) {
+export function HintBubble({ id, target, keepClear, isAtStart, takesFocus = false, icon = 'tour', title, text, isTextHeard = false, onEscape, children }: HintBubbleProps) {
     const titleId = useId();
     const textId = useId();
     const bubbleRef = useRef<HTMLDivElement>(null);
@@ -68,6 +73,8 @@ export function HintBubble({ id, target, keepClear, takesFocus = false, icon = '
     // The dialog its control is in: from outside it, the bubble could be neither pressed nor read.
     const [dialog, setDialog] = useState<HTMLElement | null>(null);
     const [isShown, setIsShown] = useState(false);
+    // Once: its words stay in the region, so they aren't read again as it comes back into sight.
+    const [isTold, setIsTold] = useState(false);
     const words = <HintText text={text} />;
 
     function follow({ control, sight }: Anchor) {
@@ -100,7 +107,7 @@ export function HintBubble({ id, target, keepClear, takesFocus = false, icon = '
 
         const wasAway = layer.hasAttribute('data-away');
         const before = placeRef.current;
-        const place = sight === 'clear' ? findPlace(bubble, layer, before, control, control && keepClear?.(control)) : null;
+        const place = sight === 'clear' ? findPlace(bubble, layer, before, control, control && keepClear?.(control), isAtStart) : null;
 
         layer.toggleAttribute('data-away', !place);
         setIsShown(place !== null);
@@ -149,6 +156,15 @@ export function HintBubble({ id, target, keepClear, takesFocus = false, icon = '
         return () => document.removeEventListener('keydown', listener);
     }, []);
 
+    useEffect(() => {
+        if (!isShown)
+            return;
+
+        const timer = setTimeout(() => setIsTold(true), TOLD_AFTER_MS);
+
+        return () => clearTimeout(timer);
+    }, [isShown]);
+
     // When it goes with the focus in it (Got It, Escape), the reader goes on from what it was about. A layout effect: the
     // bubble is still on the page then.
     useLayoutEffect(() => {
@@ -166,7 +182,7 @@ export function HintBubble({ id, target, keepClear, takesFocus = false, icon = '
     const parts = (
         <>
             <div role="status" className="sr-only">
-                {isShown && !takesFocus && (
+                {isTold && !takesFocus && (
                     <>
                         <p>{title}</p>
                         {!isTextHeard && <p>{words}</p>}
@@ -229,7 +245,14 @@ function HintText({ text }: { text: string }) {
 }
 
 // Beside the control. Without one, where it stood before, moved up only if it is too tall for that now.
-function findPlace(bubble: HTMLElement, layer: HTMLElement, before: Place | null, control: HTMLElement | null, about?: Element | null): Place | null {
+function findPlace(
+    bubble: HTMLElement,
+    layer: HTMLElement,
+    before: Place | null,
+    control: HTMLElement | null,
+    about?: Element | null,
+    isAtStart?: boolean,
+): Place | null {
     const { width, height: layerHeight } = layer.getBoundingClientRect();
     const height = Math.min(layerHeight, keyboardTop());
     const size = { width: bubble.offsetWidth, height: bubble.offsetHeight };
@@ -254,6 +277,7 @@ function findPlace(bubble: HTMLElement, layer: HTMLElement, before: Place | null
         keepClear: clear?.width ? [clear] : [],
         bubble: size,
         view: { left: 0, top: isOnTop ? 0 : header, right: width, bottom: height },
+        isAtStart,
     });
 }
 

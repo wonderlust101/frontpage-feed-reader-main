@@ -1,19 +1,17 @@
-// The front page and an article as far as the tour can tell: their controls, what those open, and the note, in the
-// reader's providers, which load the guide. Call withDom() in the test file first, and showTour() before each test.
+// The tour's pages as far as it can tell: their controls, what those open, and the note, in the reader's providers, which
+// load the guide. Call withDom() in the test file first, and showTour() before each test.
 
 import { path } from './navigation';
 import './popover';
 import type { Hint } from '@frontpage/shared';
 import { act, render, screen } from '@testing-library/react';
 import type { MouseEvent, ReactNode } from 'react';
+import { FollowButton } from '../../src/app/(app)/_components/follow-button';
 import { TourNote } from '../../src/app/(app)/_components/tour-note';
-import { LibrarySourceContext } from '../../src/app/(app)/_lib/library-source';
-import { READER_SOURCE } from '../../src/app/(app)/_lib/reader-source';
-import { UnverifiedContext } from '../../src/app/(app)/_lib/tour-store';
 import { DEVICE_REDUCES_MOTION } from '../../src/lib/preferences/reduced-motion';
 import type { ApiStub } from './api';
 import { setMedia } from './media';
-import { CATEGORY_LIST, PREFERENCES, ReaderScreen, SUBSCRIPTION_LIST, type FixtureLists } from './reader';
+import { CATEGORY_LIST, PREFERENCES, ReaderScreen, SUBSCRIPTION_LIST } from './reader';
 
 export interface FakePage {
     seen?: Hint[];
@@ -29,7 +27,9 @@ export interface FakePage {
     // The only category is a name field for now, without its ⋯.
     isRenaming?: boolean;
     // The reader whose "Verify your email" is still open.
-    unverifiedId?: string;
+    verifyFor?: string;
+    // Discover has a feed the reader doesn't follow.
+    hasFollows?: boolean;
     children?: ReactNode;
 }
 
@@ -87,16 +87,35 @@ function Article({ isLoading, isBroken, isBetweenBars }: FakePage) {
     );
 }
 
-export function Reader({ lists, children }: { lists?: FixtureLists; children: ReactNode }) {
+function Discover({ hasFollows = true }: FakePage) {
     return (
-        <ReaderScreen lists={lists}>
-            <LibrarySourceContext value={READER_SOURCE}>{children}</LibrarySourceContext>
-        </ReaderScreen>
+        <>
+            <h1 tabIndex={-1}>What Are You in the Mood For?</h1>
+            {hasFollows && <FollowButton feed={{ id: 'f-nasa', title: 'NASA' }} />}
+        </>
     );
 }
 
+function Subscriptions() {
+    return (
+        <>
+            <h1 tabIndex={-1}>Subscriptions</h1>
+            <button type="button" data-tour="select-feeds">Select</button>
+            <input type="checkbox" data-tour="feed-checkbox" aria-label="Select A Feed" />
+            <span data-tour="selection-bar"><button type="button">Move To</button></span>
+        </>
+    );
+}
+
+const PAGES: Record<string, (page: FakePage) => ReactNode> = {
+    '/all': (page) => <FrontPage {...page} />,
+    [STORY]: (page) => <Article {...page} />,
+    '/discover': (page) => <Discover {...page} />,
+    '/settings/subscriptions': () => <Subscriptions />,
+};
+
 function Shell(page: FakePage) {
-    const { seen = [], feeds = 3, isPhone = false, isRenaming = false, unverifiedId = null, children } = page;
+    const { seen = [], feeds = 3, isPhone = false, isRenaming = false, verifyFor = null, children } = page;
     const lists = {
         categories: CATEGORY_LIST,
         subscriptions: { subscriptions: SUBSCRIPTION_LIST.subscriptions.slice(0, feeds) },
@@ -104,20 +123,18 @@ function Shell(page: FakePage) {
     };
 
     return (
-        <UnverifiedContext value={unverifiedId}>
-            <Reader lists={lists}>
-                <header>
-                    {isPhone && <button type="button" data-tour="menu-button">Open Menu</button>}
-                    <dialog data-testid="drawer" />
-                    <button type="button" data-tour="search">Search</button>
-                    <dialog data-testid="palette" />
-                </header>
-                {!isPhone && !isRenaming && <span data-tour="category-menu"><button type="button">More for Design</button><Layer name="category-actions" /></span>}
-                <input aria-label="Name" />
-                <main>{path.name === '/all' ? <FrontPage {...page} /> : path.name === STORY ? <Article {...page} /> : <h1 tabIndex={-1}>Settings</h1>}</main>
-                {children}
-            </Reader>
-        </UnverifiedContext>
+        <ReaderScreen lists={lists} verifyFor={verifyFor}>
+            <header>
+                {isPhone && <button type="button" data-tour="menu-button">Open Menu</button>}
+                <dialog data-testid="drawer" />
+                <button type="button" data-tour="search">Search</button>
+                <dialog data-testid="palette" />
+            </header>
+            {!isPhone && !isRenaming && <span data-tour="category-menu"><button type="button">More for Design</button><Layer name="category-actions" /></span>}
+            <input aria-label="Name" />
+            <main>{PAGES[path.name]?.(page) ?? <h1 tabIndex={-1}>Settings</h1>}</main>
+            {children}
+        </ReaderScreen>
     );
 }
 
@@ -202,4 +219,4 @@ export const bubbleTitle = () => bubble()?.querySelector('strong')?.textContent 
 export const note = () => screen.queryByRole('region', { name: 'Tour' });
 
 // What was sent to the account, as each hint was saved.
-export const saved = (api: ApiStub) => api.requests.filter(({ method }) => method === 'PATCH').map(({ body }) => (body as { seen: Hint[] }).seen).flat();
+export const saved = (api: ApiStub) => api.requests.filter(({ path: at }) => at === '/api/preferences').map(({ body }) => (body as { seen: Hint[] }).seen).flat();

@@ -2,7 +2,7 @@
 
 import '../../../helpers/dom';
 import { afterEach, expect, test } from 'bun:test';
-import { firstStory, tourPageAt } from '../../../../src/app/(app)/_lib/tour-pages';
+import { firstStory, tipPageAt, tourPageAt } from '../../../../src/app/(app)/_lib/tour-pages';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -13,9 +13,24 @@ test.each([
     ['/feed/css-tricks/x7Kp2mQa', 'article'],
     ['/category/design', null],
     ['/discover/css-tricks/x7Kp2mQa', null],
+    ['/settings/subscriptions', 'subscriptions'],
+    ['/discover', 'discover'],
     ['/settings', null],
 ])('%s is %p', (pathname, page) => {
     expect(tourPageAt(pathname)).toBe(page as never);
+});
+
+test.each([
+    ['/discover', 'discover'],
+    ['/category/science', 'category'],
+    ['/category/uncategorized', 'category'],
+    ['/feed/css-tricks', 'feed'],
+    ['/feed/css-tricks/x7Kp2mQa', null],
+    ['/discover/css-tricks/x7Kp2mQa', null],
+    ['/all', null],
+    ['/settings/subscriptions', null],
+])('%s has the tip of %p', (pathname, page) => {
+    expect(tipPageAt(pathname)).toBe(page as never);
 });
 
 test('the first story is the first one that shows and opens in the app, not on its own site', () => {

@@ -5,6 +5,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HINTS } from '@frontpage/shared';
+import { tipFor } from '../../../src/features/hints/tips';
 import { goodbyeMessage, HINT_OF, MORE, offerMessage, pagesSeenLabel, QUESTIONS, resumeMessage, SEARCH_KEY, stoppedMessage, TOUR_STEPS, type TourPage, type TourStop } from '../../../src/features/hints/tour-steps';
 
 const STOPS = Object.keys(TOUR_STEPS) as TourStop[];
@@ -12,9 +13,6 @@ const STOPS = Object.keys(TOUR_STEPS) as TourStop[];
 const ALL_STEPS = STOPS.flatMap((page) => TOUR_STEPS[page].flatMap((step) => (step.phone ? [step, step.phone] : [step])));
 
 const SRC = join(import.meta.dir, '../../../src');
-
-// Drawn by no page yet: Discover's tip and the Subscriptions tour add them.
-const NOT_YET = ['follow', 'select-feeds', 'feed-checkbox', 'selection-bar'];
 
 // The names the app's own controls carry: data-tour="search", or data-tour={isUnread ? 'story-dot' : undefined}.
 function controlsInSource(): Set<string> {
@@ -39,11 +37,12 @@ describe('the steps', () => {
         expect(new Set(targets).size).toBe(targets.length);
     });
 
-    test('each control a step points at is in the app, so moving a button never breaks a tour quietly', () => {
+    test('each control a step or a tip points at is in the app, so moving a button never breaks one quietly', () => {
         const drawn = controlsInSource();
-        const targets = ALL_STEPS.map((step) => step.target);
+        const tips = [false, true].flatMap((isPhone) => (['discover', 'category', 'feed', 'add-feed'] as const).map((page) => tipFor(page, { name: '', isPhone })));
+        const targets = [...ALL_STEPS, ...tips].map((step) => step.target);
 
-        expect(targets.filter((target) => !drawn.has(target))).toEqual(NOT_YET);
+        expect(targets.filter((target) => !drawn.has(target))).toEqual([]);
         expect([...drawn].filter((name) => !targets.includes(name))).toEqual([]);
     });
 

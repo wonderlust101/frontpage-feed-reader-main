@@ -59,12 +59,11 @@ import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
 import { usePathScope } from '../_hooks/use-reader-list';
 import { ReaderNavStoreProvider, useReaderNav } from '../_lib/reader-nav-store';
 import { SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
-import { UnverifiedContext } from '../_lib/tour-store';
 
 interface ReaderShellLists extends ReaderLists {
     sidebarSort: SidebarSort;
     readerKey: string;
-    unverifiedId: string | null;
+    verifyFor: string | null;
     startLayout: PageLayout;
 }
 
@@ -96,8 +95,8 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                         <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
                             <ReaderNavStoreProvider>
                                 <ShellToastHost>
-                                    <ReaderShellContent account={account} readerKey={initial.readerKey}>
-                                        <UnverifiedContext value={initial.unverifiedId}>{children}</UnverifiedContext>
+                                    <ReaderShellContent account={account} readerKey={initial.readerKey} verifyFor={initial.verifyFor}>
+                                        {children}
                                     </ReaderShellContent>
                                 </ShellToastHost>
                             </ReaderNavStoreProvider>
@@ -109,7 +108,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     );
 }
 
-function ReaderShellContent({ account, readerKey, children }: { account: ReactNode; readerKey: string; children: ReactNode }) {
+function ReaderShellContent({ account, readerKey, verifyFor, children }: Pick<ReaderShellLists, 'readerKey' | 'verifyFor'> & { account: ReactNode; children: ReactNode }) {
     const sidebar = useSidebarStore();
     const client = useQueryClient();
     // Made once for every screen in the shell. The sidebar's actions put focus on its own rows; Settings binds its own.
@@ -320,10 +319,10 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
 
     // The welcome stands alone: it has its own header, <main> and messages.
     if (pathname === WELCOME_PAGE)
-        return <ReaderProviders library={library} shared={shared}>{children}</ReaderProviders>;
+        return <ReaderProviders library={library} shared={shared} verifyFor={verifyFor}>{children}</ReaderProviders>;
 
     return (
-        <ReaderProviders library={library} shared={shared}>
+        <ReaderProviders library={library} shared={shared} verifyFor={verifyFor}>
             <ArrangeKitContext value={DRAG_KIT}>
                 <AddFeedContext value={openAddFeed}>
                     <SettingsBackContext value={back}>

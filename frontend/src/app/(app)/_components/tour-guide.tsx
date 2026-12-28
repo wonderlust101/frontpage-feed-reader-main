@@ -4,16 +4,16 @@
 // the whole shell, outside the sidebar, whose closing would close the bubble too.
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { HintBubble, HintButton, HintLink } from '@/features/hints/components/hint-bubble';
 import { useControlLayer } from '@/features/hints/hooks/use-control-layer';
 import { useControls } from '@/features/hints/hooks/use-controls';
+import { useIsTyping } from '@/features/hints/hooks/use-is-typing';
 import { currentStep } from '@/features/hints/tour-state';
-import { END_TOUR, goodbyeMessage, pagesSeenLabel, QUESTIONS, STEP_DONE, stoppedMessage, type TourStop } from '@/features/hints/tour-steps';
+import { END_TOUR, goodbyeMessage, pagesSeenLabel, QUESTIONS, STEP_DONE, stoppedMessage, type NextStop, type TourStop } from '@/features/hints/tour-steps';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
-import { READER_HOME } from '@/lib/routes';
-import { isTypingTarget } from '@/lib/typing-target';
+import { DISCOVER_PAGE, READER_HOME, SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import { useTour } from '../_hooks/use-tour';
 import { focusPageHeading } from '../_lib/focus-page-heading';
 import { firstStory, tourPageAt } from '../_lib/tour-pages';
@@ -28,7 +28,7 @@ export function TourGuide() {
     const pathname = usePathname();
     const router = useRouter();
     const pointer = useMediaQuery('(pointer: coarse)', false) ? 'touch' : 'mouse';
-    const isTyping = useSyncExternalStore(subscribeFocus, () => isTypingTarget(document.activeElement), () => false);
+    const isTyping = useIsTyping();
     const { tour, done, story, setDone, send, next, pages } = useTour();
     const page = tourPageAt(pathname);
     const controls = useControls(pathname, page);
@@ -41,7 +41,8 @@ export function TourGuide() {
     const shownStep = done ? undefined : current?.index;
     const beforePress = useRef<readonly string[]>([]);
 
-    useControlLayer(current?.step.target ?? null, (isOpen) => {
+    // Not on Subscriptions: a look into Move To moves nothing. That page knows when a step of its own is done.
+    useControlLayer(tour.kind === 'running' && tour.page !== 'subscriptions' ? (current?.step.target ?? null) : null, (isOpen) => {
         if (isOpen)
             beforePress.current = here ?? [];
 
@@ -69,7 +70,8 @@ export function TourGuide() {
     const keepStep = useEffectEvent((step: number) => send({ type: 'shown', step }));
     const endStopped = useEffectEvent(end);
 
-    // Never while the reader types (a category's new name): the next step would take the focus.
+    // Never while the reader types (a category's new name): the next step would take the focus. `done` is new for each feed
+    // ticked, which starts the wait again.
     useEffect(() => {
         if (!isGoingOn)
             return;
@@ -77,7 +79,7 @@ export function TourGuide() {
         const timer = setTimeout(goOn, STEP_DONE_MS);
 
         return () => clearTimeout(timer);
-    }, [isGoingOn]);
+    }, [isGoingOn, done]);
 
     // A page without any of its controls, an article that didn't load say: on to the next, or the tour would run unseen.
     useEffect(() => {
@@ -127,6 +129,14 @@ export function TourGuide() {
             next([]);
     }
 
+    function openStop(stop: NextStop) {
+        if (stop === 'article')
+            return openArticle();
+
+        send({ type: 'goOn' });
+        router.push(stop === 'discover' ? DISCOVER_PAGE : SUBSCRIPTIONS_PAGE);
+    }
+
     function goHome() {
         send({ type: 'end' });
         router.push(READER_HOME);
@@ -137,8 +147,10 @@ export function TourGuide() {
             return current && here && !(done && isTyping) && (
                 <HintBubble
                     id={`${tour.page}-${current.index}`}
-                    target={current.step.target}
-                    keepClear={(control) => control.closest('.article-row')}
+                    // A followed feed's Follow is no longer one to point at: the bubble stays there, rather than go to the next.
+                    target={done && tour.page === 'discover' ? null : current.step.target}
+                    keepClear={(control) => control.closest('.article-row, .lib-row, [data-bottom-bar]')}
+                    isAtStart={current.step.isAtStart}
                     takesFocus={!done}
                     icon={done ? 'mark-read' : 'tour'}
                     title={done ? STEP_DONE : current.step.title}
@@ -147,7 +159,7 @@ export function TourGuide() {
                     onEscape={end}
                 >
                     <span className="mr-auto text-meta">{current.number} of {current.total}</span>
-                    <HintLink onClick={end}>{END_TOUR}</HintLink>
+                    {current.button !== 'Finish' && <HintLink onClick={end}>{END_TOUR}</HintLink>}
                     <HintButton onClick={() => next(here)}>{current.button}</HintButton>
                 </HintBubble>
             );
@@ -160,7 +172,7 @@ export function TourGuide() {
                 <HintBubble id={`ask-${tour.next}`} target={null} takesFocus icon="mark-read" title={title} text={text} onEscape={stop}>
                     <PagesSeen pages={pages(tour.next)} />
                     <HintLink onClick={stop}>{no}</HintLink>
-                    <HintButton onClick={openArticle}>{yes}</HintButton>
+                    <HintButton onClick={() => openStop(tour.next)}>{yes}</HintButton>
                 </HintBubble>
             );
         }
@@ -203,14 +215,4 @@ function PagesSeen({ pages }: { pages: { page: TourStop; isDone: boolean }[] }) 
             ))}
         </span>
     );
-}
-
-function subscribeFocus(onChange: () => void): () => void {
-    document.addEventListener('focusin', onChange);
-    document.addEventListener('focusout', onChange);
-
-    return () => {
-        document.removeEventListener('focusin', onChange);
-        document.removeEventListener('focusout', onChange);
-    };
 }

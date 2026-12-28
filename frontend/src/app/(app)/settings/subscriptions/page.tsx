@@ -7,13 +7,21 @@ import { requireUser } from '@/features/auth/require-user';
 import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import { ManagerSkeleton } from './_components/manager-skeleton';
 import { SubscriptionsManager } from './_components/subscriptions-manager';
+import { ArrivedOffer, TourOffer } from './_components/tour-offer';
 
 export const metadata: Metadata = { title: 'Subscriptions' };
 
 export default function SubscriptionsPage() {
     return (
         <div className="mx-auto flex w-full max-w-page flex-col px-gutter py-10">
-            <Suspense fallback={<ManagerSkeleton />}>
+            <Suspense
+                fallback={
+                    <>
+                        <TourOffer hasJob={false} />
+                        <ManagerSkeleton />
+                    </>
+                }
+            >
                 <SignedIn />
             </Suspense>
         </div>
@@ -23,5 +31,10 @@ export default function SubscriptionsPage() {
 async function SignedIn() {
     await requireUser(SUBSCRIPTIONS_PAGE);
 
-    return <SubscriptionsManager />;
+    return (
+        <>
+            <ArrivedOffer />
+            <SubscriptionsManager />
+        </>
+    );
 }

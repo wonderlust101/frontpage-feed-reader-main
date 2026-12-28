@@ -22,7 +22,7 @@ interface HintMoment {
 }
 
 // How many feeds a page's tour needs to have something to show.
-const FEEDS_NEEDED: Record<TourPage, number> = { 'front-page': 1, article: 0, subscriptions: 2 };
+export const FEEDS_NEEDED: Record<TourPage, number> = { 'front-page': 1, article: 0, subscriptions: 2 };
 
 export function dueHint({ verify, tour, seen, page, feeds, controls, hasJob }: HintMoment): DueHint | null {
     if (tour.kind !== 'idle' && tour.kind !== 'paused')

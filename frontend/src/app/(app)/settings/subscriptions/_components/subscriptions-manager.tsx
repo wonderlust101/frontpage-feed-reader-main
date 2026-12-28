@@ -43,6 +43,7 @@ import { useManagerRename } from '../_hooks/use-manager-rename';
 import { useManagerRowActions } from '../_hooks/use-manager-row-actions';
 import { useSayCount } from '../_hooks/use-say-count';
 import { useSelectMode } from '../_hooks/use-select-mode';
+import { useTourJob } from '../_hooks/use-tour-job';
 import { AllItemsView } from './all-items-view';
 import { CategoriesList } from './categories-list';
 import { FeedsList } from './feeds-list';
@@ -117,6 +118,14 @@ function Manager() {
     const categoryList = query.view === 'categories' ? categoryRows(allCategories, feeds, query, deferredSearch) : [];
     const feedList = query.view === 'feeds' ? feedRows(feeds, allCategories, query, deferredSearch) : [];
     const shownKeys = shownRowKeys(query.view, { groups, categoryList, feedList });
+
+    useTourJob({
+        feeds: subscriptions.state.status === 'ready' && categories.state.status === 'ready' ? feeds : null,
+        feedKeys: query.view === 'categories' ? null : shownKeys,
+        setSelecting,
+        showFeeds: () => router.replace(SUBSCRIPTIONS_PAGE, { scroll: false }),
+    });
+
     const shownSelected = shownKeys.filter((key) => selected.has(key)).length;
     const selectAll = {
         label: { all: 'Select every feed shown', categories: 'Select every category shown', feeds: 'Select every feed shown' }[query.view],

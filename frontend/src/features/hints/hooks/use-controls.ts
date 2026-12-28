@@ -17,13 +17,14 @@ export function useControls(page: string, stop: TourStop | null): readonly strin
         const hasStep = (names: readonly string[]) => stop !== null && stepsLeft(stop, 0, names).length > 0;
 
         function look() {
-            const names = isTypingTarget(document.activeElement) ? null : controlsOnPage();
+            const names = controlsOnPage();
+            const isTyping = isTypingTarget(document.activeElement);
 
             if (!names)
                 return;
 
             setSettled((known) => {
-                const isKnown = known?.page === page && (known.names.join() === names.join() || (hasStep(known.names) && !hasStep(names)));
+                const isKnown = known?.page === page && (isTyping || known.names.join() === names.join() || (hasStep(known.names) && !hasStep(names)));
 
                 return isKnown ? known : { page, names };
             });
