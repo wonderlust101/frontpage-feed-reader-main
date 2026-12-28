@@ -21,8 +21,8 @@ export type TourEvent =
     | { type: 'start'; page: TourPage }
     // No Thanks.
     | { type: 'decline'; page: TourPage }
-    // Next, or doing the step. `stops`: the pages after the front page the tour goes on to, in order. `changed`: feeds were
-    // moved during the tour.
+    // Next, or doing the step; also for a page that turns out to have none of its controls, which the tour then passes over.
+    // `stops`: the pages after the front page the tour goes on to. `changed`: feeds were moved during the tour.
     | { type: 'next'; controls: readonly string[]; stops: readonly NextStop[]; changed: boolean }
     // Show Me.
     | { type: 'goOn' }
@@ -35,6 +35,9 @@ export type TourEvent =
 export interface StepHere { index: number; step: TourStep; button: 'Next' | 'Finish' }
 
 type EventOf<Type extends TourEvent['type']> = Extract<TourEvent, { type: Type }>;
+
+// The way through the pages after the front page.
+const ROUTE: readonly NextStop[] = ['article', 'discover', 'subscriptions'];
 
 export function tourReducer(state: TourState, event: TourEvent): TourState {
     switch (event.type) {
@@ -59,15 +62,17 @@ export function tourReducer(state: TourState, event: TourEvent): TourState {
 
 // What the account should remember because of `event`: a tour that was turned down, ended or finished isn't offered again.
 export function seenAfter(state: TourState, event: TourEvent): Hint | null {
-    if (event.type === 'decline')
-        return HINT_OF[event.page];
-
-    const canBeOver = event.type === 'next' || event.type === 'end';
-
-    if (!canBeOver || (state.kind !== 'running' && state.kind !== 'paused'))
-        return null;
-
-    return tourReducer(state, event).kind === 'running' ? null : HINT_OF[state.page];
+    switch (event.type) {
+        case 'decline':
+            return HINT_OF[event.page];
+        case 'end':
+            return state.kind === 'running' || state.kind === 'paused' ? HINT_OF[state.page] : null;
+        case 'next':
+            // Only from the last step there is. With none, the reader never saw this page's tour, so it can still be offered.
+            return state.kind === 'running' && stepsLeft(state.page, state.step, event.controls).length === 1 ? HINT_OF[state.page] : null;
+        default:
+            return null;
+    }
 }
 
 // The steps of `page` from the one at `from` on, without those whose control isn't there.
@@ -98,8 +103,9 @@ function goToNext({ page, step }: Extract<TourState, { kind: 'running' }>, { con
     if (following)
         return { kind: 'running', page, step: following.index };
 
-    // The front page isn't among the stops (-1), so the first stop comes after it.
-    const next = stops[stops.findIndex((stop) => stop === page) + 1];
+    // The front page isn't on the route (-1), so all of it comes after it.
+    const ahead = ROUTE.slice(ROUTE.findIndex((stop) => stop === page) + 1);
+    const next = ahead.find((stop) => stops.includes(stop));
 
     return next ? { kind: 'asking', next } : { kind: 'goodbye', page, changed };
 }

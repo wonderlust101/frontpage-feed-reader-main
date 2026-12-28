@@ -131,6 +131,21 @@ describe('from page to page', () => {
         expect(after(running('article', 1), next(ARTICLE, { stops: ['article'] }))).toEqual({ kind: 'goodbye', page: 'article', changed: false });
     });
 
+    test('a stop left out is passed over, and the tour never turns back', () => {
+        const stops: NextStop[] = ['subscriptions', 'discover'];
+
+        expect(after(running('front-page', 2), next(COMPUTER, { stops }))).toEqual(asking('discover'));
+        expect(after(running('article', 1), next(ARTICLE, { stops }))).toEqual(asking('discover'));
+        expect(after(running('discover', 0), next(['follow'], { stops: ['article', 'subscriptions'] }))).toEqual(asking('subscriptions'));
+        expect(after(running('subscriptions', 2), next(SUBSCRIPTIONS, { stops: ['article', 'discover'] }))).toEqual(GOODBYE);
+    });
+
+    test('a page with none of its controls is passed over, so the tour never waits out of sight', () => {
+        expect(after(running('front-page', 0), next([]))).toEqual(asking('article'));
+        expect(after(running('article', 0), next(COMPUTER))).toEqual(asking('discover'));
+        expect(after(running('subscriptions', 0), next(['search']))).toEqual(GOODBYE);
+    });
+
     test('the goodbye knows whether feeds were moved', () => {
         expect(after(running('subscriptions', 2), next(SUBSCRIPTIONS, { changed: true }))).toEqual({ kind: 'goodbye', page: 'subscriptions', changed: true });
     });
@@ -200,6 +215,11 @@ describe('what the account remembers', () => {
         expect(seenAfter(paused('article', 1), { type: 'end' })).toBe('tour-article');
     });
 
+    test('End Tour on the Discover step marks its tip', () => {
+        expect(after(running('discover', 0), { type: 'end' })).toEqual(IDLE);
+        expect(seenAfter(running('discover', 0), { type: 'end' })).toBe('tip-discover');
+    });
+
     test("a page's last step marks it, whatever the answer to the question after it", () => {
         expect(seenAfter(running('front-page', 2), next(COMPUTER))).toBe('tour-front-page');
         expect(seenAfter(running('discover', 0), next(['follow']))).toBe('tip-discover');
@@ -213,5 +233,26 @@ describe('what the account remembers', () => {
         expect(seenAfter(running('discover', 0), leave('discover'))).toBeNull();
         expect(seenAfter(paused('front-page', 1), { type: 'resume' })).toBeNull();
         expect(seenAfter(IDLE, { type: 'start', page: 'front-page' })).toBeNull();
+    });
+
+    test('a page the reader never saw a step of is not marked', () => {
+        expect(seenAfter(running('front-page', 0), next([]))).toBeNull();
+        expect(seenAfter(running('article', 0), next(COMPUTER))).toBeNull();
+        expect(seenAfter(running('subscriptions', 0), next(['search']))).toBeNull();
+    });
+
+    test('doing the step of a tour that waits marks nothing: it is still to be finished', () => {
+        expect(seenAfter(paused('front-page', 2), next(COMPUTER))).toBeNull();
+        expect(seenAfter(paused('article', 1), next(ARTICLE))).toBeNull();
+    });
+
+    test('closing what the bubble says afterwards marks nothing, nor does a Next that comes too late', () => {
+        for (const state of [STOPPED, GOODBYE]) {
+            expect(seenAfter(state, { type: 'end' })).toBeNull();
+            expect(seenAfter(state, next(COMPUTER))).toBeNull();
+        }
+
+        expect(seenAfter(IDLE, next(COMPUTER))).toBeNull();
+        expect(seenAfter(asking('article'), next(COMPUTER))).toBeNull();
     });
 });

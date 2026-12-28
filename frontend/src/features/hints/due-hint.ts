@@ -1,4 +1,5 @@
-// The one place that decides who shows, so there are never two at once.
+// The one place that decides who shows, so there are never two at once. A tour under way goes first, as the reader asked
+// for it; then the email notice, before anything the app brings up by itself.
 
 import type { Hint } from '@frontpage/shared';
 import { stepsLeft, type TourState } from './tour-state';
@@ -16,7 +17,7 @@ interface HintMoment {
     feeds: number;
     // The `data-tour` names on the page right now.
     controls: readonly string[];
-    // The reader came to do something ("Move Feeds Here", a feed's own link), so no tour is offered.
+    // The reader came to Subscriptions to do something ("Move Feeds Here", a feed's own link), so its tour isn't offered.
     hasJob: boolean;
 }
 
@@ -24,14 +25,11 @@ interface HintMoment {
 const FEEDS_NEEDED: Record<TourPage, number> = { 'front-page': 1, article: 0, subscriptions: 2 };
 
 export function dueHint({ verify, tour, seen, page, feeds, controls, hasJob }: HintMoment): DueHint | null {
-    if (verify)
-        return 'verify';
-
     if (tour.kind !== 'idle' && tour.kind !== 'paused')
         return 'tour';
 
-    if (hasJob)
-        return null;
+    if (verify)
+        return 'verify';
 
     if (tour.kind === 'paused' && tour.page === page)
         return stepsLeft(page, tour.step, controls).length > 0 ? 'resume' : null;
@@ -41,6 +39,9 @@ export function dueHint({ verify, tour, seen, page, feeds, controls, hasJob }: H
 
     if (!isTourPage(page))
         return 'tip';
+
+    if (page === 'subscriptions' && hasJob)
+        return null;
 
     // A tour left halfway waits on its own page; until it is finished or ended, no other one is offered.
     const canOffer = tour.kind === 'idle' && feeds >= FEEDS_NEEDED[page] && stepsLeft(page, 0, controls).length > 0;

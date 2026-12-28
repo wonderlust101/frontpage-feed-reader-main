@@ -1,4 +1,4 @@
-// Who shows: never two at once. The email notice first, then a tour, then its note, then a tip.
+// Who shows: never two at once. A tour under way first, then the email notice, then a tour's note, then a tip.
 
 import { describe, expect, test } from 'bun:test';
 import { HINTS, type Hint } from '@frontpage/shared';
@@ -13,6 +13,7 @@ const CONTROLS: Partial<Record<HintPage, string[]>> = {
 };
 
 const PAUSED: TourState = { kind: 'paused', page: 'front-page', step: 1 };
+const SUBSCRIPTIONS_PAUSED: TourState = { kind: 'paused', page: 'subscriptions', step: 0 };
 
 // A new reader with feeds, on `page`, with nothing going on.
 function due(page: HintPage, more: Partial<Parameters<typeof dueHint>[0]> = {}) {
@@ -27,16 +28,19 @@ describe('one at a time', () => {
         { kind: 'goodbye', page: 'subscriptions', changed: false },
     ];
 
-    test('Verify your email goes before everything', () => {
-        for (const tour of [{ kind: 'idle' } as const, PAUSED, ...showing])
-            expect(due('front-page', { verify: true, tour })).toBe('verify');
-
-        expect(due('category', { verify: true })).toBe('verify');
-    });
-
     test('while a tour shows, no offer and no tip does, on any page', () => {
         for (const tour of showing)
             expect((['front-page', 'article', 'discover', 'add-feed'] as const).map((page) => due(page, { tour }))).toEqual(['tour', 'tour', 'tour', 'tour']);
+    });
+
+    test('a tour that shows goes before Verify your email, so Take the Tour always does something', () => {
+        expect(showing.map((tour) => due('front-page', { verify: true, tour }))).toEqual(['tour', 'tour', 'tour', 'tour']);
+    });
+
+    test('Verify your email goes before an offer, the note of a tour left halfway, and a tip', () => {
+        expect(due('front-page', { verify: true })).toBe('verify');
+        expect(due('front-page', { verify: true, tour: PAUSED })).toBe('verify');
+        expect(due('category', { verify: true })).toBe('verify');
     });
 });
 
@@ -60,9 +64,11 @@ describe('the offer', () => {
         expect(due('article', { controls: ['search'] })).toBeNull();
     });
 
-    test('is not made to a reader who came to do a job', () => {
+    test('is not made on Subscriptions to a reader who came to do a job, but the rest is as always', () => {
         expect(due('subscriptions', { hasJob: true })).toBeNull();
-        expect(due('subscriptions', { hasJob: true, tour: { kind: 'paused', page: 'subscriptions', step: 0 } })).toBeNull();
+        expect(due('subscriptions', { hasJob: true, tour: SUBSCRIPTIONS_PAUSED })).toBe('resume');
+        expect(due('front-page', { hasJob: true })).toBe('offer');
+        expect(due('category', { hasJob: true })).toBe('tip');
     });
 });
 
@@ -70,6 +76,10 @@ describe('a tour left halfway', () => {
     test('waits on its own page, also when that tour was seen before', () => {
         expect(due('front-page', { tour: PAUSED })).toBe('resume');
         expect(due('front-page', { tour: PAUSED, seen: ['tour-front-page'] })).toBe('resume');
+    });
+
+    test('can be finished on Subscriptions also with fewer feeds than its offer needs', () => {
+        expect(due('subscriptions', { feeds: 1, tour: SUBSCRIPTIONS_PAUSED })).toBe('resume');
     });
 
     test('does not follow the reader into an article, nor is another tour offered there', () => {

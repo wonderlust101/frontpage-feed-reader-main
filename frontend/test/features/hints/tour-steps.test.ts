@@ -46,6 +46,11 @@ describe('the steps', () => {
         }]);
     });
 
+    test('Subscriptions teaches one job in three short lines', () => {
+        expect(TOUR_STEPS.subscriptions.map((step) => step.text.mouse)).toEqual(['Press Select.', 'Tick the ones you want to change.', 'Move them to a category, or unsubscribe.']);
+        expect(TOUR_STEPS.subscriptions.map((step) => step.text.touch)).toEqual(['Tap Select.', 'Tick the ones you want to change.', 'Move them to a category, or unsubscribe.']);
+    });
+
     test('Tap on touch screens, Press otherwise', () => {
         expect(ALL_STEPS.filter((step) => /press/i.test(step.text.touch) || /\btap\b/i.test(step.text.mouse))).toEqual([]);
     });
