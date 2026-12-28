@@ -16,6 +16,7 @@ import type { RailPlace } from '@/components/app-shell/nav-entries';
 import { NavRow } from '@/components/app-shell/nav-row';
 import { DRAG_KIT } from '@/components/app-shell/arrange/drag-kit';
 import { ShellCategoryList, type RowExpansion, type RowRename } from '@/components/app-shell/category-list/category-list';
+import { ShellToastHost } from '@/components/app-shell/shell-toast';
 import { SettingsNav } from '@/components/app-shell/sidebar/settings-nav';
 import { Icon } from '@/components/ui/icon';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
@@ -88,9 +89,11 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 <FeedbackProvider>
                     <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
                         <ReaderNavStoreProvider>
-                            <ReaderShellContent account={account} readerKey={initial.readerKey}>
-                                {children}
-                            </ReaderShellContent>
+                            <ShellToastHost>
+                                <ReaderShellContent account={account} readerKey={initial.readerKey}>
+                                    {children}
+                                </ReaderShellContent>
+                            </ShellToastHost>
                         </ReaderNavStoreProvider>
                     </SidebarStoreProvider>
                 </FeedbackProvider>

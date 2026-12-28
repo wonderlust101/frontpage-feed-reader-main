@@ -11,8 +11,8 @@ import { requireUser } from '@/features/auth/require-user';
 import { readGuestFeedAt, readGuestFirstPage, readGuestItem, readGuestWeekCount } from '@/features/guest/guest-server';
 import { discoverArticleHref } from '@/lib/routes';
 import { READER_FRAME } from '../../../_components/reader-route';
+import { paceOf } from '../../../_lib/pace';
 import { DiscoverLoading, UnfollowedReader } from '../../_components/unfollowed-reader';
-import { paceOf } from '../../_lib/pace';
 
 type Props = PageProps<'/discover/[feed]/[article]'>;
 

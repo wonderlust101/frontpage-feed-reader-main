@@ -1,7 +1,7 @@
 'use client';
 
-// Toasts sit at the workspace's foot and move into the phone drawer while it is open: a modal <dialog> sits in the top
-// layer and makes the rest of the page inert, so Undo would be out of reach. Done is polite, a failed save assertive.
+// Toasts sit at the workspace's foot and move into the phone drawer, or Add Feed's topics, while open: a modal <dialog> sits in
+// the top layer and makes the rest of the page inert, so Undo would be out of reach. Done is polite, a failed save assertive.
 
 import { createContext, use, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -14,13 +14,18 @@ interface DrawerHost { drawer: HTMLDialogElement | null; setDrawer: (drawer: HTM
 
 const DrawerContext = createContext<DrawerHost | null>(null);
 
+// The shell has one of its own, unless a dialog beside the shell needs it too (the reader's Add Feed): then theirs is one.
 export function ShellToastHost({ children }: { children: ReactNode }) {
+    const isInside = use(DrawerContext) !== null;
     const [drawer, setDrawer] = useState<HTMLDialogElement | null>(null);
+
+    if (isInside)
+        return children;
 
     return <DrawerContext value={{ drawer, setDrawer }}>{children}</DrawerContext>;
 }
 
-// The open drawer registers itself here, and clears itself when it closes.
+// The open drawer (or dialog) registers itself here, and clears itself when it closes.
 export function useToastDrawer(): DrawerHost['setDrawer'] | undefined {
     return use(DrawerContext)?.setDrawer;
 }

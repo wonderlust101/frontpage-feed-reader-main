@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { NO_FIELD, type FieldId } from '@/features/categories/fields';
 import { leastUsedField, UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
+import { isTopic } from '@/features/discover/match-feeds';
 import { AddFeedForm, NEW_CATEGORY, type AddFeedNote } from '@/features/subscriptions/components/add-feed-form';
 import { AddressHelp, FeedHelp, FeedHelpToggle } from '@/features/subscriptions/components/feed-help';
 import { AlreadyFollowed, hostOf, SubscribeProblem } from '@/features/subscriptions/components/subscribe-problem';
@@ -23,6 +24,7 @@ import type { FeedReplace } from '../_lib/replace-feed';
 import type { AddFeedOptions } from './add-feed';
 import { AddedFeedCard } from './added-feed';
 import { NewCategoryFields } from './new-category-fields';
+import { TopicResults } from './topic-results';
 
 // A feed added while the dialog was open: the sidebar opens its category and marks its row once the dialog closes.
 export interface AddedFeed { feedId: string; categoryId: string | null }
@@ -70,13 +72,15 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
     const [step, setStep] = useState<Step>(EMPTY_FORM);
     // The replace box: ticked or not; null once a feed is added (one replace per dialog), or with nothing to replace.
     const [isReplaceTicked, setReplaceTicked] = useState<boolean | null>(replaces ? true : null);
-    // The dialog scrolls inside (a short phone with New category… open) and there is more below: a rule says so.
+    // The dialog scrolls inside (a low window with New category… or a topic's feeds) and there is more below: a rule says so.
     const [isMoreBelow, setMoreBelow] = useState(false);
     // Kept out of the step, whose changes move focus to the address: toggling the help leaves focus on its button.
     const [isHelpOpen, setHelpOpen] = useState(false);
     const newField = pickedField ?? leastUsedField(library.categories.state.categories.map((category) => category.color));
     const isSearching = step.kind === 'form' && step.status !== 'idle';
     const replaceBox = replaces && isReplaceTicked !== null ? { title: replaces.title, isTicked: isReplaceTicked, onTickedChange: setReplaceTicked } : null;
+    // A broken feed's new address is an address.
+    const hasTopic = replaceBox === null && isTopic(address);
     const answer = step.kind === 'form' ? step.answer : null;
     const followed = answer?.kind === 'already' ? answer.feed : null;
     const helpId = `${titleId}-help`;
@@ -207,13 +211,20 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
         setAddress(next);
         setHelpOpen(false);
         setStep(withoutAddressAnswer);
+        requestAnimationFrame(measureMore);
     }
 
-    // shortcut: measured on scroll and on a category change, not on a window resize; a ResizeObserver if that shows.
+    // Against the most the dialog may grow to, not its height now, which may still be gliding there (useScreenMotion).
+    // shortcut: measured on scroll, typing and a category change, not on a window resize; a ResizeObserver if that shows.
     function measureMore() {
         const dialog = dialogRef.current;
 
-        setMoreBelow(dialog !== null && dialog.scrollHeight - dialog.scrollTop - dialog.clientHeight > 1);
+        if (!dialog)
+            return;
+
+        const room = parseFloat(getComputedStyle(dialog).maxHeight) - (dialog.offsetHeight - dialog.clientHeight);
+
+        setMoreBelow(dialog.scrollHeight - dialog.scrollTop - room > 1);
     }
 
     // "New category…" opens its fields under the select: they scroll into view, but focus stays, since arrow keys on a
@@ -332,6 +343,7 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
                         status={step.status}
                         note={answer && noteFor(answer, helpToggle)}
                         help={isHelpOpen && help?.content}
+                        topics={hasTopic && <TopicResults text={address} onLeave={() => dialogRef.current?.close()} />}
                         replaces={replaceBox}
                         onOpenFeed={followed ? () => openFeed(followed) : null}
                         onSubmit={() => void add()}

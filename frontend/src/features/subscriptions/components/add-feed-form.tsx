@@ -1,5 +1,5 @@
 // The add-feed form. Two lines stay reserved under the address for its note (or the slow-site line) and each button is as
-// wide as its longest label, so nothing moves between states, except "New category…", whose fields grow it downward.
+// wide as its longest label, so nothing moves between states, except "New category…" and a topic's feeds, which grow it downward.
 
 import type { FormEvent, ReactNode, Ref } from 'react';
 import { ACTION_BUTTON, ACTION_ROW } from '@/components/ui/action-row';
@@ -34,7 +34,10 @@ interface AddFeedFormProps {
     newCategory: ReactNode;
     // Help opened from the address's note, drawn under the field.
     help?: ReactNode;
-    // A broken feed the new one can replace (its Find New Address…): a box under the address, ticked to start.
+    // What a topic found, in place of the category and Add Feed: each feed has its own Follow.
+    topics?: ReactNode;
+    // A broken feed the new one can replace (its Find New Address…): a box under the address, ticked to start. Only an
+    // address will do for it.
     replaces?: { title: string; isTicked: boolean; onTickedChange: (isTicked: boolean) => void } | null;
     status: AddFeedStatus;
     note: AddFeedNote | null;
@@ -49,10 +52,14 @@ interface AddFeedFormProps {
 // The Uncategorized option's value: a select's values are strings.
 const NO_CATEGORY = '';
 
+const ADDRESS_OR_TOPIC = { label: 'Address or topic', example: 'nngroup.com or cooking', hint: 'Paste a site’s address, or type a topic like cooking.' };
+const ADDRESS_ONLY = { label: 'Site or feed address', example: 'nngroup.com', hint: 'Paste a blog or site’s address. We’ll find its feed if it has one.' };
+
 export function AddFeedForm(props: AddFeedFormProps) {
     const { titleId, addressRef, address, onAddressChange, categoryId, lockedCategoryId, destinations, onCategoryChange, newCategory, status, note } = props;
-    const { help, replaces, onOpenFeed, onSubmit, onStop, onCancel } = props;
+    const { help, topics, replaces, onOpenFeed, onSubmit, onStop, onCancel } = props;
     const isSearching = status !== 'idle';
+    const words = replaces ? ADDRESS_ONLY : ADDRESS_OR_TOPIC;
     const primary = isSearching ? 'searching' : onOpenFeed ? 'open' : 'add';
     const hint = (
         // A phone's room is short: open help takes the lines kept for the note.
@@ -63,7 +70,7 @@ export function AddFeedForm(props: AddFeedFormProps) {
                     <span>{note.content}</span>
                 </span>
             ) : (
-                status !== 'slow' && 'Paste a blog or site’s address. We’ll find its feed if it has one.'
+                status !== 'slow' && words.hint
             )}
             {/* Always there, so the slow-site line is read out as it appears. */}
             <span role="status">{status === 'slow' && 'Some sites are slow. Still looking.'}</span>
@@ -73,7 +80,7 @@ export function AddFeedForm(props: AddFeedFormProps) {
     function submit(event: FormEvent) {
         event.preventDefault();
 
-        if (isSearching)
+        if (isSearching || topics)
             return;
 
         if (onOpenFeed)
@@ -90,15 +97,18 @@ export function AddFeedForm(props: AddFeedFormProps) {
             <TextField
                 ref={addressRef}
                 id={`${titleId}-address`}
-                label="Site or feed address"
+                label={words.label}
                 className="mt-6 max-sm:mt-3"
-                type="url"
+                // Plain text, as a topic is no address; the rest is what type="url" would do for one.
+                type="text"
                 inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
                 // On a short phone the keyboard covers Add feed: its own key says Go and submits.
                 enterKeyHint="go"
-                autoComplete="url"
+                autoComplete="off"
                 spellCheck={false}
-                placeholder="nngroup.com"
+                placeholder={words.example}
                 value={address}
                 onChange={(event) => onAddressChange(event.target.value)}
                 // Read-only rather than disabled, so a reader who pressed Enter in it keeps their place.
@@ -119,47 +129,58 @@ export function AddFeedForm(props: AddFeedFormProps) {
                     disabled={isSearching}
                 />
             )}
-            <Select
-                id={`${titleId}-category`}
-                label="Category"
-                className="mt-5 max-sm:mt-3"
-                value={(lockedCategoryId !== undefined ? lockedCategoryId : categoryId) ?? NO_CATEGORY}
-                onChange={(event) => onCategoryChange(event.target.value === NO_CATEGORY ? null : event.target.value)}
-                // A feed already followed stays where it is filed: Open feed doesn't move it.
-                disabled={isSearching || onOpenFeed !== null}
-            >
-                {destinations.map((destination) => (
-                    <option key={destination.id ?? NO_CATEGORY} value={destination.id ?? NO_CATEGORY}>
-                        {destination.name}
-                    </option>
-                ))}
-                <option value={NEW_CATEGORY}>New category…</option>
-            </Select>
-            {categoryId === NEW_CATEGORY && newCategory}
+            {topics || (
+                <>
+                    <Select
+                        id={`${titleId}-category`}
+                        label="Category"
+                        className="mt-5 max-sm:mt-3"
+                        value={(lockedCategoryId !== undefined ? lockedCategoryId : categoryId) ?? NO_CATEGORY}
+                        onChange={(event) => onCategoryChange(event.target.value === NO_CATEGORY ? null : event.target.value)}
+                        // A feed already followed stays where it is filed: Open feed doesn't move it.
+                        disabled={isSearching || onOpenFeed !== null}
+                    >
+                        {destinations.map((destination) => (
+                            <option key={destination.id ?? NO_CATEGORY} value={destination.id ?? NO_CATEGORY}>
+                                {destination.name}
+                            </option>
+                        ))}
+                        <option value={NEW_CATEGORY}>New category…</option>
+                    </Select>
+                    {categoryId === NEW_CATEGORY && newCategory}
+                </>
+            )}
             {/* The main button first, as Tab reaches it, on the right of Cancel. On a phone it takes the room and the row stays in
-                sight; with no room for both (large text) it is on top, each full width, and they scroll with the form. */}
-            <div className={`mt-auto pt-8 ${ACTION_ROW} max-sm:@min-[19em]:sticky max-sm:bottom-0 max-sm:mt-3.5 max-sm:flex max-sm:flex-row-reverse max-sm:flex-wrap max-sm:gap-2.5 max-sm:bg-ground max-sm:pt-2.5 max-sm:pb-[min(1rem,4vw)]`}>
-                <Button type="submit" aria-busy={isSearching || undefined} className={`${ACTION_BUTTON} max-sm:flex-[999_1_12rem]`}>
-                    <span className="grid">
-                        <StackedLabel isShown={primary === 'add'}>
-                            <Icon name="add-feed" />
-                            Add Feed
-                        </StackedLabel>
-                        <StackedLabel isShown={primary === 'searching'}>
-                            <Icon name="loading" className="motion-safe:animate-spin" />
-                            Finding the Feed…
-                        </StackedLabel>
-                        <StackedLabel isShown={primary === 'open'}>
-                            Open Feed
-                            <Icon name="forward" />
-                        </StackedLabel>
-                    </span>
-                </Button>
+                sight; with no room for both (large text) it is on top, each full width, and they scroll with the form. Done
+                stands alone, so it stays in sight on a narrower phone too. */}
+            <div className={`mt-auto pt-8 ${ACTION_ROW} ${topics ? 'max-sm:@min-[16em]:sticky' : 'max-sm:@min-[19em]:sticky'} max-sm:bottom-0 max-sm:mt-3.5 max-sm:flex max-sm:flex-row-reverse max-sm:flex-wrap max-sm:gap-2.5 max-sm:bg-ground max-sm:pt-2.5 max-sm:pb-[min(1rem,4vw)]`}>
+                {!topics && (
+                    <Button type="submit" aria-busy={isSearching || undefined} className={`${ACTION_BUTTON} max-sm:flex-[999_1_12rem]`}>
+                        <span className="grid">
+                            <StackedLabel isShown={primary === 'add'}>
+                                <Icon name="add-feed" />
+                                Add Feed
+                            </StackedLabel>
+                            <StackedLabel isShown={primary === 'searching'}>
+                                <Icon name="loading" className="motion-safe:animate-spin" />
+                                Finding the Feed…
+                            </StackedLabel>
+                            <StackedLabel isShown={primary === 'open'}>
+                                Open Feed
+                                <Icon name="forward" />
+                            </StackedLabel>
+                        </span>
+                    </Button>
+                )}
                 <Button variant="secondary" className={`${ACTION_BUTTON} max-sm:flex-auto`} onClick={isSearching ? onStop : onCancel}>
-                    <span className="grid">
-                        <StackedLabel isShown={!isSearching}>Cancel</StackedLabel>
-                        <StackedLabel isShown={isSearching}>Stop</StackedLabel>
-                    </span>
+                    {topics ? (
+                        'Done'
+                    ) : (
+                        <span className="grid">
+                            <StackedLabel isShown={!isSearching}>Cancel</StackedLabel>
+                            <StackedLabel isShown={isSearching}>Stop</StackedLabel>
+                        </span>
+                    )}
                 </Button>
             </div>
         </form>

@@ -1,21 +1,20 @@
 // The add-feed dialog: its start, searching, Stop and Escape, an empty address, a feed already followed, refusals, a new
-// category, the card (Undo, Add another, Start reading and the heading it focuses, the feeds handed back on close), and
-// a broken feed's replace, handed back on close only after a feed is added.
+// category, the card (Undo, Add another, Start reading and the heading it focuses, the feeds handed back on close), a
+// topic in place of an address, and a broken feed's replace, handed back on close only after a feed is added.
 
 import '../../../helpers/navigation';
-import { withDom } from '../../../helpers/dom';
+import { nameIgnoringSpaces, withDom } from '../../../helpers/dom';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import type { ReactNode } from 'react';
 import { AddFeedDialog, type AddedFeed } from '../../../../src/app/(app)/_components/add-feed-dialog';
-import { ReaderSession } from '../../../../src/app/(app)/_components/reader-session';
-import { ReaderNavStoreProvider } from '../../../../src/app/(app)/_lib/reader-nav-store';
+import { ShellFeedback } from '../../../../src/app/(app)/_components/shell-feedback';
 import { useReaderLibrary } from '../../../../src/app/(app)/_hooks/use-reader-library';
 import type { FeedReplace } from '../../../../src/app/(app)/_lib/replace-feed';
-import { announcementText, FeedbackProvider, useFeedback } from '../../../../src/components/feedback/feedback-store';
+import { ShellToastHost } from '../../../../src/components/app-shell/shell-toast';
+import { announcementText, useFeedback } from '../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { path, trackNavigations } from '../../../helpers/navigation';
-import { CATEGORY_LIST, found, navigations, recordingFocus, subscription, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, navigations, ReaderScreen, recordingFocus, subscription } from '../../../helpers/reader';
 
 withDom();
 
@@ -41,16 +40,6 @@ afterEach(() => {
     api.restore();
     path.name = '/all';
 });
-
-function Session({ children }: { children: ReactNode }) {
-    return (
-        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
-            <FeedbackProvider>
-                <ReaderNavStoreProvider>{children}</ReaderNavStoreProvider>
-            </FeedbackProvider>
-        </ReaderSession>
-    );
-}
 
 // CSS-Tricks's box: its Add new address… offers to replace it.
 const REPLACES = { subscriptionId: 's-css', title: 'CSS-Tricks' };
@@ -78,10 +67,11 @@ function Dialog({ categoryId, startAddress, replaces }: { categoryId?: string | 
 }
 
 function open(categoryId?: string | null, startAddress?: string, replaces?: typeof REPLACES) {
-    return render(<Dialog categoryId={categoryId} startAddress={startAddress} replaces={replaces} />, { wrapper: Session });
+    return render(<Dialog categoryId={categoryId} startAddress={startAddress} replaces={replaces} />, { wrapper: ReaderScreen });
 }
 
-const address = () => screen.getByLabelText<HTMLInputElement>('Site or feed address');
+// Its label says what it takes: only an address when it replaces a broken feed.
+const address = () => screen.getByLabelText<HTMLInputElement>(/^(?:Address or topic|Site or feed address)$/);
 const category = () => screen.getByLabelText<HTMLSelectElement>('Category');
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 
@@ -574,6 +564,105 @@ describe('AddFeedDialog', () => {
         await addFeed('smashingmagazine.com');
 
         expect(screen.queryByText(/Recent content in/)).toBeNull();
+    });
+
+    describe('a topic', () => {
+        const CATALOGUE_FEEDS = ['Bon Appétit', 'Smitten Kitchen'].map((title) => ({ id: title, title, slug: title, categoryId: 'food-cooking', siteUrl: null, iconUrl: null, description: '', isFailing: false }));
+        const type = (text: string) => act(async () => void fireEvent.change(address(), { target: { value: text } }));
+        const asked = () => api.requests.filter((request) => request.path.startsWith('/api/guest')).map((request) => request.path);
+
+        function answerCatalogue() {
+            api.answer('GET', '/api/guest/feeds', { body: { feeds: CATALOGUE_FEEDS } });
+            api.answer('GET', '/api/guest/items/counts', { body: { total: { items: 0, unread: 0 }, categories: [], feeds: [] } });
+        }
+
+        test('shows its feeds to follow; an address brings the form back; the feeds are asked for once', async () => {
+            answerCatalogue();
+            open('design');
+
+            await type('bonappetit.com');
+            expect(button('Add Feed')).toBeTruthy();
+            expect(asked()).toEqual([]);
+
+            await type('cooking');
+            await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2));
+            expect(screen.queryByRole('button', { name: 'Add Feed' })).toBeNull();
+            expect(screen.queryByLabelText('Category')).toBeNull();
+            expect(document.activeElement).toBe(address());
+
+            await type('nngroup.com');
+            expect(category().value).toBe('design');
+            expect(screen.queryByRole('list')).toBeNull();
+
+            await type('kitchen');
+            expect(screen.getAllByRole('listitem')).toHaveLength(1);
+            expect(asked().sort()).toEqual(['/api/guest/feeds', '/api/guest/items/counts']);
+        });
+
+        test('Enter on it adds nothing, and Done closes', async () => {
+            answerCatalogue();
+            open(null);
+
+            await addFeedWithEnter('cooking');
+
+            expect(api.requests.filter((request) => request.method === 'POST')).toHaveLength(0);
+            expect(address().getAttribute('aria-invalid')).toBeNull();
+            expect(document.activeElement).toBe(address());
+
+            await act(async () => fireEvent.click(button('Done')));
+            expect(closed).toEqual([[]]);
+        });
+
+        test('See More on Discover closes the dialog', async () => {
+            answerCatalogue();
+            open(null);
+            await type('cooking');
+
+            const link = await screen.findByRole('link', { name: 'See More on Discover' });
+
+            await act(async () => fireEvent.click(link));
+            expect(closed).toEqual([[]]);
+        });
+
+        // Outside, the open dialog would make it inert: no Try Again, and nothing for a screen reader.
+        test('a follow that fails says why inside the dialog, and on the page once the topic is gone', async () => {
+            const refused = { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } };
+
+            answerCatalogue();
+            api.answer('POST', '/api/subscriptions/catalogue', refused);
+            render(
+                <ShellToastHost>
+                    <Dialog />
+                    <ShellFeedback />
+                </ShellToastHost>,
+                { wrapper: ReaderScreen },
+            );
+            await type('kitchen');
+
+            const follow = await screen.findByRole('button', { name: nameIgnoringSpaces('Follow Smitten Kitchen') });
+
+            await act(async () => fireEvent.click(follow));
+
+            const dialog = screen.getByRole('dialog');
+
+            await waitFor(() => expect(within(dialog).getByRole('alert').textContent).toContain('Couldn’t Follow'));
+            expect(within(dialog).getByRole('button', { name: 'Try Again' })).toBeTruthy();
+
+            await type('nngroup.com');
+            expect(within(dialog).queryByRole('alert')).toBeNull();
+            expect(screen.getByRole('alert').textContent).toContain('Couldn’t Follow');
+        });
+
+        test('isn’t offered while the dialog replaces a broken feed', async () => {
+            api.answer('POST', '/api/subscriptions', { status: 400, body: { error: { code: 'invalid_url', message: '', retryable: false } } });
+            open('design', 'https://css-tricks.com', REPLACES);
+
+            expect(screen.getByLabelText('Site or feed address')).toBeTruthy();
+            await addFeedWithEnter('cooking');
+
+            expect(within(screen.getByRole('dialog')).getByText('That doesn’t look like a web address.')).toBeTruthy();
+            expect(asked()).toEqual([]);
+        });
     });
 
     describe('replacing a broken feed', () => {

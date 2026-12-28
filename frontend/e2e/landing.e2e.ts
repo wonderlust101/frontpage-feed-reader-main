@@ -206,7 +206,7 @@ async function expectEveryPicture(page: Page) {
     expect(heights).toHaveLength(ROWS);
     expect(Math.min(...heights)).toBeGreaterThan(300);
     await expect(pictures.nth(2).getByText('Text Settings')).toBeVisible();
-    await expect(pictures.nth(5).getByText('Site or feed address')).toBeVisible();
+    await expect(pictures.nth(5).getByText('Address or topic')).toBeVisible();
 }
 
 // A sleeping picture clips what's past its edge, so the page's own width can't tell on its own whether a card is cut off.
