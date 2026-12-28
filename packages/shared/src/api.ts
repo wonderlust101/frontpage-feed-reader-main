@@ -197,6 +197,13 @@ export interface SubscribeResponse extends SubscriptionResponse {
     foundOn: string | null;
 }
 
+// POST /api/subscriptions/catalogue. `subscriptions` has every feed asked for, in that order, new or already followed;
+// `newCategoryIds` are the categories made for them.
+export interface FollowCatalogueResponse {
+    subscriptions: Subscription[];
+    newCategoryIds: string[];
+}
+
 export interface SubscriptionListResponse {
     subscriptions: Subscription[];
 }

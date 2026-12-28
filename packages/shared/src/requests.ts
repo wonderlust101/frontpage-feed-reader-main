@@ -40,6 +40,8 @@ export type CategoriesUndo = z.infer<typeof categoriesUndoBody>;
 
 export type SubscribeRequest = z.infer<typeof subscribeBody>;
 
+export type FollowCatalogueRequest = z.infer<typeof followCatalogueBody>;
+
 export type UpdateSubscriptionRequest = z.infer<typeof updateSubscriptionBody>;
 
 // Moves every listed subscription to one category (null = Uncategorized), or none of them.
@@ -165,6 +167,9 @@ const customTitle = z
 
 // A url that isn't a string becomes "", which parseFeedUrl answers with `invalid_url`.
 export const subscribeBody = requestBody({ url: z.string().catch(''), categoryId: uuid.nullable().optional() });
+
+// Feeds of the guest catalogue, all followed or none. An id sent twice counts once.
+export const followCatalogueBody = requestBody({ feedIds: z.array(uuid).min(1).max(200) });
 
 export const updateSubscriptionBody = requestBody({
     customTitle: customTitle.optional(),

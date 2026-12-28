@@ -1,5 +1,6 @@
-// Two-tab rules that need real Postgres (PGlite has one connection): an item write waits for a mark-all on its feed, and a
-// batch move into a category waits for its delete before locking any feed. Local Docker db only, never Neon:
+// Two-tab rules that need real Postgres (PGlite has one connection): an item write waits for a mark-all on its feed, a
+// batch move into a category waits for its delete before locking any feed, and following the same catalogue feeds twice at
+// once adds them once (it uses the database's own catalogue: bun run seed:guest --apply). Local Docker db only, never Neon:
 //   LIVE_FEEDS=1 RACE_TEST_DATABASE_URL=postgres://frontpage:frontpage@localhost:5432/frontpage bun run test:live
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -8,11 +9,12 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import type { Database } from '../../src/db';
 import * as schema from '../../src/db/schema';
-import { feeds, items, subscriptions, users } from '../../src/db/schema';
+import { categories, feeds, items, starterFeeds, subscriptions, users } from '../../src/db/schema';
 import { hasCode } from '../../src/lib/error-code';
 import { setItemsRead } from '../../src/modules/items/items.read-state';
 import { getItem } from '../../src/modules/items/items.service';
 import { moveSubscriptions } from '../../src/modules/subscriptions/subscriptions.batch';
+import { followCatalogueFeeds } from '../../src/modules/subscriptions/subscriptions.catalogue';
 import { httpErrorFrom } from '../helpers/errors';
 import { newCategory, newFeed, newUser, uniqueSlug } from '../helpers/factories';
 
@@ -89,6 +91,53 @@ describe.skipIf(!process.env.LIVE_FEEDS)('live: two tabs on real Postgres', () =
             expect(stored).toEqual([{ categoryId: null }, { categoryId: null }]);
         });
     });
+
+    test.skipIf(!DATABASE_URL)('a follow waits for the category another tab is adding, then puts the feed in that one', async () => {
+        await withReaderAndCatalogue(async (db, reader, feedIds) => {
+            let followed: Awaited<ReturnType<typeof followCatalogueFeeds>> | undefined;
+
+            await expectWriteToWaitFor("insert into categories (user_id, name, slug, position) values ($1, 'science', 'science', 0)", reader, async () => {
+                followed = await followCatalogueFeeds(db, reader, { feedIds });
+            });
+
+            const own = await db.select({ id: categories.id, name: categories.name }).from(categories).where(eq(categories.userId, reader));
+
+            expect(own.map((category) => category.name).sort()).toEqual(['Travel', 'science']);
+            expect(followed?.newCategoryIds).toEqual(own.filter((category) => category.name === 'Travel').map((category) => category.id));
+        });
+    });
+
+    test.skipIf(!DATABASE_URL)('the same feeds followed three times at once, in different orders: all succeed, each feed and category is there once', async () => {
+        await withReaderAndCatalogue(async (db, reader, feedIds) => {
+            const orders = [feedIds, [...feedIds].reverse(), feedIds];
+            const answers = await Promise.all(orders.map((order) => followCatalogueFeeds(db, reader, { feedIds: order })));
+
+            expect(answers.map((answer) => answer.subscriptions.map((subscription) => subscription.feedId))).toEqual(orders);
+            expect(answers.flatMap((answer) => answer.newCategoryIds)).toHaveLength(2);
+            expect(await db.$count(subscriptions, eq(subscriptions.userId, reader))).toBe(feedIds.length);
+            expect(await db.$count(categories, eq(categories.userId, reader))).toBe(2);
+        });
+    });
+
+    // A new reader and the catalogue's Science and Travel feeds; the reader is deleted again even when the test fails.
+    async function withReaderAndCatalogue(run: (db: Database, reader: string, feedIds: string[]) => Promise<void>) {
+        const db = drizzle({ client: pool, schema });
+        const starters = await db.select({ feedId: starterFeeds.feedId }).from(starterFeeds).where(inArray(starterFeeds.categoryId, ['science', 'travel']));
+
+        expect(starters.length).toBeGreaterThan(1);
+
+        const reader = await newUser(db);
+
+        try {
+            await run(
+                db,
+                reader,
+                starters.map((starter) => starter.feedId),
+            );
+        } finally {
+            await db.delete(users).where(eq(users.id, reader));
+        }
+    }
 
     // A reader following one feed with one item, deleted again afterwards even when the test fails.
     async function withReaderAndItem(run: (db: Database, reader: string, itemId: string) => Promise<void>) {

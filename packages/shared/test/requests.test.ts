@@ -8,6 +8,7 @@ import {
     categoriesUndoBody,
     categoryIdsBody,
     createCategoryBody,
+    followCatalogueBody,
     markAllReadBody,
     markItemsReadBody,
     moveSubscriptionsBody,
@@ -319,6 +320,25 @@ describe('subscribeBody', () => {
 
     test.each([5, 'design', '', {}])('refuses the categoryId %p', (categoryId) => {
         expect(isRefused(subscribeBody, { url: 'a.test', categoryId })).toBe(true);
+    });
+});
+
+describe('followCatalogueBody', () => {
+    test('lowercases the ids, and takes the same one twice (it counts once)', () => {
+        expect(followCatalogueBody.parse({ feedIds: [SAMPLE_UUID, SAMPLE_UUID.toUpperCase()] })).toEqual({ feedIds: [SAMPLE_UUID, SAMPLE_UUID] });
+    });
+
+    test('accepts 200 ids', () => {
+        expect(followCatalogueBody.parse({ feedIds: uuids(200) }).feedIds).toHaveLength(200);
+    });
+
+    test.each([
+        ['not a list', { feedIds: SAMPLE_UUID }],
+        ['an empty list', { feedIds: [] }],
+        ['201 ids', { feedIds: uuids(201) }],
+        ['a value that is not a UUID', { feedIds: ['feed'] }],
+    ])('refuses %s', (_case, body) => {
+        expect(isRefused(followCatalogueBody, body)).toBe(true);
     });
 });
 

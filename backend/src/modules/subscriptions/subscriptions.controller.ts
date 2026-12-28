@@ -1,5 +1,12 @@
-import type { RemoveSubscriptionsResponse, RestoreSubscriptionsResponse, SubscribeResponse, SubscriptionListResponse, SubscriptionResponse } from '@frontpage/shared';
-import { moveSubscriptionsBody, removeSubscriptionsBody, subscribeBody, subscriptionUndoBody, updateSubscriptionBody } from '@frontpage/shared/requests';
+import type {
+    FollowCatalogueResponse,
+    RemoveSubscriptionsResponse,
+    RestoreSubscriptionsResponse,
+    SubscribeResponse,
+    SubscriptionListResponse,
+    SubscriptionResponse,
+} from '@frontpage/shared';
+import { followCatalogueBody, moveSubscriptionsBody, removeSubscriptionsBody, subscribeBody, subscriptionUndoBody, updateSubscriptionBody } from '@frontpage/shared/requests';
 import { env } from '../../config/env';
 import type { Database } from '../../db';
 import { GatewayTimeoutError, HttpError } from '../../errors';
@@ -7,6 +14,7 @@ import { parseInput } from '../../lib/validation';
 import { currentUser } from '../../middleware/require-auth';
 import type { ApiHandler } from '../../types/api-request';
 import { moveSubscriptions, removeSubscriptions, restoreSubscriptions } from './subscriptions.batch';
+import { followCatalogueFeeds } from './subscriptions.catalogue';
 import { listSubscriptions, retrySubscription, subscribe, updateSubscription } from './subscriptions.service';
 import { parseSubscriptionId } from './subscriptions.validation';
 
@@ -57,6 +65,21 @@ export function subscribeController(db: Database): ApiHandler<SubscribeResponse>
 
             throw deadline.aborted && !(err instanceof HttpError) ? new GatewayTimeoutError('timeout', 'Finding the feed took too long') : err;
         }
+    };
+}
+
+/**
+ * POST /api/subscriptions/catalogue { feedIds }: follows all of these catalogue feeds or none, without fetching any.
+ *
+ * @param db - Database to read and write.
+ * @returns The handler; it answers with 200 (a repeat is fine), the subscriptions in the order asked and the ids of the
+ * categories made for them.
+ */
+export function followCatalogueController(db: Database): ApiHandler<FollowCatalogueResponse> {
+    return async (req, res) => {
+        const request = parseInput(followCatalogueBody, req.body);
+
+        res.json(await followCatalogueFeeds(db, currentUser(res).id, request));
     };
 }
 
