@@ -37,7 +37,7 @@ export default function DiscoverPage() {
                             <h1 tabIndex={-1} className="type-headline text-balance">
                                 What Are You in the Mood For?
                             </h1>
-                            <p className="text-ui text-pretty text-ink-2 max-sm:mt-1">Pick a mood and open any article. If you like the feed, press Follow.</p>
+                            <p className="text-ui text-pretty text-ink-2 max-sm:mt-1">Pick a category and open any article. If you like the feed, press Follow.</p>
                         </div>
                         <div className="flex flex-wrap gap-2.5">
                             <AddFeedButton variant="secondary" className={HEADER_BUTTON} />

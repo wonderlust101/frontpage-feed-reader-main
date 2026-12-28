@@ -70,7 +70,7 @@ describe('Discover page', () => {
         expect(titles.length).toBe(1);
         expect(titles[0]?.textContent).toBe('What Are You in the Mood For?');
         expect(titles[0]?.getAttribute('tabindex')).toBe('-1');
-        expect(page.textContent).toContain('Pick a mood and open any article. If you like the feed, press Follow.');
+        expect(page.textContent).toContain('Pick a category and open any article. If you like the feed, press Follow.');
     });
 
     test('has both sections at its top for a phone, whose header has no room for them, with Discover marked', async () => {
