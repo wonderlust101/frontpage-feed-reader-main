@@ -95,7 +95,7 @@ describe('Discover page', () => {
 
         const page = await renderPage(await Moods());
 
-        expect([...page.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual(['Teach Me Something']);
+        expect([...page.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual(['Teach Me Something', 'You’ve Reached the End']);
         expect(page.textContent).toContain('End the day a little smarter.');
     });
 

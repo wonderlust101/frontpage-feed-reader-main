@@ -29,7 +29,7 @@ import {
 
 type CategoryId = (typeof MOODS)[number]['categories'][number];
 
-export const MOOD_ICONS: Record<MoodId, LucideIcon> = {
+const MOOD_ICONS: Record<MoodId, LucideIcon> = {
     'feed-me': Coffee,
     'teach-me': Lightbulb,
     'pretty-things': Sparkles,
@@ -57,7 +57,15 @@ const CATEGORY_ICONS: Record<CategoryId, LucideIcon> = {
     technology: Cpu,
 };
 
+export function MoodIcon({ mood }: { mood: MoodId }) {
+    const Glyph = MOOD_ICONS[mood];
+
+    return <Glyph strokeWidth={2} aria-hidden="true" />;
+}
+
 // A category the API knows before this build does takes its mood's icon.
-export function categoryIcon(category: { id: string; mood: MoodId }): LucideIcon {
-    return (CATEGORY_ICONS as Record<string, LucideIcon | undefined>)[category.id] ?? MOOD_ICONS[category.mood];
+export function CategoryIcon({ id, mood }: { id: string; mood: MoodId }) {
+    const Glyph = (CATEGORY_ICONS as Record<string, LucideIcon | undefined>)[id] ?? MOOD_ICONS[mood];
+
+    return <Glyph strokeWidth={2} aria-hidden="true" />;
 }
