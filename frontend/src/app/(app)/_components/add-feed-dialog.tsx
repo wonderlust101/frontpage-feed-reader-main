@@ -5,18 +5,18 @@
 
 import type { SubscriptionDetail } from '@frontpage/shared';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { NO_FIELD, type FieldId } from '@/features/categories/fields';
 import { leastUsedField, UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
-import { AddFeedForm, NEW_CATEGORY, type AddFeedNote, type AddFeedStatus } from '@/features/subscriptions/components/add-feed-form';
+import { AddFeedForm, NEW_CATEGORY, type AddFeedNote } from '@/features/subscriptions/components/add-feed-form';
 import { AddressHelp, FeedHelp, FeedHelpToggle } from '@/features/subscriptions/components/feed-help';
-import { AlreadyFollowed, alreadyFollowedSentence, hostOf, problemSentence, SubscribeProblem } from '@/features/subscriptions/components/subscribe-problem';
+import { AlreadyFollowed, hostOf, SubscribeProblem } from '@/features/subscriptions/components/subscribe-problem';
 import { subscriptionErrorMessage } from '@/features/subscriptions/subscription-errors';
-import type { RequestFailure } from '@/lib/api/browser';
 import { readerFeedHref } from '@/lib/routes';
 import type { ReaderLibrary } from '../_hooks/use-reader-library';
 import { useScreenMotion } from '../_hooks/use-screen-motion';
+import { answerSentence, answerTo, EMPTY_FORM, NO_ADDRESS, searchingStep, slowStep, withoutAddressAnswer, withoutNameAnswer, type FollowedFeed, type FormAnswer, type Step } from '../_lib/add-feed-step';
 import { focusPageHeading } from '../_lib/focus-page-heading';
 import { articleFromPath, scopeFromPath } from '../_lib/page-scope';
 import type { FeedReplace } from '../_lib/replace-feed';
@@ -39,28 +39,12 @@ interface AddFeedDialogProps {
     onClosed: (added: AddedFeed[], replace?: FeedReplace) => void;
 }
 
-interface Feed { feedId: string; slug: string; title: string; categoryId: string | null }
-
-type Step =
-    // `followed`: the address is a feed the reader follows, which the main button opens. `nameProblem`: why the new
-    // category's name can't be used.
-    | { kind: 'form'; status: AddFeedStatus; note: AddFeedNote | null; followed: Feed | null; nameProblem: string | null; refusal: Refusal | null }
-    // `replaces`: the broken feed's title, when this feed replaces it.
-    | { kind: 'added'; subscription: SubscriptionDetail; foundOn: string | null; undoProblem: string | null; replaces: string | null };
-
-// Why the server refused the feed, drawn as the address's note on each render, so its help toggle shows its state.
-interface Refusal { failure: RequestFailure; address: string; lead: string }
-
-const EMPTY_FORM: Extract<Step, { kind: 'form' }> = { kind: 'form', status: 'idle', note: null, followed: null, nameProblem: null, refusal: null };
-
 // How long a search runs before the slow-site line shows: past a site with no feed, which takes about 5 s (the server
 // tries its usual feed addresses too), so that answer never arrives right behind it.
 const SLOW_MS = 8_000;
 
 // The screen a reader moves on to: it slides in from the right; "Add another feed" goes back.
 const ADDED = ['added'] as const;
-
-const NO_ADDRESS = 'Paste a site’s or feed’s address first.';
 
 export function AddFeedDialog({ library, categoryId: startOn, startAddress, replaces, onClosed }: AddFeedDialogProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
@@ -93,23 +77,11 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
     const newField = pickedField ?? leastUsedField(library.categories.state.categories.map((category) => category.color));
     const isSearching = step.kind === 'form' && step.status !== 'idle';
     const replaceBox = replaces && isReplaceTicked !== null ? { title: replaces.title, isTicked: isReplaceTicked, onTickedChange: setReplaceTicked } : null;
-    const followed = step.kind === 'form' ? step.followed : null;
-    const refusal = step.kind === 'form' ? step.refusal : null;
+    const answer = step.kind === 'form' ? step.answer : null;
+    const followed = answer?.kind === 'already' ? answer.feed : null;
     const helpId = `${titleId}-help`;
-    const help = refusal && refusalHelp(refusal, helpId);
-    const refusalNote: AddFeedNote | null = refusal && {
-        tone: 'error',
-        content: (
-            <span className="min-w-0">
-                {refusal.lead}
-                <SubscribeProblem
-                    failure={refusal.failure}
-                    address={refusal.address}
-                    help={help && <FeedHelpToggle label={help.label} isOpen={isHelpOpen} onToggle={() => setHelpOpen((isOpen) => !isOpen)} controls={helpId} />}
-                />
-            </span>
-        ),
-    };
+    const help = answer?.kind === 'refused' ? refusalHelp(answer, helpId) : null;
+    const helpToggle = help && <FeedHelpToggle label={help.label} isOpen={isHelpOpen} onToggle={() => setHelpOpen((isOpen) => !isOpen)} controls={helpId} />;
     // A category deleted meanwhile reads as Uncategorized, where its feeds went.
     const categoryOf = (id: string | null) => destinations.find((destination) => destination.id === id) ?? { name: UNCATEGORIZED_NAME, color: NO_FIELD.color };
 
@@ -139,23 +111,23 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
         if (step.kind === 'added')
             startRef.current?.focus();
         else if (step.status === 'idle')
-            (step.nameProblem ? nameRef : addressRef).current?.focus();
+            (step.answer?.kind === 'name' ? nameRef : addressRef).current?.focus();
     }, [step]);
 
     // A refusal goes under the field it is about, which focus moves back to, reading it out. Focus that never left that
     // field (Enter pressed there) reads nothing, so the refusal is announced instead.
-    function refuse(next: Extract<Step, { kind: 'form' }>, sentence: string) {
-        const field = next.nameProblem ? nameRef.current : addressRef.current;
+    function refuse(answer: FormAnswer) {
+        const field = answer.kind === 'name' ? nameRef.current : addressRef.current;
 
         if (document.activeElement === field)
-            feedback.announce(sentence);
+            feedback.announce(answerSentence(answer));
 
-        setStep(next);
+        setStep({ ...EMPTY_FORM, answer });
     }
 
     async function add() {
         if (!address.trim()) {
-            refuse({ ...EMPTY_FORM, note: { tone: 'error', content: NO_ADDRESS } }, NO_ADDRESS);
+            refuse({ kind: 'no-address' });
 
             return;
         }
@@ -163,11 +135,10 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
         setHelpOpen(false);
 
         const cancel = new AbortController();
-        const slowTimer = setTimeout(() => setStep((now) => (now.kind === 'form' && now.status === 'searching' ? { ...EMPTY_FORM, status: 'slow' } : now)), SLOW_MS);
+        const slowTimer = setTimeout(() => setStep(slowStep), SLOW_MS);
 
         search.current = { cancel, slowTimer };
-        // The last refusal stays until this answer is in, or the site turns out slow.
-        setStep((now) => ({ ...EMPTY_FORM, ...(now.kind === 'form' && { note: now.note, refusal: now.refusal }), status: 'searching' }));
+        setStep(searchingStep);
 
         let target = categoryId;
         let created: string | null = null;
@@ -181,7 +152,7 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
                 search.current = null;
 
                 if (!cancel.signal.aborted)
-                    refuse({ ...EMPTY_FORM, nameProblem: result.error.message }, result.error.message);
+                    refuse({ kind: 'name', message: result.error.message });
 
                 return;
             }
@@ -222,31 +193,7 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
         }
 
         // A category made for this feed stays whatever the answer, so the note says so.
-        const lead = created ? `Created ${created}. ` : '';
-
-        if (outcome.kind === 'already') {
-            const followed = feeds.find((feed) => feed.id === outcome.subscriptionId);
-            const category = categoryOf(followed?.categoryId ?? null);
-
-            refuse(
-                {
-                    ...EMPTY_FORM,
-                    note: {
-                        tone: 'info',
-                        content: (
-                            <span className="min-w-0">
-                                {lead}
-                                <AlreadyFollowed category={category} />
-                            </span>
-                        ),
-                    }, followed: followed ? { feedId: followed.feedId, slug: followed.slug, title: followed.title, categoryId: followed.categoryId } : null },
-                `${lead}${alreadyFollowedSentence(category.name)}`,
-            );
-
-            return;
-        }
-
-        refuse({ ...EMPTY_FORM, refusal: { failure: outcome.failure, address, lead } }, `${lead}${problemSentence(outcome.failure, address)}`);
+        refuse(answerTo(outcome, { address, lead: created ? `Created ${created}. ` : '', feeds, categoryOf }));
     }
 
     // Stop, or the first Escape: the search ends on the server too, and the form is back as it was, address kept.
@@ -256,13 +203,10 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
         feedback.announce('Stopped.');
     }
 
-    // A changed address is a new question: the last answer goes, and the main button adds again.
     function changeAddress(next: string) {
         setAddress(next);
         setHelpOpen(false);
-
-        if (step.kind === 'form' && (step.note || step.refusal || step.followed))
-            setStep(EMPTY_FORM);
+        setStep(withoutAddressAnswer);
     }
 
     // shortcut: measured on scroll and on a category change, not on a window resize; a ResizeObserver if that shows.
@@ -286,14 +230,12 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
 
     function changeName(next: string) {
         setNewName(next);
-
-        if (step.kind === 'form' && step.nameProblem)
-            setStep({ ...step, nameProblem: null });
+        setStep(withoutNameAnswer);
     }
 
     // Focus goes to the feed's page heading once it is there, as a link to it would leave it. A replace still runs, but
     // leaves the reader where they chose.
-    function openFeed(feed: Feed) {
+    function openFeed(feed: FollowedFeed) {
         if (replace.current)
             replace.current.isReading = true;
 
@@ -381,14 +323,14 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
                                 nameRef={nameRef}
                                 name={newName}
                                 onNameChange={changeName}
-                                problem={step.nameProblem}
+                                problem={answer?.kind === 'name' ? answer.message : null}
                                 field={newField}
                                 onFieldChange={setPickedField}
                                 isLocked={isSearching}
                             />
                         }
                         status={step.status}
-                        note={refusalNote ?? step.note}
+                        note={answer && noteFor(answer, helpToggle)}
                         help={isHelpOpen && help?.content}
                         replaces={replaceBox}
                         onOpenFeed={followed ? () => openFeed(followed) : null}
@@ -422,8 +364,22 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
     );
 }
 
+// An answer as the address's note, drawn on each render, so its help toggle shows its state. The name's is under the name.
+function noteFor(answer: FormAnswer, helpToggle: ReactNode): AddFeedNote | null {
+    switch (answer.kind) {
+        case 'no-address':
+            return { tone: 'error', content: NO_ADDRESS };
+        case 'name':
+            return null;
+        case 'already':
+            return { tone: 'info', content: <span className="min-w-0">{answer.lead}<AlreadyFollowed category={answer.category} /></span> };
+        case 'refused':
+            return { tone: 'error', content: <span className="min-w-0">{answer.lead}<SubscribeProblem failure={answer.failure} address={answer.address} help={helpToggle} /></span> };
+    }
+}
+
 // What a refusal's toggle says and opens, for the two a reader can do something about.
-function refusalHelp({ failure, address }: Refusal, id: string) {
+function refusalHelp({ failure, address }: Extract<FormAnswer, { kind: 'refused' }>, id: string) {
     if (failure.code === 'not_a_feed')
         return { label: 'How to Find One?', content: <FeedHelp id={id} site={hostOf(address)} /> };
 
