@@ -293,6 +293,86 @@ describe('removeSubscriptions', () => {
     });
 });
 
+describe('removeSubscriptions with emptyCategoryIds', () => {
+    // The reader's category ids, sorted.
+    async function categoryIdsOf(userId: string): Promise<string[]> {
+        const rows = await testDb.db.select({ id: categories.id }).from(categories).where(eq(categories.userId, userId)).orderBy(categories.id);
+
+        return rows.map((row) => row.id);
+    }
+
+    test('deletes a named category the removal leaves empty, and the undo is the same as without it', async () => {
+        const reader = await newUser(testDb.db);
+        const [science, untouched] = [await newCategory(testDb.db, reader, 'Science'), await newCategory(testDb.db, reader, 'Empty', 1)];
+        const { feedId, subscriptionId } = await followNewFeed(reader, { categoryId: science });
+
+        await mark(reader, await newItem(feedId), false);
+
+        const expected = { undo: { subscriptions: await subscriptionsOf(reader), marks: await marksOf(reader) } };
+
+        expect(await removeSubscriptions(testDb.db, reader, [subscriptionId], [science])).toEqual(expected);
+        expect(await categoryIdsOf(reader)).toEqual([untouched]);
+    });
+
+    test('keeps one that still holds a feed', async () => {
+        const reader = await newUser(testDb.db);
+        const [science, travel] = [await newCategory(testDb.db, reader, 'Science'), await newCategory(testDb.db, reader, 'Travel', 1)];
+        const leaving = await followNewFeed(reader, { categoryId: science });
+        const staying = await followNewFeed(reader, { categoryId: science });
+
+        await removeSubscriptions(testDb.db, reader, [leaving.subscriptionId], [science, travel]);
+
+        expect(await categoryIdsOf(reader)).toEqual([science]);
+        expect(await subscriptionsOf(reader)).toMatchObject([{ id: staying.subscriptionId, categoryId: science }]);
+    });
+
+    test("another reader's id does nothing, even when theirs is empty", async () => {
+        const [reader, other] = [await newUser(testDb.db), await newUser(testDb.db)];
+        const theirs = await newCategory(testDb.db, other, 'Science');
+        const { subscriptionId } = await followNewFeed(reader);
+
+        await removeSubscriptions(testDb.db, reader, [subscriptionId], [theirs, SAMPLE_UUID]);
+
+        expect(await subscriptionsOf(reader)).toEqual([]);
+        expect(await categoryIdsOf(other)).toEqual([theirs]);
+    });
+
+    test('a removal that is refused keeps the category', async () => {
+        const reader = await newUser(testDb.db);
+        const empty = await newCategory(testDb.db, reader, 'Science');
+
+        expect(await httpErrorFrom(removeSubscriptions(testDb.db, reader, [SAMPLE_UUID], [empty]))).toMatchObject({ code: 'subscription_not_found' });
+        expect(await categoryIdsOf(reader)).toEqual([empty]);
+    });
+
+    test('without it, a category left empty stays and no category is read or locked', async () => {
+        const reader = await newUser(testDb.db);
+        const science = await newCategory(testDb.db, reader, 'Science');
+        const { subscriptionId } = await followNewFeed(reader, { categoryId: science });
+
+        testDb.queries.length = 0;
+        await removeSubscriptions(testDb.db, reader, [subscriptionId]);
+
+        expect(testDb.queries.filter((query) => query.includes('"categories"'))).toEqual([]);
+        expect(await categoryIdsOf(reader)).toEqual([science]);
+    });
+
+    test('locks the categories in id order before the subscriptions, so it can\'t deadlock with a follow', async () => {
+        const reader = await newUser(testDb.db);
+        const science = await newCategory(testDb.db, reader, 'Science');
+        const { subscriptionId } = await followNewFeed(reader, { categoryId: science });
+
+        testDb.queries.length = 0;
+        await removeSubscriptions(testDb.db, reader, [subscriptionId], [science]);
+
+        // PGlite has one connection, so the deadlock itself can't happen here; the order of the locks is what prevents it.
+        const locks = testDb.queries.filter((query) => query.includes('for update'));
+
+        expect(locks.map((query) => /from "(\w+)"/.exec(query)?.[1])).toEqual(['categories', 'subscriptions']);
+        expect(locks[0]).toContain('order by "categories"."id" for update');
+    });
+});
+
 describe('restoreSubscriptions', () => {
     test('takes the old slug back when free, else the next free one', async () => {
         const reader = await newUser(testDb.db);

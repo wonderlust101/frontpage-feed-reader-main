@@ -8,6 +8,13 @@ import { installMedia } from './media';
 GlobalRegistrator.register({ url: 'http://localhost:3000/feed' });
 installMedia();
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+// A failed expect(element).toBe(other) prints both. Without this Bun walks from there through the whole window: hundreds of
+// megabytes for a small page, again on each try inside waitFor, until the computer runs out of memory.
+Object.defineProperty(Node.prototype, Symbol.for('nodejs.util.inspect.custom'), {
+    value(this: Node) {
+        return (this instanceof Element ? this.outerHTML : `${this.nodeName} ${this.textContent ?? ''}`).slice(0, 200);
+    },
+});
 
 // A clicked link navigates the shared window: every file starts back on /feed, whatever ran before it.
 afterEach(() => history.replaceState(null, '', '/all'));

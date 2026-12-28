@@ -41,7 +41,7 @@ describe('usePageLayout', () => {
     });
 
     test('names All Items and a category', () => {
-        expect(setup({ kind: 'all' }).result.current.page.pageName).toBe('All Items');
+        expect(setup({ kind: 'all' }).result.current.page.pageName).toBe('Front Page');
         expect(setup({ kind: 'category', id: 'design', slug: 'design' }).result.current.page.pageName).toBe('Design');
         expect(setup({ kind: 'category', id: 'uncategorized', slug: 'uncategorized' }).result.current.page.pageName).toBe('Uncategorized');
     });

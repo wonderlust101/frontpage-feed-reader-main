@@ -3,11 +3,12 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
-import { MAX_CATEGORIES, MAX_PINS, MAX_UNDO_ENTRIES, type CategoryUndo } from '@frontpage/shared';
+import { MAX_CATEGORIES, MAX_PINS, MAX_UNDO_ENTRIES, type CategoryColor, type CategoryUndo } from '@frontpage/shared';
 import { categories, feeds, itemReadStates, items, subscriptions } from '../../../src/db/schema';
 import {
     createCategory,
     deleteCategories,
+    ensureCategories,
     getCategory,
     listCategories,
     reorderCategories,
@@ -224,6 +225,79 @@ describe('createCategory', () => {
         await fillCategories(reader, MAX_CATEGORIES);
 
         expect(await httpErrorFrom(createCategory(testDb.db, reader, { name: 'One more' }))).toMatchObject({ status: 409, code: 'category_limit_reached' });
+    });
+});
+
+describe('ensureCategories', () => {
+    const SCIENCE = { name: 'Science', color: 'aqua' } as const;
+    const DESIGN = { name: 'Design', color: 'rose' } as const;
+
+    // ensureCategories in a transaction of its own.
+    function ensure(userId: string, wanted: { name: string; color: CategoryColor }[]) {
+        return testDb.db.transaction((tx) => ensureCategories(tx, userId, wanted));
+    }
+
+    test("reuses the reader's own in any case, and leaves its spelling and color alone", async () => {
+        const reader = await newUser(testDb.db);
+        const own = await createCategory(testDb.db, reader, { name: 'science', color: 'lemon' });
+
+        expect(await ensure(reader, [SCIENCE])).toEqual([{ id: own.id, name: 'science', isNew: false }]);
+        expect(await getCategory(testDb.db, reader, { id: own.id })).toEqual(own);
+    });
+
+    test('adds the missing ones at the end in the order asked, and answers in that order', async () => {
+        const reader = await newUser(testDb.db);
+
+        await createCategory(testDb.db, reader, { name: 'Mine' });
+
+        const design = await createCategory(testDb.db, reader, { name: 'Design' });
+        const ensured = await ensure(reader, [{ name: 'Travel', color: 'rose' }, DESIGN, SCIENCE, { name: 'Business', color: 'lilac' }]);
+
+        expect(ensured.map(({ name, isNew }) => [name, isNew])).toEqual([['Travel', true], ['Design', false], ['Science', true], ['Business', true]]);
+        expect(ensured[1]?.id).toBe(design.id);
+        expect(await namesInOrder(reader)).toEqual(['Mine', 'Design', 'Travel', 'Science', 'Business']);
+        expect(await getCategory(testDb.db, reader, { id: ensured[2]!.id })).toMatchObject({ name: 'Science', slug: 'science', color: 'aqua', position: 3 });
+    });
+
+    test('a slug already taken gets the next free one, also between two new ones', async () => {
+        const reader = await newUser(testDb.db);
+
+        await createCategory(testDb.db, reader, { name: 'Science!' });
+
+        const ensured = await ensure(reader, [SCIENCE, { name: 'C++', color: 'sky' }, { name: 'C#', color: 'sky' }]);
+        const slugs = await Promise.all(ensured.map(async ({ id }) => (await getCategory(testDb.db, reader, { id })).slug));
+
+        expect(slugs).toEqual(['science-2', 'c', 'c-2']);
+    });
+
+    test("another reader's category is neither used nor counted", async () => {
+        const [reader, other] = [await newUser(testDb.db), await newUser(testDb.db)];
+
+        await createCategory(testDb.db, other, { name: 'Science' });
+
+        expect(await ensure(reader, [SCIENCE])).toMatchObject([{ name: 'Science', isNew: true }]);
+        expect(await namesInOrder(other)).toEqual(['Science']);
+    });
+
+    test('at MAX_CATEGORIES → 409 category_limit_reached and none is added; one they have already still works', async () => {
+        const reader = await newUser(testDb.db);
+
+        await fillCategories(reader, MAX_CATEGORIES - 1);
+        await ensure(reader, [SCIENCE]);
+
+        expect(await httpErrorFrom(ensure(reader, [SCIENCE, DESIGN]))).toMatchObject({ status: 409, code: 'category_limit_reached' });
+        expect(await namesInOrder(reader)).toHaveLength(MAX_CATEGORIES);
+        expect(await ensure(reader, [SCIENCE])).toMatchObject([{ name: 'Science', isNew: false }]);
+    });
+
+    // PGlite runs one transaction after the other; test/live/read-state-race.live.test.ts overlaps them on real Postgres.
+    test('two calls at once make one category', async () => {
+        const reader = await newUser(testDb.db);
+        const [[first], [second]] = await Promise.all([ensure(reader, [SCIENCE]), ensure(reader, [SCIENCE])]);
+
+        expect(second?.id).toBe(first!.id);
+        expect([first?.isNew, second?.isNew].sort()).toEqual([false, true]);
+        expect(await namesInOrder(reader)).toEqual(['Science']);
     });
 });
 
@@ -478,6 +552,24 @@ describe('deleteCategories', () => {
 });
 
 describe('restoreCategories', () => {
+    test('takes the pin lock, then the library lock, before it writes, so it can\'t deadlock with a catalogue follow', async () => {
+        const reader = await newUser(testDb.db);
+        const { id } = await createCategory(testDb.db, reader, { name: 'Design' });
+
+        await pinTargets(testDb.db, reader, [{ type: 'category', id }]);
+
+        const { undo } = await deleteCategories(testDb.db, reader, [id]);
+
+        testDb.queries.length = 0;
+        await restoreCategories(testDb.db, reader, undo!);
+
+        // PGlite has one connection, so the deadlock itself can't happen here; test/live/read-state-race.live.test.ts has it.
+        const locks = testDb.queries.flatMap((query, index) => (query.includes('pg_advisory_xact_lock') ? [index] : []));
+
+        expect(locks).toHaveLength(2);
+        expect(locks[1]).toBeLessThan(testDb.queries.findIndex((query) => query.startsWith('insert into "categories"')));
+    });
+
     // Deletes the middle of A, B, C and returns its undo, with one feed in B.
     async function deleteMiddle(reader: string): Promise<{ undo: CategoryUndo; feedId: string }> {
         await createCategory(testDb.db, reader, { name: 'A' });

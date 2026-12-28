@@ -4,6 +4,9 @@ import { IMAGE_ALT_MAX } from '../../../src/lib/feed/image-keys';
 import { readFixture } from '../../helpers/fixtures';
 
 const PAGE = 'https://site.example/blog/';
+// 512 KB of open tags, then end tags that match none of them. Read without a limit, it takes 3 to 9 seconds.
+const HOSTILE_TAGS = `${'<b>'.repeat((256 * 1024) / 3)}${'</i>'.repeat((256 * 1024) / 4)}`;
+const HOSTILE_MAX_MS = 1000;
 
 // A page whose <head> holds `links`.
 function page(links: string, body = '') {
@@ -48,6 +51,13 @@ describe('findFeedLink', () => {
         expect(findFeedLink(page(links), PAGE)).toBe('https://site.example/ok.xml');
     });
 
+    test("a hostile page can't hold up the server, and its feed is still found", () => {
+        const started = performance.now();
+
+        expect(findFeedLink(`<head><link rel="alternate" type="application/rss+xml" href="/feed">${HOSTILE_TAGS}`, PAGE)).toBe('https://site.example/feed');
+        expect(performance.now() - started).toBeLessThan(HOSTILE_MAX_MS);
+    });
+
     test('a page with no feed link, or one only in the body → null', () => {
         expect(findFeedLink(page(''), PAGE)).toBeNull();
         expect(findFeedLink(page('', '<link rel="alternate" type="application/rss+xml" href="/feed.xml">'), PAGE)).toBeNull();
@@ -56,6 +66,31 @@ describe('findFeedLink', () => {
 });
 
 describe('findIconLinks', () => {
+    test("a hostile page can't hold up the server, and its icon is still found", () => {
+        const started = performance.now();
+
+        expect(findIconLinks(`<head><link rel="icon" href="/a.png">${HOSTILE_TAGS}`, PAGE)).toEqual(['https://site.example/a.png']);
+        expect(performance.now() - started).toBeLessThan(HOSTILE_MAX_MS);
+    });
+
+    // 390 deep the nesting limit never stops it, only the time limit: 0.1 seconds, against 6 to 8 without it.
+    test('a page of stray end tags just under the nesting limit is read for a moment only', () => {
+        const html = `<head><link rel="icon" href="/a.png">${'<b>'.repeat(390)}${'</i>'.repeat(10 * 1024 * 1024)}`;
+        const started = performance.now();
+
+        expect(findIconLinks(html, PAGE)).toEqual(['https://site.example/a.png']);
+        expect(performance.now() - started).toBeLessThan(HOSTILE_MAX_MS);
+    });
+
+    // One tag, so the page's time limit can't stop it: 128 KB of digits took 9 seconds.
+    test("a hostile sizes attribute can't hold up the server", () => {
+        const links = `<link rel="icon" sizes="32x32" href="/a.png"><link rel="icon" sizes="${'1'.repeat(128 * 1024)}" href="/b.png">`;
+        const started = performance.now();
+
+        expect(findIconLinks(page(links), PAGE)).toEqual(['https://site.example/a.png', 'https://site.example/b.png']);
+        expect(performance.now() - started).toBeLessThan(HOSTILE_MAX_MS);
+    });
+
     test('orders by declared size', () => {
         const links = '<link rel="icon" sizes="32x32" href="/a.png"><link rel="icon" sizes="192x192" href="/b.png"><link rel="apple-touch-icon" sizes="180x180" href="/c.png">';
 
@@ -68,10 +103,17 @@ describe('findIconLinks', () => {
         expect(findIconLinks(page(links), PAGE)).toEqual(['https://site.example/b.svg', 'https://site.example/c.ico', 'https://site.example/a.png']);
     });
 
-    test('includes apple-touch-icon without sizes after sized ones', () => {
-        const links = '<link rel="apple-touch-icon" href="/t.png"><link rel="icon" sizes="16x16 32X32" href="/a.png">';
+    test('an icon without sizes comes after the sized ones', () => {
+        const links = '<link rel="icon" href="/t.png"><link rel="icon" sizes="16x16 32X32" href="/a.png">';
 
         expect(findIconLinks(page(links), PAGE)).toEqual(['https://site.example/a.png', 'https://site.example/t.png']);
+    });
+
+    test('an apple-touch-icon without sizes counts as 180 px, the size Apple asks for', () => {
+        const icons = ['16x16', '32x32', '192x192', '48x48'].map((size) => `<link rel="icon" sizes="${size}" href="/${size}.png">`).join('');
+
+        for (const rel of ['apple-touch-icon', 'apple-touch-icon-precomposed'])
+            expect(findIconLinks(page(`${icons}<link rel="${rel}" href="/t.png">`), PAGE)).toEqual(['https://site.example/192x192.png', 'https://site.example/t.png', 'https://site.example/48x48.png']);
     });
 
     test('matches rel="shortcut icon"; ignores rel="mask-icon"', () => {
@@ -86,6 +128,12 @@ describe('findIconLinks', () => {
 
     test('ignores links in the body', () => {
         expect(findIconLinks(page('', '<link rel="icon" href="/b.png">'), PAGE)).toEqual([]);
+    });
+
+    test('reads links between </head> and <body>, which browsers put in the head', () => {
+        const html = '<html><head><title>Blog</title></head><link rel="icon" href="/late.png"><body><link rel="icon" href="/b.png"></body></html>';
+
+        expect(findIconLinks(html, PAGE)).toEqual(['https://site.example/late.png']);
     });
 
     test('drops javascript: and data: hrefs, and duplicates', () => {
@@ -126,6 +174,13 @@ describe('findBodyFeedLinks', () => {
         const body = ['/a.xml', '/b.xml', '/c.xml', '/d.xml'].map((href) => `<a href="${href}">x</a>`).join('');
 
         expect(findBodyFeedLinks(page('', body), PAGE)).toHaveLength(3);
+    });
+
+    test("a hostile page can't hold up the server, and its feed is still found", () => {
+        const started = performance.now();
+
+        expect(findBodyFeedLinks(`<body><a href="/feed">RSS</a>${HOSTILE_TAGS}`, PAGE)).toEqual(['https://site.example/feed']);
+        expect(performance.now() - started).toBeLessThan(HOSTILE_MAX_MS);
     });
 
     test('a page with no links → none', () => {

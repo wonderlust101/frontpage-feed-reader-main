@@ -26,9 +26,9 @@ withDom();
 
 const HOUR = 60 * 60 * 1000;
 
-const FEED_A: GuestFeedSummary = { id: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', title: 'BBC News', slug: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', categoryId: 'world-news', siteUrl: 'https://bbc.co.uk', iconUrl: null };
+const FEED_A: GuestFeedSummary = { id: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', title: 'BBC News', slug: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', categoryId: 'world-news', siteUrl: 'https://bbc.co.uk', iconUrl: null, description: '', isFailing: false };
 
-const FEED_B: GuestFeedSummary = { id: '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32', title: 'The Verge', slug: '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32', categoryId: 'technology', siteUrl: 'https://theverge.com', iconUrl: null };
+const FEED_B: GuestFeedSummary = { id: '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32', title: 'The Verge', slug: '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32', categoryId: 'technology', siteUrl: 'https://theverge.com', iconUrl: null, description: '', isFailing: false };
 
 let api: ApiStub;
 let start: string;
@@ -131,7 +131,7 @@ function Rows({ page }: { page: ItemListResponse }) {
             <button type="button" onClick={() => void markAllRead({ kind: 'category', id: 'world-news' }, 'World News')}>
                 Mark World News read
             </button>
-            <button type="button" onClick={() => void markAllRead({ kind: 'all' }, 'All Items')}>
+            <button type="button" onClick={() => void markAllRead({ kind: 'all' }, 'Front Page')}>
                 Mark all items read
             </button>
         </>
@@ -178,7 +178,7 @@ describe('GuestShell', () => {
         await renderGuest();
 
         await waitFor(() => expect(unreadOf('World News')).toBe('2 unread'));
-        expect(unreadOf('All Items')).toBe('2 unread');
+        expect(unreadOf('Front Page')).toBe('2 unread');
         expect(unreadOf('Technology')).toBeNull();
         expect(api.requests.filter((request) => request.path === '/api/guest/items/counts')).toHaveLength(1);
         expect(api.requests.every((request) => request.cookie === null)).toBeTrue();
@@ -213,7 +213,7 @@ describe('GuestShell', () => {
 
         await waitFor(() => expect(readState('a1')).toBe('true'));
         await waitFor(() => expect(unreadOf('World News')).toBe('1 unread'));
-        expect(unreadOf('All Items')).toBe('1 unread');
+        expect(unreadOf('Front Page')).toBe('1 unread');
     });
 
     test('mark all as read takes a category to 0 at once, says so with Undo, and Undo brings it back', async () => {
@@ -261,7 +261,7 @@ describe('GuestShell', () => {
             expect(sinces.every((since) => Date.parse(since) <= now)).toBeTrue();
             expect(['a0', 'a1', 'a2'].map(readState)).toEqual(['true', 'true', 'true']);
             expect(unreadOf('World News')).toBeNull();
-            expect(unreadOf('All Items')).toBeNull();
+            expect(unreadOf('Front Page')).toBeNull();
         } finally {
             setSystemTime();
         }
@@ -276,26 +276,26 @@ describe('GuestShell', () => {
 
         await waitFor(() => expect(unreadOf('World News')).toBe('1 unread'));
         expect(unreadOf('Technology')).toBe('1 unread');
-        expect(unreadOf('All Items')).toBe('2 unread');
+        expect(unreadOf('Front Page')).toBe('2 unread');
         expect(sinces).toEqual([start, cutoff]);
     });
 
     test('mark all as read on All Items clears every count, and Undo brings them back', async () => {
         api.answer('GET', '/api/guest/items/counts', { body: COUNTS }, { body: { ...COUNTS, feeds: COUNTS.feeds.map((feed) => ({ ...feed, unread: 0 })) } });
         await renderGuest();
-        await waitFor(() => expect(unreadOf('All Items')).toBe('2 unread'));
+        await waitFor(() => expect(unreadOf('Front Page')).toBe('2 unread'));
 
         fireEvent.click(screen.getByRole('button', { name: 'Mark all items read' }));
 
         await waitFor(() => expect(readState('a1')).toBe('true'));
-        await waitFor(() => expect(unreadOf('All Items')).toBeNull());
+        await waitFor(() => expect(unreadOf('Front Page')).toBeNull());
         expect(unreadOf('World News')).toBeNull();
         expect(JSON.parse(localStorage.getItem(READ_MARKS_KEY) ?? '{}').start).not.toBe(start);
 
         fireEvent.click(screen.getByRole('button', { name: /Undo/ }));
 
         await waitFor(() => expect(readState('a1')).toBe('false'));
-        await waitFor(() => expect(unreadOf('All Items')).toBe('2 unread'));
+        await waitFor(() => expect(unreadOf('Front Page')).toBe('2 unread'));
         expect(unreadOf('World News')).toBe('2 unread');
         expect(JSON.parse(localStorage.getItem(READ_MARKS_KEY) ?? '{}').start).toBe(start);
     });
@@ -366,7 +366,7 @@ describe('GuestShell', () => {
         fireEvent.click(screen.getAllByRole('button', { name: 'Count Again' })[0]!);
 
         await waitFor(() => expect(screen.queryAllByText('unread count didn’t load').length).toBe(0));
-        expect(unreadOf('All Items')).not.toBeNull();
+        expect(unreadOf('Front Page')).not.toBeNull();
     });
 
     test('a 401 from the guest API never sends the visitor to sign out', async () => {

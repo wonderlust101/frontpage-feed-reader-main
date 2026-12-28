@@ -80,20 +80,20 @@ export function isConstraintViolation(err: unknown, constraint: string): boolean
 }
 
 /**
- * Runs a write, and runs it again after a clash on this unique index: for values picked before the write (a free slug,
- * a random short id) that another write took first, or that came up twice.
+ * Runs a write, and runs it again after a clash on one of these unique indexes: for values picked before the write (a
+ * free slug, a random short id) that another write took first, or that came up twice.
  *
  * @param write - The write; each run must pick its value afresh.
- * @param constraint - The unique index whose clash is worth another try.
+ * @param constraints - The unique indexes whose clash is worth another try.
  * @returns What the write returned.
  * @throws {unknown} The last clash after three, or any other error at once.
  */
-export async function retryOnClash<T>(write: () => Promise<T>, constraint: string): Promise<T> {
+export async function retryOnClash<T>(write: () => Promise<T>, ...constraints: string[]): Promise<T> {
     for (let attempt = 1; ; attempt++) {
         try {
             return await write();
         } catch (err) {
-            if (attempt === CLASH_ATTEMPTS || !isConstraintViolation(err, constraint))
+            if (attempt === CLASH_ATTEMPTS || !constraints.some((constraint) => isConstraintViolation(err, constraint)))
                 throw err;
         }
     }

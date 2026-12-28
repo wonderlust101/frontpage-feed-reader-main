@@ -3,20 +3,21 @@
 import { UNCATEGORIZED, type PageLayout } from '@frontpage/shared';
 import type { ScopeIds } from '@/features/items/items-query';
 import { layoutName } from '@/features/items/page-layouts';
-import { ALL_ITEMS_NAME, pageName, possessive, resolveLayout, type LayoutSources } from './resolve-layout';
+import { HOME_NAME } from '@/lib/home-name';
+import { pageName, possessive, resolveLayout, type LayoutSources } from './resolve-layout';
 
 // Each announcement says which page changed, and which pages that follow it changed with it (the clause goes when none do).
 export function doneWords(scope: ScopeIds, layout: PageLayout | null, sources: LayoutSources): { lead: string; message: string } {
     const { layout: shown, parent } = resolveLayout(scope, sources);
 
     if (scope.kind === 'all')
-        return { lead: ALL_ITEMS_NAME, message: `now shows ${layoutName(shown)}${followers(followingAllItems(sources))}.` };
+        return { lead: HOME_NAME, message: `now shows ${layoutName(shown)}${followers(followingAllItems(sources))}.` };
 
     const ownFeeds = sources.feeds.filter((feed) => feed.layout === null && (feed.categoryId ?? UNCATEGORIZED) === scope.id).length;
     const along = scope.kind === 'category' ? followers([counted(ownFeeds, 'of its feeds', 'of its feeds')]) : '';
 
     if (layout === null)
-        return { lead: pageName(scope, sources), message: `now shows ${possessive(parent?.name ?? ALL_ITEMS_NAME)} layout (${layoutName(shown)})${along}.` };
+        return { lead: pageName(scope, sources), message: `now shows ${possessive(parent?.name ?? HOME_NAME)} layout (${layoutName(shown)})${along}.` };
 
     return { lead: pageName(scope, sources), message: `now shows ${layoutName(shown)}${along}.` };
 }

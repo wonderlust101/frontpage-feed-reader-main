@@ -1,6 +1,7 @@
 // API response shapes and limits: the contract between backend and frontend, imported from "@frontpage/shared". Request
 // bodies are Zod schemas in requests.ts. Dates are ISO 8601 UTC strings (or null); only `contentHtml` is HTML.
 
+import type { MoodId } from './catalogue';
 import type { CategoriesUndo, ReadUndo, SubscriptionUndo } from './requests';
 
 export type DbStatus = 'connected' | 'error';
@@ -195,6 +196,13 @@ export interface SubscriptionResponse {
 // POST /api/subscriptions. `foundOn`: the web page whose feed link was followed, when the URL given was a page.
 export interface SubscribeResponse extends SubscriptionResponse {
     foundOn: string | null;
+}
+
+// POST /api/subscriptions/catalogue. `subscriptions` has every feed asked for, in that order, new or already followed,
+// unless it was removed meanwhile; `newCategoryIds` are the categories made for them.
+export interface FollowCatalogueResponse {
+    subscriptions: Subscription[];
+    newCategoryIds: string[];
 }
 
 export interface SubscriptionListResponse {
@@ -427,8 +435,50 @@ export interface GuestFeedSummary {
     categoryId: string;
     siteUrl: string | null;
     iconUrl: string | null;
+    // The catalogue's one line about the feed.
+    description: string;
+    // Its last 5 or more checks all failed.
+    isFailing: boolean;
 }
 
 export interface GuestFeedListResponse {
     feeds: GuestFeedSummary[];
+}
+
+// A catalogue feed's article as Discover and the welcome show it; an ItemSummary with less.
+export interface DiscoverStory {
+    // Splits stories of the same time, highest first, as the front page does.
+    id: string;
+    shortId: string;
+    title: string;
+    summary: string;
+    // Our signed thumbnail link, or null.
+    imageUrl: string | null;
+    url: string | null;
+    sortAt: string;
+    // Nothing to read here: it opens `url`.
+    isLinkOnly: boolean;
+}
+
+export interface DiscoverFeed extends GuestFeedSummary {
+    // Over 100 articles a day, averaged over 7 days.
+    isBusy: boolean;
+    // The one a card shows, from its newest 6: with a photo and a summary, else with a summary, else the newest.
+    featured: DiscoverStory | null;
+    // The newest 3, newest first, with an empty `summary`.
+    newest: DiscoverStory[];
+}
+
+// `feeds` go by rank, the best first; a failing feed is left out, so `isFailing` is always false here.
+export interface DiscoverCategory {
+    id: string;
+    mood: MoodId;
+    name: string;
+    color: CategoryColor;
+    feeds: DiscoverFeed[];
+}
+
+export interface DiscoverResponse {
+    // In the order of MOODS, and of each mood's `categories`.
+    categories: DiscoverCategory[];
 }

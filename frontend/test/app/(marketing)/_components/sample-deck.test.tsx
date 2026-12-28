@@ -64,7 +64,7 @@ describe('SampleDeck', () => {
         const { deck, live } = renderDeck();
 
         expect(deck.dataset.view).toBe('all');
-        expect(live.textContent).toBe('All Items: 7 unread, from Sunday Skillet, Half Time, Nearby Ledger, Tap-In and Tea and Cranky Loaf.');
+        expect(live.textContent).toBe('Front Page: 7 unread, from Sunday Skillet, Half Time, Nearby Ledger, Tap-In and Tea and Cranky Loaf.');
         expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Previous: Football' }).disabled).toBe(true);
         expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Next: Cooking' }).disabled).toBe(false);
     });
@@ -76,7 +76,7 @@ describe('SampleDeck', () => {
 
         expect(deck.dataset.view).toBe('cooking');
         expect(live.textContent).toBe('Cooking: 2 unread, from Sunday Skillet and Cranky Loaf.');
-        expect(screen.getByRole('button', { name: 'Previous: All Items' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Previous: Front Page' })).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Next: Football' })).toBeTruthy();
     });
 
@@ -84,7 +84,7 @@ describe('SampleDeck', () => {
         const { deck, live } = renderDeck();
         const pressed = () => screen.getAllByRole('button', { pressed: true }).map((tab) => tab.textContent);
 
-        expect(pressed()).toEqual(['All Items']);
+        expect(pressed()).toEqual(['Front Page']);
 
         fireEvent.click(screen.getByRole('button', { name: 'Football' }));
 
@@ -102,7 +102,7 @@ describe('SampleDeck', () => {
         const back = screen.getByRole<HTMLButtonElement>('button', { name: 'Previous: Cooking' });
 
         expect(deck.dataset.view).toBe('football');
-        expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Next: All Items' }).disabled).toBe(true);
+        expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Next: Front Page' }).disabled).toBe(true);
         expect(back.disabled).toBe(false);
         expect(document.activeElement === back).toBe(true);
     });
@@ -183,7 +183,7 @@ describe('SampleDeck', () => {
         report(1, 0.2);
 
         expect(deck.dataset.view).toBe('all');
-        expect(live.textContent).toBe('All Items: 7 unread, from Sunday Skillet, Half Time, Nearby Ledger, Tap-In and Tea and Cranky Loaf.');
+        expect(live.textContent).toBe('Front Page: 7 unread, from Sunday Skillet, Half Time, Nearby Ledger, Tap-In and Tea and Cranky Loaf.');
     });
 
     test('wide, where the sheets are stacked and the row does not scroll, the observer changes nothing', () => {

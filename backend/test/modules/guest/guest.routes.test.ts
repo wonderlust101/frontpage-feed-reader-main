@@ -1,9 +1,9 @@
 // /api/guest over HTTP: public, same answer signed in or out, and its cache and robots headers.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
-import { slugify, type GuestFeedListResponse, type ItemCountsResponse, type ItemListResponse, type ItemResponse } from '@frontpage/shared';
-import { CATALOGUE } from '@frontpage/shared/catalogue';
+import { eq, sql } from 'drizzle-orm';
+import { slugify, type DiscoverResponse, type GuestFeedListResponse, type ItemCountsResponse, type ItemListResponse, type ItemResponse } from '@frontpage/shared';
+import { CATALOGUE, MOODS } from '@frontpage/shared/catalogue';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
 import { feedIdByUrl, newGuestItem } from '../../helpers/guest-seed';
 import { SAMPLE_UUID } from '../../helpers/factories';
@@ -243,11 +243,41 @@ describe('/api/guest/feeds', () => {
         expect(await signedIn.json()).toEqual(body);
     });
 
-    test('each feed has exactly id, title, slug, categoryId, siteUrl and iconUrl', async () => {
+    test('each feed has exactly id, title, slug, categoryId, siteUrl, iconUrl, description and isFailing', async () => {
         const body = (await (await feedsRes()).json()) as GuestFeedListResponse;
 
         for (const feed of body.feeds)
-            expect(Object.keys(feed).sort()).toEqual(['categoryId', 'iconUrl', 'id', 'siteUrl', 'slug', 'title']);
+            expect(Object.keys(feed).sort()).toEqual(['categoryId', 'description', 'iconUrl', 'id', 'isFailing', 'siteUrl', 'slug', 'title']);
+    });
+
+    test('each feed carries the catalogue description', async () => {
+        const body = (await (await feedsRes()).json()) as GuestFeedListResponse;
+
+        expect(body.feeds.map((feed) => feed.description)).toEqual(CATALOGUE.flatMap((category) => category.feeds.map((feed) => feed.description)));
+    });
+
+    test('a feed that moved to a new URL (a permanent redirect) keeps its description', async () => {
+        const moved = CATALOGUE.at(-1)!.feeds.at(-1)!;
+        const id = await feedIdByUrl(server.db, moved.feedUrl);
+
+        await server.db.update(feeds).set({ url: 'https://moved.example/feed' }).where(eq(feeds.id, id));
+
+        const body = (await (await feedsRes()).json()) as GuestFeedListResponse;
+
+        expect(moved.description).not.toBe('');
+        expect(body.feeds.find((feed) => feed.id === id)?.description).toBe(moved.description);
+    });
+
+    test('a feed is failing after 5 failed checks in a row, not 4', async () => {
+        const id = await feedIdByUrl(server.db, CATALOGUE[0]!.feeds[0]!.feedUrl);
+        const isFailingAfter = async (consecutiveFailures: number) => {
+            await server.db.update(feeds).set({ consecutiveFailures }).where(eq(feeds.id, id));
+
+            return ((await (await feedsRes()).json()) as GuestFeedListResponse).feeds.find((feed) => feed.id === id)?.isFailing;
+        };
+
+        expect(await isFailingAfter(4)).toBe(false);
+        expect(await isFailingAfter(5)).toBe(true);
     });
 
     test('a feed slug comes from its catalogue title ("Bon Appétit" → bon-appetit)', async () => {
@@ -286,5 +316,66 @@ describe('/api/guest/feeds', () => {
         const body = (await (await feedsRes()).json()) as GuestFeedListResponse;
 
         expect(body.feeds.map((feed) => feed.id)).not.toContain(other[0]!.id);
+    });
+});
+
+describe('/api/guest/discover', () => {
+    test('sends every category with public cache and noindex, same signed in or out', async () => {
+        const res = await fetch(`${server.url}/api/guest/discover`);
+        const body = (await res.json()) as DiscoverResponse;
+        const signedIn = await (await signUp(server.url)).get('/api/guest/discover');
+
+        expect(res.status).toBe(200);
+        expect(res.headers.get('cache-control')).toBe('public, s-maxage=300, stale-while-revalidate=600');
+        expect(res.headers.get('x-robots-tag')).toBe('noindex');
+        expect(res.headers.get('set-cookie')).toBeNull();
+        expect(body.categories.map((category) => category.id)).toEqual(MOODS.flatMap((mood) => mood.categories));
+        expect(signedIn.status).toBe(200);
+        expect(signedIn.headers.get('set-cookie')).toBeNull();
+        expect(await signedIn.json()).toEqual(body);
+    });
+
+    test('an error is never cached', async () => {
+        const broken = await startTestApp();
+
+        try {
+            await broken.db.execute(sql`alter table starter_feeds rename to gone`);
+
+            const res = await fetch(`${broken.url}/api/guest/discover`);
+
+            expect(res.status).toBe(500);
+            expect(res.headers.get('cache-control')).toBe('no-store');
+        } finally {
+            await broken.close();
+        }
+    });
+
+    test('30 requests a minute pass and the 31st is 429, no-store; the site\'s server key never counts', async () => {
+        const KEY = 'a-guest-server-key-of-32-characters-at-least';
+        const limited = await startTestApp();
+        const hit = (path = 'discover', headers = {}) => fetch(`${limited.url}/api/guest/${path}`, { headers });
+        const withKey = () => hit('discover', { 'X-Guest-Server-Key': KEY });
+
+        env.GUEST_SERVER_KEY = KEY;
+
+        try {
+            for (let i = 0; i < 31; i++)
+                expect((await withKey()).status).toBe(200);
+
+            for (let i = 0; i < 30; i++)
+                expect((await hit()).status).toBe(200);
+
+            const over = await hit();
+
+            expect(over.status).toBe(429);
+            expect(over.headers.get('cache-control')).toBe('no-store');
+            expect(await over.json()).toMatchObject({ error: { code: 'rate_limited', message: 'Too many requests. Try again in a minute.' } });
+            expect((await withKey()).status).toBe(200);
+            // The other guest reads keep the router's own, higher limit.
+            expect((await hit('feeds')).status).toBe(200);
+        } finally {
+            env.GUEST_SERVER_KEY = undefined;
+            await limited.close();
+        }
     });
 });

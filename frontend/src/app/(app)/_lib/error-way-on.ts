@@ -3,13 +3,14 @@
 
 import type { Route } from 'next';
 import type { ArtKind } from '@/components/feedback/state-art';
+import { HOME_NAME } from '@/lib/home-name';
 import { READER_HOME, SETTINGS_HOME } from '@/lib/routes';
 import { articleFromPath, scopeFromPath } from './page-scope';
 
 // A list's name comes from the browser's cached lists, so the page gets its address and kind and names it.
 export type ErrorWayOn = { kind: 'page'; href: Route; label: string } | { kind: 'list'; href: Route; list: 'all' | 'category' | 'feed' } | null;
 
-const ALL_ITEMS = { kind: 'page', href: READER_HOME, label: 'Go to All Items' } as const;
+const ALL_ITEMS = { kind: 'page', href: READER_HOME, label: `Go to ${HOME_NAME}` } as const;
 
 // What the page that failed would have shown.
 export function errorKind(address: string): ArtKind {

@@ -11,6 +11,10 @@ interface RankedIcon {
 const FEED_TYPES: ReadonlySet<string> = new Set(['application/rss+xml', 'application/atom+xml']);
 const ICON_RELS: ReadonlySet<string> = new Set(['icon', 'apple-touch-icon', 'apple-touch-icon-precomposed']);
 const MAX_ICON_LINKS = 3;
+// security: the size pattern's time grows with the square of a long run of digits; real lists are under 100 characters.
+const ICON_SIZES_MAX = 256;
+// The size Apple asks sites for, so nearly every apple-touch-icon without a sizes attribute has it.
+const APPLE_TOUCH_ICON_SIDE = 180;
 // Each body link costs a request while the reader waits on Add feed, so a page full of .xml links stays cheap.
 const MAX_BODY_FEED_LINKS = 3;
 const FEED_PATH = /\/(?:feed|rss|atom)\/?$|\.(?:rss|atom|xml)$/;
@@ -35,11 +39,8 @@ export function findFeedLink(html: string, pageUrl: string): string | null {
     let base = pageUrl;
     let found: string | null = null;
 
-    const parser = new Parser({
+    readPage(head, {
         onopentag(name, attributes) {
-            if (found)
-                return;
-
             if (name === 'base' && attributes.href)
                 base = resolveUrl(attributes.href, pageUrl) ?? base;
 
@@ -49,10 +50,7 @@ export function findFeedLink(html: string, pageUrl: string): string | null {
             if (name === 'link' && rels.includes('alternate') && FEED_TYPES.has(type))
                 found = resolveUrl(attributes.href, base);
         },
-    });
-
-    parser.write(head);
-    parser.end();
+    }, { isDone: () => found !== null, deadline: performance.now() + LINK_PARSE_BUDGET_MS });
 
     return found;
 }
@@ -72,12 +70,12 @@ export function findBodyFeedLinks(html: string, pageUrl: string): string[] {
     let base = pageUrl;
     const found = new Set<string>();
 
-    const parser = new Parser({
+    readPage(html, {
         onopentag(name, attributes) {
             if (name === 'base' && attributes.href)
                 base = resolveUrl(attributes.href, pageUrl) ?? base;
 
-            if (name !== 'a' || found.size >= MAX_BODY_FEED_LINKS)
+            if (name !== 'a')
                 return;
 
             const url = URL.parse(resolveUrl(attributes.href, base) ?? '');
@@ -90,10 +88,7 @@ export function findBodyFeedLinks(html: string, pageUrl: string): string[] {
             url.hash = '';
             found.add(url.href);
         },
-    });
-
-    parser.write(html);
-    parser.end();
+    }, { isDone: () => found.size >= MAX_BODY_FEED_LINKS, deadline: performance.now() + LINK_PARSE_BUDGET_MS });
 
     return [...found];
 }
@@ -133,6 +128,8 @@ const MAX_PAGE_DEPTH = 400;
 // Some shapes stay slow under it (stray end tags 399 deep call no handler at all), so a page is also read for at most
 // this long, checked after each chunk this size: the corpus's heaviest real pages take 6 ms.
 const PAGE_PARSE_BUDGET_MS = 10;
+// Looking for a site's feed or icons may take longer: it happens once, and a missed link means no feed or no icon.
+const LINK_PARSE_BUDGET_MS = 100;
 const PAGE_CHUNK = 8 * 1024;
 
 // The lead paragraph is looked for only inside these (a page without them is a guess), and never inside these: site
@@ -405,7 +402,8 @@ function findDescription(value: unknown, depth: number): string | null {
 
 /**
  * Finds the icons a web page declares in its `<head>` (`icon`, `shortcut icon`, `apple-touch-icon`), best first:
- * SVG or `sizes="any"` first, then by the largest declared side, then links with no size, each group in page order.
+ * SVG or `sizes="any"` first, then by the largest declared side (an `apple-touch-icon` with no size counts as 180), then
+ * links with no size, each group in page order.
  * Resolved against the page's `<base href>` or its URL. `mask-icon` and links in the body don't count.
  *
  * @param html - The page.
@@ -416,12 +414,14 @@ function findDescription(value: unknown, depth: number): string | null {
  * // → ['https://a.example/f.png']
  */
 export function findIconLinks(html: string, pageUrl: string): string[] {
-    const headEnd = html.search(/<\/head\s*>|<body[\s>]/i);
+    // Browsers put links between </head> and <body> in the head too (Sportsnet's icons sit there).
+    const bodyStart = html.search(/<body[\s>]/i);
+    const headEnd = bodyStart === -1 ? html.search(/<\/head\s*>/i) : bodyStart;
     const head = headEnd === -1 ? html : html.slice(0, headEnd);
     let base = pageUrl;
     const icons: RankedIcon[] = [];
 
-    const parser = new Parser({
+    readPage(head, {
         onopentag(name, attributes) {
             if (name === 'base' && attributes.href)
                 base = resolveUrl(attributes.href, pageUrl) ?? base;
@@ -432,10 +432,7 @@ export function findIconLinks(html: string, pageUrl: string): string[] {
             if (url)
                 icons.push({ url, rank: iconRank(url, attributes) });
         },
-    });
-
-    parser.write(head);
-    parser.end();
+    }, { deadline: performance.now() + LINK_PARSE_BUDGET_MS });
 
     // Array.sort is stable, so equal ranks keep page order.
     const urls = icons.sort((a, b) => b.rank - a.rank).map((icon) => icon.url);
@@ -444,14 +441,15 @@ export function findIconLinks(html: string, pageUrl: string): string[] {
 }
 
 /**
- * Ranks an icon link: Infinity for SVG or `sizes="any"`, else its largest declared side, else -1.
+ * Ranks an icon link: Infinity for SVG or `sizes="any"`, else its largest declared side, else 180 for an
+ * `apple-touch-icon` and -1 for any other.
  *
  * @param url - The icon's resolved URL.
  * @param attributes - The `<link>`'s attributes.
  * @returns A number where bigger is better.
  */
 function iconRank(url: string, attributes: Record<string, string>): number {
-    const sizes = (attributes.sizes ?? '').toLowerCase();
+    const sizes = (attributes.sizes ?? '').slice(0, ICON_SIZES_MAX).toLowerCase();
     const type = (attributes.type ?? '').toLowerCase();
 
     if (sizes.includes('any') || type.includes('svg') || new URL(url).pathname.toLowerCase().endsWith('.svg'))
@@ -459,5 +457,8 @@ function iconRank(url: string, attributes: Record<string, string>): number {
 
     const sides = [...sizes.matchAll(/(\d+)x(\d+)/g)].map((match) => Math.max(Number(match[1]), Number(match[2])));
 
-    return Math.max(-1, ...sides);
+    if (sides.length > 0)
+        return Math.max(...sides);
+
+    return attributes.rel?.toLowerCase().includes('apple-touch-icon') ? APPLE_TOUCH_ICON_SIDE : -1;
 }

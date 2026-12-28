@@ -1,15 +1,24 @@
 // /api/subscriptions over HTTP: signed out, every route answers 401 before reading the body or the id; signed in, each
-// answers with its status, headers and body shape. What the services do is in subscriptions.service.test.ts and
-// subscriptions.batch.test.ts.
+// answers with its status, headers and body shape. What the services do is in subscriptions.service.test.ts,
+// subscriptions.batch.test.ts and subscriptions.catalogue.test.ts.
 
 import { afterAll, beforeAll, describe, expect, mock, spyOn, test } from 'bun:test';
 import type { RequestHandler } from 'express';
-import type { RemoveSubscriptionsResponse, RestoreSubscriptionsResponse, SubscribeResponse, SubscriptionListResponse, SubscriptionResponse } from '@frontpage/shared';
+import type {
+    CategoryListResponse,
+    FollowCatalogueResponse,
+    RemoveSubscriptionsResponse,
+    RestoreSubscriptionsResponse,
+    SubscribeResponse,
+    SubscriptionListResponse,
+    SubscriptionResponse,
+} from '@frontpage/shared';
+import { starterFeeds } from '../../../src/db/schema';
 import { hostLimiter } from '../../../src/modules/feeds/feeds.fetch';
 import { subscriptionsRouter } from '../../../src/modules/subscriptions/subscriptions.routes';
 import { startFeedServer } from '../../helpers/feed-server';
 import { signUp, startTestApp, type ApiClient, type TestApp } from '../../helpers/test-app';
-import { SAMPLE_UUID } from '../../helpers/factories';
+import { SAMPLE_UUID, newFeed } from '../../helpers/factories';
 
 // Stands in for requireAuth where only the router's own layers matter.
 const passThrough: RequestHandler = (_req, _res, next) => next();
@@ -47,6 +56,7 @@ describe('/api/subscriptions signed out', () => {
         ['PUT', '/category'],
         ['POST', '/delete'],
         ['POST', '/restore'],
+        ['POST', '/catalogue'],
     ])('%s %s → 401 unauthorized', async (method, path) => {
         const res = await send(method, path, method === 'GET' ? undefined : { url: 'https://a.test/feed', customTitle: 'A', ids: [SAMPLE_UUID], categoryId: null });
 
@@ -61,6 +71,7 @@ describe('/api/subscriptions signed out', () => {
         expect((await send('PUT', '/category', { ids: 'nope' })).status).toBe(401);
         expect((await send('POST', '/delete', {})).status).toBe(401);
         expect((await send('POST', '/restore', { subscriptions: 'nope' })).status).toBe(401);
+        expect((await send('POST', '/catalogue', { feedIds: 'nope' })).status).toBe(401);
     });
 
     test('a signed-out retry never reaches the rate limiter', async () => {
@@ -290,10 +301,86 @@ describe('/api/subscriptions signed in', () => {
     });
 });
 
+describe('POST /api/subscriptions/catalogue', () => {
+    // A feed of the catalogue's Science that was never fetched, on the fake server.
+    async function newCatalogueFeed(path: string): Promise<string> {
+        const feedId = await newFeed(server.db, { url: `${upstream.url}${path}`, title: 'Quanta' });
+
+        await server.db.insert(starterFeeds).values({ feedId, categoryId: 'science', title: 'Quanta', position: 0 });
+
+        return feedId;
+    }
+
+    test('→ 200 with the subscriptions and the new categories, the same when repeated, and nothing is fetched', async () => {
+        const reader = await signUp(server.url);
+        const feedId = await newCatalogueFeed('/catalogue.xml');
+
+        const res = await reader.send('POST', '/api/subscriptions/catalogue', { feedIds: [feedId] });
+        const { subscriptions, newCategoryIds } = (await res.json()) as FollowCatalogueResponse;
+
+        expect(res.status).toBe(200);
+        expect(newCategoryIds).toHaveLength(1);
+        expect(subscriptions).toMatchObject([{ feedId, title: 'Quanta', categoryId: newCategoryIds[0] }]);
+
+        const again = await reader.send('POST', '/api/subscriptions/catalogue', { feedIds: [feedId] });
+
+        expect(again.status).toBe(200);
+        expect(await again.json()).toEqual({ subscriptions, newCategoryIds: [] });
+        expect(upstream.hits['/catalogue.xml']).toBeUndefined();
+    });
+
+    test.each([
+        ['an empty list', []],
+        ['201 ids', Array.from({ length: 201 }, () => crypto.randomUUID())],
+        ["a text that isn't an id", ['quanta']],
+    ])('%s → 400 bad_request', async (_what, feedIds) => {
+        const reader = await signUp(server.url);
+        const res = await reader.send('POST', '/api/subscriptions/catalogue', { feedIds });
+
+        expect(res.status).toBe(400);
+        expect(await res.json()).toMatchObject({ error: { code: 'bad_request' } });
+    });
+
+    test('undone through POST /delete with its newCategoryIds → the category goes too; more than 16 ids → 400', async () => {
+        const reader = await signUp(server.url);
+        const feedIds = [await newCatalogueFeed('/catalogue-undo.xml')];
+        const followed = (await (await reader.send('POST', '/api/subscriptions/catalogue', { feedIds })).json()) as FollowCatalogueResponse;
+        const undo = (emptyCategoryIds: string[]) =>
+            reader.send('POST', '/api/subscriptions/delete', { ids: followed.subscriptions.map((subscription) => subscription.id), emptyCategoryIds });
+
+        expect((await undo(Array.from({ length: 17 }, () => crypto.randomUUID()))).status).toBe(400);
+        expect((await undo(followed.newCategoryIds)).status).toBe(200);
+        expect((await (await reader.get('/api/categories')).json()) as CategoryListResponse).toMatchObject({ categories: [], feeds: [] });
+    });
+
+    test('a feed outside the catalogue → 404 feed_not_found', async () => {
+        const reader = await signUp(server.url);
+        const res = await reader.send('POST', '/api/subscriptions/catalogue', { feedIds: [await newFeed(server.db)] });
+
+        expect(res.status).toBe(404);
+        expect(await res.json()).toMatchObject({ error: { code: 'feed_not_found' } });
+    });
+
+    test('the 121st call in 10 minutes → 429 rate_limited with Retry-After; another reader is not held back', async () => {
+        const [reader, other] = [await signUp(server.url), await signUp(server.url)];
+        const feedIds = [await newCatalogueFeed('/catalogue-limit.xml')];
+
+        for (let i = 0; i < 120; i++)
+            expect((await reader.send('POST', '/api/subscriptions/catalogue', { feedIds })).status).toBe(200);
+
+        const res = await reader.send('POST', '/api/subscriptions/catalogue', { feedIds });
+
+        expect(res.status).toBe(429);
+        expect(Number(res.headers.get('retry-after'))).toBeGreaterThan(0);
+        expect(await res.json()).toMatchObject({ error: { code: 'rate_limited' } });
+        expect((await other.send('POST', '/api/subscriptions/catalogue', { feedIds })).status).toBe(200);
+    });
+});
+
 describe('subscriptionsRouter', () => {
-    test('registers every fixed path before /:id, so "category", "delete" or "restore" is never read as a subscription id', () => {
+    test('registers every fixed path before /:id, so "catalogue", "category", "delete" or "restore" is never read as a subscription id', () => {
         const paths = subscriptionsRouter(server.db, passThrough).stack.flatMap((layer) => (layer.route ? [layer.route.path] : []));
 
-        expect(paths).toEqual(['/', '/', '/category', '/delete', '/restore', '/:id', '/:id/retry']);
+        expect(paths).toEqual(['/', '/', '/catalogue', '/category', '/delete', '/restore', '/:id', '/:id/retry']);
     });
 });

@@ -104,13 +104,13 @@ describe('All Items', () => {
     test('shows the total unread count when given one, as the categories show theirs', () => {
         renderList({ homeCount: 28 });
 
-        expect(link(/^All Items/).textContent).toContain('28');
+        expect(link(/^Front Page/).textContent).toContain('28');
     });
 
     test('shows no count without one (a guest)', () => {
         renderList();
 
-        expect(link(/^All Items/).textContent).toBe('All Items');
+        expect(link(/^Front Page/).textContent).toBe('Front Page');
     });
 });
 
@@ -148,18 +148,18 @@ describe('the list\'s keys', () => {
     test('the list is one Tab stop, and the stop follows focus', () => {
         renderList();
 
-        expect(link(/^All Items/).getAttribute('tabindex')).toBeNull();
+        expect(link(/^Front Page/).getAttribute('tabindex')).toBeNull();
         expect(link(/^Design/).getAttribute('tabindex')).toBe('-1');
 
         act(() => link(/^Film/).focus());
 
         expect(link(/^Film/).getAttribute('tabindex')).toBeNull();
-        expect(link(/^All Items/).getAttribute('tabindex')).toBe('-1');
+        expect(link(/^Front Page/).getAttribute('tabindex')).toBe('-1');
     });
 
     test('↓ and ↑ step between rows, Home and End go to the ends, and the ends hold', () => {
         renderList();
-        act(() => link(/^All Items/).focus());
+        act(() => link(/^Front Page/).focus());
 
         press('ArrowDown');
         expect(document.activeElement).toBe(link(/^Design/));
@@ -168,7 +168,7 @@ describe('the list\'s keys', () => {
         press('ArrowDown');
         expect(document.activeElement).toBe(link(/^World news/));
         press('Home');
-        expect(document.activeElement).toBe(link(/^All Items/));
+        expect(document.activeElement).toBe(link(/^Front Page/));
     });
 
     test('→ unfolds a folded category', () => {
@@ -193,7 +193,7 @@ describe('the list\'s keys', () => {
     // Letters within 700 ms of each other are one run ("wo"); after a pause a letter starts a new one.
     test('typing goes to a name: a run of letters, then a new run after a pause', async () => {
         renderList();
-        act(() => link(/^All Items/).focus());
+        act(() => link(/^Front Page/).focus());
 
         press('w');
         press('o');
@@ -201,7 +201,7 @@ describe('the list\'s keys', () => {
 
         await new Promise((resolve) => setTimeout(resolve, 800));
         press('f');
-        expect(document.activeElement).toBe(link(/^Film/));
+        expect(document.activeElement).toBe(link(/^Front Page/));
     });
 
     test('Shift+F10 and the Menu key open the row\'s menu; F2 renames it', () => {

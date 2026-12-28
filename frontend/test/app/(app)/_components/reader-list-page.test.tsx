@@ -55,7 +55,7 @@ function SidebarLink() {
             event.preventDefault();
         }}
         >
-            {createElement('a', { href: '/all' }, 'All Items in the sidebar')}
+            {createElement('a', { href: '/all' }, 'Front Page in the sidebar')}
         </div>
     );
 }
@@ -191,7 +191,7 @@ function answerEmpty() {
 describe('ReaderListPage', () => {
     test('2 arrive while the list is open: Show puts them first, and asks for nothing more', async () => {
         api.answer('GET', '/api/items', { body: itemPage('New 2', 'New 1', 'Styling scrollbars') });
-        renderPage({ kind: 'all' }, 'All Items');
+        renderPage({ kind: 'all' }, 'Front Page');
         await arrive(2);
 
         const show = await screen.findByRole('button', { name: 'Show 2 New Articles' });
@@ -214,7 +214,7 @@ describe('ReaderListPage', () => {
 
     test('while the button is up, Ctrl K has it too, and it does the same', async () => {
         api.answer('GET', '/api/items', { body: itemPage('New 2', 'New 1', 'Styling scrollbars') });
-        renderPage({ kind: 'all' }, 'All Items');
+        renderPage({ kind: 'all' }, 'Front Page');
         expect(command).toBeNull();
         await arrive(2);
         await waitFor(() => expect(command?.label).toBe('Show 2 New Articles'));
@@ -227,7 +227,7 @@ describe('ReaderListPage', () => {
 
     test('Mark as Read counts out the articles waiting behind the button, dismissed or not', async () => {
         api.answer('GET', '/api/items', { body: itemPage('New 2', 'New 1', 'Styling scrollbars') });
-        renderPage({ kind: 'all' }, 'All Items');
+        renderPage({ kind: 'all' }, 'Front Page');
 
         const label = () => document.querySelector('[data-mark-all-read] span')?.textContent;
 
@@ -244,7 +244,7 @@ describe('ReaderListPage', () => {
 
     test('dismissed, it stays away as more arrive, and pressing the list in the sidebar loads them', async () => {
         api.answer('GET', '/api/items', { body: itemPage('New 1', 'Styling scrollbars') }, { body: itemPage('New 3', 'New 2', 'New 1', 'Styling scrollbars') });
-        renderPage({ kind: 'all' }, 'All Items');
+        renderPage({ kind: 'all' }, 'Front Page');
         await arrive(1);
         fireEvent.click(await screen.findByRole('button', { name: 'Dismiss new articles' }));
         await arrive(3);
@@ -252,7 +252,7 @@ describe('ReaderListPage', () => {
         expect(screen.queryByRole('button', { name: /New Article/ })).toBeNull();
         expect(api.requests).toHaveLength(1);
 
-        await act(async () => fireEvent.click(screen.getByRole('link', { name: 'All Items in the sidebar' })));
+        await act(async () => fireEvent.click(screen.getByRole('link', { name: 'Front Page in the sidebar' })));
 
         await waitFor(() => expect(rows()).toHaveLength(4));
         expect(api.requests).toHaveLength(2);
@@ -263,7 +263,7 @@ describe('ReaderListPage', () => {
         // At noon: past midnight the rows move under another day, and one of them reads the feeds again.
         jest.useFakeTimers({ now: new Date('2026-12-27T12:00:00.000Z') });
         api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
-        renderPage({ kind: 'all' }, 'All Items');
+        renderPage({ kind: 'all' }, 'Front Page');
         await act(async () => jest.advanceTimersByTime(ARTICLE_CHECK_MS));
 
         expect(api.requests.map((request) => request.path)).toEqual(['/api/categories']);
@@ -287,7 +287,7 @@ describe('ReaderListPage', () => {
         api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
         api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
 
-        renderPage({ kind: 'all' }, 'All Items');
+        renderPage({ kind: 'all' }, 'Front Page');
 
         const capsule = screen.getByRole('button', { name: 'Show unread only', pressed: false });
 
@@ -313,7 +313,7 @@ describe('ReaderListPage', () => {
         const skeletons = [firstPage(), new Promise<null>(() => {})].map((first) => {
             const host = document.createElement('div');
 
-            host.innerHTML = renderToString(page({ kind: 'all' }, 'All Items', first));
+            host.innerHTML = renderToString(page({ kind: 'all' }, 'Front Page', first));
 
             return host.querySelector<HTMLElement>('[role="status"][data-layout]')?.dataset.layout;
         });
@@ -346,14 +346,14 @@ describe('ReaderListPage', () => {
     });
 
     test('shows the header with its counts over the list, and Back to top focuses the title', () => {
-        const { container } = renderPage({ kind: 'all' }, 'All Items');
+        const { container } = renderPage({ kind: 'all' }, 'Front Page');
 
         expect(container.querySelector('header > div > p')?.textContent).toBe('4 unread · 1 article');
         expect(screen.getByRole('heading', { level: 3, name: 'Unread, Styling scrollbars' })).toBeTruthy();
 
         fireEvent.click(screen.getByRole('button', { name: /Back to Top/ }));
 
-        expect(document.activeElement === screen.getByRole('heading', { level: 1, name: 'All Items' })).toBe(true);
+        expect(document.activeElement === screen.getByRole('heading', { level: 1, name: 'Front Page' })).toBe(true);
     });
 
     test('a broken feed shows its problem box above the list, and no chip in the header', () => {

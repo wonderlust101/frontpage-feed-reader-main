@@ -16,7 +16,7 @@ describe('ListEmpty', () => {
 
         render(
             <AddFeedContext value={(options) => opened.push(options)}>
-                <ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-coral)" kind="no-feeds" name="All Items" />
+                <ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-coral)" kind="no-feeds" name="Front Page" />
             </AddFeedContext>,
         );
         fireEvent.click(screen.getByRole('button', { name: 'Add Feed' }));
@@ -98,7 +98,7 @@ describe('ListEmpty', () => {
     });
 
     test('its stickers are out of the accessibility tree', () => {
-        const { container } = render(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-coral)" kind="no-feeds" name="All Items" />);
+        const { container } = render(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-coral)" kind="no-feeds" name="Front Page" />);
         const stickers = [...container.querySelectorAll('.sticker')];
 
         expect(stickers.length).toBeGreaterThan(0);
@@ -115,7 +115,7 @@ describe('ListEmpty', () => {
     });
 
     test('where you act, Add feed is the Lemon primary', () => {
-        render(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-sky)" kind="no-feeds" name="All Items" />);
+        render(<ListEmpty addFeed={<AddFeedButton />} pageColor="var(--color-field-sky)" kind="no-feeds" name="Front Page" />);
 
         expect(screen.getByRole('button', { name: 'Add Feed' }).className).toContain('bg-field-lemon');
     });

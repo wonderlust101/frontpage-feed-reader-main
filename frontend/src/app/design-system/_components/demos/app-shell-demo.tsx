@@ -32,6 +32,7 @@ import { isNameTaken, leastUsedField, type CreateDraft } from '@/features/catego
 import { BRAND_FIELD, categoryFieldById, fieldOrNone, NO_FIELD, type FieldId } from '@/features/categories/fields';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
 import { ChoiceControl } from '@/features/preferences/components/choice-control';
+import { HOME_KEYWORDS, HOME_NAME } from '@/lib/home-name';
 import { deleteCategory, updateCategory, type Library, type LibraryCategory } from '../../_data/demo-library';
 import { CATEGORIES, READER_CATEGORIES, SAMPLE_ITEMS, SAMPLE_READER } from '../../_data/sample-data';
 import { SampleFolders } from '../sample-item-row';
@@ -52,7 +53,7 @@ const MODE_OPTIONS = [
 
 const UNREAD_COUNTS = [12, 8, 5, 3, 9, 0, 4, 2, 140];
 
-const SECTIONS = [{ href: THIS_PAGE, label: 'Feed', icon: 'all-items' }] satisfies ShellView[];
+const SECTIONS = [{ href: THIS_PAGE, label: HOME_NAME, icon: 'all-items', keywords: HOME_KEYWORDS }] satisfies ShellView[];
 
 const FIRST_CATEGORY = 'category-0';
 
@@ -323,7 +324,7 @@ function demoShell(mode: DemoMode, library: Library) {
             account: <GuestRow />,
             headerEnd: <GuestActions />,
             sidebarAction: undefined,
-            title: 'All Items',
+            title: HOME_NAME,
             titleColor: BRAND_FIELD.color,
             summary: '37 unread · 19 feeds',
             items: SAMPLE_ITEMS.slice(0, 4),

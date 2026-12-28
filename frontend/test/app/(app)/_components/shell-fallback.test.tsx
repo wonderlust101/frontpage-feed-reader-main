@@ -31,7 +31,7 @@ describe('ShellFallback', () => {
         render(<ShellFallback />);
 
         expect(screen.queryAllByRole('button', { name: 'Add Feed', hidden: true }).length).toBe(0);
-        expect(screen.getAllByRole('link', { name: 'Back to All Items', hidden: true }).length).toBeGreaterThan(0);
+        expect(screen.getAllByRole('link', { name: 'Back to Front Page', hidden: true }).length).toBeGreaterThan(0);
         expect(screen.getAllByRole('link', { name: 'Subscriptions', hidden: true }).length).toBeGreaterThan(0);
     });
 });

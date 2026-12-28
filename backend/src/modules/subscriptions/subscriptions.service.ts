@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { MAX_SUBSCRIPTIONS, slugify, type SubscribeRequest, type SubscribeResponse, type Subscription, type SubscriptionDetail, type UpdateSubscriptionRequest } from '@frontpage/shared';
 import type { Database, Transaction } from '../../db';
 import { env } from '../../config/env';
@@ -58,9 +58,9 @@ const SUBSCRIPTION_COLUMNS = {
 
 // A new subscription starts with this many of its newest articles unread, the rest read, so a feed with a long back
 // catalogue doesn't bury the reader's unread counts (FRR-31).
-const NEW_FEED_UNREAD = 10;
+export const NEW_FEED_UNREAD = 10;
 
-const SLUG_UNIQUE_INDEX = 'subscriptions_user_id_slug_unique';
+export const SLUG_UNIQUE_INDEX = 'subscriptions_user_id_slug_unique';
 
 const CATEGORY_FOREIGN_KEY = 'subscriptions_category_id_categories_id_fk';
 
@@ -146,7 +146,7 @@ export async function subscribe(db: Database, userId: string, input: SubscribeRe
             .returning({ id: subscriptions.id });
 
         if (row)
-            await markNewestUnread(tx, userId, feedId);
+            await markNewestUnread(tx, userId, [feedId], NEW_FEED_UNREAD);
 
         return row;
     }), SLUG_UNIQUE_INDEX).catch(rethrowCategoryGone);
@@ -158,28 +158,28 @@ export async function subscribe(db: Database, userId: string, input: SubscribeRe
 }
 
 /**
- * Marks a new subscription's newest NEW_FEED_UNREAD articles unread, as exceptions to its read cutoff.
+ * Marks the newest `count` articles of each new subscription unread, as exceptions to its read cutoff. One statement,
+ * however many feeds.
  *
  * @remarks A cutoff alone can't pick them: a feed's first fetch stores every article with the same `first_seen_at`.
  * @param tx - The subscribe's transaction.
  * @param userId - The signed-in reader.
- * @param feedId - The feed just followed.
+ * @param feedIds - The feeds just followed.
+ * @param count - How many articles of each.
  */
-async function markNewestUnread(tx: Transaction, userId: string, feedId: string): Promise<void> {
-    const newest = await tx
-        .select({ id: items.id })
-        .from(items)
-        .where(eq(items.feedId, feedId))
-        .orderBy(desc(items.sortAt), desc(items.id))
-        .limit(NEW_FEED_UNREAD);
-
-    if (newest.length === 0)
-        return;
-
-    await tx
-        .insert(itemReadStates)
-        .values(newest.map((item) => ({ userId, itemId: item.id, isRead: false })))
-        .onConflictDoNothing();
+export async function markNewestUnread(tx: Transaction, userId: string, feedIds: string[], count: number): Promise<void> {
+    await tx.execute(sql`
+        insert into ${itemReadStates} (user_id, item_id, is_read)
+        select ${userId}, newest.id, false
+        from unnest(${sql.param(feedIds)}::uuid[]) as followed(feed_id)
+        cross join lateral (
+            select ${items.id} from ${items}
+            where ${items.feedId} = followed.feed_id
+            order by ${items.sortAt} desc, ${items.id} desc
+            limit ${count}
+        ) as newest
+        on conflict do nothing
+    `);
 }
 
 /**
