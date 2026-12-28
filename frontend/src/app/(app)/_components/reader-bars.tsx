@@ -8,7 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import { usePinnedHeight } from '@/lib/hooks/use-pinned-height';
 import type { ReaderBars as ReaderBarsState, ReaderPlace } from '../_hooks/use-reader-bars';
 import { READER_FRAME_X } from '../_lib/reader-frame';
-import { ReaderControlsPlaceholder } from './reader-text-controls';
+import { CONTROLS, ReaderControlsPlaceholder } from './reader-text-controls';
 
 interface ReaderBarsProps {
     // The article's title, which the title button goes back to.
@@ -46,7 +46,7 @@ export function ReaderBars({ titleRef, bars, backRow, back, title, controls, bef
             return own;
 
         return (
-            <span className="ml-auto flex flex-none items-center gap-1.5 self-stretch">
+            <span className={CONTROLS}>
                 {beforeControls}
                 {own}
             </span>

@@ -610,6 +610,7 @@ const ELSEWHERE: LibrarySource = {
         list: () => '/discover' as never,
         article: (scope, shortId) => `/discover/${scope.kind === 'all' ? 'all' : scope.slug}/${shortId}` as never,
         feed: (slug) => `/discover#${slug}` as never,
+        category: (slug) => `/discover#${slug}` as never,
         back: 'Discover',
     },
 };

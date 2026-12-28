@@ -21,6 +21,10 @@ describe('errorWayOn', () => {
         expect<unknown>(errorWayOn('/feed/the-verge/x7Kp2mQa')).toEqual({ kind: 'list', href: '/feed/the-verge', list: 'feed' });
     });
 
+    test('an article read on Discover goes back to Discover', () => {
+        expect<unknown>(errorWayOn('/discover/nasa/x7Kp2mQa')).toEqual({ kind: 'page', href: '/discover', label: 'Go to Discover' });
+    });
+
     test('a list whose slug is "a" is still that list', () => {
         expect<unknown>(errorWayOn('/category/a/x7Kp2mQa')).toEqual({ kind: 'list', href: '/category/a', list: 'category' });
     });
@@ -44,6 +48,7 @@ describe('errorWayOn', () => {
 test.each([
     ['/all/x7Kp2mQa', 'article'],
     ['/category/tech-news/x7Kp2mQa', 'article'],
+    ['/discover/nasa/x7Kp2mQa', 'article'],
     ['/category/tech-news', 'category'],
     ['/feed/the-verge/', 'feed'],
     ['/all', 'page'],

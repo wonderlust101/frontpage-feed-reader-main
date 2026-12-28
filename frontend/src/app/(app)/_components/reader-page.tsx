@@ -48,9 +48,11 @@ interface ReaderPageProps {
     // Beside the feed's name in the byline, and before Aa and ⋯ in the bar that follows while reading.
     besideFeed?: ReactNode;
     inBar?: ReactNode;
+    // On Discover: whether the reader follows the article's feed. Only then can it be marked read or unread.
+    isFollowed?: boolean;
 }
 
-export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd, besideFeed, inBar }: ReaderPageProps) {
+export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd, besideFeed, inBar, isFollowed }: ReaderPageProps) {
     const source = useLibrarySource();
     const client = useQueryClient();
 
@@ -90,7 +92,7 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd, b
 
     // Showing the article reads it. Never for a prefetch or the server's render: neither runs this page's effects.
     const markShown = useEffectEvent(async () => {
-        if (!article || markedOnShow.current === article.id)
+        if (!article || isFollowed === false || markedOnShow.current === article.id)
             return;
 
         markedOnShow.current = article.id;
@@ -218,6 +220,7 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd, b
             older={older}
             hrefFor={hrefFor}
             form={form}
+            isDiscover={isFollowed !== undefined}
             fadeNeighbours={form === 'margin' && endWindow !== null && endInView && scrolled}
             onStep={onStep}
         />
@@ -225,7 +228,12 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd, b
 
     // Aa and ⋯, in whichever of the three places is active (one at a time).
     const controls = (
-        <ReaderTextControls item={item} onToggleRead={() => void toggleRead()} isTunerOpen={bars.isTunerOpen} onTunerOpenChange={bars.setTunerOpen}>
+        <ReaderTextControls
+            item={item}
+            onToggleRead={isFollowed === false ? undefined : () => void toggleRead()}
+            isTunerOpen={bars.isTunerOpen}
+            onTunerOpenChange={bars.setTunerOpen}
+        >
             {settingsLink}
         </ReaderTextControls>
     );

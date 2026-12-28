@@ -14,7 +14,8 @@ import { useReadActions } from '../_lib/shared-library';
 // the card doesn't show them.
 interface ArticleMenuProps {
     item: ItemSummary;
-    onToggleRead: () => void;
+    // None: its feed isn't followed, so there is no mark to change.
+    onToggleRead?: () => void;
     feedHref?: Route;
     categoryHref?: Route;
     // In place of the bare "⋯": the reader's bars show "⋯ More".
@@ -50,7 +51,7 @@ export function ArticleMenu({ item, onToggleRead, feedHref, categoryHref, trigge
         return () => clearTimeout(timer);
     }, [isCopied]);
 
-    const toggle: RowAction = {
+    const toggle: RowAction[] = onToggleRead ? [{
         kind: 'item',
         key: 'read',
         label: item.isRead ? 'Mark as Unread' : 'Mark as Read',
@@ -58,7 +59,7 @@ export function ArticleMenu({ item, onToggleRead, feedHref, categoryHref, trigge
         // state dot.
         icon: item.isRead ? 'mark-unread' : 'mark-read',
         onSelect: onToggleRead,
-    };
+    }] : [];
 
     // A discussion elsewhere (Hacker News): the two ways out are named, each over its site, so they can be told apart.
     const discussion = isWebUrl(item.discussionUrl) ? item.discussionUrl : null;
@@ -74,12 +75,15 @@ export function ArticleMenu({ item, onToggleRead, feedHref, categoryHref, trigge
 
     const goToFeed: RowAction[] = feedHref ? [{ kind: 'link', key: 'feed', icon: 'feed', label: 'Go to Feed', href: feedHref }] : [];
     const goToCategory: RowAction[] = categoryHref ? [{ kind: 'link', key: 'category', icon: 'categories', label: 'Go to Category', href: categoryHref }] : [];
-    const links = [...goToFeed, ...goToCategory, ...original];
+    const groups = [toggle, [...goToFeed, ...goToCategory, ...original]].filter((group) => group.length > 0);
+
+    if (groups.length === 0)
+        return null;
 
     return (
         // ⋯ keeps its name and focus under the pill, which the pointer passes through.
         <span className="relative flex">
-            <RowActions label={`Actions for ${item.title}`} sheetTitle={item.title} groups={links.length > 0 ? [[toggle], links] : [[toggle]]} trigger={trigger} />
+            <RowActions label={`Actions for ${item.title}`} sheetTitle={item.title} groups={groups} trigger={trigger} />
             {isCopied && (
                 <StatusPill icon="mark-read" disc="var(--color-field-lemon)" className="absolute top-1/2 right-0 max-w-none! -translate-y-1/2 bg-workspace">
                     Copied

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { isSettingsPath, readerArticleHref, readerListHref, readerCategoryHref, readerFeedHref, signInHref, signedOutHref, subscriptionFeedHref, subscriptionsMoveIntoHref, SUBSCRIPTIONS_PAGE } from '../../src/lib/routes';
+import { discoverArticleHref, isDiscoverPath, isSettingsPath, isSignedInOnlyPath, readerArticleHref, readerListHref, readerCategoryHref, readerFeedHref, signInHref, signedOutHref, subscriptionFeedHref, subscriptionsMoveIntoHref, SUBSCRIPTIONS_PAGE } from '../../src/lib/routes';
 
 describe('isSettingsPath', () => {
     test('Settings\' home and its pages, never a path that only starts with the same letters', () => {
@@ -11,7 +11,29 @@ describe('isSettingsPath', () => {
     });
 });
 
+describe('isDiscoverPath', () => {
+    test('Discover and the articles read under it, never a path that only starts with the same letters', () => {
+        expect(isDiscoverPath('/discover')).toBe(true);
+        expect(isDiscoverPath('/discover/the-verge/x7Kp2mQa')).toBe(true);
+        expect(isDiscoverPath('/discovery')).toBe(false);
+        expect(isDiscoverPath('/feed/discover')).toBe(false);
+    });
+});
+
+describe('isSignedInOnlyPath', () => {
+    test('Settings and Discover, with a query or a hash too; the shared pages are not', () => {
+        expect(isSignedInOnlyPath('/settings/reading?x=1')).toBe(true);
+        expect(isSignedInOnlyPath('/discover#science')).toBe(true);
+        expect(isSignedInOnlyPath('/discover/the-verge/x7Kp2mQa')).toBe(true);
+        expect(isSignedInOnlyPath('/all')).toBe(false);
+    });
+});
+
 describe('route builders', () => {
+    test('an article on Discover, after its feed', () => {
+        expect<string>(discoverArticleHref('the-verge', 'x7Kp2mQa')).toBe('/discover/the-verge/x7Kp2mQa');
+    });
+
     test('build the list pages from a slug and Settings from an id', () => {
         expect<string>(readerCategoryHref('tech-news')).toBe('/category/tech-news');
         expect<string>(readerFeedHref('the-verge')).toBe('/feed/the-verge');

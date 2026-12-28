@@ -8,14 +8,15 @@ import type { categoriesQuery } from '@/features/categories/categories-query';
 import type { itemCountsQuery, itemQuery, itemsQuery, ItemScope } from '@/features/items/items-query';
 import type { preferencesQuery } from '@/features/preferences/preferences-query';
 import type { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
-import { readerArticleHref, readerFeedHref, readerListHref } from '@/lib/routes';
+import { readerArticleHref, readerCategoryHref, readerFeedHref, readerListHref } from '@/lib/routes';
 
 // Where the reading page's links lead.
 export interface LibraryPlaces {
     list: (scope: ItemScope) => Route;
     article: (scope: ItemScope, shortId: string) => Route;
     feed: (slug: string) => Route;
-    // What the way back is called where that isn't the list's own name.
+    category: (slug: string) => Route;
+    // What the way back is called where that isn't the list's own name; the trail then starts there and ends at the category.
     back: string | null;
 }
 
@@ -35,7 +36,13 @@ export interface LibrarySource {
 }
 
 // A reader's and a guest's own library pages.
-export const LIBRARY_PLACES: LibraryPlaces = { list: readerListHref, article: readerArticleHref, feed: readerFeedHref, back: null };
+export const LIBRARY_PLACES: LibraryPlaces = {
+    list: readerListHref,
+    article: readerArticleHref,
+    feed: readerFeedHref,
+    category: readerCategoryHref,
+    back: null,
+};
 
 export const LibrarySourceContext = createContext<LibrarySource | null>(null);
 

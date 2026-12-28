@@ -12,11 +12,13 @@ describe('arrivalOf', () => {
     test('opening an article, from a list or the one before it, comes from the right', () => {
         expect(arrivalOf('/category/design', '/category/design/item-1')).toBe('forward');
         expect(arrivalOf('/all/item-1', '/all/item-2')).toBe('forward');
+        expect(arrivalOf('/discover', '/discover/nasa/item-1')).toBe('forward');
     });
 
     test('a list after an article comes back from the left', () => {
         expect(arrivalOf('/feed/feed-1/item-1', '/feed/feed-1')).toBe('back');
         expect(arrivalOf('/all/item-1', '/settings/subscriptions')).toBe('back');
+        expect(arrivalOf('/discover/nasa/item-1', '/discover')).toBe('back');
     });
 
     test('one list after another fades and rises', () => {

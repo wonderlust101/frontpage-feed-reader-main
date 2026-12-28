@@ -15,6 +15,9 @@ interface ScopeLookups {
 // /all, /category/<slug> or /feed/<slug>, and an article as one more part.
 const LIST_PATH = /^\/(?:all|(category|feed)\/([^/]+))(?:\/([^/]+))?$/;
 
+// An article read on Discover, under its feed: in none of the reader's lists.
+const DISCOVER_ARTICLE_PATH = /^\/discover\/[^/]+\/([^/]+)$/;
+
 export function scopeFromPath(pathname: string): PathScope | null {
     const match = LIST_PATH.exec(pathname);
 
@@ -28,7 +31,7 @@ export function scopeFromPath(pathname: string): PathScope | null {
 
 // The open article's short id, or null on a list page and off the lists.
 export function articleFromPath(pathname: string): string | null {
-    return LIST_PATH.exec(pathname)?.[3] ?? null;
+    return LIST_PATH.exec(pathname)?.[3] ?? DISCOVER_ARTICLE_PATH.exec(pathname)?.[1] ?? null;
 }
 
 // The list as the app names it inside, by id; null when the reader (or the catalogue) has no list with that slug.
