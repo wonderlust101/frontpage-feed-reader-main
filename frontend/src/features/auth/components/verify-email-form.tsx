@@ -10,7 +10,8 @@ import type { z } from 'zod/mini';
 import { FormAlert } from '@/components/ui/form-alert';
 import { FormSkeleton } from '@/components/ui/form-skeleton';
 import { SubmitButton } from '@/components/ui/submit-button';
-import { ACCOUNT_PAGE, READER_HOME } from '@/lib/routes';
+import { loadPage } from '@/lib/full-page-load';
+import { ACCOUNT_PAGE, CHANGE_EMAIL_HREF, READER_HOME } from '@/lib/routes';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { forgetPendingEmail, readLinkedEmail, readPendingEmail, rememberPendingEmail } from '../email-storage';
 import { authErrorMessage } from '../auth-errors';
@@ -71,6 +72,15 @@ export function VerifyEmailForm() {
         setChangingEmail(false);
     }
 
+    // Signed in, another address is a change to the account, made in Settings. A full load: Next may hold pages fetched while
+    // signed out.
+    function changeEmail() {
+        if (signedIn)
+            loadPage(CHANGE_EMAIL_HREF);
+        else
+            setChangingEmail(true);
+    }
+
     if (!mounted || isPending)
         return <FormSkeleton fields={1} />;
 
@@ -82,7 +92,7 @@ export function VerifyEmailForm() {
                 email={codeSentTo}
                 accountReady={signedIn && sentTo === null}
                 doneHref={isFromSettings ? ACCOUNT_PAGE : READER_HOME}
-                onChangeEmail={() => setChangingEmail(true)}
+                onChangeEmail={changeEmail}
             />
         );
 
