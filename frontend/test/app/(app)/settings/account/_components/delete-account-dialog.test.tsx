@@ -7,7 +7,7 @@ import { renderAccountPage, row } from '../../../../../helpers/account-page';
 import { stubApi } from '../../../../../helpers/api';
 import { fullLoads, trackNavigations } from '../../../../../helpers/navigation';
 import { act, fireEvent, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { readPendingEmail, readSignInEmail, rememberPendingEmail, rememberSignInEmail } from '../../../../../../src/features/auth/email-storage';
 import { isVerifyDismissedInBrowser, verifyDismissedCookie } from '../../../../../../src/features/auth/verify-dismissed';
 import { apiQuery } from '../../../../../../src/lib/api/browser';
@@ -390,16 +390,26 @@ describe('a try with no answer', () => {
 });
 
 describe('deleted', () => {
-    // The clock the dialog reads: a press in the first moment doesn't count.
-    let now = 0;
-    let clock: ReturnType<typeof spyOn>;
+    // A press in the first 600ms doesn't count. The test says when they are over.
+    const setTimer = globalThis.setTimeout;
+    let endOfGuard: (() => void) | null = null;
 
     beforeEach(() => {
-        now = 5_000;
-        clock = spyOn(performance, 'now').mockImplementation(() => now);
+        endOfGuard = null;
+        // Not a mock: Testing Library would take it for fake timers.
+        globalThis.setTimeout = ((run: () => void, ms?: number, ...rest: unknown[]) => {
+            if (ms !== 600)
+                return setTimer(run, ms, ...rest);
+
+            endOfGuard = run;
+
+            return 0;
+        }) as typeof setTimeout;
     });
 
-    afterEach(() => clock.mockRestore());
+    afterEach(() => void (globalThis.setTimeout = setTimer));
+
+    const passGuard = () => act(() => endOfGuard!());
 
     const homeButton = () => inside().getByRole('button', { name: 'Go to Homepage' });
 
@@ -425,6 +435,13 @@ describe('deleted', () => {
             'Your feeds and categories are gone too, and we’ve forgotten what you read.',
         );
         expect(dialog().querySelector('.farewell-card')?.textContent).toBe('Happy Reading, Wherever You GoThanks for reading with us.');
+
+        const described = (await doneTitle()).getAttribute('aria-describedby')!.split(' ');
+
+        expect(described.map((id) => document.getElementById(id)?.textContent)).toEqual([
+            'Your feeds and categories are gone too, and we’ve forgotten what you read.',
+            'Happy Reading, Wherever You GoThanks for reading with us.',
+        ]);
         expect(field().value).toBe('');
         expect(field().closest('[inert]') !== null).toBe(true);
         expect(inside().getByText('Ada Lovelace').closest('[inert]') !== null).toBe(true);
@@ -462,19 +479,20 @@ describe('deleted', () => {
 
     test('a press meant for Delete Account, which stood there, doesn’t skip it', async () => {
         await deleteIt();
-        now += 599;
         fireEvent.click(homeButton());
-        expect(pressEscape()).toBe(false);
+        // "none", or a second Escape would close it all the same.
+        expect([pressEscape(), dialog().getAttribute('closedby')]).toEqual([false, 'none']);
         expect(fullLoads).toEqual([]);
 
-        now += 1;
+        passGuard();
+        expect(dialog().getAttribute('closedby')).toBeNull();
         fireEvent.click(homeButton());
         expect(fullLoads).toEqual(['/']);
     });
 
     test('Go to Homepage loads the homepage afresh', async () => {
         await deleteIt();
-        now += 600;
+        passGuard();
         fireEvent.click(homeButton());
 
         expect(fullLoads).toEqual(['/']);
@@ -482,7 +500,7 @@ describe('deleted', () => {
 
     test('Escape does too, and the dialog stays until it has', async () => {
         await deleteIt();
-        now += 600;
+        passGuard();
 
         expect(pressEscape()).toBe(false);
         expect(dialog().open).toBe(true);

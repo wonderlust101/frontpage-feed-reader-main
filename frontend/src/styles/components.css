@@ -1450,7 +1450,9 @@
     }
 
     .delete-account-say {
-        padding: 2rem;
+        --say-pad: 2rem;
+
+        padding: var(--say-pad);
     }
 
     /* It moves by parts of its own size, so the phone's small one makes the same gesture. */
@@ -1581,12 +1583,25 @@
         animation-delay: 170ms;
     }
 
-    /* A dialog taller than the screen would cut the button off. Not on a very short one, where it would cover the words. */
-    @media (height >= 30rem) {
-        .delete-account-done > :last-child {
-            position: sticky;
-            bottom: 0.5rem;
-        }
+    /* As tall as the question, whatever it holds: large text scrolls instead of stretching the dialog. */
+    .delete-account-done {
+        height: 0;
+        min-height: 100%;
+    }
+
+    /* Scrolled to, it clears the strip below. */
+    .delete-account-done > h2 {
+        scroll-margin-bottom: calc(4 * var(--text-ui) + 1.5rem);
+    }
+
+    /* Always in view in a dialog taller than the screen, on a strip of its own that the words slide under. */
+    .delete-account-done > :last-child {
+        position: sticky;
+        bottom: 0;
+        margin-inline: calc(-1 * var(--say-pad));
+        margin-bottom: -0.75rem;
+        padding: 0.75rem var(--say-pad);
+        background: var(--color-ground);
     }
 
     /* The farewell (farewell.tsx), after the sticker has gone: the hand is pressed into its slot, the card lands and is
@@ -1616,7 +1631,7 @@
     .farewell-card {
         --sheet-edge: light-dark(var(--color-on-field), var(--color-paper));
 
-        margin-block: 1.5rem 1.25rem;
+        margin-block: 1.5rem 0.5rem;
         padding: 1rem 1.25rem 0.9rem;
         border: 1.5px solid var(--color-ink);
         border-radius: var(--radius-control);
@@ -1632,7 +1647,8 @@
 
     .farewell-wish {
         font-family: var(--font-display);
-        font-size: 1.5em;
+        /* Its longest word still fits a small phone at large text. */
+        font-size: min(1.5em, 14cqi);
         font-weight: 800;
         line-height: 1.12;
         letter-spacing: -0.03em;
@@ -1680,6 +1696,13 @@
     .farewell-arm {
         transform-box: view-box;
         animation: farewell-arm 800ms 920ms ease-in-out;
+    }
+
+    /* As every slab does there. */
+    @media (forced-colors: active) {
+        .farewell-slab {
+            display: none;
+        }
     }
 
     @keyframes farewell-hand {
@@ -1762,7 +1785,7 @@
         }
 
         .delete-account-say {
-            padding: 1.5rem;
+            --say-pad: 1.5rem;
         }
     }
 

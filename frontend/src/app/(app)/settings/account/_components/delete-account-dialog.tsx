@@ -53,16 +53,18 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
     const cancelRef = useRef<HTMLButtonElement>(null);
     const askRef = useRef<HTMLFormElement>(null);
     const doneRef = useRef<HTMLHeadingElement>(null);
-    const doneAtRef = useRef(0);
     // The hold of a try that got no answer: the account may be gone, and the next try finds out.
     const unheardRef = useRef<(() => void) | null>(null);
     const askId = useId();
     const whyId = useId();
     const doneId = useId();
+    const goneId = useId();
+    const cardId = useId();
     const client = useQueryClient();
     const { show } = useFeedbackActions();
     const hasLeft = useHasLeft();
     const [isDeleted, setIsDeleted] = useState(false);
+    const [canLeave, setCanLeave] = useState(false);
     const { register, handleSubmit, setError, resetField, formState } = useForm<DeleteAccountValues>({
         resolver: zodResolver(deleteAccountSchema),
         defaultValues: { password: '' },
@@ -106,13 +108,22 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
         if (!isDeleted)
             return;
 
-        doneRef.current?.focus();
-        doneAtRef.current = performance.now();
+        // From the top, where the hand waves, or only as far down as it takes to show the whole title.
+        if (dialogRef.current)
+            dialogRef.current.scrollTop = 0;
+
+        doneRef.current?.focus({ preventScroll: true });
+        doneRef.current?.scrollIntoView({ block: 'nearest' });
 
         if (askRef.current)
             void clearQuestion(askRef.current);
 
-        return () => loadPage('/');
+        const timer = setTimeout(() => setCanLeave(true), EARLY_PRESS_MS);
+
+        return () => {
+            clearTimeout(timer);
+            loadPage('/');
+        };
     }, [isDeleted]);
 
     async function deleteAccount(values: DeleteAccountValues) {
@@ -181,7 +192,7 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
     }
 
     function goHome() {
-        if (performance.now() - doneAtRef.current >= EARLY_PRESS_MS)
+        if (canLeave)
             loadPage('/');
     }
 
@@ -224,7 +235,7 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
             data-phase={phase}
             data-failed={errors.root ? true : undefined}
             // preventDefault on cancel isn't enough: Chrome and Firefox close it on the third Escape.
-            closedby={phase === 'deleting' ? 'none' : undefined}
+            closedby={phase === 'deleting' || (isDeleted && !canLeave) ? 'none' : undefined}
             onCancel={cancel}
             onClose={(event) => void finishClosing(event.currentTarget)}
             className="delete-account pop-dialog m-auto rounded-stage border-[1.5px] border-ink bg-ground text-ink shadow-slab backdrop:bg-on-field/45"
@@ -316,13 +327,14 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
                     </form>
                     {isDeleted && (
                         <div className="delete-account-done col-start-1 row-start-1 flex flex-col">
-                            <h2 ref={doneRef} id={doneId} tabIndex={-1} className="type-headline">
+                            {/* Described, as the focus skips what is under it on the way to the button. */}
+                            <h2 ref={doneRef} id={doneId} aria-describedby={`${goneId} ${cardId}`} tabIndex={-1} className="type-headline">
                                 Your Account Was Deleted
                             </h2>
-                            <p className="mt-3 text-ui text-ink-2">
+                            <p id={goneId} className="mt-3 text-ui text-ink-2">
                                 Your feeds and categories are gone too, and we’ve forgotten what you read.
                             </p>
-                            <FarewellCard />
+                            <FarewellCard id={cardId} />
                             <div className={`mt-auto ${ACTION_ROW}`}>
                                 <Button className={ACTION_BUTTON} onClick={goHome}>
                                     Go to Homepage
