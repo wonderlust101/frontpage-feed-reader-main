@@ -3,13 +3,14 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
 import { CategoryPanel } from '../../../../src/features/discover/components/category-panel';
+import { DiscoverStoreProvider } from '../../../../src/features/discover/discover-store';
 import { withDom } from '../../../helpers/dom';
 
 withDom();
 
 function panel(id: string, name: string, feedCount: number) {
     return (
-        <CategoryPanel key={id} id={id} name={name} feedCount={feedCount} shape="cover" sticker={null} more={feedCount > 3 && <li>The rest of {name}</li>}>
+        <CategoryPanel key={id} id={id} name={name} color="red" feedCount={feedCount} shape="cover" sticker={null} more={feedCount > 3 && <li>The rest of {name}</li>}>
             <li>First of {name}</li>
         </CategoryPanel>
     );
@@ -17,7 +18,7 @@ function panel(id: string, name: string, feedCount: number) {
 
 describe('CategoryPanel', () => {
     test('is a region named after its category, which an address can point at', () => {
-        render(panel('science', 'Science', 6));
+        render(<DiscoverStoreProvider>{panel('science', 'Science', 6)}</DiscoverStoreProvider>);
 
         const region = screen.getByRole('region', { name: 'Science' });
 
@@ -26,7 +27,7 @@ describe('CategoryPanel', () => {
     });
 
     test('"All 6 Feeds" opens only its own category, turns to "Show Fewer" and keeps the focus', () => {
-        render(<>{panel('science', 'Science', 6)}{panel('culture', 'Culture', 5)}</>);
+        render(<DiscoverStoreProvider>{panel('science', 'Science', 6)}{panel('culture', 'Culture', 5)}</DiscoverStoreProvider>);
 
         const button = screen.getByRole('button', { name: 'All 6 Feeds in Science' });
         const rest = document.getElementById(button.getAttribute('aria-controls')!)!;
@@ -49,7 +50,7 @@ describe('CategoryPanel', () => {
     });
 
     test('has no button when the first cards are all there is, only their number', () => {
-        render(panel('travel', 'Travel', 3));
+        render(<DiscoverStoreProvider>{panel('travel', 'Travel', 3)}</DiscoverStoreProvider>);
 
         expect(screen.queryByRole('button')).toBeNull();
         expect(screen.getByText('3 Feeds')).toBeTruthy();

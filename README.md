@@ -459,10 +459,13 @@ The feeds a signed-out visitor can try live in one file, `packages/shared/data/f
 - **Nothing in the header moves.** Guests have one section and no tabs, but their header and the loading shell keep the tabs' room (`tabRoom` in `shell-header.tsx`), as the header's end keeps a guest's, so search stays where it is when a reader's shell arrives.
 - **Moods, categories, feeds.** Each of the 16 categories opens with its best feed that has a story, then two smaller ones; "All 5 Feeds" unfolds the rest in place. A category or a mood without a feed isn't shown. A feed without a story in the last 30 days says what it writes about instead.
 - **A wide page shows more feeds, never bigger ones.** How many show at first is CSS (container queries in `discover.css`, in `em`, so large text gets fewer side by side): three, four from 79em, all of them from about 2560px, where a number takes the button's place. Every feed is in the HTML; the button only shows the rest.
-- **Cards are drawn on the server.** Only the unfolding, the pictures and the links run in the browser. Times ("2 d ago") are the server's too, so nothing pops in; a date older than a week is the UTC day.
+- **Cards are drawn on the server.** Only the lists of categories, the unfolding, Follow, the pictures and the links run in the browser. Times ("2 d ago") are the server's too, so nothing pops in; a date older than a week is the UTC day.
 - **A story opens in Frontpage** (`/discover/<feed>/<article>`), or on its own site in a new tab when there is nothing to read. Follow is never inside a story's link.
 - **Following changes the card and nothing else.** The button turns to Following, and "In Science" takes the time's place where it fits. Nothing moves, and there is no toast.
-- **No sidebar.** Its place, at its width, is for the list of categories, so Discover's feeds line up with the front page's list. The drawer keeps the reader's own list.
+- **No sidebar, a list of categories.** It stands in the sidebar's place, at its width, so Discover's feeds line up with the front page's list; below lg it is a row of capsules under the header (`category-stops.tsx`, `capsule-strip.tsx`). The drawer keeps the reader's own list.
+- **Stickers are pressed on as the reader gets there.** Every category starts as an empty spot. The one in the middle of the screen is being read (`use-current-category.ts`, an `IntersectionObserver`), and its sticker stays on for the visit. A line joins the ones read one after the other. A check marks a category where the reader follows a feed.
+- **A jump holds its goal.** A press in the list, or Surprise Me, brings a category to the middle, puts the focus on its name and keeps it marked until the reader has scrolled 80px. It adds nothing to the browser's history.
+- **The visit is remembered above the page** (`features/discover/discover-store.ts`, in the shell): Next keeps only the last three pages, and Back must still find the same stickers and the same open categories.
 
 ## Guest mode
 

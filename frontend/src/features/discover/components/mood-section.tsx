@@ -118,6 +118,7 @@ function Panel({ category, color, shape, now, isFirst = false, follow, filed }: 
         <CategoryPanel
             id={category.id}
             name={category.name}
+            color={color}
             feedCount={category.feeds.length}
             shape={shape}
             isFlipped={FLIPPED_MOODS.has(category.mood)}

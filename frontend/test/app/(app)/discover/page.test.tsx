@@ -37,9 +37,12 @@ afterEach(() => {
     path.name = '/all';
 });
 
-function answerDiscover(body: DiscoverResponse) {
-    api.answer('GET', '/api/auth/get-session', { body: { session: {}, user: USER } });
-    api.answer('GET', '/api/guest/discover', { body });
+// `readers`: the page's parts that ask, the moods and its two lists. On the server they share one answer.
+function answerDiscover(body: DiscoverResponse, readers = 1) {
+    for (let reader = 0; reader < readers; reader++) {
+        api.answer('GET', '/api/auth/get-session', { body: { session: {}, user: USER } });
+        api.answer('GET', '/api/guest/discover', { body });
+    }
 }
 
 // The whole page in a reader's shell.
@@ -47,7 +50,7 @@ function renderDiscover() {
     return renderPage(
         <ShellPathname>
             <ShellProvider homeHref="/all" sections={READER_SECTIONS} previews={[]} categories={[]} pinned={[]} nav={null}>
-                <DiscoverPage />
+                <ReaderScreen><DiscoverPage /></ReaderScreen>
             </ShellProvider>
         </ShellPathname>,
     );
@@ -57,7 +60,7 @@ const FEED = { id: 'f1', title: 'NASA', slug: 'nasa', categoryId: 'science', sit
 
 describe('Discover page', () => {
     test('has one title, which code can focus, and says what to do', async () => {
-        answerDiscover({ categories: [] });
+        answerDiscover({ categories: [] }, 3);
 
         const page = await renderDiscover();
         const titles = page.querySelectorAll('h1');
@@ -70,7 +73,7 @@ describe('Discover page', () => {
 
     test('has both sections at its top for a phone, whose header has no room for them, with Discover marked', async () => {
         path.name = '/discover';
-        answerDiscover({ categories: [] });
+        answerDiscover({ categories: [] }, 3);
 
         const page = await renderDiscover();
         const tabs = [...page.querySelectorAll('nav[aria-label="Sections"] a')];

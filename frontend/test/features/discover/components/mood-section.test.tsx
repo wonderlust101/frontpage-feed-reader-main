@@ -1,14 +1,21 @@
 // A mood's categories: who leads, which ones show no photos, and what shape each takes.
 
 import { MOODS, type MoodId } from '@frontpage/shared/catalogue';
-import { render, screen, within } from '@testing-library/react';
+import { render as renderInto, screen, within } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
+import type { ReactNode } from 'react';
 import { MoodSection } from '../../../../src/features/discover/components/mood-section';
+import { DiscoverStoreProvider } from '../../../../src/features/discover/discover-store';
 import { withDom } from '../../../helpers/dom';
 import { category, feed, NOW } from '../../../helpers/discover';
 import { renderPage } from '../../../helpers/server-page';
 
 withDom();
+
+// In the store that remembers what is unfolded.
+function render(section: ReactNode) {
+    return renderInto(<DiscoverStoreProvider>{section}</DiscoverStoreProvider>);
+}
 
 const moodOf = (id: MoodId) => MOODS.find((mood) => mood.id === id)!;
 const QUIET = { featured: null, newest: [] };
@@ -84,7 +91,7 @@ describe('MoodSection', () => {
         const categories = [category('science', 'teach-me', feeds), category('culture', 'teach-me', [feed('Aeon')])];
 
         // As the server sends it: happy-dom loads no picture, and the browser's copy would show the pattern instead.
-        const html = await renderPage(<MoodSection mood={moodOf('teach-me')} now={NOW} categories={categories} isFirst />);
+        const html = await renderPage(<DiscoverStoreProvider><MoodSection mood={moodOf('teach-me')} now={NOW} categories={categories} isFirst /></DiscoverStoreProvider>);
 
         expect([...html.querySelectorAll('.discover-photo img')].map((image) => image.getAttribute('loading'))).toEqual(['eager', 'eager', 'eager', 'lazy', 'lazy']);
     });

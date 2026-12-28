@@ -3,8 +3,9 @@
 // A category on Discover: its name, its first feeds, and the rest behind one button, which opens them in place. How many show
 // at first is up to the room (discover.css); where all of them do, their number takes the button's place.
 
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
+import { useDiscover } from '../discover-store';
 
 // `cover`: the lead's words on a note over its photo. `wide`: beside it. `half`: half the page, its smaller feeds in lines.
 export type PanelShape = 'cover' | 'wide' | 'half';
@@ -12,6 +13,8 @@ export type PanelShape = 'cover' | 'wide' | 'half';
 interface CategoryPanelProps {
     id: string;
     name: string;
+    // Its mood's, for its sticker while the category is being read.
+    color: string;
     feedCount: number;
     shape: PanelShape;
     // The note lies on the photo's other side.
@@ -22,8 +25,10 @@ interface CategoryPanelProps {
     more?: ReactNode;
 }
 
-export function CategoryPanel({ id, name, feedCount, shape, isFlipped, sticker, children, more }: CategoryPanelProps) {
-    const [isOpen, setOpen] = useState(false);
+export function CategoryPanel({ id, name, color, feedCount, shape, isFlipped, sticker, children, more }: CategoryPanelProps) {
+    const isOpen = useDiscover((state) => state.unfolded.includes(id));
+    const isCurrent = useDiscover((state) => state.current.includes(id));
+    const { toggle } = useDiscover((state) => state.actions);
     const nameId = `${id}-name`;
     const moreId = `${id}-more`;
     const others = feedCount - 1;
@@ -38,16 +43,18 @@ export function CategoryPanel({ id, name, feedCount, shape, isFlipped, sticker, 
             data-flipped={isFlipped || undefined}
             data-feeds={feedCount}
             data-open={isOpen || undefined}
+            data-current={isCurrent || undefined}
             className="discover-panel"
-            style={rows}
+            style={{ ...rows, '--mood': color }}
         >
             <header className="discover-panel-head">
                 {sticker}
-                <h3 id={nameId} className="discover-panel-name">
-                    {name}
+                {/* Focused by a jump. The ring goes round the words alone. */}
+                <h3 id={nameId} tabIndex={-1} className="discover-panel-name">
+                    <span>{name}</span>
                 </h3>
                 {more && (
-                    <button type="button" aria-expanded={isOpen} aria-controls={moreId} onClick={() => setOpen(!isOpen)} className="discover-unfold">
+                    <button type="button" aria-expanded={isOpen} aria-controls={moreId} onClick={() => toggle(id)} className="discover-unfold">
                         {isOpen ? 'Show Fewer' : `All ${feedCount} Feeds`}
                         <span className="sr-only"> in {name}</span>
                         <Icon name="expand" size="inline" />
