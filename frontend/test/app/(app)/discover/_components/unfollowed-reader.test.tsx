@@ -3,7 +3,6 @@
 
 import '../../../../helpers/popover';
 import { withDom } from '../../../../helpers/dom';
-import { linkProps } from '../../../../helpers/link';
 import type { GuestFeedSummary, ItemDetail, ItemNeighbour, ItemResponse, Subscription } from '@frontpage/shared';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
@@ -77,7 +76,7 @@ async function show(page: ReactNode, followed: Subscription[] = []) {
 }
 
 function article(response: ItemResponse | null | 'unanswered' = ARTICLE) {
-    return <UnfollowedReader feed={NASA} shortId={ITEM.shortId} response={settled(response === 'unanswered' ? undefined : response)} pace="About 3 articles a day" />;
+    return <UnfollowedReader feed={NASA} shortId={ITEM.shortId} response={settled(response === 'unanswered' ? undefined : response)} pace="About 3 articles a day" more={[{ ...ITEM, id: 'i-m1', shortId: 'm1', title: 'Another story' }]} />;
 }
 
 // Everything the reader's cache holds.
@@ -110,14 +109,26 @@ describe('UnfollowedReader', () => {
         expect(hrefs(/^NASA/)).toEqual(['/discover?feed=nasa']);
     });
 
-    test('Next and Previous stay in the feed, under Discover, and call nothing unread', async () => {
+    test("more from the feed in place of the article's neighbours, in the margin and at the end, calling nothing unread", async () => {
         await show(article());
 
-        expect(screen.getByRole('heading', { name: 'More from NASA' })).toBeTruthy();
-        expect(hrefs(/The newer one/)).toEqual(['/discover/nasa/n1']);
-        expect(new Set(hrefs(/The older one/))).toEqual(new Set(['/discover/nasa/o1']));
-        expect(screen.queryAllByRole('link', { name: /unread/ }).length).toBe(0);
-        expect(linkProps.get('/discover/nasa/o1')?.prefetch).toBeTrue();
+        expect(screen.getAllByRole('region', { name: /^More from NASA/, hidden: true }).map((region) => region.getAttribute('aria-label'))).toEqual(['More from NASA, after the article', 'More from NASA']);
+        expect(hrefs('Another story')).toEqual(['/discover/nasa/m1', '/discover/nasa/m1']);
+        expect(screen.queryByText(/^Next in/)).toBeNull();
+        expect(screen.queryByText('The older one')).toBeNull();
+        expect(screen.queryAllByRole('link', { name: /unread/i }).length).toBe(0);
+    });
+
+    // Beside Follow a phone has no room for it: there the line with the time has it.
+    test("an article's author shows once: with the time on a narrow page, else beside the feed's name", async () => {
+        await show(article({ ...ARTICLE, item: { ...ITEM, author: 'Ada Park' } }));
+
+        const [byName, byTime] = screen.getAllByText('Ada Park').map((name) => name.parentElement!);
+
+        expect(byName?.className).toContain('@max-[36em]:hidden');
+        expect(byName?.closest('.flex-wrap')?.textContent).toContain('NASA');
+        expect(byTime?.className).toContain('@min-[36em]:hidden');
+        expect(byTime?.closest('p')?.textContent).toMatch(/^By Ada Park · .*2 min read$/);
     });
 
     test('a feed the reader does not follow: nothing is sent, their lists stay as they were, and no menu offers a mark', async () => {
@@ -208,7 +219,7 @@ describe('Follow in three places', () => {
         restoreGlobals();
     });
 
-    test('beside the name, in both bars and after the last line, before Next; one press changes all of them', async () => {
+    test('beside the name, in both bars and after the last line, before more from the feed; one press changes all of them', async () => {
         const made = { ...FOLLOWED, createdAt: NOW };
 
         api.answer('POST', '/api/subscriptions/catalogue', { body: { subscriptions: [made], newCategoryIds: [], newSubscriptionIds: [made.id] } });
@@ -217,13 +228,13 @@ describe('Follow in three places', () => {
 
         const byline = screen.getByRole('link', { name: /^NASA/ }).closest('.flex-wrap')!;
         const end = screen.getByRole('region', { name: 'Follow NASA' });
-        const next = screen.getByRole('region', { name: 'Next in NASA' });
+        const more = screen.getByRole('region', { name: 'More from NASA, after the article' });
         const homes = [byline, document.querySelector('.reader-dock')!, document.querySelector('.reader-phone')!, end];
 
         expect(follows('Follow').length).toBe(4);
         expect(homes.map((home) => follows('Follow').filter((button) => home.contains(button)).length)).toEqual([1, 1, 1, 1]);
         expect(byline.textContent).toContain('About 3 articles a day');
-        expect(Boolean(end.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTrue();
+        expect(Boolean(end.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTrue();
         expect(Boolean(screen.getByText('The story').compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTrue();
 
         await act(async () => follows('Follow').at(-1)?.click());

@@ -3,7 +3,7 @@
 // An article opened from Discover: the app's reading page, for a feed the reader may not follow. What it reads is the public
 // catalogue's, in a cache of its own, so the reader's lists never meet it.
 
-import type { GuestFeedSummary, ItemResponse } from '@frontpage/shared';
+import type { GuestFeedSummary, ItemResponse, ItemSummary } from '@frontpage/shared';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { guestLists } from '@/features/guest/guest-library';
@@ -23,6 +23,7 @@ import { LibrarySourceContext, type LibrarySource } from '../../_lib/library-sou
 import { READER_SOURCE } from '../../_lib/reader-source';
 import { ReadActionsContext, useReadActions, type ReadActions } from '../../_lib/shared-library';
 import { FeedNote } from './feed-note';
+import { MoreFrom } from './more-from';
 import { WantMore } from './want-more';
 
 interface UnfollowedReaderProps {
@@ -32,6 +33,8 @@ interface UnfollowedReaderProps {
     response: Promise<ItemResponse | null | undefined>;
     // How often the feed posts; null when that isn't known.
     pace: string | null;
+    // The feed's newest other articles.
+    more: ItemSummary[];
 }
 
 // Where there is no article (yet): the reader's own lists, with the ways on leading to Discover.
@@ -50,7 +53,7 @@ const IN_BAR = 'flex transition-[opacity,visibility] duration-150 motion-reduce:
 // The header (4rem) and the bar (3.25rem) cover the top.
 const IN_SIGHT = { rootMargin: '-116px 0px 0px 0px' };
 
-export function UnfollowedReader({ feed, shortId, response, pace }: UnfollowedReaderProps) {
+export function UnfollowedReader({ feed, shortId, response, pace, more }: UnfollowedReaderProps) {
     // As a guest's: a 401 from the public API says nothing about the reader's session.
     const [client] = useState(() => {
         const created = createQueryClient({ isGuest: true });
@@ -116,7 +119,13 @@ export function UnfollowedReader({ feed, shortId, response, pace }: UnfollowedRe
                         underFeed={<FeedNote feed={feed} pace={pace} />}
                         besideFeed={follow}
                         inBar={<span className={`${IN_BAR} ${isLastInSight ? ASIDE : ''}`}>{follow}</span>}
-                        afterLastLine={<WantMore feed={feed} pace={pace} followRef={setLastFollow} />}
+                        afterLastLine={
+                            <>
+                                <WantMore feed={feed} pace={pace} followRef={setLastFollow} />
+                                <MoreFrom feed={feed} stories={more} form="end" />
+                            </>
+                        }
+                        inMargin={<MoreFrom feed={feed} stories={more} form="margin" />}
                     />
                 </ReadActionsContext>
             </LibrarySourceContext>

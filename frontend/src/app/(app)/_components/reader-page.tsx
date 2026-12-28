@@ -45,17 +45,19 @@ interface ReaderPageProps {
     // article's end (under Next in …).
     settingsLink?: ReactNode;
     afterEnd?: ReactNode;
-    // Under and beside the feed's name in the byline, before Aa and ⋯ in the bar that follows while reading, and right after
-    // the article's last line (above Next in …).
+    // On Discover: whether the reader follows the article's feed. Only then can it be marked read or unread. No neighbours
+    // there; the page brings its own parts instead: under and beside the feed's name in the byline, before Aa and ⋯ in the bar
+    // that follows while reading, right after the article's last line, and in the margin under the facts.
+    isFollowed?: boolean;
     underFeed?: ReactNode;
     besideFeed?: ReactNode;
     inBar?: ReactNode;
     afterLastLine?: ReactNode;
-    // On Discover: whether the reader follows the article's feed. Only then can it be marked read or unread.
-    isFollowed?: boolean;
+    inMargin?: ReactNode;
 }
 
-export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd, underFeed, besideFeed, inBar, afterLastLine, isFollowed }: ReaderPageProps) {
+export function ReaderPage(props: ReaderPageProps) {
+    const { scope, shortId, response, settingsLink, afterEnd, isFollowed, underFeed, besideFeed, inBar, afterLastLine, inMargin } = props;
     const source = useLibrarySource();
     const client = useQueryClient();
 
@@ -208,10 +210,18 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd, u
             toasts.announce('Kept unread');
     }
 
+    const isDiscover = isFollowed !== undefined;
     const hrefFor = (shortId: string) => source.places.article(scope, shortId);
     const onStep = (shortId: string) => readerNav.getState().setSteppedTo(shortId);
     const facts = (form: 'list' | 'line') => (
-        <ArticleFacts publishedAt={item.publishedAt} sortAt={item.sortAt} updatedAt={item.updatedAt} readingMinutes={item.readingMinutes} form={form} />
+        <ArticleFacts
+            publishedAt={item.publishedAt}
+            sortAt={item.sortAt}
+            updatedAt={item.updatedAt}
+            readingMinutes={item.readingMinutes}
+            author={isDiscover ? item.author : null}
+            form={form}
+        />
     );
     const neighbours = (form: 'margin' | 'end'): ReactNode => (
         <NeighbourWindow
@@ -223,7 +233,6 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd, u
             older={older}
             hrefFor={hrefFor}
             form={form}
-            isDiscover={isFollowed !== undefined}
             fadeNeighbours={form === 'margin' && endWindow !== null && endInView && scrolled}
             onStep={onStep}
         />
@@ -268,7 +277,7 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd, u
                     <>
                         {/* The byline's facts line carries these for a screen reader (heard before the body). */}
                         <div aria-hidden="true">{facts('list')}</div>
-                        {neighbours('margin')}
+                        {isDiscover ? inMargin : neighbours('margin')}
                     </>
                 }
                 end={
@@ -280,7 +289,7 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd, u
                         afterLastLine={afterLastLine}
                         endRef={setEndWindow}
                     >
-                        {neighbours('end')}
+                        {!isDiscover && neighbours('end')}
                     </ArticleEnd>
                 }
                 after={afterEnd}

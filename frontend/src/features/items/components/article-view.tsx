@@ -55,6 +55,8 @@ interface FactsProps {
     sortAt: string;
     updatedAt: string | null;
     readingMinutes: number;
+    // On Discover: on a narrow page the one line starts with the author, who has no room beside the feed's name and Follow.
+    author?: string | null;
     // The margin's list, or one line under the byline (the fold).
     form?: 'list' | 'line';
 }
@@ -82,6 +84,10 @@ const GHOST = 'ghost-bar rounded-tag bg-skeleton';
 // Without Updated even its longest form ("First seen Yesterday · September 30, 2026 at 12:00 PM · 999 min read") is
 // about 31em of the container's text, so it fits any column from 36em; with Updated (~48em) a second line is kept.
 export const FACTS_LINE = 'min-h-[1lh] text-meta';
+
+// "3 weeks ago · 12 min read", and "First seen 3 weeks ago · 12 min read".
+const KEPT_FOR_TIMES = '@max-[36em]:min-w-[min(13.5em,100%)]';
+const KEPT_FOR_FIRST_SEEN = '@max-[36em]:min-w-[min(18.5em,100%)]';
 
 // The preview note drops its own rule when a feed's closing rule (an <hr> among the body's last two blocks, also inside
 // a post wrapped in one <div>) is just above it. Written out whole: Tailwind only builds classes it finds as literals.
@@ -143,7 +149,7 @@ export function ArticleViewByline({ feed, feedHref, itemId, color, author, facts
             {author && (
                 <>
                     {' '}
-                    <span data-author className="inline-block max-w-full">
+                    <span data-author className={`inline-block max-w-full ${under ? '@max-[36em]:hidden' : ''}`}>
                         <span>· </span>
                         By <strong className="font-semibold">{author}</strong>
                     </span>
@@ -156,8 +162,9 @@ export function ArticleViewByline({ feed, feedHref, itemId, color, author, facts
         <>
             <div className={`mt-4 flex min-h-[42px] flex-wrap items-center text-ui pointer-coarse:min-h-11 ${under ? 'gap-x-3 gap-y-2.5' : 'gap-x-2.5 gap-y-1'}`}>
                 {under ? (
-                    // As wide as its words, so Follow stands right after them, or on a line of its own where both don't fit.
-                    <div className="mr-3 flex min-w-0 items-center gap-3 leading-[1.3]">
+                    // As wide as its words, so Follow stands right after them. They wrap in their own column to keep it there, down to
+                    // 7rem beside the sticker (3.25rem with its gap); narrower than that, Follow goes to a line of its own.
+                    <div className="mr-3 flex max-w-max min-w-0 flex-[1_1_10.25rem] items-center gap-3 leading-[1.3]">
                         {sticker}
                         <div className="min-w-0 wrap-break-word">
                             <p>{name}</p>
@@ -184,7 +191,7 @@ export function ArticleViewByline({ feed, feedHref, itemId, color, author, facts
 
 // Published, else First seen (how long ago, then the full date), Updated (only when the feed says so) and the reading time, under a
 // 1.5px ink rule. Times are the reader's own, so they fill in after hydration, into lines kept for their longest form.
-export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, form = 'list' }: FactsProps) {
+export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, author, form = 'list' }: FactsProps) {
     const now = useNow();
     const date = publishedAt ?? sortAt;
     // How long ago in words, then the full date: a weekday and clock label ("Fri 9:25 PM") would repeat the full date's time.
@@ -196,8 +203,8 @@ export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, f
     // One line: the whole of it shows at once after hydration, so the reading time never slides along. A phone-narrow
     // column keeps how long ago and the reading time; the full date and Updated join from 36em, and can wrap to two lines.
     if (form === 'line') {
-        return (
-            <p className={`${FACTS_LINE} text-ink-2 ${showUpdated ? '@min-[36em]:min-h-[2lh]' : ''} ${published ? '' : 'invisible'}`}>
+        const facts = (
+            <>
                 {published && (
                     <time dateTime={date}>
                         {publishedAt ? '' : 'First seen '}
@@ -213,6 +220,15 @@ export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, f
                 )}
                 {' · '}
                 <Icon name="reading-time" size="inline" className="inline align-[-0.125em]" /> {minutes} read
+            </>
+        );
+
+        return (
+            <p className={`${FACTS_LINE} text-ink-2 ${showUpdated ? '@min-[36em]:min-h-[2lh]' : ''} ${published ? '' : 'invisible'}`}>
+                {author && <span className="@min-[36em]:hidden">By <strong className="font-semibold">{author}</strong> · </span>}
+                {/* The times come after hydration. Beside an author they keep the room of their longest form, so the line wraps from the start
+                    if it will. */}
+                {author ? <span className={`@max-[36em]:inline-block ${publishedAt ? KEPT_FOR_TIMES : KEPT_FOR_FIRST_SEEN}`}>{facts}</span> : facts}
             </p>
         );
     }

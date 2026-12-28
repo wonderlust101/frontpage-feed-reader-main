@@ -6,6 +6,7 @@
 import type { CategoryListResponse, Subscription, SubscriptionListResponse } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { fieldOrNone, NO_FIELD } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { useCatalogueFollows } from '@/features/subscriptions/hooks/use-catalogue-follows';
 import { feedTurn } from '@/features/subscriptions/reader-subscriptions';
@@ -25,8 +26,9 @@ export interface FollowableFeed { id: string; title: string }
 
 export interface Follow {
     state: FollowState;
-    // Where a followed feed is filed; null until that is known.
+    // Where a followed feed is filed, and that category's color as CSS; null until that is known.
     categoryName: string | null;
+    categoryColor: string | null;
     // `button`: the one pressed, which gets the focus back after a question or a failure.
     press: (button?: HTMLElement) => void;
 }
@@ -74,7 +76,7 @@ export function useFollow(feed: FollowableFeed): Follow {
             return;
 
         if (now) {
-            const name = nameOf(client.getQueryData(READER_SOURCE.categories.queryKey), now.categoryId);
+            const name = categoryOf(client.getQueryData(READER_SOURCE.categories.queryKey), now.categoryId)?.name;
 
             toasts.announce(name ? `Following ${feed.title}, in ${name}.` : `Following ${feed.title}.`);
         }
@@ -155,17 +157,21 @@ export function useFollow(feed: FollowableFeed): Follow {
             void change(state === 'none', button);
     }
 
-    return { state, categoryName: isFollowed && subscription ? nameOf(categories, subscription.categoryId) : null, press };
+    const category = isFollowed && subscription ? categoryOf(categories, subscription.categoryId) : undefined;
+
+    return { state, categoryName: category?.name ?? null, categoryColor: category?.color ?? null, press };
 }
 
 function subscriptionTo(feedId: string, list: SubscriptionListResponse | undefined): Subscription | undefined {
     return list?.subscriptions.find((entry) => entry.feedId === feedId);
 }
 
-// Null while the list doesn't have the category yet (it was made just now).
-function nameOf(list: CategoryListResponse | undefined, categoryId: string | null): string | null {
+// None while the list doesn't have the category yet (it was made just now).
+function categoryOf(list: CategoryListResponse | undefined, categoryId: string | null): { name: string; color: string } | undefined {
     if (categoryId === null)
-        return UNCATEGORIZED_NAME;
+        return { name: UNCATEGORIZED_NAME, color: NO_FIELD.color };
 
-    return list?.categories.find((category) => category.id === categoryId)?.name ?? null;
+    const category = list?.categories.find((entry) => entry.id === categoryId);
+
+    return category && { name: category.name, color: fieldOrNone(category.color).color };
 }

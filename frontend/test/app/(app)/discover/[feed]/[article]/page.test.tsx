@@ -26,7 +26,7 @@ const SESSION = { user: { id: 'u1', email: 'r@example.test', name: 'R', emailVer
 const ARTICLE = { item: { id: 'i1', shortId: SHORT_ID, title: 'A story', feed: { id: NASA.id } }, newer: null, older: null };
 const SERVER_ERROR = { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } };
 
-type Drawn = ReactElement<{ feed: GuestFeedSummary; shortId: string; response: Promise<unknown>; pace: string | null }>;
+type Drawn = ReactElement<{ feed: GuestFeedSummary; shortId: string; response: Promise<unknown>; pace: string | null; more: { shortId: string }[] }>;
 
 type Part = ReactElement<object, (props: object) => Promise<Drawn>>;
 
@@ -44,11 +44,17 @@ afterEach(() => {
 
 const COUNTS = { total: { items: 90, unread: 20 }, categories: [], feeds: [{ feedId: NASA.id, categoryId: 'science', items: 90, unread: 20 }] };
 
-function answers({ session = { body: SESSION }, article = { body: ARTICLE }, counts = { body: COUNTS } }: Partial<Record<'session' | 'article' | 'counts', StubAnswer>> = {}) {
+// The feed's list, newest first, the open article among them.
+const LIST = { items: ['n1', SHORT_ID, 'n2', 'n3', 'n4'].map((shortId) => ({ shortId })), nextCursor: null, asOf: '2026-12-27T00:00:00.000Z', hasPictures: null };
+
+type Answers = Partial<Record<'session' | 'article' | 'counts' | 'list', StubAnswer>>;
+
+function answers({ session = { body: SESSION }, article = { body: ARTICLE }, counts = { body: COUNTS }, list = { body: LIST } }: Answers = {}) {
     api.answer('GET', '/api/auth/get-session', session);
     api.answer('GET', '/api/guest/feeds', ...Array.from({ length: 4 }, () => ({ body: { feeds: [NASA] } })));
     api.answer('GET', `/api/guest/items/${SHORT_ID}`, article);
     api.answer('GET', '/api/guest/items/counts', counts);
+    api.answer('GET', '/api/guest/items', list);
 }
 
 // The page's checked part: what it draws, or what it throws.
@@ -105,6 +111,20 @@ describe('an article on Discover', () => {
         api = stubApi();
         answers({ article: SERVER_ERROR });
         expect(await (await open()).props.response).toBeUndefined();
+    });
+
+    test("hands on the feed's three newest others; without them the article still opens", async () => {
+        answers();
+        expect((await open()).props.more.map((story) => story.shortId)).toEqual(['n1', 'n2', 'n3']);
+
+        api.restore();
+        api = stubApi();
+        answers({ list: SERVER_ERROR });
+
+        const page = await open();
+
+        expect(page.props.more).toEqual([]);
+        expect(await page.props.response).toEqual(ARTICLE);
     });
 
     test('says how often the feed posts, and does without when the count fails', async () => {

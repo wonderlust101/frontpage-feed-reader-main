@@ -86,7 +86,7 @@ describe('a press', () => {
 
         const result = renderFollows();
 
-        expect(result.current.nasa).toMatchObject({ state: 'none', categoryName: null });
+        expect(result.current.nasa).toMatchObject({ state: 'none', categoryName: null, categoryColor: null });
 
         await press(result, 'nasa');
         expect(result.current.nasa).toMatchObject({ state: 'followed-now', categoryName: null });
@@ -125,8 +125,8 @@ describe('a press', () => {
         const lists = { categories: WITH_SCIENCE, subscriptions: { subscriptions: [NASA, { ...QUANTA, categoryId: null }] }, preferences: PREFERENCES };
         const result = renderFollows(({ children }) => <ReaderScreen lists={lists}>{children}</ReaderScreen>);
 
-        expect(result.current.nasa).toMatchObject({ state: 'followed-before', categoryName: 'Science' });
-        expect(result.current.quanta).toMatchObject({ state: 'followed-before', categoryName: 'Uncategorized' });
+        expect(result.current.nasa).toMatchObject({ state: 'followed-before', categoryName: 'Science', categoryColor: 'var(--color-field-lilac)' });
+        expect(result.current.quanta).toMatchObject({ state: 'followed-before', categoryName: 'Uncategorized', categoryColor: 'var(--color-field-none)' });
     });
 
     test('a feed that went meanwhile is simply not followed', async () => {

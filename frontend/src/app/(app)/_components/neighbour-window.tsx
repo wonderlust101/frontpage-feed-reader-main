@@ -26,8 +26,6 @@ interface NeighbourWindowProps {
     // By the neighbour's short id, its address part.
     hrefFor: (shortId: string) => Route;
     form: 'margin' | 'end';
-    // On Discover: more from one feed, and no word on what the reader has read there.
-    isDiscover?: boolean;
     // The margin's newer and older rows step back while the end window is on screen; hover or focus brings one back.
     fadeNeighbours?: boolean;
     // A step to a neighbour in this tab, before the link navigates.
@@ -92,7 +90,7 @@ function RowTwin({ isNext = false }: { isNext?: boolean }) {
 }
 
 export function NeighbourWindow(props: NeighbourWindowProps) {
-    const { listName, color, count, newer, current, older, form, isDiscover = false } = props;
+    const { listName, color, count, newer, current, older, form } = props;
     const now = useNow();
 
     // Not in this list (any more): no window at all.
@@ -101,8 +99,7 @@ export function NeighbourWindow(props: NeighbourWindowProps) {
 
     // The end form says what it offers ("Next in Design"), so its heading differs from the margin's.
     const within = inList(listName);
-    const place = isDiscover ? `More from ${listName}` : `${within.charAt(0).toUpperCase()}${within.slice(1)}`;
-    const heading = form === 'end' ? `Next ${within}` : place;
+    const heading = form === 'end' ? `Next ${within}` : `${within.charAt(0).toUpperCase()}${within.slice(1)}`;
 
     return (
         // Both forms can be on the page: the end one is named apart for a screen reader.
@@ -123,7 +120,7 @@ export function NeighbourWindow(props: NeighbourWindowProps) {
                             <p className={CURRENT_TIME_LINE}>Reading now</p>
                             <p dir="auto" className={`${WINDOW_ROW_TITLE} font-semibold ${CLAMP}`}>
                                 {/* Kept unread, it leads with the dot as the neighbours do. */}
-                                {!isDiscover && !current.isRead && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full bg-ink align-[0.1em] forced-colors:bg-[CanvasText]" />}
+                                {!current.isRead && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full bg-ink align-[0.1em] forced-colors:bg-[CanvasText]" />}
                                 {current.title}
                             </p>
                         </div>
@@ -137,7 +134,7 @@ export function NeighbourWindow(props: NeighbourWindowProps) {
 
 // A neighbour's row, or at an end of the list a muted line in a row's height.
 function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
-    const { listName, hrefFor, form, onStep, fadeNeighbours, isDiscover } = props;
+    const { listName, hrefFor, form, onStep, fadeNeighbours } = props;
     const isNewer = direction === 'newer';
     const isNext = !isNewer && form === 'end';
     const faded = fadeNeighbours ? FADED : '';
@@ -155,7 +152,6 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
         );
     }
 
-    const isUnread = !isDiscover && !neighbour.isRead;
     // The large Next row leads with its title; its time follows as meta, with no direction arrow beside the row's →.
     const timeLine = (
         <p className={`${WINDOW_TIME_LINE} ${isNext ? 'mt-1' : ''}`}>
@@ -182,9 +178,9 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
                         className={`${TITLE_LINK} ${isNext ? '' : CLAMP}`}
                     >
                         {/* The end form's tab already says "Next in {list}", so its row is the title alone; the name keeps "Next". */}
-                        <span className="sr-only">{`${isNext ? 'Next' : isNewer ? 'Newer' : 'Older'}${isUnread ? ', unread' : ''}: `}</span>
+                        <span className="sr-only">{`${isNext ? 'Next' : isNewer ? 'Newer' : 'Older'}${neighbour.isRead ? '' : ', unread'}: `}</span>
                         <span className={isNext ? `${NEXT_TITLE} ${neighbour.isRead ? 'font-normal' : ''} ${CLAMP}` : undefined}>
-                            {isUnread && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full bg-ink align-[0.1em] forced-colors:bg-[CanvasText]" />}
+                            {!neighbour.isRead && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full bg-ink align-[0.1em] forced-colors:bg-[CanvasText]" />}
                             {neighbour.title}
                         </span>
                     </Link>
