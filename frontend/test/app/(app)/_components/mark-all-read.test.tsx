@@ -28,13 +28,13 @@ beforeEach(() => {
     read = stubReadActions();
 });
 
-function show(scope: ItemScope, name: string) {
+function show(scope: ItemScope, name: string, waiting?: number | null) {
     return render(
         <ReaderQueries client={client}>
             <ReadActionsContext value={read.actions}>
                 <main>
                     <h1 tabIndex={-1}>{name}</h1>
-                    <MarkAllRead scope={scope} name={name} />
+                    <MarkAllRead scope={scope} name={name} waiting={waiting} />
                 </main>
             </ReadActionsContext>
         </ReaderQueries>,
@@ -99,7 +99,46 @@ describe('MarkAllRead', () => {
 
         fireEvent.click(screen.getByRole('button', { name: /^Mark 3 as Read/ }));
 
-        expect<unknown>(read.markedAll).toEqual([{ scope: { kind: 'category', id: 'design', slug: 'design' }, name: 'Design' }]);
+        expect<unknown>(read.markedAll).toEqual([{ scope: { kind: 'category', id: 'design', slug: 'design' }, name: 'Design', marking: 3 }]);
+    });
+
+    // Behind the new articles button: marking leaves them unread, so the words leave them out.
+    describe('with new articles waiting', () => {
+        const DESIGN: ItemScope = { kind: 'category', id: 'design', slug: 'design' };
+        const button = () => document.querySelector('[data-mark-all-read]');
+
+        test('it counts only what it will mark', () => {
+            show(DESIGN, 'Design', 1);
+
+            expect(button()?.querySelector('span')?.textContent).toBe('Mark 2 as Read');
+            fireEvent.click(button()!);
+            expect(read.markedAll[0]?.marking).toBe(2);
+        });
+
+        test('nothing but them unread: hidden, keeping its place', () => {
+            show(DESIGN, 'Design', 3);
+
+            expect(button()?.getAttribute('aria-hidden')).toBe('true');
+        });
+
+        test('how many is not known: no number', () => {
+            show(DESIGN, 'Design', null);
+
+            expect(button()?.textContent).toBe('Mark as ReadMark Read');
+            fireEvent.click(button()!);
+            expect(read.markedAll[0]?.marking).toBeNull();
+        });
+
+        test.each([
+            [1, 'Mark 3 Unread Articles as Read?'],
+            [null, 'Mark Unread Articles as Read?'],
+        ])('All Items (%p waiting) asks about the others, and says these stay', (waiting, title) => {
+            show({ kind: 'all' }, 'All Items', waiting);
+            fireEvent.click(button()!);
+
+            expect(screen.getByRole('heading', { name: title, hidden: true })).toBeTruthy();
+            expect(screen.getByText('In every feed you follow. New articles you haven’t shown yet stay unread.')).toBeTruthy();
+        });
     });
 
     test('All Items asks first, and marks only on confirm', () => {
@@ -113,7 +152,7 @@ describe('MarkAllRead', () => {
         expect(screen.getByRole('button', { name: 'Mark as Read', hidden: true }).className).not.toContain('error');
         fireEvent.click(screen.getByRole('button', { name: 'Mark as Read', hidden: true }));
 
-        expect(read.markedAll).toEqual([{ scope: { kind: 'all' }, name: 'All Items' }]);
+        expect(read.markedAll).toEqual([{ scope: { kind: 'all' }, name: 'All Items', marking: 4 }]);
     });
 
     test('while the articles failed to load it is hidden, keeping its place', async () => {

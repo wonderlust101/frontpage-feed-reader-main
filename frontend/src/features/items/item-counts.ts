@@ -1,7 +1,7 @@
 // The numbers under a list's title: totals from /api/items/counts, unread from the sidebar's list.
 
 import { UNCATEGORIZED, type CategoryListResponse, type ItemCountsResponse } from '@frontpage/shared';
-import type { ItemScope } from './items-query';
+import type { ItemScope, ScopeIds } from './items-query';
 
 // null when the answer doesn't have the scope.
 export function totalFor(scope: ItemScope, counts: ItemCountsResponse): number | null {
@@ -17,7 +17,7 @@ export function totalFor(scope: ItemScope, counts: ItemCountsResponse): number |
 }
 
 // 0 when the list doesn't have the scope.
-export function unreadFor(scope: ItemScope, list: CategoryListResponse): number {
+export function unreadFor(scope: ItemScope | ScopeIds, list: CategoryListResponse): number {
     if (scope.kind === 'all')
         return list.unreadTotal;
 

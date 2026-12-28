@@ -5,13 +5,22 @@ import type { NewToast } from '@/components/feedback/toast-queue';
 // Withdrawn as one when Undo runs.
 export const MARKED_GROUP = 'marked-read';
 
-// `onUndo`: null when the change was too big to undo.
-export function markedToast(name: string, onUndo: (() => void) | null, refocus?: () => void): NewToast {
+// What was marked in the list called `name`. `left`: still unread, having arrived since the list was read. `marking`: how
+// many the button said, where it did; the counts can't tell, as more may have arrived since they were read.
+export function whatWasMarked(name: string, left: number, marking?: number | null): string {
+    if (left === 0)
+        return `Everything in ${name}`;
+
+    return marking ? `${marking.toLocaleString()} ${marking === 1 ? 'article' : 'articles'} in ${name}` : `Articles shown in ${name}`;
+}
+
+// `what`: what was marked. `onUndo`: null when the change was too big to undo.
+export function markedToast(what: string, onUndo: (() => void) | null, refocus?: () => void): NewToast {
     return {
         tone: 'done',
         icon: 'mark-all-read',
         lead: 'Marked as read',
-        name: `Everything in ${name}`,
+        name: what,
         message: onUndo ? undefined : 'This one was too big to undo.',
         onUndo: onUndo ?? undefined,
         refocus,

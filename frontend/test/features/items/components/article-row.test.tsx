@@ -59,6 +59,18 @@ function menu() {
 }
 
 describe('ArticleRow', () => {
+    test('an article Show put in says New by its time, in the time cell and in the mid-width line', () => {
+        const row = (isNew: boolean) => (
+            <ul><ArticleRow item={item()} time={{ ...TIME, isNew }} target={READER} hasOriginal onOpen={undefined}>{BYLINE}</ArticleRow></ul>
+        );
+        const { container, rerender } = render(row(true));
+
+        expect(container.querySelector('time')?.parentElement?.textContent).toBe('2h ago · New');
+        expect(container.querySelector('[data-lead]')?.textContent).toBe('2h ago · New');
+        rerender(row(false));
+        expect(container.textContent).not.toContain('New');
+    });
+
     test('the title links to the reader in the same tab', () => {
         renderRow();
 

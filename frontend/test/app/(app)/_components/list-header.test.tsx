@@ -125,6 +125,17 @@ describe('ListHeader', () => {
         expect(container.querySelector('header > div > p .font-semibold') === null).toBe(true);
     });
 
+    // Two lines there, and "5 unread" one: the list would jump as articles arrive.
+    test('all caught up in a narrow header leaves the total out, which keeps it to one line', () => {
+        seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 0 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+        renderHeader({ scope: { kind: 'all' }, title: 'All Items', color: 'var(--color-field-lemon)' });
+
+        const total = screen.getByText('· 214 articles');
+
+        expect(total.classList.contains('@max-[20em]:hidden')).toBe(true);
+        expect(total.parentElement?.textContent).toBe('All caught up · 214 articles');
+    });
+
     test('unread reaching 0 while the page is open stamps "All caught up" on once; a page opened caught up holds still', async () => {
         const original = HTMLElement.prototype.animate;
         const animated: string[] = [];

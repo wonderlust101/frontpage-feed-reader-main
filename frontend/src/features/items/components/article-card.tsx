@@ -4,6 +4,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import type { RowTime } from '../day-groups';
 import { ArticleRowTitle, articleExcerpt, NoOriginalNote, ROW_ARTICLE, TITLE_FOCUS } from './article-row';
+import { NewMark } from './new-mark';
 
 interface ArticleCardProps extends ComponentProps<typeof ArticleRowTitle> {
     time: RowTime;
@@ -61,9 +62,12 @@ export function ArticleCard({ item, time, target, hasOriginal, onOpen, variant, 
                 )}
                 <div className={CARD_FOOT}>
                     {status}
-                    <time dateTime={time.dateTime} title={time.full} className="min-w-0 text-muted">
-                        {time.label}
-                    </time>
+                    <span className="min-w-0">
+                        <time dateTime={time.dateTime} title={time.full} className="text-muted">
+                            {time.label}
+                        </time>
+                        {time.isNew && <NewMark drops="card" />}
+                    </span>
                     {/* Its glyph, not its box, ends at the card's edge, as the read dot starts at it: the box overhangs into the gap. */}
                     {actions && <span className="relative z-10 ms-auto -me-3 flex lg:-me-1.5 pointer-coarse:-me-3">{actions}</span>}
                 </div>

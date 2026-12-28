@@ -5,7 +5,7 @@ import { focusManager, onlineManager, QueryClientProvider, useInfiniteQuery, use
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
-import { itemQuery, itemsKey, itemsQuery } from '../../../src/features/items/items-query';
+import { itemQuery, itemsKey, itemsQuery, newItemsQuery } from '../../../src/features/items/items-query';
 import { apiQuery, RequestError } from '../../../src/lib/api/browser';
 import { createQueryClient, reloadList } from '../../../src/lib/query/client';
 import { ITEMS_KEY } from '../../../src/lib/query/keys';
@@ -213,5 +213,33 @@ describe('itemQuery', () => {
         await settle();
         expect(result.current.data).toEqual(cached);
         expect(api.requests).toHaveLength(0);
+    });
+});
+
+describe('newItemsQuery', () => {
+    const scope = { kind: 'category', id: 'design' } as const;
+
+    test('its key is not a list\'s, and changes with the total', () => {
+        const { queryKey } = newItemsQuery(scope, true, 237);
+
+        // Code that walks every cached list (marks, mark all) matches ITEMS_KEY: it must never meet the look.
+        expect(queryKey[0]).not.toBe(ITEMS_KEY[0]);
+        expect(queryKey).not.toEqual(newItemsQuery(scope, true, 238).queryKey);
+        expect(queryKey).not.toEqual(newItemsQuery(scope, false, 237).queryKey);
+    });
+
+    test('reads the list\'s first page once for a total, and never again on its own', async () => {
+        api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: '2026-12-27T14:00:00.000Z', hasPictures: null } });
+
+        const { result, unmount } = renderHook(() => useQuery(newItemsQuery(scope, true, 237)), { wrapper });
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        await comeBackAndGoOnline();
+        unmount();
+        renderHook(() => useQuery(newItemsQuery(scope, true, 237)), { wrapper });
+        await settle();
+
+        expect(api.requests).toHaveLength(1);
+        expect(api.queries).toEqual(['category=design&unread=true&limit=100']);
     });
 });

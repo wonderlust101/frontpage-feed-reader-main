@@ -10,6 +10,7 @@ export interface ItemViewProps {
     timeLabel: string;
     dateTime: string;
     fullTime: string;
+    isNew: boolean;
     // Cards only: 'band' on a text feed's own page (its flag, read once).
     variant: 'picture' | 'band';
     // The first visible picture, fetched at once ahead of the rest (Media and Cards).

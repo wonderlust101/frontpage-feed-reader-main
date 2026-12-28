@@ -79,7 +79,7 @@ function Session({ children }: { children: ReactNode }) {
 }
 
 function renderRow(article: ItemSummary, priority = false) {
-    const view = render(<MediaListRow item={article} scope={{ kind: 'all' }} timeLabel="2h ago" dateTime={SORT_AT} fullTime="December 4" variant="picture" priority={priority} />, { wrapper: Session });
+    const view = render(<MediaListRow item={article} scope={{ kind: 'all' }} timeLabel="2h ago" dateTime={SORT_AT} fullTime="December 4" isNew={false} variant="picture" priority={priority} />, { wrapper: Session });
 
     return { ...view, box: view.container.querySelector<HTMLElement>('article [data-state]') };
 }

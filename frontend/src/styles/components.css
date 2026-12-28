@@ -155,26 +155,21 @@
     /* A page arriving (app/(app)/template.tsx): a list fades in and rises 8px (240ms); an article slides in 24px from the
        right, a list after an article from the left (260ms). Both are past the Quiet tier's 4px, owner-approved, so a
        change of page reads as one. Only the arrival moves, so a click is never held up. Reduced motion: a fade. */
-    /* A gentler ease-out than --ease-out, which covers two-thirds of the way in its first frames and so hid the move. */
-    .page-arrival {
-        --arrive-ease: cubic-bezier(0.33, 1, 0.68, 1);
-    }
-
     /* Unseen for the page's first frame, which lays it out; the arrival starts on the next. */
     .page-arrival[data-arrival='hold'] {
         opacity: 0;
     }
 
     .page-arrival[data-arrival='rise'] {
-        animation: page-rise 240ms var(--arrive-ease) backwards;
+        animation: page-rise 240ms var(--ease-arrive) backwards;
     }
 
     .page-arrival[data-arrival='forward'] {
-        animation: page-from-right 260ms var(--arrive-ease) backwards;
+        animation: page-from-right 260ms var(--ease-arrive) backwards;
     }
 
     .page-arrival[data-arrival='back'] {
-        animation: page-from-left 260ms var(--arrive-ease) backwards;
+        animation: page-from-left 260ms var(--ease-arrive) backwards;
     }
 
     /* Content landing in its skeleton's place after the page arrived fades in and rises 4px (200ms, the Quiet tier). */
@@ -185,6 +180,11 @@
     /* While the page slides it is the containing block of anything fixed inside it, so the reader's bars (hidden at an */
     /* article's top anyway) would show in the wrong place: they stay hidden until it lands. */
     .page-arrival:not([data-arrival='none'], [data-arrival='hold']) :is(.reader-dock, .reader-phone) {
+        animation: hold-hidden 260ms;
+    }
+
+    /* So does the new articles button at the screen's foot, there from before on a list gone back to. */
+    .page-arrival:not([data-arrival='none'], [data-arrival='hold']) .new-articles[data-at-foot] {
         animation: hold-hidden 260ms;
     }
 
@@ -2222,6 +2222,299 @@
 }
 
 @layer components {
+    /* "Show 5 New Articles" (new-articles-button.tsx). It takes no room of its own, so nothing moves as it comes or goes: */
+    /* it hangs over the first day's line and stays there with it, above the day headings (z-15), below the header (z-20). */
+    .new-articles {
+        /* Where it comes from and goes to: the line it stands on. */
+        --away-scale: 0.96;
+        --away-translate: 0 0;
+        --away-opacity: 0;
+
+        position: sticky;
+        z-index: 17;
+        top: var(--shell-header-h);
+        display: flex;
+        align-items: flex-end;
+        height: 0;
+        pointer-events: none;
+    }
+
+    /* In the middle of the line, with room at its start for a long day ("Yesterday Wednesday, Dec 30") or the widest there is: */
+    /* where both don't fit, what's after it gives way first, so it moves toward the end instead of covering the day. */
+    .new-articles::before,
+    .new-articles::after {
+        flex: 1 1 max(var(--text-ui) * 21.2, var(--day-width, 0px));
+        content: '';
+    }
+
+    .new-articles::after {
+        flex-shrink: 9999;
+    }
+
+    .new-articles-frame {
+        position: relative;
+        display: flex;
+        flex: none;
+        gap: 0.5rem;
+        max-width: 100%;
+        /* Its foot 10px under the line, however tall large text makes it: the first article's ⋯ starts at 16px. */
+        margin-bottom: calc(-0.625rem - var(--date-heading-h));
+        border: 2px solid var(--color-on-field);
+        border-radius: var(--radius-control);
+        background: var(--color-field-lemon);
+        box-shadow: var(--shadow-slab);
+        color: var(--color-on-field);
+        cursor: default;
+        pointer-events: auto;
+        transform-origin: 50% 77%;
+        transition:
+            background-color 150ms var(--ease-out),
+            box-shadow 150ms var(--ease-out),
+            scale 150ms var(--ease-out);
+    }
+
+    /* As every button presses (button.tsx). */
+    .new-articles-frame:has(button:active) {
+        box-shadow: none;
+        scale: 0.97;
+    }
+
+    .new-articles-frame[data-moving='in'] {
+        animation: new-articles-in 200ms var(--ease-arrive) backwards;
+    }
+
+    .new-articles-frame[data-moving='out'] {
+        animation: new-articles-out 150ms var(--ease-arrive) forwards;
+    }
+
+    /* A higher count, and the arrow with it: the old one rolls up out of the cell as the new one comes into it. */
+    .new-articles-roll {
+        display: inline-grid;
+        overflow: clip;
+        overflow-clip-margin: 1px;
+    }
+
+    .new-articles-roll > * {
+        grid-area: 1 / 1;
+        justify-self: center;
+    }
+
+    .new-articles-roll > [data-rolling='in'] {
+        animation: new-articles-roll-in 220ms var(--ease-arrive) backwards;
+    }
+
+    .new-articles-roll > [data-rolling='out'] {
+        animation: new-articles-roll-out 220ms var(--ease-arrive) forwards;
+    }
+
+    .new-articles-show,
+    .new-articles-dismiss {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        border-radius: var(--radius-toggle);
+        cursor: pointer;
+    }
+
+    /* What a button draws inside itself: its focus ring, and the ×'s tint under a pointer. Show's reaches 1px past it, so */
+    /* the ring clears the last letter. */
+    .new-articles-show::before,
+    .new-articles-dismiss::before {
+        position: absolute;
+        border-radius: var(--radius-tag);
+        content: '';
+        inset: 5px;
+        transition: background-color 150ms var(--ease-out);
+    }
+
+    .new-articles-show::before {
+        right: -1px;
+    }
+
+    /* In the piece's own ink, in both themes. !important: the app's own ring is in no layer (globals.css). */
+    :is(.new-articles-show, .new-articles-dismiss):focus-visible {
+        outline: none !important;
+        box-shadow: none !important;
+
+        &::before {
+            outline: 2px solid var(--color-on-field);
+            outline-offset: -1px;
+        }
+    }
+
+    .new-articles-show {
+        gap: 0.5rem;
+        min-width: 0;
+        min-height: 2.5rem;
+        padding: 0.625rem 0.25rem 0.625rem 0.875rem;
+        font-size: var(--text-ui);
+        font-weight: 600;
+        line-height: 1.2;
+        text-align: start;
+        overflow-wrap: anywhere;
+    }
+
+    /* By its capitals, level with the arrow and the ×: by its line it sits 1px high. (Firefox keeps the pixel.) */
+    .new-articles-show > span:last-child {
+        text-box: trim-both cap alphabetic;
+    }
+
+    /* 44px across, and more with large text. */
+    .new-articles-dismiss {
+        flex: none;
+        padding-inline: 0.75rem;
+    }
+
+    /* Under the buttons, and takes what they don't: 8px between them does nothing, so a thumb after × can't press Show. */
+    .new-articles-guard {
+        position: absolute;
+        inset: -2px;
+    }
+
+    /* The buttons reach over the piece's edge. */
+    .new-articles-show::after,
+    .new-articles-dismiss::after {
+        position: absolute;
+        content: '';
+        inset: -2px 0 -2px -2px;
+    }
+
+    .new-articles-dismiss::after {
+        inset: -2px -2px -2px 0;
+    }
+
+    /* Pressed too, so on a touch screen it never looks like Show. */
+    .new-articles-dismiss:active::before {
+        background: color-mix(in oklab, var(--color-on-field) 8%, transparent);
+    }
+
+    @media (hover: hover) {
+        .new-articles-frame:has(.new-articles-show:hover) {
+            background: oklch(from var(--color-field-lemon) calc(l - 0.05) c h);
+        }
+
+        .new-articles-dismiss:hover::before {
+            background: color-mix(in oklab, var(--color-on-field) 8%, transparent);
+        }
+    }
+
+    /* Under a finger, a 12px ring around the piece takes the near misses, which would open the article behind. × grows 6px */
+    /* into it. */
+    @media (pointer: coarse) {
+        .new-articles-guard {
+            inset: -14px;
+        }
+
+        .new-articles-dismiss::after {
+            inset: -8px -8px -8px 0;
+        }
+    }
+
+    /* Where the day doesn't fit beside it, and on every phone (use-new-articles-place.ts), it stands at the foot of the screen, */
+    /* under the thumb, over the middle of the list, with room under the list's end to scroll clear of it. */
+    .new-articles[data-at-foot] {
+        position: fixed;
+        top: auto;
+        bottom: calc(1rem + env(safe-area-inset-bottom));
+        justify-content: center;
+        width: var(--list-width);
+        height: auto;
+    }
+
+    /* It comes up from under the screen. */
+    .new-articles:where([data-at-foot]) {
+        --away-scale: 1;
+        --away-translate: 0 calc(100% + 1.25rem + env(safe-area-inset-bottom));
+        --away-opacity: 1;
+    }
+
+    .new-articles[data-at-foot]::before,
+    .new-articles[data-at-foot]::after {
+        content: none;
+    }
+
+    .new-articles[data-at-foot] .new-articles-frame {
+        margin-bottom: 0;
+    }
+
+    .new-articles[data-at-foot] .new-articles-frame[data-moving='in'] {
+        animation-duration: 250ms;
+    }
+
+    /* On the list, not the page: Next keeps a list left behind hidden, its button too, beside the page on screen. */
+    .new-articles[data-at-foot] ~ .article-list {
+        /* At large text its words wrap, so it is taller. */
+        padding-bottom: max(4rem, var(--text-ui) * 3.75);
+
+        /* Focus scrolled into view stops above the button. */
+        & :is(a, button) {
+            scroll-margin-bottom: max(5rem, var(--text-ui) * 5);
+        }
+    }
+
+    /* A toast or the page bar has the same place, and goes first. */
+    body:has(.toast-anchor :is(.toast, [data-page-bar])) .new-articles[data-at-foot] {
+        visibility: hidden;
+    }
+
+    @media (width < 40rem) {
+        .new-articles-show {
+            min-height: 2.75rem;
+        }
+
+        .new-articles-dismiss {
+            padding-inline: 0.875rem;
+        }
+    }
+
+    /* Reduced motion: all of it fades instead. */
+    @media (prefers-reduced-motion: reduce) {
+        .new-articles {
+            --away-scale: 1;
+            --away-translate: 0 0;
+            --away-opacity: 0;
+        }
+
+        .new-articles-frame:has(button:active) {
+            scale: none;
+        }
+
+        .new-articles-frame[data-moving='out'] {
+            animation-duration: 150ms !important;
+        }
+
+        :is(.new-articles-frame[data-moving='in'], .new-articles-roll > [data-rolling='in']) {
+            animation: fade-in 150ms var(--ease-out) backwards !important;
+        }
+
+        .new-articles-roll > [data-rolling='out'] {
+            animation: fade-in 150ms var(--ease-out) reverse forwards !important;
+        }
+    }
+
+    :where(:root[data-motion='reduce']) .new-articles {
+        --away-scale: 1;
+        --away-translate: 0 0;
+        --away-opacity: 0;
+    }
+
+    :where(:root[data-motion='reduce']) .new-articles-frame:has(button:active) {
+        scale: none;
+    }
+
+    :where(:root[data-motion='reduce']) .new-articles-frame[data-moving='out'] {
+        animation-duration: 150ms !important;
+    }
+
+    :where(:root[data-motion='reduce']) :is(.new-articles-frame[data-moving='in'], .new-articles-roll > [data-rolling='in']) {
+        animation: fade-in 150ms var(--ease-out) backwards !important;
+    }
+
+    :where(:root[data-motion='reduce']) .new-articles-roll > [data-rolling='out'] {
+        animation: fade-in 150ms var(--ease-out) reverse forwards !important;
+    }
+
     /* While a toast shows, the workspace gets room under its content, so whatever the toast covers (an article's end, the
        list's end) can be scrolled into view. It only grows the page below its end: nothing on screen moves. */
     body:has(.toast) #main {
@@ -2339,6 +2632,38 @@
     :where(:root[data-motion='reduce']) .toast-timer {
         animation-name: toast-timer-still;
         animation-duration: var(--toast-window) !important;
+    }
+}
+
+@keyframes new-articles-in {
+    from {
+        scale: var(--away-scale);
+        translate: var(--away-translate);
+        opacity: var(--away-opacity);
+    }
+
+    40% {
+        opacity: 1;
+    }
+}
+
+@keyframes new-articles-out {
+    to {
+        scale: var(--away-scale);
+        translate: var(--away-translate);
+        opacity: var(--away-opacity);
+    }
+}
+
+@keyframes new-articles-roll-in {
+    from {
+        translate: 0 100%;
+    }
+}
+
+@keyframes new-articles-roll-out {
+    to {
+        translate: 0 -100%;
     }
 }
 

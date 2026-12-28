@@ -13,9 +13,9 @@ import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_ONLY, ITEMS_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/hooks/use-list-write';
 import { itemsKey, type ScopeIds } from '../items-query';
-import { isFocusLostToToast, MARKED_GROUP, markedToast } from '../marked-toast';
+import { isFocusLostToToast, MARKED_GROUP, markedToast, whatWasMarked } from '../marked-toast';
 import { unreadShifts, type UnreadShift } from '../read-state';
-import { markCachedItems, markCachedScope, type ReadChange } from '../read-sync';
+import { markCachedItems, markCachedLooks, markCachedScope, type ReadChange } from '../read-sync';
 
 interface ReadStateOptions {
     // The counts moved: by a guess at once, then by the server's count of each feed it changed.
@@ -114,8 +114,9 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
     };
 
     // Everything in `scope` the server had when the list was read, so articles that arrived since stay unread. Resolves
-    // true once saved. `refocus`: where focus goes after Undo, which takes the toast away from under it.
-    const markAllRead = async (scope: ScopeIds, name: string, refocus?: () => void): Promise<boolean> => {
+    // true once saved. `refocus`: where focus goes after Undo, which takes the toast away from under it. `marking`: how many
+    // the button said (null: it didn't know).
+    const markAllRead = async (scope: ScopeIds, name: string, refocus?: () => void, marking?: number | null): Promise<boolean> => {
         const body = { ...scopeRequest(scope), ...(firstPageAsOf(scope) && { asOf: firstPageAsOf(scope) }) } satisfies MarkAllReadRequest;
 
         markCachedScope(client, scope);
@@ -125,25 +126,31 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         if (failure) {
             // Which rows were unread before isn't kept: the lists are read again.
             void reloadList(client, ITEMS_KEY);
-            showFailure('Couldn’t mark as read', `Everything in ${name}`, failure, () => void markAllRead(scope, name, refocus));
+            showFailure('Couldn’t mark as read', `Everything in ${name}`, failure, () => void markAllRead(scope, name, refocus, marking));
 
             return false;
         }
 
         onUnreadCounted(data.counts.feeds);
-        onSaved?.({ kind: 'scope', scope, feeds: data.counts.feeds });
+        markCachedLooks(client, scope, data.asOf);
+        onSaved?.({ kind: 'scope', scope, feeds: data.counts.feeds, asOf: data.asOf });
 
         const { undo } = data;
+        const left = data.counts.feeds.reduce((sum, feed) => sum + feed.unread, 0);
 
-        toasts.show(markedToast(name, undo && (() => void unmark(undo, name, refocus)), refocus));
+        toasts.show(markedToast(whatWasMarked(name, left, marking), undo && (() => void unmark(undo, name, refocus)), refocus));
 
         return true;
     };
 
+    // The list on screen, if this one is: the other side of its Unread filter may still be cached, read at another time.
     function firstPageAsOf(scope: ScopeIds): string | undefined {
-        const lists = client.getQueriesData<InfiniteData<ItemListResponse>>({ queryKey: itemsKey(scope) });
+        const cache = client.getQueryCache();
+        const key = { queryKey: itemsKey(scope) };
+        const asOfs = [...cache.findAll({ ...key, type: 'active' }), ...cache.findAll(key)]
+            .map((query) => (query.state.data as InfiniteData<ItemListResponse> | undefined)?.pages[0]?.asOf);
 
-        return lists.find(([, data]) => data?.pages[0])?.[1]?.pages[0]?.asOf;
+        return asOfs.find((asOf) => asOf !== undefined);
     }
 
     function showFailure(lead: string, name: string, failure: RequestFailure, retry: () => void) {
