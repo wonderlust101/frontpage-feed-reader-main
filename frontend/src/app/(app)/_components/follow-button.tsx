@@ -10,9 +10,12 @@ import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { tokenEasing } from '@/lib/token-easing';
 import { useFollow, type FollowableFeed } from '../_hooks/use-follow';
 
-// Both words share one cell and both looks the edge's width, so nothing beside it moves, whatever the reader's font and
-// spacing. The height grows with the text from about 130%.
-const ONE_SIZE = 'min-h-[1.6em] min-w-[8.1em] border-2!';
+// Both words share one cell, so nothing beside it moves, whatever the reader's font and spacing. The height grows with the
+// text from about 130%.
+const ONE_SIZE = 'min-h-[1.6em] min-w-[8.1em]';
+
+// Follow's edge is 1.5px and Following's 2px: the half pixel between them, as a border so it rounds as theirs do.
+const HALF_PIXEL = 'border-[0.5px] border-transparent';
 
 const WORDS = 'flex items-center gap-2 [grid-area:1/1]';
 
@@ -35,7 +38,7 @@ export function FollowButton({ feed }: { feed: FollowableFeed }) {
             className={`${ONE_SIZE} flex-none justify-center whitespace-nowrap pointer-coarse:h-11`}
             onClick={pressAndPop}
         >
-            <span className="grid justify-items-center">
+            <span className={`grid justify-items-center ${isFollowed ? '' : HALF_PIXEL}`}>
                 <span aria-hidden={!isFollowed || undefined} className={`${WORDS} ${isFollowed ? '' : 'invisible'}`}>
                     <Icon name="mark-read" size="inline" />
                     Following
