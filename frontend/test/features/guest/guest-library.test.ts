@@ -17,6 +17,8 @@ const FEEDS: GuestFeedSummary[] = CATALOGUE.map((category, index) => ({
     categoryId: category.id,
     siteUrl: category.feeds[0]!.siteUrl,
     iconUrl: null,
+    description: '',
+    isFailing: false,
 }));
 
 const NO_LAYOUTS = parseGuestLayouts(undefined);

@@ -243,11 +243,29 @@ describe('/api/guest/feeds', () => {
         expect(await signedIn.json()).toEqual(body);
     });
 
-    test('each feed has exactly id, title, slug, categoryId, siteUrl and iconUrl', async () => {
+    test('each feed has exactly id, title, slug, categoryId, siteUrl, iconUrl, description and isFailing', async () => {
         const body = (await (await feedsRes()).json()) as GuestFeedListResponse;
 
         for (const feed of body.feeds)
-            expect(Object.keys(feed).sort()).toEqual(['categoryId', 'iconUrl', 'id', 'siteUrl', 'slug', 'title']);
+            expect(Object.keys(feed).sort()).toEqual(['categoryId', 'description', 'iconUrl', 'id', 'isFailing', 'siteUrl', 'slug', 'title']);
+    });
+
+    test('each feed carries the catalogue description', async () => {
+        const body = (await (await feedsRes()).json()) as GuestFeedListResponse;
+
+        expect(body.feeds.map((feed) => feed.description)).toEqual(CATALOGUE.flatMap((category) => category.feeds.map((feed) => feed.description)));
+    });
+
+    test('a feed is failing after 5 failed checks in a row, not 4', async () => {
+        const id = await feedIdByUrl(server.db, CATALOGUE[0]!.feeds[0]!.feedUrl);
+        const isFailingAfter = async (consecutiveFailures: number) => {
+            await server.db.update(feeds).set({ consecutiveFailures }).where(eq(feeds.id, id));
+
+            return ((await (await feedsRes()).json()) as GuestFeedListResponse).feeds.find((feed) => feed.id === id)?.isFailing;
+        };
+
+        expect(await isFailingAfter(4)).toBe(false);
+        expect(await isFailingAfter(5)).toBe(true);
     });
 
     test('a feed slug comes from its catalogue title ("Bon Appétit" → bon-appetit)', async () => {

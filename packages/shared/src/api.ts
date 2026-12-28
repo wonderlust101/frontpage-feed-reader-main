@@ -427,6 +427,10 @@ export interface GuestFeedSummary {
     categoryId: string;
     siteUrl: string | null;
     iconUrl: string | null;
+    // The catalogue's one line about the feed.
+    description: string;
+    // Its last 5 or more checks all failed.
+    isFailing: boolean;
 }
 
 export interface GuestFeedListResponse {
