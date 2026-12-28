@@ -64,6 +64,10 @@ export function ShellToast({ toast, announcement, bar }: { toast: ShellToastElem
         const observer = new ResizeObserver(() => {
             drawer.style.setProperty('--toast-room', `${node.offsetHeight}px`);
 
+            // A dialog that scrolls itself keeps a focused control clear of the message (WCAG 2.4.11).
+            if (drawer.hasAttribute('data-scrolls'))
+                drawer.style.scrollPaddingBottom = node.offsetHeight > 0 ? `${node.offsetHeight + 8}px` : '';
+
             // A toast shown after focus moved (a move's, once saved) may come up over the focused row: it's brought clear.
             const focused = document.activeElement;
 
@@ -76,6 +80,7 @@ export function ShellToast({ toast, announcement, bar }: { toast: ShellToastElem
         return () => {
             observer.disconnect();
             drawer.style.removeProperty('--toast-room');
+            drawer.style.scrollPaddingBottom = '';
         };
     }, [drawer]);
 
@@ -121,13 +126,29 @@ export function ShellToast({ toast, announcement, bar }: { toast: ShellToastElem
         </>
     );
 
+    // Close, Undo and Try Again take the message away, and what they give the focus to may be the page behind, which is
+    // inert: then it goes to the dialog's field.
+    function keepFocusIn(dialog: HTMLDialogElement) {
+        requestAnimationFrame(() => {
+            if (dialog.open && !dialog.contains(document.activeElement))
+                dialog.querySelector('input')?.focus();
+        });
+    }
+
+    // No height of its own, so nothing moves; the message stands on it, over the buttons at the dialog's foot.
+    const stuck = drawer && (
+        <div className="pointer-events-none sticky bottom-0 z-20 h-0" onClick={() => keepFocusIn(drawer)}>
+            <div ref={holder} className="absolute inset-x-0 bottom-0 flex flex-col max-sm:bottom-2">{regions}</div>
+        </div>
+    );
+
     return (
         // Clipped sideways, so a message swiped to the right never widens the page.
         // With a bar it sticks to the foot, the bar in the flow so the page's end is never under it.
         <div className="toast-anchor pointer-events-none sticky bottom-6 z-30 flex-none overflow-x-clip has-[[data-page-bar]]:bottom-0">
             {/* bottom-24 clears the drawer's account row. */}
             {drawer
-                ? createPortal(<div ref={holder} className="pointer-events-none absolute inset-x-3 bottom-24 z-10 flex flex-col">{regions}</div>, drawer)
+                ? createPortal(drawer.hasAttribute('data-scrolls') ? stuck : <div ref={holder} className="pointer-events-none absolute inset-x-3 bottom-24 z-10 flex flex-col">{regions}</div>, drawer)
                 : <div ref={holder} className="absolute inset-x-4 bottom-0 flex flex-col [.toast-anchor:has([data-page-bar])>&]:bottom-[calc(100%+1rem)]">{regions}</div>}
             {/* Clipped, so a bar slides up from the foot (or a phone's selection bar) without lengthening the page. */}
             <div className="pointer-events-auto overflow-clip">{bar}</div>

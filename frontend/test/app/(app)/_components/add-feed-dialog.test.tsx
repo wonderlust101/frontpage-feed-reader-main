@@ -477,6 +477,21 @@ describe('AddFeedDialog', () => {
         expect(api.requests.filter((request) => request.method === 'POST')).toHaveLength(0);
     });
 
+    test('New category…: typing after a refused name leaves the focus in it', async () => {
+        open(null);
+
+        fireEvent.change(category(), { target: { value: 'new' } });
+
+        const name = screen.getByLabelText('Category name');
+
+        fireEvent.change(name, { target: { value: 'design' } });
+        await addFeed('nngroup.com');
+        await act(async () => void fireEvent.change(name, { target: { value: 'design t' } }));
+
+        expect(name.getAttribute('aria-invalid')).toBeNull();
+        expect(document.activeElement === name).toBe(true);
+    });
+
     test('New category…: when the feed then fails, the category stays and the note says so', async () => {
         const MUSIC = { id: 'music', slug: 'music', name: 'Music', color: 'leaf', position: 2, pinPosition: null, unread: 0 };
 
@@ -651,6 +666,29 @@ describe('AddFeedDialog', () => {
             await type('nngroup.com');
             expect(within(dialog).queryByRole('alert')).toBeNull();
             expect(screen.getByRole('alert').textContent).toContain('Couldn’t Follow');
+        });
+
+        test('closing a failed follow’s message once its row has gone leaves the focus on the address', async () => {
+            answerCatalogue();
+            api.answer('POST', '/api/subscriptions/catalogue', { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } });
+            render(
+                <ShellToastHost>
+                    <Dialog />
+                    <ShellFeedback />
+                </ShellToastHost>,
+                { wrapper: ReaderScreen },
+            );
+            await type('kitchen');
+            await act(async () => fireEvent.click(await screen.findByRole('button', { name: nameIgnoringSpaces('Follow Smitten Kitchen') })));
+            await type('appetit');
+
+            const close = await within(screen.getByRole('dialog')).findByRole('button', { name: 'Close' });
+
+            close.focus();
+            await act(async () => fireEvent.click(close));
+            await act(async () => new Promise<void>((resolve) => void requestAnimationFrame(() => resolve())));
+
+            expect(document.activeElement === address()).toBe(true);
         });
 
         test('isn’t offered while the dialog replaces a broken feed', async () => {

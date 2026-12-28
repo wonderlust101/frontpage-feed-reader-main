@@ -11,6 +11,7 @@ import { stubApi, type ApiStub } from '../../../helpers/api';
 import { announced, CATEGORY_LIST, PREFERENCES, ReaderScreen, subscription } from '../../../helpers/reader';
 
 const NOTHING_FOUND = 'We couldn’t find that on Discover. If you know the site’s address, paste it here.';
+const COULDNT_LOAD = 'Discover couldn’t be loaded. A site’s address still works.';
 const FEEDS = [
     feed('Bon Appétit', 'food-cooking'),
     feed('Smitten Kitchen', 'food-cooking'),
@@ -92,7 +93,7 @@ describe('TopicResults', () => {
         answerAll();
         await show('nasa');
 
-        expect(seeMore().getAttribute('href')).toBe('/discover#science');
+        expect(seeMore().getAttribute('href')).toBe('/discover?category=science');
 
         const newTab = createEvent.click(seeMore(), { ctrlKey: true });
 
@@ -113,7 +114,7 @@ describe('TopicResults', () => {
         expect(seeMore().getAttribute('href')).toBe('/discover');
     });
 
-    test('while the feeds load, nothing is shown or read out', async () => {
+    test('while the feeds load, a line says so and nothing is read out', async () => {
         api.answer('GET', '/api/guest/feeds', { held: true, body: { feeds: FEEDS } });
         api.answer('GET', '/api/guest/items/counts', { body: WEEK });
         await show('cooking');
@@ -123,17 +124,33 @@ describe('TopicResults', () => {
         expect(screen.queryByRole('link')).toBeNull();
         expect(screen.queryByText(NOTHING_FOUND)).toBeNull();
         expect(announced()).toBe('');
+        expect(screen.getByText('Loading Discover…')).toBeTruthy();
 
         await act(async () => api.release());
         await waitFor(() => expect(names()).toHaveLength(4));
     });
 
-    test('feeds that can’t be read say what nothing found does, so an address still works', async () => {
-        api.answer('GET', '/api/guest/feeds', { status: 404, body: { error: { code: 'not_found', message: '', retryable: false } } });
+    test('feeds that can’t be read: says so, read out, and Try Again brings them', async () => {
+        const gone = { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } };
+
+        api.answer('GET', '/api/guest/feeds', gone, { held: true, body: { feeds: FEEDS } });
         api.answer('GET', '/api/guest/items/counts', { body: WEEK });
         await show('cooking');
 
-        expect(screen.getByText(NOTHING_FOUND)).toBeTruthy();
+        expect(screen.getByText(COULDNT_LOAD)).toBeTruthy();
+        expect(screen.queryByText(NOTHING_FOUND)).toBeNull();
+        expect(api.requests.filter((request) => request.path === '/api/guest/feeds')).toHaveLength(1);
+        await waitFor(() => expect(announced()).toBe(COULDNT_LOAD), { timeout: SAY_AFTER_MS + 1000 });
+
+        const again = screen.getByRole('button', { name: /Try Again/ });
+
+        again.focus();
+        await act(async () => fireEvent.click(again));
+        // It stays, busy, with the focus it has.
+        expect(document.activeElement === again).toBe(true);
+
+        await act(async () => api.release());
+        await waitFor(() => expect(names()).toHaveLength(4), { timeout: 3000 });
     });
 
     test('how often they post is asked once, and its line does without when that fails', async () => {

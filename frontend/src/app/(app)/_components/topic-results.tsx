@@ -8,13 +8,15 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef, type MouseEvent } from 'react';
 import { useToastDrawer } from '@/components/app-shell/shell-toast';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
+import { ShortTryAgainNote, TryAgainButton } from '@/components/feedback/try-again';
 import { FeedSticker } from '@/components/ui/feed-sticker';
+import { Icon } from '@/components/ui/icon';
 import { TextLink } from '@/components/ui/text-link';
 import { findGuestCategory } from '@/features/categories/guest-categories';
 import { catalogueQuery, catalogueWeekQuery } from '@/features/discover/catalogue-query';
 import { matchFeeds } from '@/features/discover/match-feeds';
-import { DISCOVER_PAGE } from '@/lib/routes';
-import { DISCOVER_PLACES } from '../_lib/discover-source';
+import { DISCOVER_PAGE, discoverCategoryHref } from '@/lib/routes';
 import { paceOf } from '../_lib/pace';
 import { isPlainClick } from '../_lib/plain-click';
 import { FollowButton } from './follow-button';
@@ -25,6 +27,8 @@ const SHOWN = 4;
 export const SAY_AFTER_MS = 800;
 
 const NOTHING_FOUND = 'We couldn’t find that on Discover. If you know the site’s address, paste it here.';
+
+const COULDNT_LOAD = 'Discover couldn’t be loaded. A site’s address still works.';
 
 const SPOT = '[grid-area:1/1]';
 
@@ -42,14 +46,17 @@ export function TopicResults({ text, onLeave }: { text: string; onLeave: () => v
     const ref = useRef<HTMLDivElement>(null);
     const labelId = useId();
     const setToastDialog = useToastDrawer();
-    const { data: catalogue, isError } = useQuery(catalogueQuery);
+    const { data: catalogue, isError, refetch } = useQuery({ ...catalogueQuery, retry: false });
     // Asked once: a row does without its pace.
     const { data: week } = useQuery({ ...catalogueWeekQuery, retry: false });
     const { announce } = useFeedbackActions();
-    // Null while the feeds load. When they can't be read, an address still works, which is what nothing found says too.
-    const feeds = catalogue || isError ? matchFeeds(catalogue?.feeds ?? [], text, SHOWN) : null;
+    const retry = useTryAgain(!catalogue && isError);
+    // A read being tried again is no error while it runs, but its line and button stay.
+    const hasFailed = !catalogue && (isError || retry.state.isBusy);
+    // Null until the feeds are here.
+    const feeds = catalogue ? matchFeeds(catalogue.feeds, text, SHOWN) : null;
     const best = feeds?.[0];
-    const spoken = feeds && spokenResults(feeds.length);
+    const spoken = hasFailed ? COULDNT_LOAD : feeds && spokenResults(feeds.length);
 
     // A Follow that fails says so in here, where Try Again is in reach and a screen reader hears it: the page is inert.
     useEffect(() => {
@@ -73,8 +80,16 @@ export function TopicResults({ text, onLeave }: { text: string; onLeave: () => v
             onLeave();
     }
 
+    // Once they are read the button goes, so the focus it had goes to the address.
+    async function tryAgain() {
+        const { data } = await refetch();
+
+        if (data)
+            ref.current?.closest('dialog')?.querySelector('input')?.focus();
+    }
+
     const seeMore = (
-        <TextLink standalone href={best ? DISCOVER_PLACES.category(best.categoryId) : DISCOVER_PAGE} onClick={leave} className="text-ui">
+        <TextLink standalone href={best ? discoverCategoryHref(best.categoryId) : DISCOVER_PAGE} onClick={leave} className="text-ui">
             See More on Discover
         </TextLink>
     );
@@ -94,6 +109,20 @@ export function TopicResults({ text, onLeave }: { text: string; onLeave: () => v
                 </ul>
                 {seeMore}
             </div>
+            {!catalogue && !hasFailed && (
+                // Shows after a moment only, so a quick read never flashes it.
+                <p className={`${SPOT} mt-1.5 flex items-center gap-2 self-start text-ui text-ink-2 transition-opacity delay-400 starting:opacity-0`}>
+                    <Icon name="loading" className="motion-safe:animate-spin" />
+                    Loading Discover…
+                </p>
+            )}
+            {hasFailed && (
+                <div className={`${SPOT} mt-1.5 flex flex-col items-start gap-3`}>
+                    <p className="text-ui text-ink-2">{COULDNT_LOAD}</p>
+                    <TryAgainButton variant="secondary" isBusy={retry.state.isBusy} onTryAgain={() => retry.run(tryAgain)} />
+                    <ShortTryAgainNote state={retry.state} />
+                </div>
+            )}
             {feeds && !best && (
                 <div className={SPOT}>
                     <p className="mt-1.5 text-ui text-ink-2">{NOTHING_FOUND}</p>

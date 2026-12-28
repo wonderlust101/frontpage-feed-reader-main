@@ -19,12 +19,12 @@ function titles(feeds: GuestFeedSummary[], text: string, limit = 4) {
 describe('looksLikeAddress', () => {
     test.each([
         'nytimes.com', 'https://x', 'example.com/feed', 'HTTPS://Example.com/My Feed', ' nngroup.com ', 'www.bbc.co.uk', 'münchen.de', 'nytimes.c', 'https:', 'feed:https://example.com/rss', 'ftp://example',
-        'node.js', 'localhost', 'localhost:4000/feed', '127.0.0.1', '192.168.1.20/news', '[::1]:80',
+        'node.js', 'localhost', 'localhost:4000/feed', '127.0.0.1', '192.168.1.20/news', '[::1]:80', 'example.com/my feed', 'www.example.com/a b/c',
     ])('%s is an address', (text) => {
         expect(looksLikeAddress(text)).toBe(true);
     });
 
-    test.each(['cooking', 'node.js tips', 'world news', 'nytimes.', '', 'and/or', 'web 3.0', 'version 2.5', '.net', 'AI: the future', 'localhosts', '9to5mac'])('%s is not', (text) => {
+    test.each(['cooking', 'node.js tips', 'world news', 'nytimes.', '', 'and/or', 'web 3.0', 'version 2.5', '.net', 'AI: the future', 'localhosts', '9to5mac', 'and/or politics', 'my site.com/feed', 'web 3.0/4.0'])('%s is not', (text) => {
         expect(looksLikeAddress(text)).toBe(false);
     });
 

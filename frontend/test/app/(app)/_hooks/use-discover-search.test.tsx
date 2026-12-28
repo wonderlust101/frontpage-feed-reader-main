@@ -58,6 +58,24 @@ describe('useDiscoverSearch', () => {
         expect(result.current.find('bake').feeds).toEqual([]);
     });
 
+    test('after a failed read, the next letter asks again, without holding the answer back', async () => {
+        api.answer('GET', '/api/guest/feeds', { networkError: true }, { body: { feeds: FEEDS } });
+
+        const { result } = setup();
+
+        act(() => result.current.want());
+        await waitFor(() => expect(result.current.find('bake').isLoading).toBe(false));
+        act(() => result.current.want());
+        expect(result.current.find('bake').isLoading).toBe(false);
+        await waitFor(() => expect(result.current.find('bake').feeds).toHaveLength(5));
+    });
+
+    test('an address inside an address names the outer host', () => {
+        const { result } = setup();
+
+        expect(result.current.find('web.archive.org/web/2024/https://example.com').address?.label).toBe('Add Feed from web.archive.org');
+    });
+
     test('an address gets Add Feed from its host, which opens Add Feed with it filled in', () => {
         const open = mock();
         const { result } = setup(open);

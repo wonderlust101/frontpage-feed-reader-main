@@ -61,6 +61,11 @@ export function readerArticleHref(scope: ItemScope, shortId: string): Route {
     return `${readerListHref(scope)}/${shortId}` as Route;
 }
 
+// Discover at one category, taking the focus there even when the reader is on Discover already (a # alone wouldn't).
+export function discoverCategoryHref(id: string): Route {
+    return `${DISCOVER_PAGE}?category=${id}` as Route;
+}
+
 // Discover at one feed's card, its Follow focused (arrive-at.tsx reads it, then cleans the address).
 export function discoverFeedHref(slug: string): Route {
     return `${DISCOVER_PAGE}?feed=${slug}` as Route;

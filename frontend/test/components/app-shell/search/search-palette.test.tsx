@@ -346,6 +346,26 @@ describe('SearchPalette with Discover', () => {
         expect(screen.queryByRole('group', { name: 'On Discover' })).toBeNull();
     });
 
+    test('Tab reaches Browse Discover, and wraps from it', () => {
+        renderWithDiscover(() => ({ isLoading: false, feeds: [] }));
+        type('zzz');
+
+        const link = screen.getByRole('link', { name: 'Browse Discover' });
+
+        act(() => input().focus());
+        fireEvent.keyDown(input(), { key: 'Tab', shiftKey: true });
+        expect(document.activeElement).toBe(link);
+        fireEvent.keyDown(link, { key: 'Tab' });
+        expect(document.activeElement).toBe(input());
+    });
+
+    test('a search in one category doesn’t wait for Discover’s feeds', () => {
+        renderWithDiscover(() => ({ isLoading: true, feeds: [] }));
+        type('zzz');
+        fireEvent.change(screen.getByRole('combobox', { name: 'Search in' }), { target: { value: readerCategoryHref('film') } });
+        expect(screen.getByRole('status').textContent).toContain('zzz');
+    });
+
     test('nothing found leads to Discover, and waits for the feeds before saying so', () => {
         renderWithDiscover(() => ({ isLoading: true, feeds: [] }));
         type('zzz');

@@ -1,7 +1,7 @@
 'use client';
 
-// Arriving on Discover at one feed (?feed=nasa) or one category (#science), and coming back from an article to the card it
-// was opened from. It stands after the moods, so they are on the page when it runs, on every show of the page.
+// Arriving at one feed (?feed=nasa) or category (#science, ?category=science), and coming back from an article to its card.
+// It stands after the moods, so they are on the page when it runs, on every show of the page.
 
 import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
@@ -14,11 +14,13 @@ import { storyTitleLink } from '../_lib/story-link';
 export function ArriveAt() {
     const store = useDiscoverStore();
     const readerNav = useReaderNavStore();
-    const slug = useSearchParams().get('feed');
+    const params = useSearchParams();
+    const slug = params.get('feed');
+    const category = params.get('category');
 
     useEffect(() => {
         const { actions, leftFrom } = store.getState();
-        const categoryId = window.location.hash.slice(1);
+        const categoryId = category ?? window.location.hash.slice(1);
         const nav = readerNav.getState();
         // An article of the front page's lists leaves its own way back.
         const isBack = nav.returnTo !== null && (nav.openedFrom === null || nav.openedFrom.href === DISCOVER_PAGE);
@@ -73,7 +75,7 @@ export function ArriveAt() {
         // Clean, so a reload or a later Back doesn't arrive again.
         if (slug || categoryId)
             window.history.replaceState(null, '', DISCOVER_PAGE);
-    }, [store, readerNav, slug]);
+    }, [store, readerNav, slug, category]);
 
     return null;
 }

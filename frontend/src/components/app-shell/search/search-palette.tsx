@@ -139,7 +139,7 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
         if (event.key !== 'Tab' || event.nativeEvent.isComposing)
             return;
 
-        const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('input, select, button')).filter(
+        const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('input, select, button, a[href]')).filter(
             (control) => !control.closest('[inert]') && control.checkVisibility?.() !== false,
         );
         const first = controls[0];
@@ -227,7 +227,7 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
                             </ul>
                         ) : (
                             // Not before Discover's feeds have come: they may hold the match.
-                            !found?.isLoading && (
+                            (scopeHref || !found?.isLoading) && (
                                 <NoResults
                                     query={trimmedQuery}
                                     scopeHref={scopeHref}

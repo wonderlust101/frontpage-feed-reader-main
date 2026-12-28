@@ -22,7 +22,10 @@ const RANKS = new Map(CATALOGUE.flatMap((category) => category.feeds.map((feed) 
 export function looksLikeAddress(text: string): boolean {
     const typed = text.trim();
 
-    return SCHEME.test(typed) || LOCAL.test(typed) || (!/\s/.test(typed) && DOT_THEN_LETTER.test(typed));
+    // After a host's slash a space is part of the address ("example.com/my feed"), so only the host must be without one.
+    const host = typed.includes('/') ? typed.slice(0, typed.indexOf('/')) : typed;
+
+    return SCHEME.test(typed) || LOCAL.test(typed) || (!/\s/.test(host) && DOT_THEN_LETTER.test(/\s/.test(typed) ? host : typed));
 }
 
 export function isTopic(text: string): boolean {

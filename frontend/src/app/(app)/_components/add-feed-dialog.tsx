@@ -114,7 +114,8 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
     useEffect(() => {
         if (step.kind === 'added')
             startRef.current?.focus();
-        else if (step.status === 'idle')
+        // No answer while in the name: the reader is typing over a refused one, and stays there.
+        else if (step.status === 'idle' && (step.answer || document.activeElement !== nameRef.current))
             (step.answer?.kind === 'name' ? nameRef : addressRef).current?.focus();
     }, [step]);
 
@@ -293,6 +294,8 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
     return (
         <dialog
             ref={dialogRef}
+            // It scrolls itself, so a message in it holds to the foot of what shows (ShellToast).
+            data-scrolls
             aria-labelledby={titleId}
             onScroll={measureMore}
             onCancel={(event) => {
