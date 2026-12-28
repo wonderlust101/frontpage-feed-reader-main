@@ -20,6 +20,8 @@ interface ReaderBarsProps {
     title: string;
     // Aa and ⋯, shown in whichever bar is active (a placeholder of the same size in the other).
     controls: ReactNode;
+    // The page's own button, before them in both bars.
+    beforeControls?: ReactNode;
 }
 
 // Under the lg header (4rem); hidden, it fades out and, being inert, is out of the keyboard's reach.
@@ -34,10 +36,22 @@ const PHONE_PLACE = {
     up: 'translate-y-0',
 };
 
-export function ReaderBars({ titleRef, bars, backRow, back, title, controls }: ReaderBarsProps) {
+export function ReaderBars({ titleRef, bars, backRow, back, title, controls, beforeControls }: ReaderBarsProps) {
     const dockRef = useRef<HTMLElement>(null);
     const phoneRef = useRef<HTMLDivElement>(null);
-    const slot = (place: ReaderPlace) => (bars.active === place ? controls : <ReaderControlsPlaceholder />);
+    const slot = (place: ReaderPlace) => {
+        const own = bars.active === place ? controls : <ReaderControlsPlaceholder />;
+
+        if (!beforeControls)
+            return own;
+
+        return (
+            <span className="ml-auto flex flex-none items-center gap-1.5 self-stretch">
+                {beforeControls}
+                {own}
+            </span>
+        );
+    };
 
     // The bar on screen at this width, for the scroll padding that keeps focus clear of it.
     usePinnedHeight(bars.isDesktop ? dockRef : phoneRef, '--reader-bar-h');

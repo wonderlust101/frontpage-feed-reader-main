@@ -11,7 +11,7 @@ import { Icon } from '@/components/ui/icon';
 import { Trail } from '@/components/ui/trail';
 import type { ItemScope } from '@/features/items/items-query';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
-import { READER_HOME, readerCategoryHref, readerFeedHref, readerListHref } from '@/lib/routes';
+import { READER_HOME, readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { useCategory } from '../_hooks/use-reader-list';
 import { isPlainClick } from '../_lib/plain-click';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
@@ -85,7 +85,7 @@ const CRAMPED_BAR_HIDES = '@max-[34em]/bar:hidden';
 export function ReaderBackLink({ scope, shortId, className }: ReaderBackLinkProps) {
     const router = useRouter();
     const readerNav = useReaderNavStore();
-    const listHref = readerListHref(scope);
+    const listHref = useLibrarySource().places.list(scope);
 
     function back(event: MouseEvent<HTMLAnchorElement>) {
         const nav = readerNav.getState();

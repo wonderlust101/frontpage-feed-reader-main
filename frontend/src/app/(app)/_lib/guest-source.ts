@@ -5,7 +5,7 @@ import { categoryColor } from '@/features/categories/category-field-vars';
 import { fieldOrNone } from '@/features/categories/fields';
 import { guestCategoriesQuery, guestCountsQuery, guestItemQuery, guestItemsQuery, guestPreferencesQuery, guestSubscriptionsQuery } from '@/features/guest/guest-query';
 import { readMarks } from '@/features/guest/hooks/use-read-marks';
-import type { LibrarySource } from './library-source';
+import { LIBRARY_PLACES, type LibrarySource } from './library-source';
 
 export const GUEST_SOURCE: LibrarySource = {
     items: (scope, firstPage, unreadOnly = false) => guestItemsQuery(scope, firstPage, unreadOnly, readMarks),
@@ -16,4 +16,5 @@ export const GUEST_SOURCE: LibrarySource = {
     preferences: guestPreferencesQuery,
     isGuest: true,
     categoryColor: (category) => categoryColor(category.id, fieldOrNone(category.color).color),
+    places: LIBRARY_PLACES,
 };

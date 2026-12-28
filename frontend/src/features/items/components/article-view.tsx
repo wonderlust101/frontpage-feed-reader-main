@@ -44,6 +44,8 @@ interface BylineProps {
     author: string | null;
     // The facts' one-line form, shown under the byline only while the margin is folded away.
     facts?: ReactNode;
+    // At the end of the feed's row (Follow, for a feed that isn't followed).
+    beside?: ReactNode;
 }
 
 interface FactsProps {
@@ -118,7 +120,7 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
 // The feed (a link to its page, → as on list rows) and the author, then the rule in the colour of the list it was opened
 // from (Lemon from All Items, else the category's). The site's domain is not shown: the feed's name is. The row keeps the
 // height it had when it carried the article's ⋯ (now in the reader's bars), so a byline is always the same height.
-export function ArticleViewByline({ feed, feedHref, itemId, color, author, facts }: BylineProps) {
+export function ArticleViewByline({ feed, feedHref, itemId, color, author, facts, beside }: BylineProps) {
     return (
         <>
             <div className="mt-4 flex min-h-[42px] flex-wrap items-center gap-x-2.5 gap-y-1 text-ui pointer-coarse:min-h-11">
@@ -145,6 +147,7 @@ export function ArticleViewByline({ feed, feedHref, itemId, color, author, facts
                         </>
                     )}
                 </p>
+                {beside}
             </div>
             {/* From 55em the margin shows the facts; this line stays for a screen reader, so the date and reading time are
                 heard under the byline, not after the whole article where the margin comes in the page. */}

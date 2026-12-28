@@ -13,7 +13,6 @@ import { totalFor } from '@/features/items/item-counts';
 import { useIsHydrated } from '@/lib/hooks/use-is-hydrated';
 import type { ItemScope } from '@/features/items/items-query';
 import { RequestError, type RequestFailure } from '@/lib/api/browser';
-import { readerArticleHref, readerFeedHref, readerListHref } from '@/lib/routes';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { HICCUP, StatePage } from '@/components/feedback/state-page';
 import { STILL_FAILING, TryAgainButton, TryAgainNote } from '@/components/feedback/try-again';
@@ -46,9 +45,12 @@ interface ReaderPageProps {
     // article's end (under Next in …).
     settingsLink?: ReactNode;
     afterEnd?: ReactNode;
+    // Beside the feed's name in the byline, and before Aa and ⋯ in the bar that follows while reading.
+    besideFeed?: ReactNode;
+    inBar?: ReactNode;
 }
 
-export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }: ReaderPageProps) {
+export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd, besideFeed, inBar }: ReaderPageProps) {
     const source = useLibrarySource();
     const client = useQueryClient();
 
@@ -70,7 +72,7 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }:
     const category = useCategory(query.data?.item.feed.categoryId);
     const readerNav = useReaderNavStore();
     const titleRef = useRef<HTMLHeadingElement>(null);
-    const listHref = readerListHref(scope);
+    const listHref = source.places.list(scope);
     // A callback ref through state: the article (and its end window) mounts after the loading state, and an effect on a
     // ref object would never see it arrive. While the end window shows, the margin window's neighbours step back.
     const [endWindow, setEndWindow] = useState<HTMLDivElement | null>(null);
@@ -201,7 +203,7 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }:
             toasts.announce('Kept unread');
     }
 
-    const hrefFor = (shortId: string) => readerArticleHref(scope, shortId);
+    const hrefFor = (shortId: string) => source.places.article(scope, shortId);
     const onStep = (shortId: string) => readerNav.getState().setSteppedTo(shortId);
     const facts = (form: 'list' | 'line') => (
         <ArticleFacts publishedAt={item.publishedAt} sortAt={item.sortAt} updatedAt={item.updatedAt} readingMinutes={item.readingMinutes} form={form} />
@@ -238,6 +240,7 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }:
                 back={<ReaderBackLink scope={scope} shortId={shortId} className="min-h-11 min-w-11 rounded-control px-2.5 hover:bg-ink/6 @max-[30em]:[&>span]:sr-only" />}
                 title={item.title}
                 controls={controls}
+                beforeControls={inBar}
             />
             <ArticleView
                 titleRef={titleRef}
@@ -249,7 +252,7 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }:
                     </div>
                 }
                 title={item.title}
-                byline={<ArticleViewByline feed={item.feed} feedHref={readerFeedHref(item.feed.slug)} itemId={item.id} color={scope.kind === 'all' ? list.color : (category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING))} author={item.author} facts={facts('line')} />}
+                byline={<ArticleViewByline feed={item.feed} feedHref={source.places.feed(item.feed.slug)} itemId={item.id} color={scope.kind === 'all' ? list.color : (category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING))} author={item.author} facts={facts('line')} beside={besideFeed} />}
                 facts={
                     <>
                         {/* The byline's facts line carries these for a screen reader (heard before the body). */}
