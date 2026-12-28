@@ -453,6 +453,25 @@ The feeds a signed-out visitor can try live in one file, `packages/shared/data/f
 - **Icons.** The icon pass finds a feed's icon on its site. A feed whose site refuses the reader, or whose icon is tiny or hard to recognize, gets an `iconUrl` in the JSON instead (its official profile picture, say); the pass tries that first and stores its own copy.
 - **Final URLs only.** Feeds match by exact URL, and a refresh moves a feed that permanently redirects (301/308) to its new address, so a catalogue URL that redirects would be planned as a new feed on every run. Put the address it ends at in the JSON; `bun run test:live` fails on one that permanently redirects.
 
+## Finding feeds: the decisions
+
+The challenge leaves this part open: how somebody new gets from an empty account to a front page worth opening. These are the decisions behind it. How each part works is in the sections after this one.
+
+- **The fastest way in: say what you like, not which feeds you want.** A new reader can say "food" or "science" long before they can name a feed. So the welcome asks for moods, has the three most dependable feeds of each category switched on already, and follows them all with one press. Those feeds are stored here before anyone follows them, so the front page has articles straight away.
+- **We choose first, and readers can change all of it.** Every category's feeds are ranked by how reliably they send new articles with a photo and a description. That ranking decides what starts on in the welcome and what leads on Discover, so nobody begins with 97 choices. From there every feed can be switched off or added, and Discover shows real articles before you follow anything.
+- **Made for casual readers first.** The welcome doesn't expect you to know what a feed is: three small drawings explain it. Somebody who knows can press Skip for Now, paste any site's address into Add Feed or search, and change many feeds at once in Settings. Bringing a list of feeds from another reader (OPML) isn't built yet.
+- **The app is explained where you use it.** There are nine short steps on four pages, on the real buttons. A tour never starts by itself, asks after each page whether to go on, and can be stopped and picked up again. One thing shows at a time.
+
+| Turned down                               | Why                                                                         |
+| ----------------------------------------- | --------------------------------------------------------------------------- |
+| Every feed with a check box on one page   | 96 decisions before the first article                                       |
+| Discover as a form with boxes to tick     | It felt like a task. Looking around should feel like reading                |
+| A checklist for new readers               | Trying the real buttons teaches more than ticking off a list                |
+| One tour through the whole app, in one go | Readers should be able to stop after any page                               |
+| The welcome on a single page              | A second page is where a feed can be explained, beside the feeds themselves |
+
+New readers haven't tried this yet, so these are reasons, not results.
+
 ## Discover
 
 `/discover` shows readers the catalogue's feeds, grouped by mood, so they can see what a feed writes before they follow it. It is the second section: the header has a tab for it from lg. Below that the drawer has a row, and Discover and the front page's lists have both sections at their top, side by side.
