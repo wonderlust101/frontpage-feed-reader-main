@@ -62,6 +62,7 @@ export function catalogueOf(ids: string[], perCategory = 1): GuestCategory[] {
         id,
         name: id,
         preset: 'x',
-        feeds: Array.from({ length: perCategory }, (_, n) => ({ title: `${id} ${n}`, feedUrl: `https://${id}${n}.test/rss`, siteUrl: `https://${id}${n}.test`, description: '', format: 'rss' })),
+        mood: 'get-nerdy',
+        feeds: Array.from({ length: perCategory }, (_, n) => ({ title: `${id} ${n}`, feedUrl: `https://${id}${n}.test/rss`, siteUrl: `https://${id}${n}.test`, description: '', format: 'rss', rank: n + 1 })),
     }));
 }

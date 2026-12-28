@@ -8,10 +8,10 @@ import { feeds, starterFeeds } from '../../../src/db/schema';
 import { applyCatalogueSync, planCatalogueSync, type StarterRow } from '../../../src/modules/guest/guest.catalogue';
 import { createTestDb } from '../../helpers/test-db';
 
-const feed = (title: string, feedUrl: string) => ({ title, feedUrl, siteUrl: feedUrl, description: '', format: 'rss' });
+const feed = (title: string, feedUrl: string) => ({ title, feedUrl, siteUrl: feedUrl, description: '', format: 'rss', rank: 1 });
 const SMALL: GuestCategory[] = [
-    { id: 'tech', name: 'Tech', preset: 'x', feeds: [feed('The Verge', 'https://v.test/rss'), feed('Ars', 'https://a.test/rss')] },
-    { id: 'news', name: 'News', preset: 'x', feeds: [feed('BBC', 'https://b.test/rss')] },
+    { id: 'tech', name: 'Tech', preset: 'x', mood: 'get-nerdy', feeds: [feed('The Verge', 'https://v.test/rss'), feed('Ars', 'https://a.test/rss')] },
+    { id: 'news', name: 'News', preset: 'x', mood: 'get-nerdy', feeds: [feed('BBC', 'https://b.test/rss')] },
 ];
 
 describe('planCatalogueSync', () => {

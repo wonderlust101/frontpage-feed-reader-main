@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from 'bun:test';
 import data from '../data/frontpage-sample-feeds.json';
-import { CATALOGUE } from '../src/catalogue';
+import { CATALOGUE, MOODS } from '../src/catalogue';
 import { SLUG_PATTERN, slugify } from '../src/slug';
 
 const PRESETS = ['coral', 'sky', 'leaf', 'lilac', 'tangerine', 'aqua', 'rose'];
@@ -53,6 +53,33 @@ describe('CATALOGUE', () => {
             expect(PRESETS).toContain(category.preset);
             expect(category.preset).not.toBe(CATALOGUE[i + 1]?.preset);
         });
+    });
+
+    test('sorts the 16 categories into the 6 moods', () => {
+        const byMood = MOODS.map((mood) => [mood.id, CATALOGUE.filter((category) => category.mood === mood.id).map((category) => category.id)]);
+
+        expect(Object.fromEntries(byMood)).toEqual({
+            'feed-me': ['health-wellness', 'food-cooking'],
+            'teach-me': ['science', 'culture'],
+            'pretty-things': ['design', 'environment', 'travel'],
+            'have-fun': ['gaming', 'entertainment', 'sports'],
+            'catch-me-up': ['world-news', 'business', 'finance'],
+            'get-nerdy': ['technology', 'artificial-intelligence', 'programming'],
+        });
+    });
+
+    test('ranks run from 1 to the number of feeds in each category', () => {
+        for (const category of CATALOGUE)
+            expect(category.feeds.map((feed) => feed.rank).sort((a, b) => a - b)).toEqual(category.feeds.map((_, i) => i + 1));
+    });
+
+    test('each category leads with its chosen feed', () => {
+        const leads = CATALOGUE.map((category) => category.feeds.find((feed) => feed.rank === 1)?.title);
+
+        expect(leads).toEqual([
+            'The Verge', 'Google AI', 'NPR', 'Fast Company', 'The Guardian Economics', 'Quanta Magazine', 'Design Milk', 'freeCodeCamp',
+            'Eurogamer', 'Deadline', 'Sportsnet', 'Psychology Today', 'Mongabay', 'Atlas Obscura', 'Bon Appétit', 'Open Culture',
+        ]);
     });
 
     test('no edge-case URL is in the catalogue', () => {

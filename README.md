@@ -440,7 +440,7 @@ Pages are named with words, not ids: `/all`, `/category/tech-news`, `/feed/the-v
 
 ## Guest catalogue
 
-The feeds a signed-out visitor can try live in one file, `packages/shared/data/frontpage-sample-feeds.json` (categories, then feeds in order). The frontend and backend read it through `@frontpage/shared/catalogue`; the database holds it as `starter_feeds` rows, which the refresher fetches like any followed feed and `/api/guest` serves.
+The feeds a signed-out visitor can try live in one file, `packages/shared/data/frontpage-sample-feeds.json` (categories, then feeds in order). The frontend and backend read it through `@frontpage/shared/catalogue`; the database holds it as `starter_feeds` rows, which the refresher fetches like any followed feed and `/api/guest` serves. Each category has a `mood` (`MOODS` in `catalogue.ts`) and each feed a `rank` (1 is the best in its category).
 
 - **Seed after every edit.** `bun run seed:guest` prints the database host and what would change (new feeds, starter rows to write, rows to remove) and writes nothing; `bun run seed:guest --apply` prints the same, then writes it in one transaction. Run it on local, staging and production whenever the JSON changes. It never deletes a feed or its articles, only starter rows.
 - **Icons.** The icon pass finds a feed's icon on its site. A feed whose site refuses the reader, or whose icon is tiny or hard to recognize, gets an `iconUrl` in the JSON instead (its official profile picture, say); the pass tries that first and stores its own copy.

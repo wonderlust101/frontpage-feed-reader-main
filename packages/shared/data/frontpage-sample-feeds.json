@@ -7,9 +7,11 @@
             "id": "technology",
             "name": "Technology",
             "preset": "coral",
+            "mood": "get-nerdy",
             "feeds": [
                 {
                     "title": "The Verge",
+                    "rank": 1,
                     "feedUrl": "https://www.theverge.com/rss/index.xml",
                     "siteUrl": "https://www.theverge.com/",
                     "description": "Technology, science, gadgets, and digital culture.",
@@ -17,6 +19,7 @@
                 },
                 {
                     "title": "Ars Technica",
+                    "rank": 7,
                     "feedUrl": "https://arstechnica.com/feed/",
                     "siteUrl": "https://arstechnica.com/",
                     "description": "In-depth technology, science, and computing.",
@@ -24,6 +27,7 @@
                 },
                 {
                     "title": "TechCrunch",
+                    "rank": 8,
                     "feedUrl": "https://techcrunch.com/feed/",
                     "siteUrl": "https://techcrunch.com/",
                     "description": "Technology news, startups, and venture capital.",
@@ -31,6 +35,7 @@
                 },
                 {
                     "title": "WIRED",
+                    "rank": 2,
                     "feedUrl": "https://www.wired.com/feed/rss",
                     "siteUrl": "https://www.wired.com/",
                     "description": "Technology, culture, business, and society.",
@@ -38,6 +43,7 @@
                 },
                 {
                     "title": "Engadget",
+                    "rank": 3,
                     "feedUrl": "https://www.engadget.com/rss.xml",
                     "siteUrl": "https://www.engadget.com/",
                     "description": "Consumer technology, gadgets, and reviews.",
@@ -45,6 +51,7 @@
                 },
                 {
                     "title": "9to5Mac",
+                    "rank": 4,
                     "feedUrl": "https://9to5mac.com/feed/",
                     "siteUrl": "https://9to5mac.com/",
                     "description": "Apple news, products, and software.",
@@ -52,6 +59,7 @@
                 },
                 {
                     "title": "MacRumors",
+                    "rank": 5,
                     "feedUrl": "https://feeds.macrumors.com/MacRumors-All",
                     "siteUrl": "https://www.macrumors.com/",
                     "description": "Apple news, rumors, and buying guides.",
@@ -59,6 +67,7 @@
                 },
                 {
                     "title": "Android Authority",
+                    "rank": 6,
                     "feedUrl": "https://www.androidauthority.com/feed/",
                     "siteUrl": "https://www.androidauthority.com/",
                     "description": "Android, smartphones, and consumer technology.",
@@ -70,9 +79,11 @@
             "id": "artificial-intelligence",
             "name": "Artificial Intelligence",
             "preset": "sky",
+            "mood": "get-nerdy",
             "feeds": [
                 {
                     "title": "OpenAI",
+                    "rank": 5,
                     "feedUrl": "https://openai.com/news/rss.xml",
                     "siteUrl": "https://openai.com/news/",
                     "description": "AI research, products, and announcements.",
@@ -80,6 +91,7 @@
                 },
                 {
                     "title": "Google AI",
+                    "rank": 1,
                     "feedUrl": "https://blog.google/innovation-and-ai/technology/ai/rss/",
                     "siteUrl": "https://blog.google/technology/ai/",
                     "description": "AI research and developments from Google.",
@@ -87,6 +99,7 @@
                 },
                 {
                     "title": "Hugging Face Blog",
+                    "rank": 6,
                     "feedUrl": "https://huggingface.co/blog/feed.xml",
                     "siteUrl": "https://huggingface.co/blog",
                     "description": "Open-source machine learning, models, and datasets.",
@@ -94,6 +107,7 @@
                 },
                 {
                     "title": "Simon Willison's Weblog",
+                    "rank": 3,
                     "feedUrl": "https://simonwillison.net/atom/everything/",
                     "siteUrl": "https://simonwillison.net/",
                     "description": "AI, large language models, Python, and software development.",
@@ -101,6 +115,7 @@
                 },
                 {
                     "title": "MIT Technology Review",
+                    "rank": 2,
                     "feedUrl": "https://www.technologyreview.com/feed/",
                     "siteUrl": "https://www.technologyreview.com/",
                     "description": "Emerging technology and its impact on society.",
@@ -108,6 +123,7 @@
                 },
                 {
                     "title": "MarkTechPost",
+                    "rank": 4,
                     "feedUrl": "https://www.marktechpost.com/feed/",
                     "siteUrl": "https://www.marktechpost.com/",
                     "description": "AI research, machine learning, and emerging models.",
@@ -119,9 +135,11 @@
             "id": "world-news",
             "name": "World News",
             "preset": "leaf",
+            "mood": "catch-me-up",
             "feeds": [
                 {
                     "title": "BBC News",
+                    "rank": 2,
                     "feedUrl": "https://feeds.bbci.co.uk/news/world/rss.xml",
                     "siteUrl": "https://www.bbc.com/news/world",
                     "description": "International news and global affairs.",
@@ -129,6 +147,7 @@
                 },
                 {
                     "title": "The Guardian",
+                    "rank": 6,
                     "feedUrl": "https://www.theguardian.com/world/rss",
                     "siteUrl": "https://www.theguardian.com/world",
                     "description": "International reporting and global events.",
@@ -136,6 +155,7 @@
                 },
                 {
                     "title": "The New York Times",
+                    "rank": 5,
                     "feedUrl": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
                     "siteUrl": "https://www.nytimes.com/section/world",
                     "description": "International journalism and analysis.",
@@ -143,6 +163,7 @@
                 },
                 {
                     "title": "Al Jazeera",
+                    "rank": 8,
                     "feedUrl": "https://www.aljazeera.com/xml/rss/all.xml",
                     "siteUrl": "https://www.aljazeera.com/",
                     "description": "Global news and investigative journalism.",
@@ -150,6 +171,7 @@
                 },
                 {
                     "title": "CBC News",
+                    "rank": 4,
                     "feedUrl": "https://www.cbc.ca/webfeed/rss/rss-topstories",
                     "siteUrl": "https://www.cbc.ca/news",
                     "description": "Canadian and international news.",
@@ -157,6 +179,7 @@
                 },
                 {
                     "title": "NPR",
+                    "rank": 1,
                     "feedUrl": "https://feeds.npr.org/1001/rss.xml",
                     "siteUrl": "https://www.npr.org/",
                     "description": "National and international news and public affairs.",
@@ -164,6 +187,7 @@
                 },
                 {
                     "title": "Sky News",
+                    "rank": 3,
                     "feedUrl": "https://feeds.skynews.com/feeds/rss/home.xml",
                     "siteUrl": "https://news.sky.com/",
                     "description": "Breaking news and international reporting.",
@@ -171,6 +195,7 @@
                 },
                 {
                     "title": "The Washington Post",
+                    "rank": 7,
                     "feedUrl": "https://feeds.washingtonpost.com/rss/world",
                     "siteUrl": "https://www.washingtonpost.com/world/",
                     "description": "International news and global affairs.",
@@ -182,9 +207,11 @@
             "id": "business",
             "name": "Business",
             "preset": "lilac",
+            "mood": "catch-me-up",
             "feeds": [
                 {
                     "title": "CNBC",
+                    "rank": 6,
                     "feedUrl": "https://www.cnbc.com/id/10001147/device/rss/rss.html",
                     "siteUrl": "https://www.cnbc.com/",
                     "description": "Business news, markets, and economics.",
@@ -192,6 +219,7 @@
                 },
                 {
                     "title": "Fortune",
+                    "rank": 4,
                     "feedUrl": "https://fortune.com/feed/fortune-feeds/?id=3230629",
                     "siteUrl": "https://fortune.com/",
                     "description": "Global business, leadership, and economic trends.",
@@ -199,6 +227,7 @@
                 },
                 {
                     "title": "Fast Company",
+                    "rank": 1,
                     "feedUrl": "https://www.fastcompany.com/latest/rss",
                     "siteUrl": "https://www.fastcompany.com/",
                     "description": "Business innovation, creativity, and workplace culture.",
@@ -206,6 +235,7 @@
                 },
                 {
                     "title": "Financial Times",
+                    "rank": 3,
                     "feedUrl": "https://www.ft.com/rss/home/international",
                     "siteUrl": "https://www.ft.com/",
                     "iconUrl": "https://cdn.jsdelivr.net/npm/@financial-times/logo-images@1.15.0/src/brand-ft-logo-square-coloured-ftlogo-tiny-ps.svg",
@@ -214,6 +244,7 @@
                 },
                 {
                     "title": "Entrepreneur",
+                    "rank": 2,
                     "feedUrl": "https://www.entrepreneur.com/rss-feed/latest",
                     "siteUrl": "https://www.entrepreneur.com/",
                     "description": "Entrepreneurship, startups, and leadership.",
@@ -221,6 +252,7 @@
                 },
                 {
                     "title": "BBC Business",
+                    "rank": 5,
                     "feedUrl": "https://feeds.bbci.co.uk/news/business/rss.xml",
                     "siteUrl": "https://www.bbc.com/news/business",
                     "description": "Business news and economic developments.",
@@ -232,9 +264,11 @@
             "id": "finance",
             "name": "Finance",
             "preset": "tangerine",
+            "mood": "catch-me-up",
             "feeds": [
                 {
                     "title": "Investing.com",
+                    "rank": 4,
                     "feedUrl": "https://www.investing.com/rss/news.rss",
                     "siteUrl": "https://www.investing.com/",
                     "description": "Financial markets, stocks, and economic news.",
@@ -242,6 +276,7 @@
                 },
                 {
                     "title": "CoinDesk",
+                    "rank": 5,
                     "feedUrl": "https://www.coindesk.com/arc/outboundfeeds/rss/",
                     "siteUrl": "https://www.coindesk.com/",
                     "iconUrl": "https://cdn.bsky.app/img/avatar/plain/did:plc:wx2xiglkqnxmyshobdghoda7/bafkreibg23sr2v2mzl2bdbnhxltnvy3vs2owa7nad3yjdgsa3qyhlekdzu",
@@ -250,6 +285,7 @@
                 },
                 {
                     "title": "Cointelegraph",
+                    "rank": 6,
                     "feedUrl": "https://cointelegraph.com/rss",
                     "siteUrl": "https://cointelegraph.com/",
                     "description": "Cryptocurrency and blockchain news.",
@@ -257,6 +293,7 @@
                 },
                 {
                     "title": "Financial Samurai",
+                    "rank": 2,
                     "feedUrl": "https://www.financialsamurai.com/feed/",
                     "siteUrl": "https://www.financialsamurai.com/",
                     "description": "Personal finance, investing, and financial independence.",
@@ -264,6 +301,7 @@
                 },
                 {
                     "title": "Afford Anything",
+                    "rank": 3,
                     "feedUrl": "https://affordanything.com/feed/",
                     "siteUrl": "https://affordanything.com/",
                     "iconUrl": "https://affordanything.com/wp-content/uploads/2025/12/Afford-Anything-Yoast-Logo.png",
@@ -272,6 +310,7 @@
                 },
                 {
                     "title": "The Guardian Economics",
+                    "rank": 1,
                     "feedUrl": "https://www.theguardian.com/business/economics/rss",
                     "siteUrl": "https://www.theguardian.com/business/economics",
                     "description": "Economic news and financial policy.",
@@ -283,9 +322,11 @@
             "id": "science",
             "name": "Science",
             "preset": "aqua",
+            "mood": "teach-me",
             "feeds": [
                 {
                     "title": "NASA",
+                    "rank": 2,
                     "feedUrl": "https://www.nasa.gov/news-release/feed/",
                     "siteUrl": "https://www.nasa.gov/",
                     "description": "Space exploration, scientific discoveries, and missions.",
@@ -293,6 +334,7 @@
                 },
                 {
                     "title": "ScienceDaily",
+                    "rank": 5,
                     "feedUrl": "https://www.sciencedaily.com/rss/all.xml",
                     "siteUrl": "https://www.sciencedaily.com/",
                     "description": "Scientific research and discoveries.",
@@ -300,6 +342,7 @@
                 },
                 {
                     "title": "Phys.org",
+                    "rank": 4,
                     "feedUrl": "https://phys.org/rss-feed/",
                     "siteUrl": "https://phys.org/",
                     "description": "Physics, astronomy, biology, and research.",
@@ -307,6 +350,7 @@
                 },
                 {
                     "title": "Quanta Magazine",
+                    "rank": 1,
                     "feedUrl": "https://www.quantamagazine.org/feed/",
                     "siteUrl": "https://www.quantamagazine.org/",
                     "description": "Mathematics, physics, biology, and computer science.",
@@ -314,6 +358,7 @@
                 },
                 {
                     "title": "Nature",
+                    "rank": 7,
                     "feedUrl": "https://www.nature.com/nature.rss",
                     "siteUrl": "https://www.nature.com/",
                     "description": "Scientific research and scholarly publications.",
@@ -321,6 +366,7 @@
                 },
                 {
                     "title": "New Scientist",
+                    "rank": 3,
                     "feedUrl": "https://www.newscientist.com/feed/",
                     "siteUrl": "https://www.newscientist.com/",
                     "description": "Science and technology news and discoveries.",
@@ -328,6 +374,7 @@
                 },
                 {
                     "title": "Science",
+                    "rank": 6,
                     "feedUrl": "https://www.science.org/rss/news_current.xml",
                     "siteUrl": "https://www.science.org/",
                     "iconUrl": "https://cdn.bsky.app/img/avatar/plain/did:plc:vqgovau5gkirnk3ss5qwjdmz/bafkreihcvrkv32bc2gkpygeiwe6hhhtrbgmc5lpow3gycawzwnoaa5dy2e",
@@ -340,9 +387,11 @@
             "id": "design",
             "name": "Design",
             "preset": "rose",
+            "mood": "pretty-things",
             "feeds": [
                 {
                     "title": "Smashing Magazine",
+                    "rank": 3,
                     "feedUrl": "https://www.smashingmagazine.com/feed/",
                     "siteUrl": "https://www.smashingmagazine.com/",
                     "description": "Web design, user experience, and frontend development.",
@@ -350,6 +399,7 @@
                 },
                 {
                     "title": "Design Milk",
+                    "rank": 1,
                     "feedUrl": "https://design-milk.com/feed/",
                     "siteUrl": "https://design-milk.com/",
                     "description": "Modern design, architecture, and interiors.",
@@ -357,6 +407,7 @@
                 },
                 {
                     "title": "It's Nice That",
+                    "rank": 6,
                     "feedUrl": "https://feeds2.feedburner.com/itsnicethat/SlXC",
                     "siteUrl": "https://www.itsnicethat.com/",
                     "description": "Graphic design, illustration, and creative culture.",
@@ -364,6 +415,7 @@
                 },
                 {
                     "title": "Colossal",
+                    "rank": 2,
                     "feedUrl": "https://www.thisiscolossal.com/feed/",
                     "siteUrl": "https://www.thisiscolossal.com/",
                     "description": "Contemporary art, design, and visual culture.",
@@ -371,6 +423,7 @@
                 },
                 {
                     "title": "Creative Bloq",
+                    "rank": 5,
                     "feedUrl": "https://www.creativebloq.com/feeds.xml",
                     "siteUrl": "https://www.creativebloq.com/",
                     "description": "Design inspiration, creative tools, and tutorials.",
@@ -378,6 +431,7 @@
                 },
                 {
                     "title": "A List Apart",
+                    "rank": 7,
                     "feedUrl": "https://alistapart.com/main/feed/",
                     "siteUrl": "https://alistapart.com/",
                     "description": "Web design, development, and accessibility.",
@@ -385,6 +439,7 @@
                 },
                 {
                     "title": "Dezeen",
+                    "rank": 4,
                     "feedUrl": "https://www.dezeen.com/feed/",
                     "siteUrl": "https://www.dezeen.com/",
                     "description": "Architecture, interiors, and product design.",
@@ -396,9 +451,11 @@
             "id": "programming",
             "name": "Programming",
             "preset": "coral",
+            "mood": "get-nerdy",
             "feeds": [
                 {
                     "title": "Hacker News",
+                    "rank": 8,
                     "feedUrl": "https://news.ycombinator.com/rss",
                     "siteUrl": "https://news.ycombinator.com/",
                     "description": "Technology, programming, and community discussions.",
@@ -406,6 +463,7 @@
                 },
                 {
                     "title": "The GitHub Blog",
+                    "rank": 3,
                     "feedUrl": "https://blog.github.com/feed/",
                     "siteUrl": "https://github.blog/",
                     "description": "Software development, open source, and GitHub updates.",
@@ -413,6 +471,7 @@
                 },
                 {
                     "title": "DEV Community",
+                    "rank": 5,
                     "feedUrl": "https://dev.to/feed",
                     "siteUrl": "https://dev.to/",
                     "description": "Programming tutorials and developer experiences.",
@@ -420,6 +479,7 @@
                 },
                 {
                     "title": "freeCodeCamp",
+                    "rank": 1,
                     "feedUrl": "https://www.freecodecamp.org/news/rss/",
                     "siteUrl": "https://www.freecodecamp.org/news/",
                     "description": "Programming tutorials and developer education.",
@@ -427,6 +487,7 @@
                 },
                 {
                     "title": "Stack Overflow Blog",
+                    "rank": 7,
                     "feedUrl": "https://stackoverflow.blog/feed/",
                     "siteUrl": "https://stackoverflow.blog/",
                     "description": "Software engineering and developer culture.",
@@ -434,6 +495,7 @@
                 },
                 {
                     "title": "CSS-Tricks",
+                    "rank": 6,
                     "feedUrl": "https://css-tricks.com/feed/",
                     "siteUrl": "https://css-tricks.com/",
                     "description": "CSS, frontend development, and web standards.",
@@ -441,6 +503,7 @@
                 },
                 {
                     "title": "Martin Fowler",
+                    "rank": 4,
                     "feedUrl": "https://martinfowler.com/feed.atom",
                     "siteUrl": "https://martinfowler.com/",
                     "description": "Software architecture and engineering practices.",
@@ -448,6 +511,7 @@
                 },
                 {
                     "title": "Cloudflare Blog",
+                    "rank": 2,
                     "feedUrl": "https://blog.cloudflare.com/rss/",
                     "siteUrl": "https://blog.cloudflare.com/",
                     "description": "Internet infrastructure, security, and networking.",
@@ -459,9 +523,11 @@
             "id": "gaming",
             "name": "Gaming",
             "preset": "sky",
+            "mood": "have-fun",
             "feeds": [
                 {
                     "title": "IGN",
+                    "rank": 3,
                     "feedUrl": "https://www.ign.com/rss/articles/feed",
                     "siteUrl": "https://www.ign.com/",
                     "description": "Video game news, reviews, and guides.",
@@ -469,6 +535,7 @@
                 },
                 {
                     "title": "GameSpot",
+                    "rank": 5,
                     "feedUrl": "https://www.gamespot.com/feeds/mashup/",
                     "siteUrl": "https://www.gamespot.com/",
                     "iconUrl": "https://cdn.bsky.app/img/avatar/plain/did:plc:u3h37fd6wwb3fsybvrcu4hqq/bafkreihfwl2rmq33vlx4buz2ecna4tqbwug6rdxuju6g6ixw3hwtnb2mn4",
@@ -477,6 +544,7 @@
                 },
                 {
                     "title": "PC Gamer",
+                    "rank": 6,
                     "feedUrl": "https://www.pcgamer.com/rss/",
                     "siteUrl": "https://www.pcgamer.com/",
                     "iconUrl": "https://cdn.bsky.app/img/avatar/plain/did:plc:xfftitftvsd6ucolk4xwcrt4/bafkreigs44ngpjdy5hvpixb5gzzoazqo3r224c2wuracaxqhthyhpljmfi",
@@ -485,6 +553,7 @@
                 },
                 {
                     "title": "Eurogamer",
+                    "rank": 1,
                     "feedUrl": "https://www.eurogamer.net/feed",
                     "siteUrl": "https://www.eurogamer.net/",
                     "iconUrl": "https://cdn.bsky.app/img/avatar/plain/did:plc:33wdmcwpkvsckk4sqcnsav42/bafkreicdoa747aiyworjdqtd6lkxldgi6miqjthf6ocvhhupmrtm5kdcfu",
@@ -493,6 +562,7 @@
                 },
                 {
                     "title": "Rock Paper Shotgun",
+                    "rank": 2,
                     "feedUrl": "https://www.rockpapershotgun.com/feed",
                     "siteUrl": "https://www.rockpapershotgun.com/",
                     "description": "PC games, independent titles, and reviews.",
@@ -500,6 +570,7 @@
                 },
                 {
                     "title": "Nintendo Life",
+                    "rank": 4,
                     "feedUrl": "https://www.nintendolife.com/feeds/latest",
                     "siteUrl": "https://www.nintendolife.com/",
                     "description": "Nintendo news, reviews, and guides.",
@@ -511,9 +582,11 @@
             "id": "entertainment",
             "name": "Entertainment",
             "preset": "leaf",
+            "mood": "have-fun",
             "feeds": [
                 {
                     "title": "Variety",
+                    "rank": 2,
                     "feedUrl": "https://variety.com/feed/",
                     "siteUrl": "https://variety.com/",
                     "description": "Film, television, and entertainment industry news.",
@@ -521,6 +594,7 @@
                 },
                 {
                     "title": "Deadline",
+                    "rank": 1,
                     "feedUrl": "https://deadline.com/feed/",
                     "siteUrl": "https://deadline.com/",
                     "description": "Hollywood, film, and television news.",
@@ -528,6 +602,7 @@
                 },
                 {
                     "title": "The Hollywood Reporter",
+                    "rank": 5,
                     "feedUrl": "https://www.hollywoodreporter.com/feed/",
                     "siteUrl": "https://www.hollywoodreporter.com/",
                     "description": "Entertainment journalism and Hollywood news.",
@@ -535,6 +610,7 @@
                 },
                 {
                     "title": "Rolling Stone",
+                    "rank": 6,
                     "feedUrl": "https://www.rollingstone.com/feed/",
                     "siteUrl": "https://www.rollingstone.com/",
                     "description": "Music, entertainment, and popular culture.",
@@ -542,6 +618,7 @@
                 },
                 {
                     "title": "ComingSoon",
+                    "rank": 4,
                     "feedUrl": "https://www.comingsoon.net/feed",
                     "siteUrl": "https://www.comingsoon.net/",
                     "description": "Movie news, trailers, and upcoming releases.",
@@ -549,6 +626,7 @@
                 },
                 {
                     "title": "TVLine",
+                    "rank": 3,
                     "feedUrl": "https://www.tvline.com/feed/",
                     "siteUrl": "https://tvline.com/",
                     "description": "Television news and series updates.",
@@ -560,9 +638,11 @@
             "id": "sports",
             "name": "Sports",
             "preset": "lilac",
+            "mood": "have-fun",
             "feeds": [
                 {
                     "title": "ESPN",
+                    "rank": 5,
                     "feedUrl": "https://www.espn.com/espn/rss/news",
                     "siteUrl": "https://www.espn.com/",
                     "description": "Sports news, scores, and analysis.",
@@ -570,6 +650,7 @@
                 },
                 {
                     "title": "BBC Sport",
+                    "rank": 2,
                     "feedUrl": "https://feeds.bbci.co.uk/sport/rss.xml",
                     "siteUrl": "https://www.bbc.com/sport",
                     "description": "International sports news and results.",
@@ -577,6 +658,7 @@
                 },
                 {
                     "title": "Sportsnet",
+                    "rank": 1,
                     "feedUrl": "https://www.sportsnet.ca/feed/",
                     "siteUrl": "https://www.sportsnet.ca/",
                     "description": "Canadian and international sports.",
@@ -584,6 +666,7 @@
                 },
                 {
                     "title": "Sky Sports",
+                    "rank": 3,
                     "feedUrl": "https://www.skysports.com/rss/12040",
                     "siteUrl": "https://www.skysports.com/",
                     "iconUrl": "https://www.skysports.com/apple-touch-icon.png",
@@ -592,6 +675,7 @@
                 },
                 {
                     "title": "CBS Sports",
+                    "rank": 6,
                     "feedUrl": "https://www.cbssports.com/rss/headlines/",
                     "siteUrl": "https://www.cbssports.com/",
                     "description": "Sports headlines, scores, and league coverage.",
@@ -599,6 +683,7 @@
                 },
                 {
                     "title": "The Guardian Sport",
+                    "rank": 4,
                     "feedUrl": "https://www.theguardian.com/uk/sport/rss",
                     "siteUrl": "https://www.theguardian.com/sport",
                     "description": "Sports journalism and commentary.",
@@ -610,9 +695,11 @@
             "id": "health-wellness",
             "name": "Health & Wellness",
             "preset": "tangerine",
+            "mood": "feed-me",
             "feeds": [
                 {
                     "title": "NPR Health",
+                    "rank": 3,
                     "feedUrl": "https://feeds.npr.org/1128/rss.xml",
                     "siteUrl": "https://www.npr.org/sections/health/",
                     "description": "Health journalism and medical research.",
@@ -620,6 +707,7 @@
                 },
                 {
                     "title": "Medical Xpress",
+                    "rank": 4,
                     "feedUrl": "https://medicalxpress.com/rss-feed/",
                     "siteUrl": "https://medicalxpress.com/",
                     "description": "Medical research and healthcare discoveries.",
@@ -627,6 +715,7 @@
                 },
                 {
                     "title": "BBC Health",
+                    "rank": 2,
                     "feedUrl": "https://feeds.bbci.co.uk/news/health/rss.xml",
                     "siteUrl": "https://www.bbc.com/news/health",
                     "description": "Healthcare news and public health.",
@@ -634,6 +723,7 @@
                 },
                 {
                     "title": "Psychology Today",
+                    "rank": 1,
                     "feedUrl": "https://www.psychologytoday.com/us/front/feed",
                     "siteUrl": "https://www.psychologytoday.com/",
                     "description": "Psychology, mental health, and relationships.",
@@ -645,9 +735,11 @@
             "id": "environment",
             "name": "Environment",
             "preset": "aqua",
+            "mood": "pretty-things",
             "feeds": [
                 {
                     "title": "Carbon Brief",
+                    "rank": 3,
                     "feedUrl": "https://www.carbonbrief.org/feed",
                     "siteUrl": "https://www.carbonbrief.org/",
                     "description": "Climate science and energy policy.",
@@ -655,6 +747,7 @@
                 },
                 {
                     "title": "Grist",
+                    "rank": 2,
                     "feedUrl": "https://grist.org/feed/",
                     "siteUrl": "https://grist.org/",
                     "description": "Climate change and sustainability.",
@@ -662,6 +755,7 @@
                 },
                 {
                     "title": "Mongabay",
+                    "rank": 1,
                     "feedUrl": "https://news.mongabay.com/feed/",
                     "siteUrl": "https://news.mongabay.com/",
                     "description": "Conservation, biodiversity, and forests.",
@@ -669,6 +763,7 @@
                 },
                 {
                     "title": "The Guardian Environment",
+                    "rank": 4,
                     "feedUrl": "https://www.theguardian.com/environment/rss",
                     "siteUrl": "https://www.theguardian.com/environment",
                     "description": "Climate, wildlife, and environmental news.",
@@ -676,6 +771,7 @@
                 },
                 {
                     "title": "Inside Climate News",
+                    "rank": 5,
                     "feedUrl": "https://insideclimatenews.org/feed/",
                     "siteUrl": "https://insideclimatenews.org/",
                     "description": "Climate change and investigative reporting.",
@@ -687,9 +783,11 @@
             "id": "travel",
             "name": "Travel",
             "preset": "rose",
+            "mood": "pretty-things",
             "feeds": [
                 {
                     "title": "Atlas Obscura",
+                    "rank": 1,
                     "feedUrl": "https://www.atlasobscura.com/feeds/latest",
                     "siteUrl": "https://www.atlasobscura.com/",
                     "description": "Unusual destinations and hidden wonders.",
@@ -697,6 +795,7 @@
                 },
                 {
                     "title": "Nomadic Matt",
+                    "rank": 3,
                     "feedUrl": "https://www.nomadicmatt.com/travel-blog/feed/",
                     "siteUrl": "https://www.nomadicmatt.com/",
                     "description": "Budget travel and destination guides.",
@@ -704,6 +803,7 @@
                 },
                 {
                     "title": "The Points Guy",
+                    "rank": 4,
                     "feedUrl": "https://thepointsguy.com/feed",
                     "siteUrl": "https://thepointsguy.com/",
                     "description": "Travel rewards, airlines, and hotels.",
@@ -711,6 +811,7 @@
                 },
                 {
                     "title": "The Guardian Travel",
+                    "rank": 2,
                     "feedUrl": "https://www.theguardian.com/travel/rss",
                     "siteUrl": "https://www.theguardian.com/travel",
                     "description": "Destination guides and travel experiences.",
@@ -722,9 +823,11 @@
             "id": "food-cooking",
             "name": "Food & Cooking",
             "preset": "coral",
+            "mood": "feed-me",
             "feeds": [
                 {
                     "title": "Smitten Kitchen",
+                    "rank": 2,
                     "feedUrl": "https://smittenkitchen.com/feed/",
                     "siteUrl": "https://smittenkitchen.com/",
                     "description": "Home cooking and approachable recipes.",
@@ -732,6 +835,7 @@
                 },
                 {
                     "title": "Budget Bytes",
+                    "rank": 5,
                     "feedUrl": "https://www.budgetbytes.com/feed/",
                     "siteUrl": "https://www.budgetbytes.com/",
                     "description": "Affordable recipes and meal preparation.",
@@ -739,6 +843,7 @@
                 },
                 {
                     "title": "Bon Appétit",
+                    "rank": 1,
                     "feedUrl": "https://www.bonappetit.com/feed/rss",
                     "siteUrl": "https://www.bonappetit.com/",
                     "description": "Recipes, cooking techniques, and food culture.",
@@ -746,6 +851,7 @@
                 },
                 {
                     "title": "Minimalist Baker",
+                    "rank": 4,
                     "feedUrl": "https://minimalistbaker.com/feed/",
                     "siteUrl": "https://minimalistbaker.com/",
                     "description": "Simple recipes and everyday cooking.",
@@ -753,6 +859,7 @@
                 },
                 {
                     "title": "RecipeTin Eats",
+                    "rank": 3,
                     "feedUrl": "https://www.recipetineats.com/feed/",
                     "siteUrl": "https://www.recipetineats.com/",
                     "description": "Accessible home cooking and practical recipes.",
@@ -764,9 +871,11 @@
             "id": "culture",
             "name": "Culture",
             "preset": "sky",
+            "mood": "teach-me",
             "feeds": [
                 {
                     "title": "The Atlantic",
+                    "rank": 5,
                     "feedUrl": "https://www.theatlantic.com/feed/all/",
                     "siteUrl": "https://www.theatlantic.com/",
                     "description": "Culture, society, and long-form journalism.",
@@ -774,6 +883,7 @@
                 },
                 {
                     "title": "The New Yorker",
+                    "rank": 3,
                     "feedUrl": "https://www.newyorker.com/feed/everything",
                     "siteUrl": "https://www.newyorker.com/",
                     "description": "Literature, culture, essays, and criticism.",
@@ -781,6 +891,7 @@
                 },
                 {
                     "title": "Literary Hub",
+                    "rank": 2,
                     "feedUrl": "https://lithub.com/feed/",
                     "siteUrl": "https://lithub.com/",
                     "iconUrl": "https://cdn.bsky.app/img/avatar/plain/did:plc:lkyhqocxaxemokytpa42ghrc/bafkreiaakpfpnsbe6qhdkepf2hkb5ihwbffj62624tnuvcyd4u7fvk6t3m",
@@ -789,6 +900,7 @@
                 },
                 {
                     "title": "The Marginalian",
+                    "rank": 4,
                     "feedUrl": "https://www.themarginalian.org/feed/",
                     "siteUrl": "https://www.themarginalian.org/",
                     "description": "Philosophy, literature, art, and science.",
@@ -796,6 +908,7 @@
                 },
                 {
                     "title": "Open Culture",
+                    "rank": 1,
                     "feedUrl": "https://www.openculture.com/feed",
                     "siteUrl": "https://www.openculture.com/",
                     "description": "Educational resources, literature, art, and film.",

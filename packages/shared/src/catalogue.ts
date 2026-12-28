@@ -1,6 +1,18 @@
 // The guest catalogue: categories and feeds a signed-out visitor can try. frontpage-sample-feeds.json is the only copy.
 
 import data from '../data/frontpage-sample-feeds.json';
+import type { CategoryColor } from './api';
+
+export const MOODS = [
+    { id: 'feed-me', name: 'Feed Me', color: 'coral' },
+    { id: 'teach-me', name: 'Teach Me Something', color: 'aqua' },
+    { id: 'pretty-things', name: 'Show Me Pretty Things', color: 'rose' },
+    { id: 'have-fun', name: 'Let’s Have Fun', color: 'tangerine' },
+    { id: 'catch-me-up', name: 'Catch Me Up', color: 'leaf' },
+    { id: 'get-nerdy', name: 'Let’s Get Nerdy', color: 'lilac' },
+] as const satisfies readonly { id: string; name: string; color: CategoryColor }[];
+
+export type MoodId = (typeof MOODS)[number]['id'];
 
 export interface GuestFeed {
     title: string;
@@ -10,13 +22,17 @@ export interface GuestFeed {
     iconUrl?: string;
     description: string;
     format: string;
+    /** Its place among its category's feeds, 1 the best; the file's order is what guests see. */
+    rank: number;
 }
 
 export interface GuestCategory {
     id: string;
     name: string;
     preset: string;
+    mood: MoodId;
     feeds: GuestFeed[];
 }
 
-export const CATALOGUE: readonly GuestCategory[] = data.categories;
+// The JSON's strings are typed as plain strings; test/catalogue.test.ts proves every mood is a real one.
+export const CATALOGUE = data.categories as readonly GuestCategory[];
