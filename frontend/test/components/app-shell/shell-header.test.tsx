@@ -8,11 +8,13 @@ import type { ShellView } from '@/components/app-shell/nav-entries';
 import { ShellHeader } from '@/components/app-shell/shell-header';
 import { ShellPathname, ShellProvider } from '@/components/app-shell/shell-context';
 import { withDom } from '../../helpers/dom';
+import { restoreGlobals, setGlobal } from '../../helpers/globals';
 import { path } from '../../helpers/navigation';
 
 withDom();
 
 afterEach(() => {
+    restoreGlobals();
     path.name = '/all';
 });
 
@@ -30,6 +32,29 @@ function renderHeader(sections: ShellView[] = [], tabRoom?: ShellView[]) {
 }
 
 describe('ShellHeader', () => {
+    // A read between the two writes would have the whole page restyled twice.
+    test('is measured once for both of its heights', () => {
+        let reads = 0;
+
+        setGlobal('ResizeObserver', class {
+            constructor(private measure: () => void) {}
+
+            observe(header: HTMLElement) {
+                header.style.position = 'sticky';
+                Object.defineProperty(header, 'offsetHeight', { get: () => ((reads += 1), 64) });
+                this.measure();
+            }
+
+            disconnect() {}
+        });
+        renderHeader();
+
+        const { style } = document.documentElement;
+
+        expect(['--shell-header-h', '--shell-header-box'].map((name) => style.getPropertyValue(name))).toEqual(['64px', '64px']);
+        expect(reads).toBe(1);
+    });
+
     test('holds the logo at the width of its real letters while the wordmark shows on a phone', () => {
         renderHeader();
 

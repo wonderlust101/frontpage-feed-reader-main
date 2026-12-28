@@ -1,5 +1,5 @@
 // The Motion setting's CSS mirror: every reduced-motion rule has a data-motion twin in the same layer with the same
-// body, and every full-motion rule steps aside for the setting, so Reduced does exactly what the OS setting does.
+// body, and every full-motion rule steps aside for the setting, so Reduced does exactly what the OS setting does. And speed.
 
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -105,6 +105,19 @@ function isTwin(candidate: Block, rule: Block, mediaPath: string[]): boolean {
         squash(candidate.body) === squash(rule.body)
     );
 }
+
+describe('speed', () => {
+    // Behind a :has(), `*` has the browser check every element of the page again after each small change: 40ms on Discover on
+    // a slow phone, for every script that streams in. In forced colors it stays: a choice's words all take one color.
+    test('no rule asks :has() and then styles *', () => {
+        const slow = SHEETS.flatMap(({ blocks }) => blocks).filter(({ prelude, path }) =>
+            [...path, prelude].some((part) => part.includes(':has(')) &&
+            selectorsOf(prelude).some((selector) => /(^|[\s>+~])\*$/.test(selector)) &&
+            !path.some((outer) => outer.includes('forced-colors')));
+
+        expect(slow.map(({ prelude, path }) => [...path, prelude].join(' › '))).toEqual([]);
+    });
+});
 
 describe('reduced motion', () => {
     test('every prefers-reduced-motion: reduce rule has a data-motion twin with the same body', () => {

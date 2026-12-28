@@ -1340,7 +1340,8 @@
             grid-template-columns: 1.35fr 1fr;
             gap: 0.75rem 2rem;
 
-            & > * {
+            /* Each part by its name: ending in `*` after a :has(), it restyled the whole page for every element added to it. */
+            & > :is(.discover-feed, .discover-story, .discover-summary, .discover-foot) {
                 grid-column: 1;
             }
 
