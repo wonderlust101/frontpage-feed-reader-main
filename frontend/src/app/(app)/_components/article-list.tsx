@@ -81,7 +81,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     const counted = isLost || (source.isGuest && !counts) ? undefined : categories;
     const unreadNow = counted && unreadFor(scope, counted);
     const { data: subscriptions } = useQuery(source.subscriptions);
-    const clock = useListClock();
+    const clock = useListClock(query.dataUpdatedAt);
     const { announce } = useFeedbackActions();
     const readerNav = useReaderNavStore();
     // What Show put in this list since it was read.

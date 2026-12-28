@@ -40,7 +40,7 @@ describe('readDiscover', () => {
         process.env.GUEST_SERVER_KEY = KEY;
         api.answer('GET', '/api/guest/discover', { body: { categories: [] } });
 
-        expect(await readDiscover()).toEqual({ categories: [] });
+        expect(await readDiscover()).toEqual({ categories: [], readAt: expect.any(Number) });
         expect(api.requests).toEqual([{ method: 'GET', path: '/api/guest/discover', body: undefined, cookie: null }]);
         expect(keys).toEqual([KEY]);
     });

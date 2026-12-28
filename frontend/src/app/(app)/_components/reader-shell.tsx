@@ -24,7 +24,7 @@ import { CategoryRowsSkeleton } from '@/features/categories/components/category-
 import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
 import { leastUsedField } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, type SidebarSort } from '@/features/categories/sidebar-sort';
-import { readerDayOptions } from '@/features/items/day-groups';
+import { readerDayOptions, type DayOptions } from '@/features/items/day-groups';
 import { dayOptionsCookie } from '@/features/items/day-options';
 import type { ItemScope } from '@/features/items/items-query';
 import { SortMenu } from '@/features/categories/components/sort-menu';
@@ -61,7 +61,7 @@ import { useSidebarRename } from '../_hooks/use-sidebar-rename';
 import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
 import { usePathScope } from '../_hooks/use-reader-list';
 import { ReaderNavStoreProvider, useReaderNav } from '../_lib/reader-nav-store';
-import { ServerClockContext, type ServerClock } from '../_lib/server-clock';
+import { ServerDaysContext } from '../_lib/server-clock';
 import { SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 
 interface ReaderShellLists extends ReaderLists {
@@ -69,7 +69,7 @@ interface ReaderShellLists extends ReaderLists {
     readerKey: string;
     verifyFor: string | null;
     startLayout: PageLayout;
-    clock: ServerClock | null;
+    days: DayOptions | null;
 }
 
 interface ReaderShellProps {
@@ -95,7 +95,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     return (
         <ReaderSession key={initial.readerKey} lists={initial}>
             <LibrarySourceContext value={READER_SOURCE}>
-                <ServerClockContext value={initial.clock}>
+                <ServerDaysContext value={initial.days}>
                     <StartLayoutContext value={initial.startLayout}>
                         <FeedbackProvider>
                             <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
@@ -109,7 +109,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                             </SidebarStoreProvider>
                         </FeedbackProvider>
                     </StartLayoutContext>
-                </ServerClockContext>
+                </ServerDaysContext>
             </LibrarySourceContext>
         </ReaderSession>
     );

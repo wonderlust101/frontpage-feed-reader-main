@@ -15,7 +15,8 @@ import { ArticleList } from '../../../../src/app/(app)/_components/article-list'
 import { seedReaderCache } from '../../../../src/app/(app)/_components/reader-session';
 import { usePageLayout } from '../../../../src/app/(app)/_hooks/use-page-layout';
 import { ReaderNavStoreProvider, useReaderNavStore } from '../../../../src/app/(app)/_lib/reader-nav-store';
-import { ServerClockContext, type ServerClock } from '../../../../src/app/(app)/_lib/server-clock';
+import { ServerDaysContext } from '../../../../src/app/(app)/_lib/server-clock';
+import type { DayOptions } from '../../../../src/features/items/day-groups';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { itemCountsQuery, itemsKey, type ItemScope } from '../../../../src/features/items/items-query';
 import { preferencesQuery } from '../../../../src/features/preferences/preferences-query';
@@ -155,15 +156,16 @@ describe('ArticleList', () => {
     });
 
     describe('with the reader’s zone', () => {
-        const BERLIN: ServerClock = { now: new Date('2026-12-10T12:00:00Z'), options: { timeZone: 'Europe/Berlin', locale: 'en-GB', weekStart: 1 } };
+        const BERLIN: DayOptions = { timeZone: 'Europe/Berlin', locale: 'en-GB', weekStart: 1 };
+        const READ_AT = '2026-12-10T12:00:00Z';
         const LATE = { ...item(1), sortAt: '2026-12-10T11:30:00Z' };
         const LAST_NIGHT = { ...item(2), sortAt: '2026-12-09T20:15:00Z' };
 
-        function served(clock: ServerClock) {
+        function served(days: DayOptions) {
             return (
-                <ServerClockContext value={clock}>
-                    <Session>{list(ALL, settled(page([LATE, LAST_NIGHT])))}</Session>
-                </ServerClockContext>
+                <ServerDaysContext value={days}>
+                    <Session>{list(ALL, settled({ ...page([LATE, LAST_NIGHT]), asOf: READ_AT }))}</Session>
+                </ServerDaysContext>
             );
         }
 

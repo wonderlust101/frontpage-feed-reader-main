@@ -7,6 +7,7 @@ import type { SessionUser } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { expect, test } from 'bun:test';
+import { useEffect } from 'react';
 import { renderToString } from 'react-dom/server';
 import { ReaderVerifyNotice } from '../../../../src/app/(app)/_components/reader-verify-notice';
 import { sessionUserKey } from '../../../../src/lib/query/keys';
@@ -43,4 +44,24 @@ test('it is in the server’s HTML, and makes room for the next note once the re
 
     await waitFor(() => expect(isShown()).toBe(false));
     screen.getByText('What Comes Next');
+});
+
+test('what comes next is drawn once as it is closed, so it never blinks', () => {
+    let mounts = 0;
+
+    function Next() {
+        useEffect(() => void (mounts += 1), []);
+
+        return <p>What Comes Next</p>;
+    }
+
+    const lists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: { preferences: { ...PREFERENCES.preferences, seen: ['tour-front-page' as const] } } };
+
+    render(<ReaderScreen lists={lists} verifyFor={ADA.id}><ReaderVerifyNotice user={ADA} next={<Next />} /></ReaderScreen>);
+    act(() => screen.getByRole('button', { name: 'Dismiss email reminder' }).click());
+
+    expect(isShown()).toBe(false);
+    screen.getByText('What Comes Next');
+    expect(mounts).toBe(1);
+    document.cookie = 'frontpage-verify-dismissed=; max-age=0; path=/';
 });

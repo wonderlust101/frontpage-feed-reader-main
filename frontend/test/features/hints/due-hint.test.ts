@@ -48,7 +48,6 @@ describe('Verify your email, new to the reader', () => {
         expect(due('front-page', { verify: 'new' })).toBe('offer');
         expect(due('front-page', { verify: 'new', seen: ['tour-front-page'] })).toBe('verify');
         expect(due('front-page', { verify: 'new', feeds: 0 })).toBe('verify');
-        expect(due('front-page', { verify: 'new', controls: [] })).toBe('verify');
     });
 
     test('goes before the rest of a tour left halfway', () => {

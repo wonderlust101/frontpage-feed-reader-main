@@ -30,7 +30,7 @@ afterEach(() => {
     api.restore();
 });
 
-const LISTS = Promise.resolve({ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES, sidebarSort: 'yours' as const, readerKey: 'r1', verifyFor: null, startLayout: 'list' as const, clock: null });
+const LISTS = Promise.resolve({ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES, sidebarSort: 'yours' as const, readerKey: 'r1', verifyFor: null, startLayout: 'list' as const, days: null });
 
 // Answers a way to open another page in the same shell.
 async function openShell(pathname: string) {
@@ -116,7 +116,7 @@ function settled<T>(value: T): Promise<T> {
 const FRONT_PAGE = <ReaderListPage scope={{ kind: 'all' }} title="Front Page" color="red" firstPage={settled(null)} unreadOnly={false} />;
 
 function settledShell(startLayout: PageLayout, preferences: Preferences, page = FRONT_PAGE) {
-    const lists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: { preferences }, sidebarSort: 'yours' as const, readerKey: 'r1', verifyFor: null, startLayout, clock: null };
+    const lists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: { preferences }, sidebarSort: 'yours' as const, readerKey: 'r1', verifyFor: null, startLayout, days: null };
 
     return (
         <ReaderShell lists={settled(lists)} account={null}>

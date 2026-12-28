@@ -28,7 +28,6 @@ import { GuestShell } from './_components/guest-shell';
 import { ReaderAccountMenu } from './_components/reader-account-menu';
 import { ReaderShell } from './_components/reader-shell';
 import { ShellFallback } from './_components/shell-fallback';
-import type { ServerClock } from './_lib/server-clock';
 import { GUEST_SECTIONS } from './_lib/shell-sections';
 
 // Neither visitor's pages are for search engines.
@@ -90,7 +89,8 @@ function Reader({ account, children }: { account: ReactNode; children: ReactNode
             preferences,
             sidebarSort: parseSidebarSort(jar.get(SIDEBAR_SORT_COOKIE)?.value),
             startLayout: startLayoutFor(requestHeaders),
-            clock: clockFor(jar.get(DAY_OPTIONS_COOKIE)?.value),
+            // What the lists' days are drawn by, once a visit has told the reader's zone.
+            days: parseDayOptions(jar.get(DAY_OPTIONS_COOKIE)?.value),
             // Without an id (the session check failed), a key of its own: two such renders must never share a cache.
             readerKey: reader?.id ?? `unknown:${crypto.randomUUID()}`,
             // As the front page decides whether to show "Verify your email".
@@ -108,13 +108,6 @@ function Reader({ account, children }: { account: ReactNode; children: ReactNode
 // A new reader starts with pictures on a phone; a tablet counts as a computer.
 function startLayoutFor(requestHeaders: Headers): PageLayout {
     return userAgent({ headers: requestHeaders }).device.type === 'mobile' ? 'media' : 'list';
-}
-
-// What the lists' days and times are drawn by, once a visit has told the reader's zone.
-function clockFor(cookie: string | undefined): ServerClock | null {
-    const options = parseDayOptions(cookie);
-
-    return options && { now: new Date(), options };
 }
 
 // Nothing when the session has ended; the page redirects.

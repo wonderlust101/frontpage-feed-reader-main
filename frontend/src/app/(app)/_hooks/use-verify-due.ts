@@ -26,7 +26,8 @@ export function useVerifyDue(): VerifyNotice | null {
     if (verifyFor === null || saved?.emailVerified || isDismissed)
         return null;
 
-    // The front page's offer was answered on an earlier visit, so the notice has been up since.
+    // The front page's offer was answered on an earlier visit: the notice counts as had, though it stands on the front page
+    // alone and the reader may not have been there since.
     return notice ?? (has('tour-front-page') && !isAnsweredNow ? 'up' : 'new');
 }
 

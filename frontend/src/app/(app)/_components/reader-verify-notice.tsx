@@ -1,7 +1,7 @@
 'use client';
 
 import type { SessionUser } from '@frontpage/shared';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { VerifyEmailNotice } from '@/features/auth/components/verify-email-notice';
 import { useSessionUser } from '@/features/auth/hooks/use-session-user';
 import { useDueHint } from '../_hooks/use-due-hint';
@@ -14,13 +14,14 @@ export function ReaderVerifyNotice({ user, next }: { user: SessionUser; next?: R
     const due = useDueHint({ page: 'front-page' });
     const store = useTourStore();
     const wasUp = useTourState((state) => state.verifyNotice === 'up');
+    const [isClosed, setIsClosed] = useState(false);
     // Take the Tour leaves it where it is.
-    const isUp = !emailVerified && (due === 'verify' || (due === 'tour' && wasUp));
+    const isUp = !emailVerified && !isClosed && (due === 'verify' || (due === 'tour' && wasUp));
 
     useEffect(() => {
         if (isUp)
             store.setState({ verifyNotice: 'up' });
     }, [isUp, store]);
 
-    return isUp ? <VerifyEmailNotice userId={user.id} next={next} /> : next;
+    return isUp ? <VerifyEmailNotice userId={user.id} onClosed={() => setIsClosed(true)} /> : next;
 }
