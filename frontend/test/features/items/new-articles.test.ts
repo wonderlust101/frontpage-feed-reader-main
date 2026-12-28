@@ -2,7 +2,7 @@
 
 import type { ItemListResponse, ItemSummary } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
-import { newArticles, newArticlesSpoken, waitingArticles, withNewArticles } from '../../../src/features/items/new-articles';
+import { newArticleIds, newArticles, newArticlesSpoken, waitingArticles, withNewArticles } from '../../../src/features/items/new-articles';
 
 const AS_OF = '2026-12-27T14:00:00.000Z';
 const BEFORE = '2026-12-27T13:00:00.000Z';
@@ -96,6 +96,15 @@ describe('newArticles', () => {
         expect(waitingArticles(shown, look(many, 'c1'))).toBeNull();
     });
 
+    // It may only be on a page not loaded yet, so there it gets no minute's grace.
+    test('further down than the list is loaded, only one that came after the list was read is new', () => {
+        const shown = list(page([item('a', BEFORE)], 'c1'));
+        const deep = (firstSeenAt: string) => look([item('a', BEFORE), { ...item('n1', '2026-12-27T09:00:00.000Z'), firstSeenAt }], 'c9');
+
+        expect(newArticles(shown, deep('2026-12-27T13:59:30.000Z'))).toBeNull();
+        expect(newArticles(shown, deep(AFTER))).toEqual({ count: 1, hasMore: false });
+    });
+
     test('a look from before the list was read has nothing to add', () => {
         const shown = list(page([item('a', BEFORE)]));
 
@@ -150,6 +159,31 @@ describe('withNewArticles', () => {
         expect(ids(next)).toEqual([['n1', 'd', 'c'], ['b']]);
         expect(next.pages.map((entry) => entry.nextCursor)).toEqual(['c1', 'c9']);
         expect(next.pageParams).toEqual([null, 'c1']);
+    });
+
+    test('a new one further down than the list is loaded takes the list down to it, and as far as the look goes', () => {
+        const shown = list(page([at('d', 12), at('c', 10)], 'c1'));
+        const late = { ...at('n1', 6), firstSeenAt: AFTER };
+
+        expect(ids(withNewArticles(shown, look([at('d', 12), at('c', 10), at('b', 8), late, at('a', 5)], 'c9')))).toEqual([['d', 'c', 'b', 'n1', 'a']]);
+        expect(withNewArticles(shown, look([at('d', 12), late], 'c9')).pages[0]?.nextCursor).toBe('c9');
+        expect(withNewArticles(shown, look([at('d', 12), late])).pages[0]?.nextCursor).toBeNull();
+    });
+
+    test('every article counted is put in, wherever the list, the look and the late ones end', () => {
+        // Every mix of how far each goes, among 12 articles of which each third came late.
+        for (const loaded of [1, 3, 5, 8, 12]) {
+            for (const read of [2, 4, 7, 12]) {
+                const all = Array.from({ length: 12 }, (_, index) => ({ ...at(`a${index}`, 13 - index), ...(index % 3 === 1 && { firstSeenAt: AFTER }) }));
+                const had = all.filter((_, index) => index % 3 !== 1).slice(0, loaded);
+                const shown = list(page(had.slice(0, 2), had.length > 2 ? 'c1' : loaded < 8 ? 'c2' : null), ...(had.length > 2 ? [page(had.slice(2), loaded < 8 ? 'c2' : null)] : []));
+                const later = look(all.slice(0, read), read < 12 ? 'c9' : null);
+                const after = ids(withNewArticles(shown, later)).flat();
+
+                expect(newArticleIds(shown, later).filter((id) => !after.includes(id)), `${loaded} loaded, ${read} read`).toEqual([]);
+                expect(after, `${loaded} loaded, ${read} read`).toEqual(all.map(({ id }) => id).filter((id) => after.includes(id)));
+            }
+        }
     });
 
     // The server orders by finer times than it sends, so two in one millisecond can come in either order.

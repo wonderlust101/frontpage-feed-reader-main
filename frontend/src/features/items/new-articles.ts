@@ -36,32 +36,37 @@ export function newArticleIds(list: ListData, look: ItemListResponse): string[] 
     if (asOf === undefined || Date.parse(look.asOf) <= Date.parse(asOf))
         return [];
 
-    const since = Date.parse(asOf) - SAVING_MS;
     const shown = shownIds(list);
+    // Further down than the list is loaded, one saved as it was read may only be on a page to come: no minute's grace there.
+    const since = (item: ItemSummary) => Date.parse(asOf) - (isPastLoaded(item, list) ? 0 : SAVING_MS);
 
-    return look.items.filter((item) => !item.isRead && !shown.has(item.id) && Date.parse(item.firstSeenAt) > since).map((item) => item.id);
+    return look.items.filter((item) => !item.isRead && !shown.has(item.id) && Date.parse(item.firstSeenAt) > since(item)).map((item) => item.id);
 }
 
 // The list with the look's articles in their places. What the list had stays, as it is there: it may have been marked since.
+// A new one further down than the list is loaded takes it as far as the look goes, so that every one counted is put in.
 // A list loaded further than the look reads ends with it, and Load more goes on from there: past it there may be late
 // articles nobody has counted, which "Mark as read" would then mark unseen.
 export function withNewArticles(list: ListData, look: ItemListResponse): ListData {
     const shown = shownIds(list);
     const end = look.nextCursor === null ? undefined : look.items.at(-1);
     const pages: ItemListResponse[] = [];
+    const newIds = new Set(newArticleIds(list, look));
+    const goesDeeper = look.items.some((item) => newIds.has(item.id) && isPastLoaded(item, list));
     let added = look.items.filter((item) => !shown.has(item.id));
 
     for (const page of list.pages) {
         const last = page.items.at(-1);
         // One past a page's last article belongs to the next page; past the last page's, Load more brings it.
-        const here = added.filter((item) => page.nextCursor === null || (last !== undefined && !isOlder(item, last)));
+        const takesRest = page.nextCursor === null || (goesDeeper && page === list.pages.at(-1));
+        const here = added.filter((item) => takesRest || (last !== undefined && !isOlder(item, last)));
 
-        if (end && (page.nextCursor === null || (last !== undefined && !isOlder(end, last)))) {
+        if (end && (takesRest || (last !== undefined && !isOlder(end, last)))) {
             pages.push({ ...page, items: merged(page.items, here).filter((item) => !isOlder(item, end)), nextCursor: look.nextCursor });
             break;
         }
 
-        pages.push(here.length === 0 ? page : { ...page, items: merged(page.items, here) });
+        pages.push(here.length === 0 ? page : { ...page, items: merged(page.items, here), nextCursor: takesRest ? null : page.nextCursor });
         added = added.filter((item) => !here.includes(item));
     }
 
@@ -78,6 +83,13 @@ export function newArticlesLabel(news: NewArticles): string {
 
 export function newArticlesSpoken(news: NewArticles): string {
     return `${newArticlesCount(news)} new ${news.count === 1 ? 'article' : 'articles'}`;
+}
+
+function isPastLoaded(item: ItemSummary, list: ListData): boolean {
+    const page = list.pages.at(-1);
+    const last = page?.items.at(-1);
+
+    return page !== undefined && page.nextCursor !== null && last !== undefined && isOlder(item, last);
 }
 
 function shownIds(list: ListData): Set<string> {
