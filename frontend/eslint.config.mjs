@@ -57,7 +57,7 @@ const READER_QUERY_MODULES = ['items/items-query', 'categories/categories-query'
     message: 'Read data through useLibrarySource().',
 }));
 
-const READER_ONLY_FILES = ['reader-shell', 'reader-list-page', 'added-feed'].map((name) => `src/app/(app)/_components/${name}.tsx`).concat(['use-reader-library', 'use-retry-feed', 'use-set-page-layout'].map((name) => `src/app/(app)/_hooks/${name}.ts`));
+const READER_ONLY_FILES = ['reader-shell', 'reader-list-page', 'added-feed'].map((name) => `src/app/(app)/_components/${name}.tsx`).concat(['use-new-articles', 'use-reader-library', 'use-retry-feed', 'use-set-page-layout'].map((name) => `src/app/(app)/_hooks/${name}.ts`));
 
 const eslintConfig = defineConfig([
     ...nextVitals,

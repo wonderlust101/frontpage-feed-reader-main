@@ -732,7 +732,33 @@ describe('ArticleList', () => {
         expect(screen.getAllByRole('article')).toHaveLength(3);
     });
 
+    // Not in the list's box, which some browsers would hang a phone's fixed button from in Cards.
+    test('what goes on top of the list comes before it, and not on an empty one', async () => {
+        const topped = (scope: ItemScope, first: ItemListResponse) => (
+            <ArticleList scope={scope} layout="cards" name="All Items" color={LEMON} firstPage={settled(first)} titleRef={{ current: null }} top={<p>On top</p>} />
+        );
+        const { unmount } = render(topped(ALL, page(articles(1, 2))), { wrapper: Session });
+
+        expect(screen.getByText('On top').nextElementSibling?.className).toBe('article-list');
+        unmount();
+
+        render(topped({ kind: 'category', id: 'empty', slug: 'empty' }, page([])), { wrapper: Session });
+        expect(screen.queryByText('On top')).toBeNull();
+    });
+
+    // Nothing on screen to move, so no button to press.
+    test('an empty list reads itself again when articles are counted in it', async () => {
+        api.answer('GET', '/api/items', { body: page([item(1)]) });
+        renderList({ kind: 'feed', id: 'f-css', slug: 'f-css' }, settled(page([])));
+
+        expect(await screen.findAllByRole('article')).toHaveLength(1);
+        expect(api.requests).toHaveLength(1);
+    });
+
     test('a list with no articles says why, by the list it is', () => {
+        // The counts here say otherwise, so it asks again.
+        api.answer('GET', '/api/items', { body: page([]) });
+
         const { unmount } = render(list({ kind: 'feed', id: 'f-css', slug: 'f-css' }, settled(page([])), 'CSS-Tricks'), { wrapper: Session });
 
         expect(screen.getByRole('heading', { level: 2, name: 'No Articles Yet' })).toBeTruthy();
@@ -829,6 +855,8 @@ describe('ArticleList', () => {
     });
 
     test("an empty feed links to the feed's own website", () => {
+        // The counts here say otherwise, so it asks again.
+        api.answer('GET', '/api/items', { body: page([]) });
         client.setQueryData(subscriptionsQuery.queryKey, {
             subscriptions: [{ ...SUBSCRIPTION_LIST.subscriptions[0]!, siteUrl: 'https://css-tricks.com' }, ...SUBSCRIPTION_LIST.subscriptions.slice(1)],
         });
@@ -838,6 +866,8 @@ describe('ArticleList', () => {
     });
 
     test('an empty broken feed says it will fill once fixed, with no timing promise or site link', () => {
+        // The counts here say otherwise, so it asks again.
+        api.answer('GET', '/api/items', { body: page([]) });
         client.setQueryData(subscriptionsQuery.queryKey, {
             subscriptions: [{ ...SUBSCRIPTION_LIST.subscriptions[0]!, siteUrl: 'https://css-tricks.com', health: 'error' as const }, ...SUBSCRIPTION_LIST.subscriptions.slice(1)],
         });
@@ -1167,6 +1197,8 @@ describe('ArticleList in Cards', () => {
 
     // H31: an empty page is its empty state, with no list of cards.
     test('an empty list in Cards says why and draws no list', () => {
+        // The counts here say otherwise, so it asks again.
+        api.answer('GET', '/api/items', { body: page([]) });
         cards(CSS_FEED, page([]), 'CSS-Tricks');
 
         expect(screen.getByRole('heading', { level: 2, name: 'No Articles Yet' })).toBeTruthy();

@@ -7,6 +7,7 @@ import Link from 'next/link';
 import type { MouseEvent, ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import type { RowTime } from '../day-groups';
+import { NewMark } from './new-mark';
 
 // Where an article's title goes: the reader, or (an item with nothing to read) its site, in a new tab.
 export type ArticleTarget = { kind: 'reader'; href: Route } | { kind: 'site'; href: string; site: string };
@@ -66,7 +67,7 @@ const FOCUS_SCROLL_MARGIN =
 
 // A title link stretched over its whole row.
 export const TITLE_LINK =
-    "decoration-ink decoration-[3px]! underline-offset-4! [@media(hover:hover)]:group-has-[h3_a:hover]:underline after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:shadow-none! focus-visible:outline-none!";
+    "decoration-ink decoration-[3px]! underline-offset-4! hover:underline after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:shadow-none! focus-visible:outline-none!";
 
 export function ArticleRow({ item, time, target, hasOriginal, onOpen, status, actions, children }: ArticleRowProps) {
     return (
@@ -99,6 +100,7 @@ export function ArticleRowTime({ time, status, className = '' }: { time: RowTime
             <time dateTime={time.dateTime} title={time.full} className="text-meta whitespace-nowrap text-muted @max-[34em]:whitespace-normal">
                 {time.label}
             </time>
+            {time.isNew && <NewMark drops="column" />}
         </span>
     );
 }
@@ -109,7 +111,10 @@ export function BylineTime({ time, status, className }: { time: RowTime; status?
     return (
         <span data-lead aria-hidden="true" title={time.full} className={`${className} items-center gap-2 font-normal whitespace-nowrap`}>
             {status}
-            <span className="text-meta text-muted">{time.label}</span>
+            <span className="text-meta text-muted">
+                {time.label}
+                {time.isNew && <NewMark />}
+            </span>
         </span>
     );
 }

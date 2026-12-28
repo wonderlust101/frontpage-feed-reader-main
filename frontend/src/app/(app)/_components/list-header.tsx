@@ -62,6 +62,12 @@ export interface RenameFieldProps {
     onRefused: (draft: string, error: string) => void;
 }
 
+export interface MarkReadProps {
+    scope: ItemScope;
+    name: string;
+    unreadOnly: boolean;
+}
+
 interface ListHeaderProps {
     scope: ItemScope;
     title: string;
@@ -76,10 +82,12 @@ interface ListHeaderProps {
     // The list's "Unread" filter, at the toolbar's start; `filtered` while it is on.
     filter?: ReactNode;
     filtered?: boolean;
+    // "Mark N as read", from a page whose list can be missing articles.
+    MarkRead?: ComponentType<MarkReadProps>;
 }
 
 export function ListHeader(props: ListHeaderProps) {
-    const { scope, title: initialTitle, color: initialColor, menu, RenameField, titleRef, filter, filtered = false } = props;
+    const { scope, title: initialTitle, color: initialColor, menu, RenameField, titleRef, filter, filtered = false, MarkRead = MarkAllRead } = props;
     const { status = null } = props;
     const source = useLibrarySource();
     const { title, color } = useListTitle(scope, { title: initialTitle, color: initialColor });
@@ -104,6 +112,8 @@ export function ListHeader(props: ListHeaderProps) {
     const counted = counts && categories && (isQuietFeed ? 'No articles in the last 30 days' : countsLine(unread, totalFor(scope, counts), { filtered }));
     // The line's text stays countsLine's; only its "N unread" start is set in bold ink.
     const unreadLead = `${unread.toLocaleString()} unread`;
+    // "All caught up" and its total, which a narrow header leaves out: on two lines it would push the list down.
+    const [caughtUp, caughtUpTotal] = counted?.split(' · ') ?? [];
     const afterUnread = unread > 0 && counted?.startsWith(unreadLead) ? counted.slice(unreadLead.length) : null;
 
     if (isLost && !wasLost)
@@ -228,7 +238,8 @@ export function ListHeader(props: ListHeaderProps) {
                                     </>
                                 ) : (
                                     <span ref={caughtUpRef} className="inline-block origin-left">
-                                        {counted}
+                                        {caughtUp}
+                                        {caughtUpTotal && <span className="@max-[20em]:hidden"> · {caughtUpTotal}</span>}
                                     </span>
                                 )}
                                 {staleEnding && (
@@ -266,7 +277,7 @@ export function ListHeader(props: ListHeaderProps) {
                     {/* It takes the free space, so its "from" note drops under the group before mark read leaves the line. */}
                     <LayoutSwitcher scope={scope} className="min-w-min! flex-[1_1_0%] max-sm:hidden [&_[role=radiogroup]]:h-9 pointer-coarse:[&_[role=radiogroup]]:h-11" />
                     <span className="ml-auto flex min-h-9 items-center">
-                        <MarkAllRead scope={scope} name={title} />
+                        <MarkRead scope={scope} name={title} unreadOnly={filtered} />
                     </span>
                 </div>
                 <div ref={setFooter} className="col-start-1 row-start-1 flex flex-wrap content-end items-end justify-end gap-x-3.5 gap-y-1 empty:hidden" />

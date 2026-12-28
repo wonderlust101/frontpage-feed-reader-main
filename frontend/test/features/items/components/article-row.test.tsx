@@ -59,6 +59,18 @@ function menu() {
 }
 
 describe('ArticleRow', () => {
+    test('an article Show put in says New by its time, in the time cell and in the mid-width line', () => {
+        const row = (isNew: boolean) => (
+            <ul><ArticleRow item={item()} time={{ ...TIME, isNew }} target={READER} hasOriginal onOpen={undefined}>{BYLINE}</ArticleRow></ul>
+        );
+        const { container, rerender } = render(row(true));
+
+        expect(container.querySelector('time')?.parentElement?.textContent).toBe('2h ago · New');
+        expect(container.querySelector('[data-lead]')?.textContent).toBe('2h ago · New');
+        rerender(row(false));
+        expect(container.textContent).not.toContain('New');
+    });
+
     test('the title links to the reader in the same tab', () => {
         renderRow();
 
@@ -253,9 +265,8 @@ describe('ArticleRow', () => {
         const link = screen.getByRole('link', { name: /Styling scrollbars/ });
 
         expect([...link.classList].filter((name) => name.startsWith('group-hover:'))).toEqual([]);
-        // Gated on hover-capable devices: on touch, :hover sticks after a tap.
-        expect([...link.classList].filter((name) => name.startsWith('group-has-[h3_a:hover]:'))).toEqual([]);
-        expect([...link.classList].some((name) => name.startsWith('[@media(hover:hover)]:group-has-[h3_a:hover]:'))).toBe(true);
+        // Tailwind's own hover is only for a pointer that can hover: on touch, :hover sticks after a tap.
+        expect([...link.classList]).toContain('hover:underline');
     });
 
     // Every density puts the time on its own line above the title (wide rows: in its column), so there is one time.

@@ -95,7 +95,7 @@ export function NavRow(props: NavRowProps) {
     // focus). Keyboard focus on the row keeps the count, the number being decided on: Shift+F10 opens the menu.
     const countToneClasses = isCountLost ? 'shadow-none outline-[1.5px] -outline-offset-[1.5px] outline-meta outline-dashed text-ink-2' : isCurrent ? 'bg-workspace text-ink' : 'bg-ink/8 text-ink-2';
     const countHidingClasses = menu
-        ? 'pointer-fine:group-hover/row:invisible pointer-fine:group-has-[:popover-open]/row:invisible pointer-fine:group-has-[.row-menu-trigger:focus-visible]/row:invisible'
+        ? 'pointer-fine:group-hover/row:invisible pointer-fine:row-menu-open:invisible pointer-fine:row-menu-focus:invisible'
         : '';
     // The pointer is on a row just saved or filed onto, so for that moment "⋯" waits for a hover or focus of its own,
     // and "Saved" or "Filed" shows.
@@ -103,7 +103,7 @@ export function NavRow(props: NavRowProps) {
         ? 'pointer-fine:hover:opacity-100 pointer-fine:focus-within:opacity-100'
         : 'pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-within:opacity-100';
     const savedHidingClasses = menu
-        ? 'pointer-fine:group-has-[.row-menu-trigger:hover]/row:invisible pointer-fine:group-has-[.row-menu-trigger:focus-visible]/row:invisible pointer-fine:group-has-[:popover-open]/row:invisible'
+        ? 'pointer-fine:row-menu-hover:invisible pointer-fine:row-menu-focus:invisible pointer-fine:row-menu-open:invisible'
         : '';
     // A fixed width, so the counts line up down the list.
     const countClasses = `relative ml-auto min-w-11 flex-none rounded-full @max-[19rem]:ml-0 px-2 text-center font-display text-meta leading-[max(1.5rem,1.35em)] font-semibold ${saved ? 'text-ink-2' : countToneClasses} ${saved ? savedHidingClasses : countHidingClasses}`;
@@ -192,7 +192,7 @@ export function NavRow(props: NavRowProps) {
                 <div className="absolute top-0 right-1 flex h-11 items-center lg:h-10">{undo}</div>
             ) : (
                 menu && (
-                    <div className={`absolute top-0 right-1 flex h-11 items-center lg:h-10 pointer-fine:opacity-0 pointer-fine:group-has-[:popover-open]/row:opacity-100 ${menuRevealClasses}`}>
+                    <div className={`absolute top-0 right-1 flex h-11 items-center lg:h-10 pointer-fine:opacity-0 pointer-fine:row-menu-open:opacity-100 ${menuRevealClasses}`}>
                         {menu}
                     </div>
                 )

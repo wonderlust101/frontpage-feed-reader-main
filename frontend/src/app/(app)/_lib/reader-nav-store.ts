@@ -1,7 +1,8 @@
-// Where the reader came from (so Back can go back in history), the article a step went to (its page takes focus), the
-// article Back left (its list row takes focus) and the row a layout change keeps in place. One store per reader, made by the shell.
+// The reader's place across steps (where Back goes, the row that takes focus, the row a layout change holds) and what each
+// list knows of the articles it is missing. One store per reader, made by the shell: opening an article takes its list's page away.
 
 import { createStore } from 'zustand/vanilla';
+import type { ShellCommand } from '@/components/app-shell/search/search-results';
 import { createStoreContext } from '@/lib/store-context';
 
 // The list's href and the article its row opened (by short id, as every article here); each step moves `shortId`
@@ -21,6 +22,20 @@ export interface LayoutAnchor {
     atTop: boolean;
 }
 
+// One reading of a list (its first page's `asOf`) and the articles that arrived since; the list's next reading starts anew.
+export interface ListNews {
+    asOf: string;
+    // How many articles the reader had, all lists together, as this one was read. null: not known, so any look may find some.
+    total: number | null;
+    // The total its last look that worked was for.
+    lookTotal: number | null;
+    isDismissed: boolean;
+    // The count its button last showed: on Back it is there without coming in, or being read out, again.
+    told: number;
+    // What Show put in, marked New until read.
+    newIds: readonly string[];
+}
+
 export interface ReaderNavState {
     openedFrom: OpenedFrom | null;
     setOpenedFrom: (from: OpenedFrom | null) => void;
@@ -33,9 +48,15 @@ export interface ReaderNavState {
     layoutAnchor: LayoutAnchor | null;
     captureLayoutAnchor: () => void;
     takeLayoutAnchor: () => LayoutAnchor | null;
+    // By the list's query key, hashed.
+    listNews: Readonly<Record<string, ListNews>>;
+    setListNews: (list: string, news: ListNews) => void;
+    // The new articles button on screen, for Ctrl K. null: it isn't up.
+    showNews: ShellCommand | null;
+    setShowNews: (command: ShellCommand | null) => void;
 }
 
-export const { Provider: ReaderNavStoreProvider, useStoreApi: useReaderNavStore } = createStoreContext(createReaderNavStore, 'useReaderNav');
+export const { Provider: ReaderNavStoreProvider, useSelect: useReaderNav, useStoreApi: useReaderNavStore } = createStoreContext(createReaderNavStore, 'useReaderNav');
 
 export function createReaderNavStore() {
     return createStore<ReaderNavState>()((set, get) => ({
@@ -64,6 +85,10 @@ export function createReaderNavStore() {
 
             return anchor;
         },
+        listNews: {},
+        setListNews: (list, news) => set((state) => ({ listNews: { ...state.listNews, [list]: news } })),
+        showNews: null,
+        setShowNews: (command) => set({ showNews: command }),
     }));
 }
 

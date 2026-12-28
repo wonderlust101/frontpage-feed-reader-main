@@ -3,7 +3,7 @@
 
 import { path, trackNavigations } from '../../helpers/navigation';
 import { withDom } from '../../helpers/dom';
-import { render, waitFor } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import AppTemplate from '../../../src/app/(app)/template';
 
@@ -48,6 +48,12 @@ describe('AppTemplate', () => {
         );
 
         await waitFor(() => expect(arrivalIn(container) === 'rise').toBe(true));
+
+        // Over when the page's own move ends, so what shows later on it isn't taken for part of it.
+        fireEvent.animationEnd(container.querySelector('p')!);
+        expect(arrivalIn(container)).toBe('rise');
+        fireEvent.animationEnd(container.querySelector('.page-arrival')!);
+        expect(arrivalIn(container)).toBe('none');
     });
 
     test("a list taking its skeleton's place fades in; content that was there from the start does not", async () => {

@@ -33,7 +33,7 @@ export function SettingLine({ name, help, place = 'side', children }: SettingLin
                         {help}
                     </p>
                 </div>
-                <div className="min-w-0 @min-[32em]/line:group-has-[[data-quiet-bar]]/line:mt-0.5">{children(ids)}</div>
+                <div className="min-w-0 @min-[32em]/line:line-quiet:mt-0.5">{children(ids)}</div>
             </div>
         </div>
     );

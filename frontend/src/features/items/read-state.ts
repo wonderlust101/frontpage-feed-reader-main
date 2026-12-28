@@ -8,7 +8,7 @@ import type { ScopeIds } from './items-query';
 // How far a feed's unread count moves; its category comes along so the sidebar can move that too.
 export interface UnreadShift { feedId: string; categoryId: string | null; by: number }
 
-type ListData = InfiniteData<ItemListResponse, string | null>;
+export type ListData = InfiniteData<ItemListResponse, string | null>;
 
 export function withReadMarks(data: ListData, ids: ReadonlySet<string>, isRead: boolean): ListData {
     return withRows(data, (item) => ids.has(item.id), isRead);

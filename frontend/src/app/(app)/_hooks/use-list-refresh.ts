@@ -27,11 +27,15 @@ export function useListRefresh(): ListRefresh {
         const newId = Date.now();
 
         // Load more failing says so at the list's end, and a first page that never came has its own card.
-        // Load more working leaves the first page as old as it was.
+        // Load more working leaves the first page as old as it was, and so does marking an article; new articles put in the
+        // list bring a newer one.
         if (action.type === 'error' && from && !query.state.fetchMeta?.fetchMore)
             setFailed((before) => ({ hash: query.queryHash, id: before?.id ?? newId, from }));
-        else if (action.type === 'success' && !action.manual && !query.state.fetchMeta?.fetchMore)
-            setFailed(null);
+        else if (action.type === 'success') {
+            const isPart = action.manual || query.state.fetchMeta?.fetchMore;
+
+            setFailed((before) => (isPart && (before?.hash !== query.queryHash || before.from === from) ? before : null));
+        }
     }), [cache]);
 
     return {

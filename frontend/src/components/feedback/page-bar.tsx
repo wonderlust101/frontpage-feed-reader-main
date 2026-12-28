@@ -34,7 +34,7 @@ export function PageBar({ tone = 'warning', icon, title, children, retry, onClos
                 {/* Try Again drops under the words when they need the room; × stays at the end. */}
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1.5">
                     <p className="min-w-0 flex-[1_1_9.5em] @min-[40em]:flex @min-[40em]:items-baseline @min-[40em]:gap-3.5">
-                        <b className="block whitespace-nowrap type-status">{title}</b> <span className="text-quiet">{children}</span>
+                        <b className="block whitespace-nowrap type-status">{title}</b> <span className="page-bar-rest text-quiet">{children}</span>
                     </p>
                     {retry && (
                         <TryAgainButton

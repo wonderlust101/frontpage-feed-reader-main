@@ -7,7 +7,7 @@ import { RequestError } from '../api/browser';
 import { endSession } from '../full-page-load';
 import { ITEM_KEY, ITEMS_KEY, type ListKey } from './keys';
 
-const STALE_MS = 30_000;
+export const STALE_MS = 30_000;
 
 // A read that fails for a reason that can pass (a 5xx, a dropped connection) is tried this many more times. Offline it
 // fails at once, so the reader sees why without waiting out the retries.

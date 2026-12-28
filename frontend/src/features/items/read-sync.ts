@@ -1,30 +1,44 @@
 // A read change as the reader's other tabs hear it (ids and scopes, never content), and how any tab lays one, its own
 // or another's, over its cached lists and articles.
 
-import type { FeedItemCount, ItemListResponse, ItemResponse } from '@frontpage/shared';
-import type { InfiniteData, QueryClient } from '@tanstack/react-query';
-import { ITEM_KEY, ITEMS_KEY } from '@/lib/query/keys';
+import type { FeedItemCount, ItemListResponse, ItemResponse, ItemSummary } from '@frontpage/shared';
+import type { QueryClient } from '@tanstack/react-query';
+import { ITEM_KEY, ITEMS_KEY, NEW_ITEMS_KEY } from '@/lib/query/keys';
 import type { ScopeIds } from './items-query';
-import { isInScope, withItemRead, withReadMarks, withScopeRead } from './read-state';
+import { isInScope, withItemRead, withReadMarks, withScopeRead, type ListData } from './read-state';
 
-// `feeds`: the server's counts for the feeds it changed. `reload`: what changed can't be told (an Undo of mark all).
+// `feeds`: the server's counts for the feeds it changed. `asOf`: it marked what it had by then. `reload`: what changed can't be told (an Undo of mark all).
 export type ReadChange =
     | { kind: 'marked'; itemIds: string[]; isRead: boolean; feeds: FeedItemCount[] }
-    | { kind: 'scope'; scope: ScopeIds; feeds: FeedItemCount[] }
+    | { kind: 'scope'; scope: ScopeIds; feeds: FeedItemCount[]; asOf?: string }
     | { kind: 'reload' };
-
-type ListData = InfiniteData<ItemListResponse, string | null>;
 
 export function markCachedItems(client: QueryClient, itemIds: Iterable<string>, isRead: boolean): void {
     const ids = new Set(itemIds);
 
     client.setQueriesData<ListData>({ queryKey: ITEMS_KEY }, (data) => data && withReadMarks(data, ids, isRead));
+    // New articles read elsewhere aren't news.
+    client.setQueriesData<ItemListResponse>(
+        { queryKey: NEW_ITEMS_KEY },
+        (page) => page && withReadMarks({ pages: [page], pageParams: [null] }, ids, isRead).pages[0],
+    );
     client.setQueriesData<ItemResponse>({ queryKey: ITEM_KEY }, (response) => response && withItemRead(response, ids, isRead));
 }
 
 export function markCachedScope(client: QueryClient, scope: ScopeIds): void {
     client.setQueriesData<ListData>({ queryKey: ITEMS_KEY }, (data) => data && withScopeRead(data, scope));
     client.setQueriesData<ItemResponse>({ queryKey: ITEM_KEY }, (response) => response && withItemRead(response, idsInScope(response, scope), true));
+}
+
+// The new articles of a list the server has marked: those it had by `asOf` are news no more. Only once it answers, since
+// marking the list on screen leaves the ones that came after it.
+export function markCachedLooks(client: QueryClient, scope: ScopeIds, asOf: string): void {
+    const isMarked = (item: ItemSummary) => isInScope(item, scope) && Date.parse(item.firstSeenAt) < Date.parse(asOf);
+
+    client.setQueriesData<ItemListResponse>(
+        { queryKey: NEW_ITEMS_KEY },
+        (look) => look && { ...look, items: look.items.map((item) => (isMarked(item) ? { ...item, isRead: true } : item)) },
+    );
 }
 
 // shortcut: a neighbour carries its feed but not its category, so a category's mark-all leaves neighbours as they were
@@ -57,7 +71,7 @@ export function isReadChange(value: unknown): value is ReadChange {
     if (value.kind === 'marked')
         return 'itemIds' in value && isStringList(value.itemIds) && 'isRead' in value && typeof value.isRead === 'boolean';
 
-    return value.kind === 'scope' && 'scope' in value && isScope(value.scope);
+    return value.kind === 'scope' && 'scope' in value && isScope(value.scope) && (!('asOf' in value) || typeof value.asOf === 'string');
 }
 
 function isStringList(value: unknown): value is string[] {

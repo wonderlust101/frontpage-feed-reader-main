@@ -23,6 +23,8 @@ export interface RowTime {
     label: string;
     dateTime: string;
     full: string;
+    // Put in by the new articles button, and not read yet.
+    isNew?: boolean;
 }
 
 const DAY_MS = 86_400_000;

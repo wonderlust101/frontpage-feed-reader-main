@@ -7,6 +7,7 @@ import type { Subscription } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
 import { use, useEffect, useRef, useState } from 'react';
 import { isWebUrl } from '@/lib/web-url';
+import { useArticleCheck } from '../_hooks/use-article-check';
 import { useCanonicalAddress } from '../_hooks/use-canonical-address';
 import { useRetryFeed } from '../_hooks/use-retry-feed';
 import { feedStatus, type FeedStatus } from '../_lib/feed-status';
@@ -15,9 +16,11 @@ import { useSidebarStore } from '../_lib/sidebar-store';
 import { AddFeedContext } from './add-feed';
 import { FeedProblemBox } from './feed-problem-box';
 import { ListFrame, type ListPageProps } from './list-frame';
+import { NewArticles } from './new-articles';
 import { PageMenu } from './page-menu';
 import { PageRename } from './page-rename';
 import { QuietNote } from './quiet-note';
+import { ReaderMarkAllRead } from './reader-mark-all-read';
 
 export function ReaderListPage(props: ListPageProps) {
     const { scope } = props;
@@ -27,6 +30,7 @@ export function ReaderListPage(props: ListPageProps) {
     const openAddFeed = use(AddFeedContext);
 
     useCanonicalAddress(scope, null);
+    useArticleCheck();
 
     const { data: subscriptions } = useQuery(source.subscriptions);
     const subscription = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
@@ -110,8 +114,10 @@ export function ReaderListPage(props: ListPageProps) {
             {...props}
             menu={(menu) => <PageMenu scope={scope} {...menu} />}
             RenameField={PageRename}
+            MarkRead={ReaderMarkAllRead}
             status={status}
             notices={notices}
+            ListTop={NewArticles}
         />
     );
 }

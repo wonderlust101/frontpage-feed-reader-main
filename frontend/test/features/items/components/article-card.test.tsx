@@ -136,6 +136,16 @@ describe('ArticleCard', () => {
         expect(container.querySelector('p')).toBeNull();
     });
 
+    test('an article Show put in says New after its time', () => {
+        const { container } = render(
+            <ul>
+                <ArticleCard item={item()} time={{ ...TIME, isNew: true }} target={{ kind: 'reader', href: READER_HREF }} hasOriginal variant="band" picture={null} />
+            </ul>,
+        );
+
+        expect(container.querySelector('time')?.parentElement?.textContent).toBe(`${TIME.label} · New`);
+    });
+
     test('with no feed line (a feed\'s own page) its box is empty', () => {
         const { container } = render(
             <ul>
