@@ -1,6 +1,7 @@
 // Leaving a selection or select mode, with focus going somewhere that is still on the page.
 
 import { useEffect, useEffectEvent } from 'react';
+import { useTourState } from '../../../_lib/tour-store';
 import { focusLibraryRow } from '../_lib/focus-library-row';
 import { useSettings, useSettingsStore } from '../_lib/settings-store';
 
@@ -8,6 +9,7 @@ export function useSelectMode() {
     const settings = useSettingsStore();
     const { actions } = settings.getState();
     const isSelecting = useSettings((state) => state.isSelecting);
+    const isTouring = useTourState((state) => state.tour.kind === 'running');
 
     // The bar (and its Clear) goes away, so focus returns to the row last picked, or else the header's box or the search.
     function clearSelection() {
@@ -48,11 +50,12 @@ export function useSelectMode() {
     }
 
     // Escape leaves select mode, unless it belongs to a menu, sheet or dialog, or to a field (which keeps its own Escape).
-    // Heard on the document: a row ticked by a tap leaves focus outside the manager.
+    // Heard on the document: a row ticked by a tap leaves focus outside the manager. A tour ends with it instead, and puts
+    // back only what was its own.
     const leaveOnEscape = useEffectEvent((event: KeyboardEvent) => {
         const target = event.target instanceof Element ? event.target : null;
 
-        if (event.key === 'Escape' && !event.defaultPrevented && !target?.closest('[popover], dialog, input:not([type="checkbox"]), textarea, select'))
+        if (event.key === 'Escape' && !event.defaultPrevented && !isTouring && !target?.closest('[popover], dialog, input:not([type="checkbox"]), textarea, select'))
             setSelecting(false);
     });
 

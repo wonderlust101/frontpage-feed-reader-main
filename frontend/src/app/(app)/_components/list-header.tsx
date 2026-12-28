@@ -214,7 +214,7 @@ export function ListHeader(props: ListHeaderProps) {
                         />
                     </div>
                 )}
-                <span className={`col-start-3 row-start-1 flex items-center ${hiddenWhileRenaming}`}>
+                <span data-tour="page-menu" className={`col-start-3 row-start-1 flex items-center ${hiddenWhileRenaming}`}>
                     {menu(menuArgs)}
                 </span>
                 {/* What the list holds, under its title; a blank line holds its place while the totals load. With no total for

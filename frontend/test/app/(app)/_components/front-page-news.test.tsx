@@ -2,7 +2,7 @@
 
 import '../../../helpers/popover';
 import { nameIgnoringSpaces, withDom } from '../../../helpers/dom';
-import type { Subscription } from '@frontpage/shared';
+import type { PreferencesResponse, Subscription } from '@frontpage/shared';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { FollowButton } from '../../../../src/app/(app)/_components/follow-button';
@@ -30,11 +30,14 @@ afterEach(() => {
     api.restore();
 });
 
+// Discover's tip is closed, or a follow there would save that too.
+const SEEN: PreferencesResponse = { preferences: { ...PREFERENCES.preferences, seen: ['tip-discover'] } };
+
 const NASA = subscription('s-nasa', 'f-nasa', 'NASA', 'design');
 
 function Screen({ followed }: { followed: Subscription[] }) {
     return (
-        <ReaderScreen lists={{ categories: CATEGORY_LIST, subscriptions: { subscriptions: followed }, preferences: PREFERENCES }}>
+        <ReaderScreen lists={{ categories: CATEGORY_LIST, subscriptions: { subscriptions: followed }, preferences: SEEN }}>
             <FrontPageNews />
             <FollowButton feed={{ id: 'f-nasa', title: 'NASA' }} />
         </ReaderScreen>

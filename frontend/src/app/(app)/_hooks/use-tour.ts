@@ -4,20 +4,25 @@
 // (tour-state.ts) say what comes of that; what is over is saved to the account.
 
 import type { Hint } from '@frontpage/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import type { Route } from 'next';
+import { FEEDS_NEEDED } from '@/features/hints/due-hint';
 import { seenAfter, tourReducer, type TourEvent } from '@/features/hints/tour-state';
+import type { TipPage } from '@/features/hints/tips';
 import { HINT_OF, type NextStop, type TourPage, type TourStop } from '@/features/hints/tour-steps';
 import { useSeen } from '@/features/preferences/hooks/use-seen';
+import { READER_SOURCE } from '../_lib/reader-source';
 import { firstStory } from '../_lib/tour-pages';
 import { useTourState, useTourStore } from '../_lib/tour-store';
 
-// The pages the tour goes on to after the front page. Discover and Subscriptions join once their steps are drawn.
-const STOPS: readonly NextStop[] = ['article'];
+// The pages the tour goes on to after the front page.
+const STOPS: readonly NextStop[] = ['article', 'discover', 'subscriptions'];
 
 const ALL_PAGES: readonly TourStop[] = ['front-page', ...STOPS];
 
 export function useTour() {
     const store = useTourStore();
+    const client = useQueryClient();
     const { tour, done, isWhole, finished, story, ended } = useTourState((state) => state);
     const { has, mark } = useSeen();
 
@@ -25,13 +30,17 @@ export function useTour() {
     function send(event: TourEvent) {
         const before = store.getState();
         const hint = seenAfter(before.tour, event);
-        const over = hint ? [hint] : [];
 
-        store.setState({ tour: tourReducer(before.tour, event), done: null, finished: [...before.finished, ...over], ended: [...before.ended, ...over] });
+        store.setState({ tour: tourReducer(before.tour, event), done: null, finished: hint ? [...before.finished, hint] : before.finished });
 
-        // Not saved, it is still over for this visit.
         if (hint)
-            void mark(hint);
+            remember(hint);
+    }
+
+    // Not saved, it is still over for this visit.
+    function remember(hint: Hint) {
+        store.setState(({ ended }) => ({ ended: [...ended, hint] }));
+        void mark(hint);
     }
 
     function isSeen(hint: Hint): boolean {
@@ -40,11 +49,21 @@ export function useTour() {
 
     // On from a step, or past a page with none: `controls` as they were before it was done.
     function next(controls: readonly string[]) {
-        const now = store.getState();
-        const isWanted = (stop: NextStop) => now.isWhole || !isSeen(HINT_OF[stop]);
-        const canReach = (stop: NextStop) => stop !== 'article' || now.story !== null || firstStory() !== null;
+        const isWanted = (stop: NextStop) => store.getState().isWhole || !isSeen(HINT_OF[stop]);
 
-        send({ type: 'next', controls, stops: STOPS.filter((stop) => isWanted(stop) && canReach(stop)), changed: false });
+        send({ type: 'next', controls, stops: STOPS.filter((stop) => isWanted(stop) && canReach(stop)), changed: store.getState().hasMoved });
+    }
+
+    // Whether the tour has something to show there.
+    function canReach(stop: NextStop): boolean {
+        switch (stop) {
+            case 'article':
+                return store.getState().story !== null || firstStory() !== null;
+            case 'subscriptions':
+                return (client.getQueryData(READER_SOURCE.subscriptions.queryKey)?.subscriptions.length ?? 0) >= FEEDS_NEEDED.subscriptions;
+            default:
+                return true;
+        }
     }
 
     return {
@@ -65,7 +84,7 @@ export function useTour() {
             store.setState({ isWhole: true, finished: [] });
             send({ type: 'start', page: 'front-page' });
         },
-        leave: (page: TourPage | null, hasOpenedStory: boolean) => {
+        leave: (page: TourStop | null, hasOpenedStory: boolean) => {
             const pending = store.getState().done;
 
             // Done, but still saying so: the reader isn't asked to do it again.
@@ -78,6 +97,8 @@ export function useTour() {
         },
         // The guide couldn't be loaded: no tour runs or is offered for this visit, and the account isn't told.
         giveUp: () => store.setState({ tour: { kind: 'idle' }, done: null, ended: ALL_PAGES.map((page) => HINT_OF[page]) }),
+        // Got It, or doing what the tip says.
+        closeTip: (page: TipPage) => remember(HINT_OF[page]),
         // Each page of the tour, and whether it is done; not the ones passed over. `upTo`: the page about to be asked for,
         // none at the goodbye.
         pages: (upTo: TourStop | null) => {

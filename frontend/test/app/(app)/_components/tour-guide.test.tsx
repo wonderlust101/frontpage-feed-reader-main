@@ -4,12 +4,12 @@ import { bubble, bubbleSays, bubbleTitle, hideTour, opened, openPage, press, sav
 import { navigations } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import type { Hint } from '@frontpage/shared';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import { useTour } from '../../../../src/app/(app)/_hooks/use-tour';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { resetMedia, setMedia } from '../../../helpers/media';
-import { PREFERENCES } from '../../../helpers/reader';
+import { CATEGORY_LIST, PREFERENCES, subscription } from '../../../helpers/reader';
 
 withDom();
 
@@ -17,6 +17,9 @@ let api: ApiStub;
 
 const STEP_DONE_MS = 1400;
 const STOPPED_MS = 6000;
+
+// The stops after the article.
+const ALL_BUT_READING: Hint[] = ['tip-discover', 'tour-subscriptions'];
 
 const text = () => bubble()?.textContent ?? '';
 const later = (ms: number) => act(() => Bun.sleep(ms));
@@ -86,7 +89,7 @@ describe('a page’s steps', () => {
         await use('category-actions');
 
         expect(bubbleTitle()).toBe('That’s It!');
-        expect(bubbleSays()).toBe('That’s It!');
+        await waitFor(() => expect(bubbleSays()).toBe('That’s It!'));
         expect(document.activeElement?.textContent).toBe('Search');
 
         await later(STEP_DONE_MS + 50);
@@ -167,7 +170,7 @@ describe('a page’s steps', () => {
     });
 
     test('the last step done takes the page with it, also when that took its control away', async () => {
-        const page = await openPage(STORY);
+        const page = await openPage(STORY, { seen: ALL_BUT_READING });
 
         await press('Show Me Around');
         await press('Next');
@@ -183,8 +186,8 @@ describe('a page’s steps', () => {
 });
 
 describe('from page to page', () => {
-    async function atTheQuestion() {
-        const page = await openPage('/all');
+    async function atTheQuestion(start: FakePage = {}) {
+        const page = await openPage('/all', start);
 
         await press('Show Me Around');
         await press('Next');
@@ -206,14 +209,14 @@ describe('from page to page', () => {
         await press('Next');
 
         expect(text()).toContain('Next: Reading an Article');
-        expect(screen.getByRole('img', { name: '1 of 2 pages seen' })).toBeDefined();
+        expect(screen.getByRole('img', { name: '1 of 4 pages seen' })).toBeDefined();
         expect([bubble()?.style.left, bubble()?.style.top]).toEqual([left, top]);
         expect(document.activeElement === bubble()).toBe(true);
         expect(saved(api)).toEqual(['tour-front-page']);
         expect(page).toBeDefined();
     });
 
-    test('Show Me opens the first story, and the tour goes on there to its goodbye', async () => {
+    test('Show Me opens the next page, the first story first, and the tour goes on there to its goodbye', async () => {
         const page = await atTheQuestion();
 
         await press('Show Me');
@@ -226,14 +229,47 @@ describe('from page to page', () => {
 
         await press('Next');
         await press('Next');
+        expect(text()).toContain('Next: Discover');
+        expect(screen.getByRole('img', { name: '2 of 4 pages seen' })).toBeDefined();
+
+        await press('Show Me');
+        expect(navigations).toEqual(['/discover']);
+        expect(bubble()).toBeNull();
+
+        await page.at('/discover');
+        expect(text()).toContain('Found Something Good?');
+        expect(text()).toContain('1 of 1');
+        expect(within(bubble()!).getAllByRole('button').map((button) => button.textContent)).toEqual(['End Tour', 'Next']);
+
+        await press('Next');
+        expect(text()).toContain('Last Stop: Subscriptions');
+        expect(screen.getByRole('img', { name: '3 of 4 pages seen' })).toBeDefined();
+
+        await press('Show Me');
+
+        await page.at('/settings/subscriptions');
+        expect(text()).toContain('Change Several at Once');
+
+        await press('Next');
+        await press('Next');
+        await press('Finish');
         expect(text()).toContain('That’s the Whole Tour!');
         expect(text()).toContain('Enjoy your front page.');
-        expect(screen.getByRole('img', { name: '2 of 2 pages seen' })).toBeDefined();
-        expect(saved(api)).toEqual(['tour-front-page', 'tour-article']);
+        expect(screen.getByRole('img', { name: '4 of 4 pages seen' })).toBeDefined();
+        expect(saved(api)).toEqual(['tour-front-page', 'tour-article', 'tip-discover', 'tour-subscriptions']);
 
         await press('Go to My Front Page');
-        expect(navigations).toEqual(['/all']);
+        expect(navigations).toEqual(['/discover', '/settings/subscriptions', '/all']);
         expect(bubble()).toBeNull();
+    });
+
+    test('Subscriptions is not asked about with one feed: there is nothing to change several of', async () => {
+        await openPage('/all', { feeds: 1, hasStories: false, seen: ['tip-discover'] });
+        await press('Show Me Around');
+        await press('Next');
+        await press('Next');
+
+        expect(text()).toContain('That’s the Whole Tour!');
     });
 
     test('That’s Enough says where the tour is, until Close', async () => {
@@ -287,7 +323,7 @@ describe('from page to page', () => {
             await page.at('/feed/css-tricks');
 
             expect(text()).toContain('Next: Reading an Article');
-            expect(screen.getByRole('img', { name: '1 of 2 pages seen' })).toBeDefined();
+            expect(screen.getByRole('img', { name: '1 of 4 pages seen' })).toBeDefined();
 
             await press('Show Me');
             expect(navigations).toEqual([STORY]);
@@ -309,7 +345,7 @@ describe('from page to page', () => {
         });
 
         test('with no story to open it says goodbye there', async () => {
-            const page = await openPage('/all', { hasStories: false });
+            const page = await openPage('/all', { hasStories: false, seen: ALL_BUT_READING });
 
             await press('Show Me Around');
             await press('Next');
@@ -330,7 +366,7 @@ describe('from page to page', () => {
     });
 
     test('a page whose tour was seen before is not asked about', async () => {
-        await openPage('/all', { seen: ['tour-article'] });
+        await openPage('/all', { seen: ['tour-article', ...ALL_BUT_READING] });
         await press('Show Me Around');
         await press('Next');
         await press('Next');
@@ -342,18 +378,18 @@ describe('from page to page', () => {
     });
 
     test('with no story to open the article is not asked about either', async () => {
-        await openPage('/all', { hasStories: false });
+        await openPage('/all', { hasStories: false, seen: ALL_BUT_READING });
         await press('Show Me Around');
         await press('Next');
         await press('Next');
 
         expect(text()).toContain('That’s the Whole Tour!');
-        expect(screen.getByRole('img', { name: '1 of 1 pages seen' })).toBeDefined();
+        expect(screen.getByRole('img', { name: '3 of 3 pages seen' })).toBeDefined();
         expect(saved(api)).toEqual(['tour-front-page']);
     });
 
     test('an article that didn’t load is passed over, and its tour can still be offered', async () => {
-        const page = await atTheQuestion();
+        const page = await atTheQuestion({ seen: ALL_BUT_READING });
 
         await press('Show Me');
         await page.draw({ isLoading: true, isBroken: true });
@@ -362,7 +398,49 @@ describe('from page to page', () => {
 
         await page.draw({ isLoading: false });
         expect(text()).toContain('That’s the Whole Tour!');
-        expect(screen.getByRole('img', { name: '1 of 1 pages seen' })).toBeDefined();
+        expect(screen.getByRole('img', { name: '3 of 3 pages seen' })).toBeDefined();
+        expect(saved(api)).toEqual(['tour-front-page']);
+    });
+});
+
+describe('on Discover', () => {
+    async function atDiscover(start: FakePage = {}) {
+        const page = await openPage('/all', { hasStories: false, ...start });
+
+        await press('Show Me Around');
+        await press('Next');
+        await press('Next');
+        expect(text()).toContain('Next: Discover');
+        await press('Show Me');
+        await page.at('/discover');
+
+        return page;
+    }
+
+    test('following a feed is doing the step: That’s It! stands where the bubble was, and the tour goes on', async () => {
+        const nasa = subscription('s-nasa', 'f-nasa', 'NASA', 'design');
+
+        api.answer('POST', '/api/subscriptions/catalogue', { body: { subscriptions: [nasa], newCategoryIds: [], newSubscriptionIds: ['s-nasa'] } });
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+        await atDiscover();
+
+        const { left, top } = bubble()!.style;
+
+        await act(async () => screen.getByRole('button', { name: /NASA/ }).click());
+        await settle();
+        expect(bubbleTitle()).toBe('That’s It!');
+        expect([bubble()?.style.left, bubble()?.style.top]).toEqual([left, top]);
+        expect(document.querySelectorAll('.hint-bubble')).toHaveLength(1);
+
+        await later(STEP_DONE_MS + 50);
+        expect(text()).toContain('Last Stop: Subscriptions');
+        expect(saved(api)).toEqual(['tour-front-page', 'tip-discover']);
+    });
+
+    test('with no feed left to follow it is passed over', async () => {
+        await atDiscover({ hasFollows: false });
+
+        expect(text()).toContain('Last Stop: Subscriptions');
         expect(saved(api)).toEqual(['tour-front-page']);
     });
 });
@@ -383,7 +461,7 @@ describe('Take the Tour', () => {
         await press('Next');
         await press('Next');
         expect(text()).toContain('Next: Reading an Article');
-        expect(screen.getByRole('img', { name: '1 of 2 pages seen' })).toBeDefined();
+        expect(screen.getByRole('img', { name: '1 of 4 pages seen' })).toBeDefined();
     });
 
     test('with no feeds it shows what there is', async () => {
@@ -400,8 +478,8 @@ describe('Take the Tour', () => {
         await press('Next');
         await press('Next');
 
-        expect(text()).toContain('That’s the Whole Tour!');
-        expect(screen.getByRole('img', { name: '1 of 1 pages seen' })).toBeDefined();
+        expect(text()).toContain('Next: Discover');
+        expect(screen.getByRole('img', { name: '1 of 3 pages seen' })).toBeDefined();
     });
 
     test('starts over when a tour is already showing', async () => {

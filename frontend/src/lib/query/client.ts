@@ -5,7 +5,7 @@ import 'client-only';
 import { QueryCache, QueryClient } from '@tanstack/react-query';
 import { RequestError } from '../api/browser';
 import { endSession } from '../full-page-load';
-import { CATEGORIES_KEY, ITEM_COUNTS_KEY, ITEM_KEY, ITEMS_KEY, type ListKey } from './keys';
+import { CATEGORIES_KEY, ITEM_COUNTS_KEY, ITEM_KEY, ITEMS_KEY, PREFERENCES_KEY, type ListKey } from './keys';
 
 export const STALE_MS = 30_000;
 
@@ -65,12 +65,20 @@ export function holdEndingSession(client: QueryClient): () => void {
 // Asks for a list again (the article lists bring the cached articles along). During a write it is only marked stale,
 // and the next return to the tab reads it.
 export async function reloadList(client: QueryClient, key: ListKey): Promise<void> {
-    const refetchType = client.isMutating() === 0 ? 'active' : 'none';
+    const refetchType = isHeldBack(client, key) ? 'none' : 'active';
 
     await Promise.all([
         client.invalidateQueries({ queryKey: key, refetchType }),
         key === ITEMS_KEY && client.invalidateQueries({ queryKey: ITEM_KEY, refetchType }),
     ]);
+}
+
+// A write of the preferences alone changes nothing in another list: a tip closed by following a feed is saved as the feed's
+// new category is asked for.
+function isHeldBack(client: QueryClient, key: ListKey): boolean {
+    const preferences = client.isMutating({ mutationKey: ['write', PREFERENCES_KEY], exact: true });
+
+    return client.isMutating() > (key === PREFERENCES_KEY ? 0 : preferences);
 }
 
 // Feeds were followed, moved or left: each list holds other articles, and the counts and totals are others. Resolves once

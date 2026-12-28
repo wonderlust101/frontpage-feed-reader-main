@@ -137,6 +137,71 @@ describe('the control', () => {
     });
 });
 
+// Discover has a Follow for each feed.
+describe('of several with that name', () => {
+    let follows: HTMLElement[];
+
+    beforeEach(() => {
+        const list = document.createElement('div');
+
+        list.innerHTML = '<button data-tour="follow">1</button><button data-tour="follow">2</button><button data-tour="follow">3</button>';
+        query('main').append(list);
+        follows = Array.from(list.querySelectorAll('button'));
+        follows.forEach((follow, index) => (follow.getBoundingClientRect = () => new DOMRect(0, index * 100, 10, 10)));
+        inSight();
+    });
+
+    // `which`: the ones on the screen.
+    function inSight(...which: number[]) {
+        const shown = which.map((index) => follows[index]!);
+
+        Object.assign(document, { elementsFromPoint: (_x: number, y: number) => shown.filter((one) => one.getBoundingClientRect().top + 5 === y) });
+    }
+
+    function scroll(...which: number[]) {
+        inSight(...which);
+        window.dispatchEvent(new Event('scroll'));
+    }
+
+    const at = () => [follows.indexOf(last()!.control!) + 1, last()!.sight];
+
+    test('it is the first one in sight, once there is one', () => {
+        watch('follow');
+        expect(at()).toEqual([1, 'away']);
+
+        scroll(1, 2);
+        expect(at()).toEqual([2, 'clear']);
+    });
+
+    test('it stays that one: it goes out of sight with it, and comes back with it', () => {
+        inSight(0, 1);
+        watch('follow');
+        scroll(1, 2);
+        expect(at()).toEqual([1, 'away']);
+
+        scroll(0, 1);
+        expect(at()).toEqual([1, 'clear']);
+    });
+
+    test('the one with the focus goes first: the reader was brought there', () => {
+        follows[1]!.focus();
+        inSight(0, 1);
+        watch('follow');
+
+        expect(at()).toEqual([2, 'clear']);
+    });
+
+    test('the focus on another doesn’t take it along while its own is in sight, but does once that is gone', () => {
+        inSight(0, 1);
+        watch('follow');
+        follows[1]!.focus();
+        expect(at()).toEqual([1, 'clear']);
+
+        scroll(1, 2);
+        expect(at()).toEqual([2, 'clear']);
+    });
+});
+
 describe('whether it can be pointed at', () => {
     test('is away under a bar, or scrolled off the screen', () => {
         under = [query('header')];

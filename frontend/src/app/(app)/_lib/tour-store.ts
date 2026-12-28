@@ -3,7 +3,6 @@
 
 import type { Hint } from '@frontpage/shared';
 import type { Route } from 'next';
-import { createContext } from 'react';
 import { createStore } from 'zustand/vanilla';
 import type { TourState } from '@/features/hints/tour-state';
 import { createStoreContext } from '@/lib/store-context';
@@ -20,13 +19,26 @@ export interface TourStoreState {
     story: Route | null;
     // Over for this visit, whether or not the account could be told.
     ended: readonly Hint[];
+    // Feeds are no longer as they were when the Subscriptions tour began.
+    hasMoved: boolean;
+    // Add Feed is open, with room for its tip.
+    isAddingFeed: boolean;
+    // The reader whose "Verify your email" was still open on the front page as the shell was drawn.
+    verifyFor: string | null;
 }
-
-// The reader's id while their "Verify your email" is still open on the front page; null once it is verified or closed.
-export const UnverifiedContext = createContext<string | null>(null);
 
 export const { Provider: TourStoreProvider, useSelect: useTourState, useStoreApi: useTourStore } = createStoreContext(createTourStore, 'useTourState');
 
-export function createTourStore() {
-    return createStore<TourStoreState>()(() => ({ tour: { kind: 'idle' }, isWhole: false, finished: [], done: null, story: null, ended: [] }));
+export function createTourStore(verifyFor: string | null) {
+    return createStore<TourStoreState>()(() => ({
+        tour: { kind: 'idle' },
+        isWhole: false,
+        finished: [],
+        done: null,
+        story: null,
+        ended: [],
+        hasMoved: false,
+        isAddingFeed: false,
+        verifyFor,
+    }));
 }

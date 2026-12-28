@@ -20,7 +20,7 @@ withDom();
 function Session({ client = createQueryClient(), children }: { client?: QueryClient; children: ReactNode }) {
     return (
         <QueryClientProvider client={client}>
-            <TourStoreProvider>{children}</TourStoreProvider>
+            <TourStoreProvider init={null}>{children}</TourStoreProvider>
         </QueryClientProvider>
     );
 }

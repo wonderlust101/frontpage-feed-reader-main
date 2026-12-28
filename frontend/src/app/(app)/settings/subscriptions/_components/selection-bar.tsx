@@ -158,6 +158,7 @@ export function SelectionBar(props: SelectionBarProps) {
                 one too narrow for them all (the largest text) wraps rather than run off the bar. */}
             <span
                 ref={actionsRef}
+                data-tour="selection-bar"
                 aria-keyshortcuts="Alt+A"
                 className="flex max-w-full flex-wrap items-center gap-2 max-md:w-full md:ml-auto md:justify-end max-md:[&>button]:flex-1 max-md:[&>button]:justify-center max-md:@max-[17rem]:-my-1 max-md:@max-[17rem]:flex-nowrap max-md:@max-[17rem]:overflow-x-auto max-md:@max-[17rem]:py-1 max-md:@max-[17rem]:pr-8 max-md:@max-[17rem]:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] max-md:@max-[17rem]:[&>button]:flex-none"
             >

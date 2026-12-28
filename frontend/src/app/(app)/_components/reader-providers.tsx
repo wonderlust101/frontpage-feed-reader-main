@@ -17,10 +17,12 @@ import { TourLoader } from './tour-loader';
 interface ReaderProvidersProps {
     library: ReaderLibrary;
     shared: SharedLibrary;
+    // The reader's id while their email isn't verified, else null.
+    verifyFor: string | null;
     children: ReactNode;
 }
 
-export function ReaderProviders({ library, shared, children }: ReaderProvidersProps) {
+export function ReaderProviders({ library, shared, verifyFor, children }: ReaderProvidersProps) {
     // Made once and calling the latest library when used, so the rows reading them (memo, measured) never redraw for it.
     // Every argument passes through: a dropped one (mark all's `refocus`) fails silently, as a shorter function still types.
     const latestLibrary = useRef(library);
@@ -44,7 +46,7 @@ export function ReaderProviders({ library, shared, children }: ReaderProvidersPr
                     <ListRefreshContext value={listRefresh}>
                         <FollowStoreProvider init={client}>
                             <DiscoverStoreProvider>
-                                <TourStoreProvider>
+                                <TourStoreProvider init={verifyFor}>
                                     {children}
                                     <TourLoader />
                                 </TourStoreProvider>

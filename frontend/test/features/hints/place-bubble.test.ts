@@ -33,6 +33,15 @@ describe('the side', () => {
         expect(at(320)).toMatchObject({ side: 'bottom', box: { left: 12, top: 74 } });
     });
 
+    // A row's check box: centred on it, the bubble would lie over the sidebar.
+    test('one that starts with its control stands above the row it is about, not over it', () => {
+        const row = box(393, 481, 1015, 60);
+        const at = { target: box(406, 502, 20, 20), keepClear: [row], bubble: BUBBLE, view: DESKTOP, isAtStart: true };
+
+        expect(placeBubble(at)).toEqual({ side: 'top', x: 388, y: 481 - 18 - 148 });
+        expect(placeBubble({ ...at, target: box(43, 540, 20, 20), keepClear: [box(16, 520, 358, 84)], view: box(0, 0, 390, 844) })).toEqual({ side: 'top', x: 25, y: 520 - 18 - 148 });
+    });
+
     test('is above where there is no room below', () => {
         expect(placeBubble({ target: box(700, 800, 40, 40), keepClear: [], bubble: BUBBLE, view: DESKTOP })).toEqual({ side: 'top', x: 720 - 323 / 2, y: 800 - 18 - 148 });
     });
