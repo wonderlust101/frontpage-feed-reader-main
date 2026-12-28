@@ -27,13 +27,9 @@ export default function AccountPage() {
                     </div>
                 </div>
             </header>
-            <div className="ledger-box">
-                <div className="ledger">
-                    <Suspense fallback={<AccountSkeleton />}>
-                        <SignedIn />
-                    </Suspense>
-                </div>
-            </div>
+            <Suspense fallback={<AccountSkeleton />}>
+                <SignedIn />
+            </Suspense>
         </div>
     );
 }

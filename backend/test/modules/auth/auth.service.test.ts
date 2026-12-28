@@ -700,6 +700,77 @@ describe('password changed notice', () => {
     });
 });
 
+describe('account deleted email', () => {
+    const NOTICE = 'Your Frontpage account was deleted';
+
+    async function signUpVerified(email: string) {
+        const cookie = await signUp(email);
+
+        await testDb.db.update(users).set({ emailVerified: true }).where(eq(users.email, email));
+
+        return cookie;
+    }
+
+    function deleteRequest(cookie: string, password = PASSWORD) {
+        return new Request(`${API}/api/auth/delete-user`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', origin: 'http://localhost:3000', cookie },
+            body: JSON.stringify({ password }),
+        });
+    }
+
+    function noticesTo(to: string) {
+        return sentEmails.filter((email) => email.to === to && email.subject === NOTICE).length;
+    }
+
+    test('a verified reader gets exactly one', async () => {
+        const cookie = await signUpVerified('deleted@example.com');
+
+        expect((await auth.handler(deleteRequest(cookie))).status).toBe(200);
+        expect(noticesTo('deleted@example.com')).toBe(1);
+    });
+
+    test('an unverified reader gets none: the address may not be theirs', async () => {
+        const cookie = await signUp('deleted-unverified@example.com');
+
+        expect((await auth.handler(deleteRequest(cookie))).status).toBe(200);
+        expect(noticesTo('deleted-unverified@example.com')).toBe(0);
+    });
+
+    test('a wrong password sends none', async () => {
+        const cookie = await signUpVerified('wrong-delete@example.com');
+        const res = await auth.handler(deleteRequest(cookie, 'not my password'));
+
+        expect(res.status).toBe(400);
+        expect(await res.json()).toMatchObject({ code: 'INVALID_PASSWORD' });
+        expect(noticesTo('wrong-delete@example.com')).toBe(0);
+    });
+
+    test('an email that fails to send still answers success', async () => {
+        const logged = spyOn(logger, 'error');
+        const failingAuth = createAuth(testDb.db, () => {
+            throw new Error('mail is down');
+        });
+
+        try {
+            const cookie = await signUpVerified('deleted-mail-down@example.com');
+
+            expect((await failingAuth.handler(deleteRequest(cookie))).status).toBe(200);
+            expect(logged).toHaveBeenCalledWith({ error: expect.stringContaining('Error: mail is down') }, 'Email failed to build');
+        } finally {
+            logged.mockRestore();
+        }
+    });
+
+    test('two deletes at once send one', async () => {
+        const cookie = await signUpVerified('deleted-twice@example.com');
+        const responses = await Promise.all([auth.handler(deleteRequest(cookie)), auth.handler(deleteRequest(cookie))]);
+
+        expect(responses.map((res) => res.status)).toEqual([200, 200]);
+        expect(noticesTo('deleted-twice@example.com')).toBe(1);
+    });
+});
+
 describe('untrusted return addresses', () => {
     test('a reset request whose redirectTo is on an untrusted site is refused', async () => {
         await signUp('phished@example.com');

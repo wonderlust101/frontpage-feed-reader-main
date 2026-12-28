@@ -13,6 +13,8 @@ export interface TestApp {
 /** What a signed-in reader's browser sends: their session cookie, and the site's Origin. */
 export interface ApiClient {
     userId: string;
+    /** For a request the other two can't make. */
+    cookie: string;
     get: (path: string) => Promise<Response>;
     send: (method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, signal?: AbortSignal) => Promise<Response>;
 }
@@ -95,6 +97,7 @@ async function startSession(baseUrl: string, action: 'sign-up' | 'sign-in', body
 
     return {
         userId: user.id,
+        cookie,
         get: (path) => fetch(`${baseUrl}${path}`, { headers }),
         send: (method, path, body, signal) =>
             fetch(`${baseUrl}${path}`, {

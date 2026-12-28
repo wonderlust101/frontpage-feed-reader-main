@@ -9,7 +9,7 @@ import { FailedDeviceSticker } from '@/components/feedback/failed-rows';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { useTryAgain, type TryAgainState } from '@/components/feedback/hooks/use-try-again';
 import { shortNoShow, TryAgainButton } from '@/components/feedback/try-again';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClassName } from '@/components/ui/button';
 import { DEVICES_KEY } from '@/lib/query/keys';
 import { useSignOutDevices } from '../_hooks/use-sign-out-devices';
 import { devicesQuery, type ShownDevice } from '../_lib/devices-query';
@@ -18,6 +18,8 @@ import { DeviceItem } from './device-item';
 import { DevicesSkeleton } from './devices-skeleton';
 import { LedgerListRow } from './ledger-row';
 import { RowNote } from './row-note';
+
+const ONLY_HERE = 'You’re only signed in here.';
 
 interface DevicesRowProps {
     readerId: string;
@@ -102,23 +104,35 @@ function DeviceList({ readerId, devices, isLocked, focusOwedRef }: DeviceListPro
                     <DeviceItem key={device.id} readerId={readerId} device={device} order={order} isLocked={isLocked} />
                 ))}
             </ul>
-            {left === 0 && (
-                <p ref={onlyHere} tabIndex={-1} className="mt-3 text-ui text-ink-2">
-                    You’re only signed in here.
-                </p>
-            )}
-            {hasAllButton && (
-                <div className="mt-3">
-                    <Button variant="secondary" size="grow" aria-busy={isBusy || undefined} aria-disabled={isLocked || undefined} onClick={() => void pressAll()}>
-                        <BusyLabel isBusy={isBusy} label={`Sign Out ${left} Other ${left === 1 ? 'Device' : 'Devices'}`} busyLabel="Signing Out…" />
-                    </Button>
-                    {error && (
-                        <div className="mt-2">
-                            <RowNote tone="error">{`Couldn’t sign them out. ${error}`}</RowNote>
-                        </div>
-                    )}
-                </div>
-            )}
+            <div className="mt-3 grid grid-cols-[minmax(0,1fr)] justify-items-start *:[grid-area:1/1]">
+                {/* Room for either thing said here, however it wraps, so Delete account below stays put as devices are signed
+                    out. Not for an error, which would leave a gap for something rare. */}
+                <span aria-hidden="true" className="invisible text-ui">
+                    {ONLY_HERE}
+                </span>
+                {devices.length > 2 && (
+                    <span aria-hidden="true" className={buttonClassName('secondary', 'invisible', 'grow')}>
+                        {`Sign Out ${devices.length - 1} Other Devices`}
+                    </span>
+                )}
+                {left === 0 && (
+                    <p ref={onlyHere} tabIndex={-1} className="self-center text-ui text-ink-2">
+                        {ONLY_HERE}
+                    </p>
+                )}
+                {hasAllButton && (
+                    <div>
+                        <Button variant="secondary" size="grow" aria-busy={isBusy || undefined} aria-disabled={isLocked || undefined} onClick={() => void pressAll()}>
+                            <BusyLabel isBusy={isBusy} label={`Sign Out ${left} Other ${left === 1 ? 'Device' : 'Devices'}`} busyLabel="Signing Out…" />
+                        </Button>
+                        {error && (
+                            <div className="mt-2">
+                                <RowNote tone="error">{`Couldn’t sign them out. ${error}`}</RowNote>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
         </>
     );
 }

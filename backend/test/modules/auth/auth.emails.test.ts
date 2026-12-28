@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from '../../../src/modules/auth/auth.emails';
+import { accountDeletedEmail, passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from '../../../src/modules/auth/auth.emails';
 
 const SITE = 'http://localhost:3000';
 
@@ -20,7 +20,8 @@ describe('verificationCodeEmail', () => {
         const { text } = verificationCodeEmail('ada@example.com', '123456', SITE);
 
         expect(text).toContain('Hi! Pop these 6 digits into Frontpage to confirm your email address.');
-        expect(text).toContain('Expires 10 minutes after this email was sent.');
+        expect(text).toContain('This code works for 10 minutes from when we sent it.');
+        expect(text).toContain("Didn't create an account? You can ignore this email.");
         // The code page already offers a new code once this one expires.
         expect(text).not.toContain('Too late?');
     });
@@ -69,6 +70,7 @@ describe('passwordResetEmail', () => {
         const email = passwordResetEmail({ email: 'ada@example.com', name: 'Ada', emailVerified: true }, URL_WITH_QUERY, SITE);
 
         expect(email.text).toContain("Hi Ada! Let's get you back in. Choose a new password with the link below.");
+        expect(email.text).toContain('It works once, and expires 60 minutes after we sent it.');
         expect(email.html).toContain('Hi Ada! Let&#39;s get you back in.');
     });
 
@@ -86,8 +88,8 @@ describe('passwordChangedEmail', () => {
         const email = passwordChangedEmail({ email: 'ada@example.com', name: 'Ada', emailVerified: true }, SITE, new Date('2026-12-14T14:32:09Z'), 'account');
 
         expect(email.subject).toBe('Your Frontpage password was changed');
-        expect(email.text).toContain("Hi Ada. The password for your Frontpage account was changed from your account page just before this email was sent, at 14:32 UTC on 14 Dec 2026. If that was you, you're all set.");
-        expect(email.text).toContain("Reset it now. Confirm your email on the next page and we'll send you a link. Choosing a new password signs everyone else out.");
+        expect(email.text).toContain("Hi Ada. Your Frontpage password was changed from your account page just before we sent this email, at 14:32 UTC on 14 Dec 2026. If that was you, you're all set.");
+        expect(email.text).toContain("Reset it right away. Confirm your email on the next page and we'll send you a link. Once you choose a new password, everyone else is signed out.");
         expect(email.html).toContain(`href="${SITE}/forgot-password?from=changed#email=ada%40example.com"`);
         expect(email.html).toMatch(/display:none[^>]*>Changed from your account page just now\. Wasn&#39;t you\? Reset it from this email\./);
         expect(email.text).not.toContain('nothing to do');
@@ -99,6 +101,58 @@ describe('passwordChangedEmail', () => {
     test('says when a reset link changed it', () => {
         const email = passwordChangedEmail({ email: 'ada@example.com', name: 'Ada', emailVerified: true }, SITE, new Date('2026-12-14T14:32:09Z'), 'reset');
 
-        expect(email.text).toContain('was changed with a reset link just before this email was sent');
+        expect(email.text).toContain('was changed with a reset link just before we sent this email');
+    });
+});
+
+describe('accountDeletedEmail', () => {
+    const ADA = { email: 'ada@example.com', name: 'Ada', emailVerified: true };
+    const DELETED_AT = new Date('2026-12-27T17:32:00Z');
+
+    test('says when the account was deleted, what is gone, thanks the reader, then helps the one it wasn\'t', () => {
+        const email = accountDeletedEmail(ADA, SITE, DELETED_AT);
+
+        expect(email.to).toBe('ada@example.com');
+        expect(email.subject).toBe('Your Frontpage account was deleted');
+        expect(email.text).toStartWith([
+            'Your account was deleted',
+            "Hi Ada. Your Frontpage account was deleted just before we sent this email, at 17:32 UTC on 27 Dec 2026. Your name, email, feeds and categories are gone, and we've forgotten what you read. We can't bring any of it back.",
+            'Thanks for reading with us. If you ever want to come back, you can sign up with the same email address and start a fresh front page.',
+            "Wasn't you?",
+            'Then someone else has your password. If you use it anywhere else, change it there now.',
+            '-- ',
+        ].join('\n\n'));
+        expect(email.html).toMatch(/display:none[^>]*>Your feeds and categories are gone too\. Thanks for reading with us\./);
+    });
+
+    test('has no button, and no address to write to', () => {
+        const { html, text } = accountDeletedEmail(ADA, SITE, DELETED_AT);
+
+        expect(html).not.toContain('class="fp-btn"');
+        expect(html).not.toContain('mailto:');
+        expect(html.toLowerCase()).not.toContain('reply');
+        expect(text.toLowerCase()).not.toContain('reply');
+    });
+
+    test('says in the footer that the account is gone, under its own band', () => {
+        const { html, text } = accountDeletedEmail(ADA, SITE, DELETED_AT);
+
+        expect(text).toContain('Sent to Ada at ada@example.com, the address on the account that was deleted.');
+        expect(html).toContain(`${SITE}/brand/email/band-deleted.png`);
+    });
+
+    test('escapes the name in the HTML', () => {
+        const { html } = accountDeletedEmail({ ...ADA, name: '<b>Ada</b>' }, SITE, DELETED_AT);
+
+        expect(html).toContain('Hi &lt;b&gt;Ada&lt;/b&gt;.');
+        expect(html).not.toContain('<b>Ada');
+    });
+
+    test('never shows the name of an unverified account', () => {
+        const { html, text } = accountDeletedEmail({ ...ADA, name: 'Call 555-0100', emailVerified: false }, SITE, DELETED_AT);
+
+        expect(html).not.toContain('555-0100');
+        expect(text).not.toContain('555-0100');
+        expect(text).toContain('Your account was deleted\n\nYour Frontpage account was deleted just before');
     });
 });

@@ -9,7 +9,8 @@ export function BusyLabel({ isBusy, label, busyLabel }: { isBusy: boolean; label
                 {label}
             </span>
             <span aria-hidden={!isBusy || undefined} className={`col-start-1 row-start-1 inline-flex items-center gap-2 ${isBusy ? '' : 'invisible'}`}>
-                <Icon name="loading" className="motion-safe:animate-spin" />
+                {/* Still while unseen: it would turn for as long as the form is on the page. */}
+                <Icon name="loading" className={isBusy ? 'motion-safe:animate-spin' : ''} />
                 {busyLabel}
             </span>
         </span>

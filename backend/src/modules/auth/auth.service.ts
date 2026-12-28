@@ -12,15 +12,15 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { env } from '../../config/env';
+import type { Database } from '../../db';
 import { sendEmail, type Email } from '../../lib/email';
 import { logger } from '../../config/logger';
 import { describeError } from '../../lib/error-code';
-import { passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from './auth.emails';
+import { deleteReader } from './auth.deletion';
+import { accountDeletedEmail, passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from './auth.emails';
 import { accounts, sessions, users, verifications } from './auth.schema';
 
 export type Auth = ReturnType<typeof createAuth>;
-
-type AuthDatabase = Parameters<typeof drizzleAdapter>[0];
 
 interface RateLimitRule { window: number; max: number }
 
@@ -43,6 +43,8 @@ const UNUSED_PATHS = [
     '/email-otp/reset-password',
     '/email-otp/request-email-change',
     '/email-otp/change-email',
+    // Deletes by emailed link, which we don't use.
+    '/delete-user/callback',
 ];
 
 /**
@@ -54,7 +56,7 @@ const UNUSED_PATHS = [
  * @returns The instance; its `api` reads sessions and its handler answers /api/auth/*.
  */
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- Better Auth's type follows this config; Auth is derived from it.
-export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliverEmail) {
+export function createAuth(database: Database, send: SendAuthEmail = deliverEmail) {
     // The site the emails' images and links come from; production refuses an empty WEB_ORIGIN (config/env.ts).
     const siteUrl = env.WEB_ORIGINS[0] ?? '';
     // Not awaited, so the response time doesn't reveal whether the email exists. Building is guarded too: the reader's
@@ -99,6 +101,18 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
                     notify(() => passwordChangedEmail(user, siteUrl, new Date(), 'reset'));
             },
         },
+        user: {
+            deleteUser: {
+                enabled: true,
+                // All of it here, in one step: what Better Auth deletes after this is already gone.
+                beforeDelete: async (user) => {
+                    const wasDeleted = await deleteReader(database, user);
+
+                    if (wasDeleted && user.emailVerified)
+                        notify(() => accountDeletedEmail(user, siteUrl, new Date()));
+                },
+            },
+        },
         // With overrideDefaultEmailVerification below, this core sendOnSignUp (not the plugin's sendVerificationOnSignUp) emails the code.
         emailVerification: { sendOnSignUp: true, autoSignInAfterVerification: true },
         plugins: [
@@ -122,9 +136,13 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
             },
         },
         hooks: {
-            // Sign-up looks the email up before it writes the user, where databaseHooks check the name: a bad name would
-            // tell who has an account without making one or sending an email.
             before: createAuthMiddleware(async (ctx) => {
+                // Without this, Better Auth deletes with no password at all when the sign-in is under a day old.
+                if (ctx.path === '/delete-user' && !(ctx.body as { password?: unknown } | undefined)?.password)
+                    throw new APIError('BAD_REQUEST', { code: 'INVALID_PASSWORD', message: 'Enter your password.' });
+
+                // Sign-up looks the email up before it writes the user, where databaseHooks check the name: a bad name would
+                // tell who has an account without making one or sending an email.
                 if (ctx.path === '/sign-up/email')
                     checkUser({ ...(ctx.body as UserFields) });
             }),

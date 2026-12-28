@@ -24,7 +24,7 @@ export function passwordResetEmail(user: EmailUser, url: string, siteUrl: string
             heading: 'Reset your password',
             art: 'band-reset',
             blocks: [
-                { kind: 'text', text: `${name ? `Hi ${name}!` : 'Hi!'} Let's get you back in. Choose a new password with the link below. It works once and expires in ${RESET_TOKEN_MINUTES} minutes.` },
+                { kind: 'text', text: `${name ? `Hi ${name}!` : 'Hi!'} Let's get you back in. Choose a new password with the link below. It works once, and expires ${RESET_TOKEN_MINUTES} minutes after we sent it.` },
                 { kind: 'button', label: 'Choose a new password', url, look: 'primary' },
                 { kind: 'note', lead: "Didn't ask for this?", text: 'Ignore this email and your password stays the same.' },
                 // Last: few readers need it, so it doesn't sit between the button and the reassurance.
@@ -63,8 +63,8 @@ export function verificationCodeEmail(to: string, code: string, siteUrl: string)
                     link: { words: 'Frontpage', url: linkWithEmail('/verify-email', to, siteUrl) },
                 },
                 // Counted from sending, which every inbox shows.
-                { kind: 'code', code, caption: `Expires ${CODE_LIFETIME_MINUTES} minutes after this email was sent.` },
-                { kind: 'note', lead: "Didn't create an account?", text: 'Ignore this email.' },
+                { kind: 'code', code, caption: `This code works for ${CODE_LIFETIME_MINUTES} minutes from when we sent it.` },
+                { kind: 'note', lead: "Didn't create an account?", text: 'You can ignore this email.' },
             ],
             // Not "your account": the reader may not have made one.
             addressNote: 'the address entered on Frontpage',
@@ -79,15 +79,13 @@ export function verificationCodeEmail(to: string, code: string, siteUrl: string)
  *
  * @param user - The reader's email, name and whether the email is verified (callers only send to verified readers).
  * @param siteUrl - The website the email's images and links come from.
- * @param changedAt - When it changed. The email says "just before this email was sent", which inboxes show in local
+ * @param changedAt - When it changed. The email says "just before we sent this email", which inboxes show in local
  * time, with the UTC time beside it.
  * @param method - How it changed: by a reset link, or on the account page; so the reader can tell whether it was them.
  * @returns The email to send.
  */
 export function passwordChangedEmail(user: EmailUser, siteUrl: string, changedAt: Date, method: 'reset' | 'account'): Email {
     const name = displayName(user);
-    const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(changedAt);
-    const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: 'UTC' }).format(changedAt);
     const how = method === 'reset' ? 'with a reset link' : 'from your account page';
 
     return renderEmail(
@@ -102,12 +100,47 @@ export function passwordChangedEmail(user: EmailUser, siteUrl: string, changedAt
             blocks: [
                 {
                     kind: 'text',
-                    text: `${name ? `Hi ${name}. ` : ''}The password for your Frontpage account was changed ${how} just before this email was sent, at ${time} UTC on ${date}. If that was you, you're all set.`,
+                    text: `${name ? `Hi ${name}. ` : ''}Your Frontpage password was changed ${how} just before we sent this email, at ${utcStamp(changedAt)}. If that was you, you're all set.`,
                 },
                 { kind: 'question', text: "Wasn't you?" },
-                { kind: 'text', text: "Reset it now. Confirm your email on the next page and we'll send you a link. Choosing a new password signs everyone else out." },
+                { kind: 'text', text: "Reset it right away. Confirm your email on the next page and we'll send you a link. Once you choose a new password, everyone else is signed out." },
                 { kind: 'button', label: 'Reset your password', url: linkWithEmail('/forgot-password?from=changed', user.email, siteUrl), look: 'secondary' },
             ],
+        },
+        siteUrl,
+    );
+}
+
+/**
+ * The goodbye email for a deleted account: what is gone, thanks, and what to do if it wasn't the reader. No button or
+ * address: there is no account to open and nobody to write to.
+ *
+ * @param user - The deleted reader's email, name and whether the email was verified (callers only send to verified readers).
+ * @param siteUrl - The website the email's images and footer link come from.
+ * @param deletedAt - When it was deleted, shown in UTC.
+ * @returns The email to send.
+ */
+export function accountDeletedEmail(user: EmailUser, siteUrl: string, deletedAt: Date): Email {
+    const name = displayName(user);
+
+    return renderEmail(
+        {
+            to: user.email,
+            recipientName: name,
+            subject: 'Your Frontpage account was deleted',
+            preheader: 'Your feeds and categories are gone too. Thanks for reading with us.',
+            heading: 'Your account was deleted',
+            art: 'band-deleted',
+            blocks: [
+                {
+                    kind: 'text',
+                    text: `${name ? `Hi ${name}. ` : ''}Your Frontpage account was deleted just before we sent this email, at ${utcStamp(deletedAt)}. Your name, email, feeds and categories are gone, and we've forgotten what you read. We can't bring any of it back.`,
+                },
+                { kind: 'text', text: 'Thanks for reading with us. If you ever want to come back, you can sign up with the same email address and start a fresh front page.' },
+                { kind: 'question', text: "Wasn't you?" },
+                { kind: 'text', text: 'Then someone else has your password. If you use it anywhere else, change it there now.' },
+            ],
+            addressNote: 'the address on the account that was deleted',
         },
         siteUrl,
     );
@@ -129,4 +162,17 @@ function linkWithEmail(path: string, email: string, siteUrl: string): string {
     link.hash = new URLSearchParams({ email }).toString();
 
     return link.href;
+}
+
+/**
+ * A notice's time, in UTC so it reads the same whatever zone the server is in.
+ *
+ * @param at - The moment.
+ * @returns For example "17:32 UTC on 27 Dec 2026".
+ */
+function utcStamp(at: Date): string {
+    const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(at);
+    const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: 'UTC' }).format(at);
+
+    return `${time} UTC on ${date}`;
 }

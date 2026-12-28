@@ -59,6 +59,8 @@ export const codeSchema = z.object({ code });
 
 export const resetPasswordSchema = z.object({ password: newPassword });
 
+export const deleteAccountSchema = z.object({ password: currentPassword });
+
 export const changePasswordSchema = z.object({ currentPassword, newPassword, revokeOtherSessions: z.boolean() }).check(
     z.refine((values) => values.newPassword !== values.currentPassword, {
         path: ['newPassword'],

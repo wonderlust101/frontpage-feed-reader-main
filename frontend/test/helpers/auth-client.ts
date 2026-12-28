@@ -10,6 +10,8 @@ interface FetchOptions { onError: (context: { response: Response }) => void; que
 
 type Answer = AuthAnswer | (() => Promise<AuthAnswer>);
 
+type ChangeRoute = 'updateUser' | 'changePassword' | 'deleteUser';
+
 // What the auth server answers the next request (a function holds it, or fails it); each test sets it.
 export const authServer: { answer: Answer } = { answer: { data: null, error: null } };
 
@@ -17,7 +19,7 @@ export const authServer: { answer: Answer } = { answer: { data: null, error: nul
 export const authSession: { answer: AuthAnswer } = { answer: { data: null, error: null } };
 
 // The account changes sent, in order; a test that reads them empties it first.
-export const authChanges: { route: 'updateUser' | 'changePassword'; body: unknown }[] = [];
+export const authChanges: { route: ChangeRoute; body: unknown }[] = [];
 
 // Whose page each of them came from, in the same order.
 export const changedFrom: (string | undefined)[] = [];
@@ -30,6 +32,7 @@ mock.module('../../src/features/auth/auth-client', () => ({
         useSession: () => ({ data: authSession.answer.data, isPending: false }),
         updateUser: (body: unknown, options: FetchOptions) => change('updateUser', body, options),
         changePassword: (body: unknown, options: FetchOptions) => change('changePassword', body, options),
+        deleteUser: (body: unknown, options: FetchOptions) => change('deleteUser', body, options),
     },
     sendVerificationCode: async () => ({ data: null, failure: null }),
 }));
@@ -38,7 +41,7 @@ async function answer(): Promise<AuthAnswer> {
     return typeof authServer.answer === 'function' ? authServer.answer() : authServer.answer;
 }
 
-async function change(route: 'updateUser' | 'changePassword', body: unknown, options: FetchOptions): Promise<AuthAnswer> {
+async function change(route: ChangeRoute, body: unknown, options: FetchOptions): Promise<AuthAnswer> {
     authChanges.push({ route, body });
     changedFrom.push(options.query?.reader);
 
