@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { SkipLink } from '@/components/ui/skip-link';
 import type { ShellCategory, ShellPreview, ShellView } from './nav-entries';
 import type { SearchNotice } from './search/search-palette';
-import type { SearchSource, ShellCommand } from './search/search-results';
+import type { DiscoverSearch, SearchSource, ShellCommand } from './search/search-results';
 import { ShellPathname, ShellProvider, type ShellData } from './shell-context';
 import { ShellDrawer } from './sidebar/shell-drawer';
 import { ShellHeader } from './shell-header';
@@ -40,6 +40,8 @@ interface AppShellProps {
     // More entries for the search's Go to list (Settings, for a reader), and things it can do (Add feed).
     places?: ShellView[];
     commands?: ShellCommand[];
+    // What search finds beyond the reader's own (see DiscoverSearch).
+    discover?: DiscoverSearch;
     // Called with a page's href after search opens it.
     onJump?: (href: string) => void;
     // The toast and what a screen reader hears (ShellToast), under the page; left out, the shell has none.
@@ -68,6 +70,7 @@ export function ShellFrame({
     rail,
     places = [],
     commands,
+    discover,
     onJump,
     feedback,
     children,
@@ -85,6 +88,7 @@ export function ShellFrame({
                 searchNotice={searchNotice}
                 places={places}
                 commands={commands}
+                discover={discover}
                 onJump={onJump}
                 end={headerEnd}
                 tabRoom={tabRoom}

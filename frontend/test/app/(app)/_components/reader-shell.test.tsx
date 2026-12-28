@@ -1,10 +1,10 @@
 // The signed-in shell around Discover: two tabs, no sidebar there, and Settings' way back to it.
 
-import { path } from '../../../helpers/navigation';
+import { navigations, path } from '../../../helpers/navigation';
 import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
-import { act, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { ReaderShell } from '../../../../src/app/(app)/_components/reader-shell';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { CATEGORY_LIST, PREFERENCES, SUBSCRIPTION_LIST } from '../../../helpers/reader';
@@ -68,5 +68,32 @@ describe('ReaderShell on Discover', () => {
         open('/settings');
 
         expect(within(sidebar()!).getAllByRole('link', { name: 'Back to Discover' })[0]?.getAttribute('href')).toBe('/discover');
+    });
+});
+
+describe('ReaderShell’s search', () => {
+    test('a Discover feed chosen there goes to its card, follows nothing, and leaves the focus to Discover', async () => {
+        api.restore();
+        api = stubApi();
+        api.answer('GET', '/api/guest/feeds', { body: { feeds: [{ id: 'f-nasa', title: 'NASA', slug: 'nasa', categoryId: 'science', siteUrl: null, iconUrl: null, description: '', isFailing: false }] } });
+        api.answer('GET', /^\/api\/(?!guest)/, ...Array.from({ length: 5 }, () => ({ held: true })));
+        await openShell('/all');
+
+        const frames = spyOn(window, 'requestAnimationFrame');
+
+        act(() => void fireEvent.keyDown(window, { key: 'k', ctrlKey: true }));
+
+        const field = screen.getByRole('combobox', { name: 'Search and Jump' });
+
+        await act(async () => void fireEvent.change(field, { target: { value: 'nasa' } }));
+        await screen.findByRole('group', { name: 'On Discover' });
+        frames.mockClear();
+        fireEvent.keyDown(field, { key: 'Enter' });
+
+        expect(navigations.at(-1)).toBe('/discover?feed=nasa');
+        // No wait for a heading: it would take the focus from the card's Follow.
+        expect(frames).not.toHaveBeenCalled();
+        expect(api.requests.filter((request) => request.method !== 'GET')).toEqual([]);
+        frames.mockRestore();
     });
 });

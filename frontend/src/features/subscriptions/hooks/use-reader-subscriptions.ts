@@ -140,15 +140,26 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         // The add-feed card's Undo: the feed goes at once, with no toast or confirm, since the card that offered it is still
         // in front of the reader. Resolves to why it couldn't, with the feed back in the list, or null (a 404: already gone).
         async function takeBack(subscription: Subscription): Promise<RequestFailure | null> {
-            dispatch({ type: 'removed', ids: [subscription.id] });
+            const body = { ids: [subscription.id] } satisfies RemoveSubscriptionsRequest;
 
-            const { failure } = await send('POST', '/delete', { ids: [subscription.id] } satisfies RemoveSubscriptionsRequest);
+            dispatch({ type: 'removed', ids: body.ids });
 
-            if (failure && failure.status !== 404) {
+            // In the feed's turn, as `unsubscribe` below, for the same reasons.
+            const failure = await inTurn(feedTurn(subscription.feedId), async () => {
+                dispatch({ type: 'removed', ids: body.ids });
+
+                const result = await send('POST', '/delete', body);
+
+                if (!result.failure || result.failure.status === 404)
+                    return null;
+
                 dispatch({ type: 'restored', subscriptions: [subscription] });
 
+                return result.failure;
+            });
+
+            if (failure)
                 return failure;
-            }
 
             onCountsChanged?.();
 

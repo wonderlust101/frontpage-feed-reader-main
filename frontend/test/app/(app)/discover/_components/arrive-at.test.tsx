@@ -160,6 +160,27 @@ describe('ArriveAt', () => {
     });
 });
 
+describe('a category asked for in the address (See More in Add Feed)', () => {
+    test('takes the focus from the button that had it, cleans the address, and works a second time', async () => {
+        const page = await arrive('/discover');
+
+        for (let round = 0; round < 2; round++) {
+            screen.getByRole('button', { name: 'Follow' }).focus();
+            window.history.replaceState(null, '', '/discover?category=science');
+            search.params = new URLSearchParams(window.location.search);
+            page.rerender(<Page />);
+            await frame();
+
+            expect(document.activeElement?.textContent).toBe('Science');
+            expect(address()).toBe('/discover');
+            search.params = new URLSearchParams();
+            page.rerender(<Page />);
+        }
+
+        expect(scrolls).toEqual(['science', 'science']);
+    });
+});
+
 describe('coming back from an article', () => {
     test('the reading page is told that it was opened from Discover', async () => {
         await arrive('/discover');

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { paceOf } from '../../../../../src/app/(app)/discover/_lib/pace';
+import { paceOf } from '../../../../src/app/(app)/_lib/pace';
 
 describe('paceOf', () => {
     test.each([
@@ -11,5 +11,9 @@ describe('paceOf', () => {
         [0, 'Now and then'],
     ])('%i articles in 7 days: %s', (lastWeek, words) => {
         expect(paceOf(lastWeek)).toBe(words);
+    });
+
+    test('in a row with little room, without the word articles', () => {
+        expect([20, 3, 0].map((lastWeek) => paceOf(lastWeek, { isShort: true }))).toEqual(['About 3 a day', 'About 3 a week', 'Now and then']);
     });
 });

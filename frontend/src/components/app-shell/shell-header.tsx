@@ -8,7 +8,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { showsSectionTabs, type ShellView } from './nav-entries';
 import { SearchPalette, type SearchNotice } from './search/search-palette';
-import type { SearchFn, SearchSource, ShellCommand } from './search/search-results';
+import type { DiscoverSearch, SearchFn, SearchSource, ShellCommand } from './search/search-results';
 import { useShell } from './shell-context';
 
 interface ShellHeaderProps {
@@ -22,12 +22,13 @@ interface ShellHeaderProps {
     // Every tab the header can have: without tabs of their own, a visitor's header keeps their room.
     tabRoom?: ShellView[];
     search?: SearchFn;
+    discover?: DiscoverSearch;
     onJump?: (href: string) => void;
 }
 
 const TAB = 'flex min-h-10 items-center rounded-toggle px-3 text-ui';
 
-export function ShellHeader({ sources, searchNotice, places = [], commands, drawer, end, tabRoom, search, onJump }: ShellHeaderProps) {
+export function ShellHeader({ sources, searchNotice, places = [], commands, drawer, end, tabRoom, search, discover, onJump }: ShellHeaderProps) {
     const { homeHref, sections, previews, categories, place } = useShell();
     const currentCategoryHref = place.category !== homeHref ? place.category : null;
     const hasSectionTabs = showsSectionTabs(sections);
@@ -108,6 +109,7 @@ export function ShellHeader({ sources, searchNotice, places = [], commands, draw
                     sources={sources}
                     notice={searchNotice}
                     search={search}
+                    discover={discover}
                     onJump={onJump}
                     currentCategoryHref={currentCategoryHref}
                 />

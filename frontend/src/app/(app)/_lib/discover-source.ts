@@ -5,14 +5,14 @@ import type { Route } from 'next';
 import { fieldOrNone } from '@/features/categories/fields';
 import { guestItemQuery, guestItemsQuery } from '@/features/guest/guest-query';
 import type { ReadMarks } from '@/features/guest/read-marks';
-import { DISCOVER_PAGE, discoverArticleHref } from '@/lib/routes';
+import { DISCOVER_PAGE, discoverArticleHref, discoverFeedHref } from '@/lib/routes';
 import { GUEST_SOURCE } from './guest-source';
 import type { LibraryPlaces, LibrarySource } from './library-source';
 
 export const DISCOVER_PLACES: LibraryPlaces = {
     list: () => DISCOVER_PAGE,
     article: (scope, shortId) => (scope.kind === 'all' ? DISCOVER_PAGE : discoverArticleHref(scope.slug, shortId)),
-    feed: (slug) => `${DISCOVER_PAGE}?feed=${slug}` as Route,
+    feed: discoverFeedHref,
     category: (slug) => `${DISCOVER_PAGE}#${slug}` as Route,
     back: 'Discover',
 };
