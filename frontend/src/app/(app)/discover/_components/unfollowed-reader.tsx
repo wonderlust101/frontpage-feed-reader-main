@@ -5,11 +5,12 @@
 
 import type { GuestFeedSummary, ItemResponse } from '@frontpage/shared';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { guestLists } from '@/features/guest/guest-library';
 import { markCachedItems } from '@/features/items/read-sync';
 import type { ItemScope } from '@/features/items/items-query';
 import { createQueryClient } from '@/lib/query/client';
+import { FollowButton } from '../../_components/follow-button';
 import { MissingPage } from '../../_components/missing-page';
 import { NewestIn } from '../../_components/newest-in';
 import { ReaderLoading } from '../../_components/reader-loading';
@@ -21,12 +22,16 @@ import { useFollows } from '../../_lib/follow-store';
 import { LibrarySourceContext, type LibrarySource } from '../../_lib/library-source';
 import { READER_SOURCE } from '../../_lib/reader-source';
 import { ReadActionsContext, useReadActions, type ReadActions } from '../../_lib/shared-library';
+import { FeedNote } from './feed-note';
+import { WantMore } from './want-more';
 
 interface UnfollowedReaderProps {
     feed: GuestFeedSummary;
     shortId: string;
     // As ReaderPage takes it: null when it has gone, undefined when the API couldn't say.
     response: Promise<ItemResponse | null | undefined>;
+    // How often the feed posts; null when that isn't known.
+    pace: string | null;
 }
 
 // Where there is no article (yet): the reader's own lists, with the ways on leading to Discover.
@@ -37,7 +42,15 @@ const ALL_ITEMS: ItemScope = { kind: 'all' };
 // Some feed's: the server is still looking it up. Not All Items, whose rule under the byline is Lemon.
 const PENDING_FEED: ItemScope = { kind: 'feed', id: '', slug: '' };
 
-export function UnfollowedReader({ feed, shortId, response }: UnfollowedReaderProps) {
+// One Follow in sight at a time: the bar's steps aside for the one at the end and keeps its place, but not from under the
+// keyboard. On a phone it is a little narrower, and where large text leaves the bar no room (its width in em) it goes.
+const ASIDE = 'not-focus-within:invisible not-focus-within:opacity-0';
+const IN_BAR = 'flex transition-[opacity,visibility] duration-150 motion-reduce:transition-none @max-[17em]:hidden max-sm:[&>button]:min-w-[max(7.875em,calc(4.6em+2.875rem))] max-sm:[&>button]:px-2';
+
+// The header (4rem) and the bar (3.25rem) cover the top.
+const IN_SIGHT = { rootMargin: '-116px 0px 0px 0px' };
+
+export function UnfollowedReader({ feed, shortId, response, pace }: UnfollowedReaderProps) {
     // As a guest's: a 401 from the public API says nothing about the reader's session.
     const [client] = useState(() => {
         const created = createQueryClient({ isGuest: true });
@@ -73,6 +86,23 @@ export function UnfollowedReader({ feed, shortId, response }: UnfollowedReaderPr
     };
     const actions: ReadActions = { ...readActions, setRead };
 
+    // Through state, as the article mounts after its loading screen.
+    const [lastFollow, setLastFollow] = useState<HTMLElement | null>(null);
+    const [isLastInSight, setLastInSight] = useState(false);
+
+    useEffect(() => {
+        if (!lastFollow)
+            return;
+
+        const observer = new IntersectionObserver(([entry]) => setLastInSight(entry?.isIntersecting ?? false), IN_SIGHT);
+
+        observer.observe(lastFollow);
+
+        return () => observer.disconnect();
+    }, [lastFollow]);
+
+    const follow = <FollowButton feed={feed} />;
+
     return (
         <QueryClientProvider client={client}>
             <LibrarySourceContext value={DISCOVER_SOURCE}>
@@ -83,6 +113,10 @@ export function UnfollowedReader({ feed, shortId, response }: UnfollowedReaderPr
                         response={response}
                         settingsLink={<ReadingSettingsLink />}
                         isFollowed={subscription !== undefined}
+                        underFeed={<FeedNote feed={feed} pace={pace} />}
+                        besideFeed={follow}
+                        inBar={<span className={`${IN_BAR} ${isLastInSight ? ASIDE : ''}`}>{follow}</span>}
+                        afterLastLine={<WantMore feed={feed} pace={pace} followRef={setLastFollow} />}
                     />
                 </ReadActionsContext>
             </LibrarySourceContext>

@@ -8,10 +8,11 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { stateTitle } from '@/components/feedback/state-page';
 import { requireUser } from '@/features/auth/require-user';
-import { readGuestFeedAt, readGuestItem } from '@/features/guest/guest-server';
+import { readGuestFeedAt, readGuestItem, readGuestWeekCount } from '@/features/guest/guest-server';
 import { discoverArticleHref } from '@/lib/routes';
 import { READER_FRAME } from '../../../_components/reader-route';
 import { DiscoverLoading, UnfollowedReader } from '../../_components/unfollowed-reader';
+import { paceOf } from '../../_lib/pace';
 
 type Props = PageProps<'/discover/[feed]/[article]'>;
 
@@ -58,12 +59,16 @@ async function CheckedArticle({ slug, shortId }: { slug: string; shortId: string
     if (!feed)
         notFound();
 
-    // A read the API couldn't answer goes to the browser to try again, as in the reader's lists.
-    const response = await readGuestItem({ kind: 'feed', id: feed.id }, shortId).catch(() => undefined);
+    const [response, lastWeek] = await Promise.all([
+        // A read the API couldn't answer goes to the browser to try again, as in the reader's lists.
+        readGuestItem({ kind: 'feed', id: feed.id }, shortId).catch(() => undefined),
+        // The page does without.
+        readGuestWeekCount(feed.id).catch(() => null),
+    ]);
 
     // The API finds an article whichever feed the address names, but Follow must stand beside its own feed.
     if (response && (response.item.shortId !== shortId || response.item.feed.id !== feed.id))
         notFound();
 
-    return <UnfollowedReader feed={feed} shortId={shortId} response={Promise.resolve(response)} />;
+    return <UnfollowedReader feed={feed} shortId={shortId} response={Promise.resolve(response)} pace={lastWeek === null ? null : paceOf(lastWeek)} />;
 }

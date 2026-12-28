@@ -12,7 +12,7 @@ const realCache = await import('next/cache');
 mock.module('next/cache', () => ({ ...realCache, cacheLife: () => {} }));
 process.env.API_URL = 'http://api.test';
 
-const { readGuestFeeds, readGuestFirstPage, readGuestItem } = await import('../../../src/features/guest/guest-server');
+const { readGuestFeeds, readGuestFirstPage, readGuestItem, readGuestWeekCount } = await import('../../../src/features/guest/guest-server');
 
 const FEED = '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21';
 
@@ -44,6 +44,27 @@ beforeEach(() => {
 afterEach(() => {
     delete process.env.GUEST_SERVER_KEY;
     api.restore();
+});
+
+describe('readGuestWeekCount', () => {
+    test("a catalogue feed's new articles of the last 7 days; null for another feed", async () => {
+        const counts = { total: { items: 90, unread: 20 }, categories: [], feeds: [{ feedId: FEED, categoryId: 'science', items: 90, unread: 20 }] };
+
+        api.answer('GET', '/api/guest/items/counts', { body: counts }, { body: counts });
+
+        expect(await readGuestWeekCount(FEED)).toBe(20);
+        expect(await readGuestWeekCount('another')).toBeNull();
+
+        const daysAgo = (Date.now() - Date.parse(new URLSearchParams(api.queries[0]).get('since') ?? '')) / 86_400_000;
+
+        expect(daysAgo).toBeCloseTo(7, 3);
+    });
+
+    test('throws a failed read, so it is never kept', async () => {
+        api.answer('GET', '/api/guest/items/counts', SERVER_ERROR);
+
+        await expect(readGuestWeekCount(FEED)).rejects.toThrow('500');
+    });
 });
 
 describe('readGuestFirstPage', () => {

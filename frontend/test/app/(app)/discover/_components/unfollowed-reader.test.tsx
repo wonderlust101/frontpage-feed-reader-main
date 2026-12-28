@@ -1,5 +1,5 @@
 // The reading page of a feed the reader may not follow: every way on leads to Discover, the reader's own lists never change,
-// and an article is marked read only where they follow its feed.
+// an article is marked read only where they follow its feed, and Follow stands in three places.
 
 import '../../../../helpers/popover';
 import { withDom } from '../../../../helpers/dom';
@@ -11,6 +11,8 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { Activity, useEffect, type ReactNode } from 'react';
 import { DiscoverLoading, UnfollowedReader } from '../../../../../src/app/(app)/discover/_components/unfollowed-reader';
 import { stubApi, type ApiStub } from '../../../../helpers/api';
+import { restoreGlobals, setGlobal } from '../../../../helpers/globals';
+import { FakeIntersectionObserver, resetIntersections } from '../../../../helpers/intersection-observer';
 import { CATEGORY_LIST, PREFERENCES, ReaderScreen, subscription } from '../../../../helpers/reader';
 
 mock.module('server-only', () => ({}));
@@ -75,7 +77,7 @@ async function show(page: ReactNode, followed: Subscription[] = []) {
 }
 
 function article(response: ItemResponse | null | 'unanswered' = ARTICLE) {
-    return <UnfollowedReader feed={NASA} shortId={ITEM.shortId} response={settled(response === 'unanswered' ? undefined : response)} />;
+    return <UnfollowedReader feed={NASA} shortId={ITEM.shortId} response={settled(response === 'unanswered' ? undefined : response)} pace="About 3 articles a day" />;
 }
 
 // Everything the reader's cache holds.
@@ -193,6 +195,70 @@ describe('UnfollowedReader', () => {
 
         expect(await screen.findByRole('heading', { level: 1, name: ITEM.title })).toBeTruthy();
         expect(api.requests.map((sent) => sent.path)).toEqual([`/api/guest/items/${ITEM.shortId}`]);
+    });
+});
+
+describe('Follow in three places', () => {
+    const follows = (word: 'Follow' | 'Following') => screen.queryAllByRole('button', { name: new RegExp(`^${word}\\b`), hidden: true });
+
+    beforeEach(() => setGlobal('IntersectionObserver', FakeIntersectionObserver));
+
+    afterEach(() => {
+        resetIntersections();
+        restoreGlobals();
+    });
+
+    test('beside the name, in both bars and after the last line, before Next; one press changes all of them', async () => {
+        const made = { ...FOLLOWED, createdAt: NOW };
+
+        api.answer('POST', '/api/subscriptions/catalogue', { body: { subscriptions: [made], newCategoryIds: [] } });
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+        await show(article());
+
+        const byline = screen.getByRole('link', { name: /^NASA/ }).closest('.flex-wrap')!;
+        const end = screen.getByRole('region', { name: 'Follow NASA' });
+        const next = screen.getByRole('region', { name: 'Next in NASA' });
+        const homes = [byline, document.querySelector('.reader-dock')!, document.querySelector('.reader-phone')!, end];
+
+        expect(follows('Follow').length).toBe(4);
+        expect(homes.map((home) => follows('Follow').filter((button) => home.contains(button)).length)).toEqual([1, 1, 1, 1]);
+        expect(byline.textContent).toContain('About 3 articles a day');
+        expect(Boolean(end.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTrue();
+        expect(Boolean(screen.getByText('The story').compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTrue();
+
+        await act(async () => follows('Follow').at(-1)?.click());
+        await waitFor(() => expect(follows('Following').length).toBe(4));
+        expect(follows('Follow').length).toBe(0);
+        // Not opened again: the article stays as unread as the reader's new feed has it.
+        expect(api.requests.map((sent) => sent.path)).toEqual(['/api/subscriptions/catalogue', '/api/categories']);
+    });
+
+    test("the bar's steps aside while the last one is in sight, unless the keyboard is on it", async () => {
+        await show(article());
+
+        const last = follows('Follow').find((button) => button.closest('section'))!;
+        const isAroundLast = (target: Element) => target.contains(last) && target.closest('section') !== null;
+        const observer = FakeIntersectionObserver.made.find((entry) => entry.isConnected && entry.targets.some(isAroundLast))!;
+        const inBar = document.querySelector('.reader-dock button:not([title], [tabindex])')!.parentElement!;
+        const drive = (isIntersecting: boolean) => {
+            const entry = { isIntersecting } as IntersectionObserverEntry;
+
+            act(() => observer.callback([entry], observer as unknown as IntersectionObserver));
+        };
+
+        expect(inBar.className).not.toContain('invisible');
+        drive(true);
+        expect(inBar.className).toContain('not-focus-within:invisible');
+        drive(false);
+        expect(inBar.className).not.toContain('invisible');
+    });
+
+    test('on phones the bar leaves out the title', async () => {
+        await show(article());
+
+        const titles = [...document.querySelectorAll('button[title="Back to the top"]')].map((button) => [Boolean(button.closest('.reader-phone')), button.className.includes('max-sm:hidden')]);
+
+        expect(titles).toEqual([[false, false], [true, true]]);
     });
 });
 

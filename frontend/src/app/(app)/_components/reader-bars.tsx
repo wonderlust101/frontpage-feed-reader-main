@@ -20,7 +20,7 @@ interface ReaderBarsProps {
     title: string;
     // Aa and ⋯, shown in whichever bar is active (a placeholder of the same size in the other).
     controls: ReactNode;
-    // The page's own button, before them in both bars.
+    // The page's own button, before them in both bars. On a phone it takes the title's place: beside it, a title was cut to a word or two.
     beforeControls?: ReactNode;
 }
 
@@ -99,7 +99,7 @@ export function ReaderBars({ titleRef, bars, backRow, back, title, controls, bef
                 <nav aria-label="Article" inert={bars.phonePlace !== 'up'} {...bars.focusProps('phone')} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1 pr-2">
                     {back}
                     {/* No steps here: the margin and the end's Next row carry them, as in the docked bar. */}
-                    <TopButton title={title} onClick={backToTop} className="-ml-1 min-w-0 pr-3 pl-2 text-left @max-[14em]:hidden" />
+                    <TopButton title={title} onClick={backToTop} className={`-ml-1 min-w-0 pr-3 pl-2 text-left @max-[14em]:hidden ${beforeControls ? 'max-sm:hidden' : ''}`} />
                     {slot('phone')}
                 </nav>
                 <ReadingProgress />

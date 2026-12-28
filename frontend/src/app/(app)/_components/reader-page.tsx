@@ -45,14 +45,17 @@ interface ReaderPageProps {
     // article's end (under Next in …).
     settingsLink?: ReactNode;
     afterEnd?: ReactNode;
-    // Beside the feed's name in the byline, and before Aa and ⋯ in the bar that follows while reading.
+    // Under and beside the feed's name in the byline, before Aa and ⋯ in the bar that follows while reading, and right after
+    // the article's last line (above Next in …).
+    underFeed?: ReactNode;
     besideFeed?: ReactNode;
     inBar?: ReactNode;
+    afterLastLine?: ReactNode;
     // On Discover: whether the reader follows the article's feed. Only then can it be marked read or unread.
     isFollowed?: boolean;
 }
 
-export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd, besideFeed, inBar, isFollowed }: ReaderPageProps) {
+export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd, underFeed, besideFeed, inBar, afterLastLine, isFollowed }: ReaderPageProps) {
     const source = useLibrarySource();
     const client = useQueryClient();
 
@@ -260,7 +263,7 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd, b
                     </div>
                 }
                 title={item.title}
-                byline={<ArticleViewByline feed={item.feed} feedHref={source.places.feed(item.feed.slug)} itemId={item.id} color={scope.kind === 'all' ? list.color : (category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING))} author={item.author} facts={facts('line')} beside={besideFeed} />}
+                byline={<ArticleViewByline feed={item.feed} feedHref={source.places.feed(item.feed.slug)} itemId={item.id} color={scope.kind === 'all' ? list.color : (category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING))} author={item.author} facts={facts('line')} under={underFeed} beside={besideFeed} />}
                 facts={
                     <>
                         {/* The byline's facts line carries these for a screen reader (heard before the body). */}
@@ -270,7 +273,13 @@ export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd, b
                 }
                 end={
                     // An article with nothing to read has no opening to finish: its notice already says where the rest is.
-                    <ArticleEnd feedTitle={item.feed.title} url={item.url} hasFullContent={item.hasFullContent || item.isLinkOnly} endRef={setEndWindow}>
+                    <ArticleEnd
+                        feedTitle={item.feed.title}
+                        url={item.url}
+                        hasFullContent={item.hasFullContent || item.isLinkOnly}
+                        afterLastLine={afterLastLine}
+                        endRef={setEndWindow}
+                    >
                         {neighbours('end')}
                     </ArticleEnd>
                 }

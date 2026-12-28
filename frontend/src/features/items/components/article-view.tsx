@@ -44,7 +44,8 @@ interface BylineProps {
     author: string | null;
     // The facts' one-line form, shown under the byline only while the margin is folded away.
     facts?: ReactNode;
-    // At the end of the feed's row (Follow, for a feed that isn't followed).
+    // On Discover: a line under the feed's name, which then has a larger sticker, and Follow right after them.
+    under?: ReactNode;
     beside?: ReactNode;
 }
 
@@ -64,6 +65,8 @@ interface EndProps {
     hasFullContent: boolean;
     // The end form of the neighbour window.
     children?: ReactNode;
+    // Between the article's last line and that window (Follow, on Discover).
+    afterLastLine?: ReactNode;
     // Its container, for whoever watches whether the end window is on screen.
     endRef?: (element: HTMLDivElement | null) => void;
 }
@@ -120,33 +123,53 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
 // The feed (a link to its page, → as on list rows) and the author, then the rule in the colour of the list it was opened
 // from (Lemon from All Items, else the category's). The site's domain is not shown: the feed's name is. The row keeps the
 // height it had when it carried the article's ⋯ (now in the reader's bars), so a byline is always the same height.
-export function ArticleViewByline({ feed, feedHref, itemId, color, author, facts, beside }: BylineProps) {
+export function ArticleViewByline({ feed, feedHref, itemId, color, author, facts, under, beside }: BylineProps) {
+    const sticker = feed
+        ? <FeedSticker feedId={feed.id} title={feed.title} size={under ? 'name' : 'byline'} iconUrl={feed.iconUrl} seed={itemId} />
+        : <span aria-hidden="true" className={`${GHOST} size-6 flex-none`} />;
+    const name = (
+        <>
+            {feed && feedHref ? (
+                <Link
+                    href={feedHref}
+                    className="rounded-tag font-bold text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px] hover:decoration-ink pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-3"
+                >
+                    {feed.title}
+                    <Icon name="forward" size="inline" className="ml-1 inline align-[-0.125em]" />
+                </Link>
+            ) : (
+                <span aria-hidden="true" className={`${GHOST} inline-block h-3 w-48 align-middle`} />
+            )}
+            {author && (
+                <>
+                    {' '}
+                    <span data-author className="inline-block max-w-full">
+                        <span>· </span>
+                        By <strong className="font-semibold">{author}</strong>
+                    </span>
+                </>
+            )}
+        </>
+    );
+
     return (
         <>
-            <div className="mt-4 flex min-h-[42px] flex-wrap items-center gap-x-2.5 gap-y-1 text-ui pointer-coarse:min-h-11">
-                {feed ? <FeedSticker feedId={feed.id} title={feed.title} size="byline" iconUrl={feed.iconUrl} seed={itemId} /> : <span aria-hidden="true" className={`${GHOST} size-6 flex-none`} />}
-                <p className="min-w-0 flex-1 wrap-break-word">
-                    {feed && feedHref ? (
-                        <Link
-                            href={feedHref}
-                            className="rounded-tag font-bold text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px] hover:decoration-ink pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-3"
-                        >
-                            {feed.title}
-                            <Icon name="forward" size="inline" className="ml-1 inline align-[-0.125em]" />
-                        </Link>
-                    ) : (
-                        <span aria-hidden="true" className={`${GHOST} inline-block h-3 w-48 align-middle`} />
-                    )}
-                    {author && (
-                        <>
-                            {' '}
-                            <span data-author className="inline-block max-w-full">
-                                <span>· </span>
-                                By <strong className="font-semibold">{author}</strong>
-                            </span>
-                        </>
-                    )}
-                </p>
+            <div className={`mt-4 flex min-h-[42px] flex-wrap items-center text-ui pointer-coarse:min-h-11 ${under ? 'gap-x-3 gap-y-2.5' : 'gap-x-2.5 gap-y-1'}`}>
+                {under ? (
+                    // As wide as its words, so Follow stands right after them, or on a line of its own where both don't fit.
+                    <div className="mr-3 flex min-w-0 items-center gap-3 leading-[1.3]">
+                        {sticker}
+                        <div className="min-w-0 wrap-break-word">
+                            <p>{name}</p>
+                            {under}
+                        </div>
+                    </div>
+                ) : (
+                    <>
+                        {sticker}
+                        <p className="min-w-0 flex-1 wrap-break-word">{name}</p>
+                    </>
+                )}
                 {beside}
             </div>
             {/* From 55em the margin shows the facts; this line stays for a screen reader, so the date and reading time are
@@ -259,7 +282,7 @@ export function LinkOnlyNotice({ url }: { url: string | null }) {
 }
 
 // A preview-only article ends with what the feed sends and the way to the rest; then the window (children).
-export function ArticleEnd({ feedTitle, url, hasFullContent, children, endRef }: EndProps) {
+export function ArticleEnd({ feedTitle, url, hasFullContent, children, afterLastLine, endRef }: EndProps) {
     const site = isWebUrl(url) ? siteHost(url) : null;
 
     return (
@@ -278,6 +301,7 @@ export function ArticleEnd({ feedTitle, url, hasFullContent, children, endRef }:
                     </div>
                 </div>
             )}
+            {afterLastLine}
             {children && (
                 <div ref={endRef} className="mt-10 empty:hidden">
                     {children}
