@@ -17,7 +17,7 @@ import { sendEmail, type Email } from '../../lib/email';
 import { logger } from '../../config/logger';
 import { describeError } from '../../lib/error-code';
 import { deleteReader } from './auth.deletion';
-import { cancelResetLinks, checkEmailChange, EMAIL_IN_USE } from './auth.email-change';
+import { cancelEmailCodes, cancelResetLinks, checkEmailChange, EMAIL_IN_USE } from './auth.email-change';
 import { accountDeletedEmail, emailChangeCodeEmail, emailChangedEmail, passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from './auth.emails';
 import { accounts, sessions, users, verifications } from './auth.schema';
 
@@ -204,15 +204,25 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                     }
                 }
 
-                // Better Auth has no callback for an in-app password change. A wrong current password must not send "your
-                // password was changed".
+                // Better Auth has no callback for an in-app password change. A wrong current password must not cancel a code or
+                // send "your password was changed".
                 if (ctx.path !== '/change-password' || isAPIError(ctx.context.returned))
                     return;
 
                 // Optional, so a Better Auth change to this result can't throw after the password has already changed.
-                const user = (ctx.context.returned as { user?: { email: string; name: string; emailVerified: boolean } } | undefined)?.user;
+                const user = (ctx.context.returned as { user?: { id: string; email: string; name: string; emailVerified: boolean } } | undefined)?.user;
 
-                if (user?.emailVerified)
+                if (!user)
+                    return;
+
+                // The password has changed by now, so a failure here must not say otherwise.
+                try {
+                    await cancelEmailCodes(database, user.id);
+                } catch (err) {
+                    logger.error({ error: describeError(err) }, 'Email codes not cancelled');
+                }
+
+                if (user.emailVerified)
                     notify(() => passwordChangedEmail(user, siteUrl, new Date(), 'account'));
             }),
         },

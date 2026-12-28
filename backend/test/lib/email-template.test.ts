@@ -185,19 +185,25 @@ describe('renderEmail', () => {
         expect(html).toContain('Ignore this&nbsp;email.');
     });
 
-    test('a steps block is a numbered list, one item per line in the plain text, with every item escaped', () => {
-        const { html, text } = renderEmail({ ...CONTENT, blocks: [{ kind: 'steps', items: ['Open Settings.', 'Press <b>Save</b>.'] }] }, SITE);
+    test('a steps block is a numbered list, one item per line in the plain text, with every item escaped and no last word alone', () => {
+        const { html, text } = renderEmail({ ...CONTENT, blocks: [{ kind: 'steps', items: ['Open Settings, then Account.', 'Press <b>Save</b>.'] }] }, SITE);
         const list = html.match(/<ol [^>]*>(.*?)<\/ol>/)?.[1] ?? '';
 
-        expect([...list.matchAll(/<li [^>]*><span [^>]*>(.*?)<\/span><\/li>/g)].map((item) => item[1])).toEqual(['Open Settings.', 'Press &lt;b&gt;Save&lt;/b&gt;.']);
+        expect([...list.matchAll(/<li [^>]*><span [^>]*>(.*?)<\/span><\/li>/g)].map((item) => item[1])).toEqual(['Open Settings, then&nbsp;Account.', 'Press&nbsp;&lt;b&gt;Save&lt;/b&gt;.']);
         expect(html).not.toContain('<b>Save');
-        expect(text).toContain('\n\n1. Open Settings.\n2. Press <b>Save</b>.\n\n');
+        expect(text).toContain('\n\n1. Open Settings, then Account.\n2. Press <b>Save</b>.\n\n');
     });
 
     test('a steps block sits as close to the block above as text does', () => {
         const { html } = renderEmail({ ...CONTENT, blocks: [{ kind: 'text', text: 'Do this:' }, { kind: 'steps', items: ['Open Settings.'] }] }, SITE);
 
         expect(html).toMatch(/<td style="padding-top:16px;"><ol /);
+    });
+
+    test('the numbers are indented by margin: Outlook on Windows ignores a list\'s padding', () => {
+        const { html } = renderEmail({ ...CONTENT, blocks: [{ kind: 'steps', items: ['Open Settings.'] }] }, SITE);
+
+        expect(html).toContain('<ol style="margin:0 0 0 28px;padding:0;');
     });
 
     test('a text block can link some of its words; the plain text puts the URL after them', () => {

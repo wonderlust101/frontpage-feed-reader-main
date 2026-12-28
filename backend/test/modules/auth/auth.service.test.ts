@@ -796,10 +796,17 @@ describe('changing the email', () => {
         return auth.api.requestPasswordReset({ body: { email, redirectTo: 'http://localhost:3000/reset-password' } });
     }
 
-    // Runs `run` with the database refusing to delete a reset link.
-    async function whileLinksCannotGo<T>(run: () => Promise<T>) {
+    function changePassword(cookie: string, revokeOtherSessions = false) {
+        return auth.api.changePassword({
+            body: { currentPassword: PASSWORD, newPassword: NEW_PASSWORD, revokeOtherSessions },
+            headers: new Headers({ cookie }),
+        });
+    }
+
+    // Runs `run` with the database refusing to delete reset links, or codes for a new address.
+    async function whileCannotGo<T>(kind: 'reset-password:' | 'change-email-otp-', run: () => Promise<T>) {
         await testDb.db.execute(sql`create function refuse() returns trigger language plpgsql as $$ begin raise exception 'refused'; end $$`);
-        await testDb.db.execute(sql`create trigger refuse_links before delete on verifications for each row when (old.identifier like 'reset-password:%') execute function refuse()`);
+        await testDb.db.execute(sql.raw(`create trigger refuse before delete on verifications for each row when (old.identifier like '${kind}%') execute function refuse()`));
 
         try {
             return await run();
@@ -868,7 +875,7 @@ describe('changing the email', () => {
 
         const otp = await askForCode(cookie, 'links-stuck-new@example.com');
 
-        await expect(whileLinksCannotGo(() => post('change-email', cookie, { newEmail: 'links-stuck-new@example.com', otp }))).rejects.toBeInstanceOf(DrizzleQueryError);
+        await expect(whileCannotGo('reset-password:', () => post('change-email', cookie, { newEmail: 'links-stuck-new@example.com', otp }))).rejects.toBeInstanceOf(DrizzleQueryError);
 
         expect(await readUser(cookie)).toEqual(before);
     });
@@ -894,7 +901,7 @@ describe('changing the email', () => {
         const logged = spyOn(logger, 'error');
 
         try {
-            const answer = await whileLinksCannotGo(() => withLinkStoredDuringSwitch(() => post('change-email', cookie, { newEmail, otp })));
+            const answer = await whileCannotGo('reset-password:', () => withLinkStoredDuringSwitch(() => post('change-email', cookie, { newEmail, otp })));
 
             expect(answer).toEqual({ status: 200, code: undefined });
             expect(noticesTo('link-stays@example.com')).toBe(1);
@@ -903,6 +910,75 @@ describe('changing the email', () => {
         } finally {
             logged.mockRestore();
         }
+    });
+
+    test('saving a name and confirming the email leave a reset link working', async () => {
+        const cookie = await signUp('link-kept@example.com');
+        const otp = codeFor('link-kept@example.com')!;
+
+        await askForResetLink('link-kept@example.com');
+        await auth.api.updateUser({ body: { name: 'Ada L.' }, headers: new Headers({ cookie }) });
+        await auth.api.verifyEmailOTP({ body: { email: 'link-kept@example.com', otp }, headers: new Headers({ cookie }) });
+
+        expect((await auth.api.resetPassword({ body: { token: resetTokenFor('link-kept@example.com'), newPassword: NEW_PASSWORD } })).status).toBe(true);
+    });
+
+    test('a password change cancels a waiting code, though the other devices stay signed in, and another reader’s still works', async () => {
+        const cookie = await signUp('waiting@example.com');
+        const other = await signUp('waiting-other@example.com');
+        const otp = await askForCode(cookie, 'waiting-new@example.com');
+        const otherOtp = await askForCode(other, 'waiting-other-new@example.com');
+
+        await changePassword(cookie);
+
+        expect(await post('change-email', cookie, { newEmail: 'waiting-new@example.com', otp })).toEqual({ status: 400, code: 'INVALID_OTP' });
+        expect((await readUser(cookie)).email).toBe('waiting@example.com');
+        expect((await post('change-email', other, { newEmail: 'waiting-other-new@example.com', otp: otherOtp })).status).toBe(200);
+    });
+
+    test('when that code can’t be cancelled, the password change still answers success and the reader still hears', async () => {
+        const cookie = await signUpVerified('code-stays@example.com');
+        const logged = spyOn(logger, 'error');
+
+        await askForCode(cookie, 'code-stays-new@example.com');
+
+        try {
+            const answer = await whileCannotGo('change-email-otp-', () => changePassword(cookie));
+
+            expect(answer.user.email).toBe('code-stays@example.com');
+            expect(lastEmailTo('code-stays@example.com')?.subject).toBe('Your Frontpage password was changed');
+            expect(logged).toHaveBeenCalledWith({ error: expect.stringContaining('PostgresError') }, 'Email codes not cancelled');
+            expect(JSON.stringify(logged.mock.calls)).not.toContain('code-stays');
+        } finally {
+            logged.mockRestore();
+        }
+    });
+
+    test('the steps in the heads-up, in their order, lock out a thief who moved the account to their own inbox', async () => {
+        const owner = await signUpVerified('robbed@example.com');
+        const { headers } = await auth.api.signInEmail({ body: { email: 'robbed@example.com', password: PASSWORD }, returnHeaders: true });
+        const thief = cookieFrom(headers);
+        const inbox = 'thief@example.com';
+
+        expect((await post('change-email', thief, { newEmail: inbox, otp: await askForCode(thief, inbox) })).status).toBe(200);
+
+        await askForResetLink(inbox);
+
+        const token = resetTokenFor(inbox);
+
+        await auth.api.sendVerificationOTP({ body: { email: inbox, type: 'email-verification' } });
+
+        const code = codeFor(inbox)!;
+
+        // The email goes back: from here on, nothing in the thief's inbox works. (A code would have signed them in.)
+        expect((await post('change-email', owner, { newEmail: 'robbed@example.com', otp: await askForCode(owner, 'robbed@example.com') })).status).toBe(200);
+        await expect(auth.api.resetPassword({ body: { token, newPassword: NEW_PASSWORD } })).rejects.toMatchObject({ body: { code: 'INVALID_TOKEN' } });
+        await expect(auth.api.verifyEmailOTP({ body: { email: inbox, otp: code } })).rejects.toMatchObject({ body: { code: 'USER_NOT_FOUND' } });
+
+        // Then the password, with "Sign out other devices" ticked.
+        await changePassword(owner, true);
+
+        expect(await auth.api.getSession({ headers: new Headers({ cookie: thief }) })).toBeNull();
     });
 
     test('the old address hears about it, once, only if it was verified', async () => {

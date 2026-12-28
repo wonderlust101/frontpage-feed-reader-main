@@ -54,6 +54,8 @@ const SHEET_MAX = 680;
 // The band fills the sheet inside its 2px left and 5px right borders; Outlook takes the width attribute literally.
 const BAND_WIDTH = SHEET_MAX - 7;
 const DEFAULT_ADDRESS_NOTE = 'the address on your Frontpage account';
+// What an inbox turns into a link by itself: "https://…", "www.…" or "evil.example". Not "J.R.R. Tolkien" or "Dr. Ada".
+const LINK_LIKE = /:\/\/|www\.|[\p{L}\p{N}]\.\p{L}{2,}/iu;
 
 // Phone sizes are the base (clients that drop <style> get them); the queries widen desktop and tighten small phones.
 // Light only: Apple Mail keeps it light in dark mode; the Gmail app and Outlook.com recolour anyway (accepted).
@@ -81,13 +83,14 @@ export function renderEmail(content: EmailContent, siteUrl: string): Email {
 
 /**
  * The name an email may show: only a verified reader's, because anyone can sign up with someone else's address and
- * choose a name that reads like a message from us.
+ * choose a name that reads like a message from us. Nor one with a web address in it: a thief could rename the account
+ * to put their own link in our email.
  *
  * @param user - The reader's name and whether their email is verified.
  * @returns The trimmed name, or '' when it must not be shown.
  */
 export function displayName(user: { name: string; emailVerified: boolean }): string {
-    return user.emailVerified ? user.name.trim() : '';
+    return user.emailVerified && !LINK_LIKE.test(user.name) ? user.name.trim() : '';
 }
 
 /**
@@ -269,9 +272,10 @@ function renderBlock(block: EmailBlock): string {
 
     if (block.kind === 'steps') {
         // The li's weight and ink reach only the number; the span puts the words back to body text.
-        const items = block.items.map((item, i) => `<li style="margin-top:${i ? 10 : 0}px;font-weight:800;color:${INK};"><span style="font-weight:400;color:${INK_2};">${escapeHtml(item)}</span></li>`);
+        const items = block.items.map((item, i) => `<li style="margin-top:${i ? 10 : 0}px;font-weight:800;color:${INK};"><span style="font-weight:400;color:${INK_2};">${tieLastWord(escapeHtml(item))}</span></li>`);
 
-        return `<ol style="margin:0;padding:0 0 0 28px;font-family:${FONT};font-size:17px;line-height:1.55;${WRAP}">${items.join('')}</ol>`;
+        // Indented by margin: Outlook on Windows ignores a list's padding.
+        return `<ol style="margin:0 0 0 28px;padding:0;font-family:${FONT};font-size:17px;line-height:1.55;${WRAP}">${items.join('')}</ol>`;
     }
 
     if (block.kind === 'note') {

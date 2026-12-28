@@ -1,7 +1,7 @@
 import { MAX_PASSWORD_LENGTH } from '@frontpage/shared';
 import type { GenericEndpointContext } from 'better-auth';
 import { APIError, getSessionFromCtx } from 'better-auth/api';
-import { eq } from 'drizzle-orm';
+import { eq, like } from 'drizzle-orm';
 import type { Database } from '../../db';
 import { verifications } from './auth.schema';
 
@@ -51,6 +51,17 @@ export async function checkEmailChange(ctx: GenericEndpointContext): Promise<voi
  */
 export async function cancelResetLinks(database: Database, readerId: string): Promise<void> {
     await database.delete(verifications).where(eq(verifications.value, readerId));
+}
+
+/**
+ * Cancels a reader's unused codes for a new address. Asking for one takes the password, so one asked for with the old
+ * password must not move the account once there is a new one.
+ *
+ * @param database - Database to write.
+ * @param readerId - The reader's id, only letters and digits, so nothing in it is a wildcard.
+ */
+export async function cancelEmailCodes(database: Database, readerId: string): Promise<void> {
+    await database.delete(verifications).where(like(verifications.identifier, `change-email-otp-${readerId}:%`));
 }
 
 /**

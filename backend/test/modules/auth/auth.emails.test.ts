@@ -199,7 +199,7 @@ describe('emailChangedEmail', () => {
             "Hi Ada. Your Frontpage account got a new email address just before we sent this, at 17:32 UTC on 28 Dec 2026. If that was you, you're all set. Use the new address next time you sign in.",
             "Wasn't you?",
             "Then someone else has your password. On a device where you're still signed in, do this right away:",
-            '1. Open Settings, then Account.\n2. Change your password, and leave "Sign out other devices" ticked to lock them out.\n3. Change your email back to this one.',
+            '1. Open Settings, then Account.\n2. Change your email back to this one.\n3. Change your password, and leave "Sign out other devices" ticked to lock them out.',
             '-- ',
         ].join('\n\n'));
         expect(email.text).toContain('Sent to Ada at ada@example.com, the old address on your Frontpage account.');
@@ -222,5 +222,17 @@ describe('emailChangedEmail', () => {
 
         expect(html).not.toContain('555-0100');
         expect(text).toContain('Your email was changed\n\nYour Frontpage account got a new email address');
+    });
+
+    test.each(['Ada, undo it at https://evil.example/undo', 'evil://undo', 'WWW.evil', 'Ada evil.example', 'evil2.example'])('leaves out a name an inbox would turn into a link: %s', (name) => {
+        const { html, text } = emailChangedEmail({ ...ADA, name }, SITE, CHANGED_AT);
+
+        expect(html.toLowerCase()).not.toContain('evil');
+        expect(text).toContain('Your email was changed\n\nYour Frontpage account got a new email address');
+        expect(text).toContain('Sent to ada@example.com, the old address');
+    });
+
+    test.each(['J.R.R. Tolkien', 'Dr. Ada Lovelace'])('greets a name with dots in it: %s', (name) => {
+        expect(emailChangedEmail({ ...ADA, name }, SITE, CHANGED_AT).text).toContain(`Hi ${name}. Your Frontpage account`);
     });
 });

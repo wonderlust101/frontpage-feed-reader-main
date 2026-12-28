@@ -132,10 +132,11 @@ export function emailChangedEmail(user: EmailUser, siteUrl: string, changedAt: D
                 { kind: 'text', text: "Then someone else has your password. On a device where you're still signed in, do this right away:" },
                 {
                     kind: 'steps',
+                    // The email before the password: until it is back, the account's codes and reset links go to the thief's inbox.
                     items: [
                         'Open Settings, then Account.',
-                        'Change your password, and leave "Sign out other devices" ticked to lock them out.',
                         'Change your email back to this one.',
+                        'Change your password, and leave "Sign out other devices" ticked to lock them out.',
                     ],
                 },
             ],

@@ -14,7 +14,7 @@ import { users, verifications } from './auth.schema';
 export async function deleteReader(database: Database, reader: { id: string; email: string }): Promise<boolean> {
     return database.transaction(async (tx) => {
         // None has a link to users: a reset link holds the reader's id, a code their email, and a code for a new address
-        // both. We only use the first kind of code, but the library's open route stores all three.
+        // both. We send the first kind and the codes for a new address; the library's open route can store the rest.
         const codes = ['email-verification', 'sign-in', 'forget-password'].map((kind) => `${kind}-otp-${reader.email}`);
 
         await tx.delete(verifications).where(
