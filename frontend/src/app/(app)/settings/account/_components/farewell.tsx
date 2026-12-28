@@ -14,30 +14,36 @@ interface SignatureProps {
     children?: ReactNode;
 }
 
-const FINGERS = 'M37 58 30 27M46 54 44 16M57 54 59 17M66 58 73 28M38 74 17 56';
-const PALM = 'M40 58H65L62 78H46L38 71Z';
+// The fingers, the thumb and the skin between it and the first finger, each a line as thick as a finger. They run into the palm.
+const LIMBS =
+    'M36.8 55 29.2 25.5M47.9 52.5 45 14.3M59.2 52.5 62 15.3M69.6 56.5 77.6 29M52.7 79.5C43.7 79.5 33.2 69 16.8 52M22.1 57.5A7.95 7.95 0 0 0 35.5 49.9';
+const PALM = 'M36.8 55 47.9 52.5H59.2L69.6 56.5C67.2 65 66 69 64 73.5S59.2 79.5 52.7 79.5L42.2 74Z';
+// Between the fingers, up to where they part by themselves.
+const GAPS = 'M41.8 50.4 39.4 34.5M53.5 48.7 53.5 29.3M64.9 51.3 67.4 36.3';
 
-// Its fingers and palm are drawn twice, wide in the edge's colour and then narrower in Lemon, so they join into one shape.
-function Hand({ edge, fill }: { edge: string; fill: string }) {
+function HandShape({ color, width }: { color: string; width: number }) {
     return (
-        <g strokeLinecap="round" strokeLinejoin="round">
-            <path d={`${FINGERS}${PALM}`} fill={edge} stroke={edge} strokeWidth={19} />
-            <path d={`${FINGERS}${PALM}`} fill={fill} stroke={fill} strokeWidth={12} />
-        </g>
+        <>
+            <path d={LIMBS} fill="none" stroke={color} strokeWidth={width} />
+            <path d={PALM} fill={color} stroke={color} strokeWidth={width} />
+        </>
     );
 }
 
+// Drawn wide in the edge's colour, then narrower in Lemon, so its parts join into one shape with an even outline.
 export function FarewellHand() {
     return (
         <span className="farewell-hand">
-            <svg viewBox="0 0 100 100">
+            <svg viewBox="0 0 100 100" strokeLinecap="round" strokeLinejoin="round">
                 <g className="farewell-palm">
                     <g transform="translate(2.5 2.5)" className="farewell-slab">
-                        <Hand edge="var(--color-slab)" fill="var(--color-slab)" />
+                        <HandShape color="var(--color-slab)" width={18.9} />
                     </g>
-                    <Hand edge="var(--sheet-edge)" fill="var(--color-field-lemon)" />
+                    <HandShape color="var(--sheet-edge)" width={18.9} />
+                    <HandShape color="var(--color-field-lemon)" width={12.1} />
+                    <path d={GAPS} fill="none" stroke="var(--sheet-edge)" strokeWidth={2.5} />
                 </g>
-                <path className="farewell-air" d="M103 1Q113 14 113 30M-13 70Q-9 86 3 97" fill="none" strokeWidth={4} strokeLinecap="round" />
+                <path className="farewell-air" d="M103 1Q113 14 113 30M-13 70Q-9 86 3 97" fill="none" strokeWidth={4} />
             </svg>
         </span>
     );
