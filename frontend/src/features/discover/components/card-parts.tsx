@@ -19,14 +19,14 @@ export interface CardProps {
     now: Date;
     // Off in the news categories.
     hasPhotos: boolean;
-    // In the first screen: its photo is fetched at once.
-    isFirstScreen?: boolean;
     follow?: ReactNode;
     // Where the feed went once followed, in the time's place.
     filed?: ReactNode;
 }
 
-interface StoryPhotoProps extends Pick<CardProps, 'feed' | 'color' | 'isFirstScreen'> {
+interface StoryPhotoProps extends Pick<CardProps, 'feed' | 'color'> {
+    // In the first screen: it is fetched at once.
+    isFirstScreen?: boolean;
     // How wide it is drawn, as <img sizes>.
     sizes?: string;
 }

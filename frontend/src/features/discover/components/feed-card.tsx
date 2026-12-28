@@ -8,12 +8,12 @@ import { CardFoot, FeedName, FeedSquare, FollowPlace, StoryPhoto, StoryText, typ
 const PHOTO_SIZES = '8.5rem';
 
 // Without a photo a small card uses the room for words. `isLastOdd`: an odd one out fills its row on a wide page.
-export function FeedCard({ feed, color, now, hasPhotos, isFirstScreen, isLastOdd, follow, filed }: CardProps & { isLastOdd?: boolean }) {
+export function FeedCard({ feed, color, now, hasPhotos, isLastOdd, follow, filed }: CardProps & { isLastOdd?: boolean }) {
     const hasPhoto = hasPhotos && Boolean(feed.featured?.imageUrl);
 
     return (
         <li data-feed={feed.slug} className="discover-card" data-photo={hasPhoto || undefined} data-last-odd={isLastOdd || undefined}>
-            {hasPhoto && <StoryPhoto feed={feed} color={color} isFirstScreen={isFirstScreen} sizes={PHOTO_SIZES} />}
+            {hasPhoto && <StoryPhoto feed={feed} color={color} sizes={PHOTO_SIZES} />}
             <div className="discover-note">
                 <FeedName feed={feed} />
                 <StoryText feed={feed} />
@@ -27,7 +27,7 @@ export function FeedLine({ feed, isLastOdd, follow, filed }: { feed: DiscoverFee
     return (
         <li data-feed={feed.slug} className="discover-line" data-last-odd={isLastOdd || undefined}>
             <FeedSquare feed={feed} />
-            <div className="relative min-w-0 flex-1">
+            <div className="discover-line-words">
                 <div className="discover-line-name">
                     <h4 title={feed.title}>{feed.title}</h4>
                     {filed}

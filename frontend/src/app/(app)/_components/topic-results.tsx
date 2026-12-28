@@ -161,9 +161,8 @@ function TopicRow({ feed, place, lastWeek, isUnseen }: TopicRowProps) {
                 <span className={`${ONE_LINE} text-meta text-muted`}>
                     <span title={category} className="inline-block max-w-full min-w-0 truncate align-bottom">
                         {category}
-                        <span className={paceSeen}> ·</span>
                     </span>{' '}
-                    <span className={`flex-none whitespace-nowrap ${paceSeen}`}>{lastWeek === undefined ? USUAL_PACE : paceOf(lastWeek, { isShort: true })}</span>
+                    <span className={`flex-none whitespace-nowrap ${paceSeen}`}>· {lastWeek === undefined ? USUAL_PACE : paceOf(lastWeek, { isShort: true })}</span>
                 </span>
             </div>
             <span className="ms-auto flex-none">

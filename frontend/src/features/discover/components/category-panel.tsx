@@ -62,9 +62,10 @@ export function CategoryPanel({ id, name, color, feedCount, shape, isFlipped, st
                 )}
                 <span className="discover-count">{feedCount === 1 ? '1 Feed' : `${feedCount} Feeds`}</span>
             </header>
-            <ul className="discover-first">{children}</ul>
+            {/* The role is spelled out: Safari drops it from a list without bullets. */}
+            <ul role="list" className="discover-first">{children}</ul>
             {more && (
-                <ul id={moreId} aria-label={`More ${name} feeds`} className="discover-more">
+                <ul role="list" id={moreId} aria-label={`More ${name} feeds`} className="discover-more">
                     {more}
                 </ul>
             )}

@@ -39,6 +39,7 @@ describe('this visit’s follows', () => {
         store.getState().actions.followed(answer('quanta', 'science'));
 
         expect(Object.keys(store.getState().filedIn)).toEqual(['quanta']);
+        expect(store.getState().filedFeedIds).toEqual(['f-quanta']);
     });
 
     test('an answer without its feed adds nothing', () => {

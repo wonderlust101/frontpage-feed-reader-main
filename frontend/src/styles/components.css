@@ -880,8 +880,6 @@
     /* Sticker paper: a dot grid on paper in light, on ground 2 in dark, edged in --sheet-edge (ink on light, paper on dark). */
     /* Settings' home and the welcome's feeds are on it. */
     .sticker-paper {
-        --sheet-edge: light-dark(var(--color-on-field), var(--color-paper));
-
         border: 1.5px solid var(--sheet-edge);
         border-radius: var(--radius-stage);
         background-color: light-dark(var(--color-paper), var(--color-ground-2));
@@ -1504,7 +1502,7 @@
     }
 
     .device-sticker-face {
-        border: 2.5px solid light-dark(var(--color-on-field), var(--color-paper));
+        border: 2.5px solid var(--sheet-edge);
         color: var(--color-on-field);
         transform-origin: 0 100%;
     }
@@ -1522,8 +1520,6 @@
 
     /* The reader's initials sticker, half off its dashed slot. */
     .name-sticker {
-        --sheet-edge: light-dark(var(--color-on-field), var(--color-paper));
-
         position: relative;
         flex: none;
         width: 4.75rem;
@@ -1606,7 +1602,6 @@
 
     /* It moves by parts of its own size, so the phone's small one makes the same gesture. */
     .delete-account-sticker {
-        --sheet-edge: light-dark(var(--color-on-field), var(--color-paper));
         --peel-rise: -42%;
 
         position: relative;
@@ -1779,8 +1774,6 @@
     }
 
     .farewell-card {
-        --sheet-edge: light-dark(var(--color-on-field), var(--color-paper));
-
         margin-block: 1.5rem 0.5rem;
         padding: 1rem 1.25rem 0.9rem;
         border: 1.5px solid var(--color-ink);

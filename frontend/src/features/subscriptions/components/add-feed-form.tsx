@@ -36,6 +36,8 @@ interface AddFeedFormProps {
     help?: ReactNode;
     // What a topic found, in place of the category and Add Feed: each feed has its own Follow.
     topics?: ReactNode;
+    // More of them under Done: a rule along its top says so.
+    isMoreBelow?: boolean;
     // A broken feed the new one can replace (its Find New Address…): a box under the address, ticked to start. Only an
     // address will do for it.
     replaces?: { title: string; isTicked: boolean; onTickedChange: (isTicked: boolean) => void } | null;
@@ -52,18 +54,21 @@ interface AddFeedFormProps {
 // The Uncategorized option's value: a select's values are strings.
 const NO_CATEGORY = '';
 
+// It brings the dialog's bottom padding with it (add-feed-dialog.tsx), so no feed shows under it.
+const DONE_ROW = 'sticky bottom-0 mt-5.5 bg-ground pt-2.5 pb-6 md:pb-8 short:pb-3';
+
 const ADDRESS_OR_TOPIC = { label: 'Address or topic', example: 'nngroup.com or cooking', hint: 'Paste a site’s address, or type a topic like cooking.' };
 const ADDRESS_ONLY = { label: 'Site or feed address', example: 'nngroup.com', hint: 'Paste a blog or site’s address. We’ll find its feed if it has one.' };
 
 export function AddFeedForm(props: AddFeedFormProps) {
     const { titleId, addressRef, address, onAddressChange, categoryId, lockedCategoryId, destinations, onCategoryChange, newCategory, status, note } = props;
-    const { help, topics, replaces, onOpenFeed, onSubmit, onStop, onCancel } = props;
+    const { help, topics, isMoreBelow, replaces, onOpenFeed, onSubmit, onStop, onCancel } = props;
     const isSearching = status !== 'idle';
     const words = replaces ? ADDRESS_ONLY : ADDRESS_OR_TOPIC;
     const primary = isSearching ? 'searching' : onOpenFeed ? 'open' : 'add';
     const hint = (
-        // A phone's room is short: open help takes the lines kept for the note.
-        <span className={`block min-h-[2lh] ${help ? 'max-sm:hidden' : ''}`}>
+        // A phone's room is short: open help takes the lines kept for the note, and so do a topic's feeds in a low window.
+        <span className={`block min-h-[2lh] ${help ? 'max-sm:hidden' : ''} ${topics ? 'short:hidden' : ''}`}>
             {note?.tone === 'info' ? (
                 <span className="flex items-start gap-1.5 font-semibold text-ink">
                     <Icon name="info" size="inline" className="mt-0.5" />
@@ -91,7 +96,7 @@ export function AddFeedForm(props: AddFeedFormProps) {
 
     return (
         <form noValidate onSubmit={submit} className="@container flex flex-col">
-            <h2 id={titleId} className="type-headline">
+            <h2 id={titleId} className="type-headline short:type-title">
                 Add a Feed
             </h2>
             <TextField
@@ -99,7 +104,7 @@ export function AddFeedForm(props: AddFeedFormProps) {
                 id={`${titleId}-address`}
                 data-tour="add-address"
                 label={words.label}
-                className="mt-6 max-sm:mt-3"
+                className="mt-6 max-sm:mt-3 short:mt-2"
                 // Plain text, as a topic is no address, and no inputMode="url": an iPhone's keyboard for addresses has no space bar.
                 // The rest is what type="url" would do for one.
                 type="text"
@@ -153,8 +158,9 @@ export function AddFeedForm(props: AddFeedFormProps) {
             )}
             {/* The main button first, as Tab reaches it, on the right of Cancel. On a phone it takes the room and the row stays in
                 sight; with no room for both (large text) it is on top, each full width, and they scroll with the form. Done
-                stands alone, so it stays in sight on a narrower phone too. */}
-            <div className={`mt-auto pt-8 ${ACTION_ROW} ${topics ? 'max-sm:@min-[16em]:sticky' : 'max-sm:@min-[19em]:sticky'} max-sm:bottom-0 max-sm:mt-3.5 max-sm:flex max-sm:flex-row-reverse max-sm:flex-wrap max-sm:gap-2.5 max-sm:bg-ground max-sm:pt-2.5 max-sm:pb-[min(1rem,4vw)]`}>
+                stands alone, so it stays in sight on every screen. */}
+            <div className={`${ACTION_ROW} ${topics ? DONE_ROW : 'mt-auto pt-8 max-sm:@min-[19em]:sticky'} max-sm:bottom-0 max-sm:mt-3.5 max-sm:flex max-sm:flex-row-reverse max-sm:flex-wrap max-sm:gap-2.5 max-sm:bg-ground max-sm:pt-2.5 max-sm:pb-[min(1rem,4vw)]`}>
+                {topics && isMoreBelow && <span aria-hidden="true" className="absolute -inset-x-[min(1.5rem,7.5vw)] top-0 border-t border-edge max-sm:hidden md:-inset-x-8" />}
                 {!topics && (
                     <Button type="submit" aria-busy={isSearching || undefined} className={`${ACTION_BUTTON} max-sm:flex-[999_1_12rem]`}>
                         <span className="grid">

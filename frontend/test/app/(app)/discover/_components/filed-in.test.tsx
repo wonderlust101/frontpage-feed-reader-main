@@ -3,10 +3,13 @@
 import '../../../../helpers/popover';
 import { withDom } from '../../../../helpers/dom';
 import type { Subscription } from '@frontpage/shared';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { useEffect } from 'react';
 import { FollowButton } from '../../../../../src/app/(app)/_components/follow-button';
 import { FiledIn } from '../../../../../src/app/(app)/discover/_components/filed-in';
+import { READER_SOURCE } from '../../../../../src/app/(app)/_lib/reader-source';
 import { stubApi, type ApiStub } from '../../../../helpers/api';
 import { restoreGlobals, setGlobal } from '../../../../helpers/globals';
 import { CATEGORY_LIST, PREFERENCES, ReaderScreen, subscription } from '../../../../helpers/reader';
@@ -19,6 +22,7 @@ const TOPIC = { name: 'Science', color: 'var(--color-field-aqua)' };
 let api: ApiStub;
 // The text's own width and its place's, which happy-dom doesn't lay out.
 let width = { text: 80, place: 100 };
+let client: QueryClient | undefined;
 
 beforeEach(() => {
     api = stubApi();
@@ -40,11 +44,22 @@ afterEach(() => {
     api.restore();
 });
 
+function CacheProbe() {
+    const cache = useQueryClient();
+
+    useEffect(() => {
+        client = cache;
+    }, [cache]);
+
+    return null;
+}
+
 function show(followed: Subscription[] = []) {
     render(
         <ReaderScreen lists={{ categories: CATEGORY_LIST, subscriptions: { subscriptions: followed }, preferences: PREFERENCES }}>
             <FiledIn feed={FEED} topic={TOPIC} />
             <FollowButton feed={FEED} />
+            <CacheProbe />
         </ReaderScreen>,
     );
 }
@@ -74,6 +89,22 @@ describe('FiledIn', () => {
         await act(async () => api.release());
         await waitFor(() => expect(filed()?.textContent).toBe('In Design'));
         expect(filed()?.querySelector<HTMLElement>('.field-dot')?.style.background).toBe('var(--color-field-sky)');
+    });
+
+    // A page has near a hundred of these: one that says nothing must not read the reader's lists again beside its button.
+    test('reads the lists only for a feed followed on this visit', async () => {
+        show();
+
+        const readers = () => client!.getQueryCache().find({ queryKey: READER_SOURCE.subscriptions.queryKey })!.getObserversCount();
+        const before = readers();
+
+        await follow();
+
+        const whileFollowing = readers();
+
+        await act(async () => api.release());
+
+        expect([whileFollowing, readers()]).toEqual([before + 1, before + 1]);
     });
 
     test('stays out where it does not fit, and the time keeps its place', async () => {

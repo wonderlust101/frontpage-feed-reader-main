@@ -162,7 +162,7 @@ describe('TopicResults', () => {
 
         expect(nasa?.textContent).toContain('Science');
         // Only its place is kept.
-        expect(nasa && within(nasa).getByText('About 2 a day').className).toContain('invisible');
+        expect(nasa && within(nasa).getByText('· About 2 a day').className).toContain('invisible');
     });
 
     test('the number of feeds is read out once the reader stops typing', async () => {

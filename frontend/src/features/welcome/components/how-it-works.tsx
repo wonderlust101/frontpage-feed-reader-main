@@ -19,7 +19,8 @@ const STEPS = [
 
 export function HowItWorks() {
     return (
-        <ol aria-label="How a feed works" className="how-it-works">
+        // The role is spelled out: Safari drops it from a list without numbers.
+        <ol role="list" aria-label="How a feed works" className="how-it-works">
             {STEPS.map(({ say, Drawing }) => (
                 <li key={say}>
                     <Drawing />

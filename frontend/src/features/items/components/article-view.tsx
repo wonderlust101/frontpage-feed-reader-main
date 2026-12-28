@@ -54,7 +54,8 @@ interface FactsProps {
     publishedAt: string | null;
     sortAt: string;
     updatedAt: string | null;
-    readingMinutes: number;
+    // Null where the feed sent only an opening, or nothing to read: a time would promise the whole article.
+    readingMinutes: number | null;
     // On Discover: on a narrow page the one line starts with the author, who has no room beside the feed's name and Follow.
     author?: string | null;
     // The margin's list, or one line under the byline (the fold).
@@ -85,9 +86,9 @@ const GHOST = 'ghost-bar rounded-tag bg-skeleton';
 // about 31em of the container's text, so it fits any column from 36em; with Updated (~48em) a second line is kept.
 export const FACTS_LINE = 'min-h-[1lh] text-meta';
 
-// "3 weeks ago · 12 min read", and "First seen 3 weeks ago · 12 min read".
-const KEPT_FOR_TIMES = '@max-[36em]:min-w-[min(13.5em,100%)]';
-const KEPT_FOR_FIRST_SEEN = '@max-[36em]:min-w-[min(18.5em,100%)]';
+// After the author: "· 3 weeks ago · 12 min read" and "· First seen 3 weeks ago · 12 min read", then both without a reading time.
+const KEPT_FOR_TIMES = { published: '@max-[36em]:min-w-[min(14em,100%)]', firstSeen: '@max-[36em]:min-w-[min(19em,100%)]' };
+const KEPT_FOR_DATE = { published: '@max-[36em]:min-w-[min(7em,100%)]', firstSeen: '@max-[36em]:min-w-[min(12em,100%)]' };
 
 // The preview note drops its own rule when a feed's closing rule (an <hr> among the body's last two blocks, also inside
 // a post wrapped in one <div>) is just above it. Written out whole: Tailwind only builds classes it finds as literals.
@@ -196,39 +197,52 @@ export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, a
     const date = publishedAt ?? sortAt;
     // How long ago in words, then the full date: a weekday and clock label ("Fri 9:25 PM") would repeat the full date's time.
     const published = now && { label: agoOf(date, now, readerDayOptions()), full: timeOf(date, now, readerDayOptions()).full };
-    const minutes = `${Math.max(1, readingMinutes)} min`;
+    const minutes = readingMinutes === null ? null : `${Math.max(1, readingMinutes)} min`;
     // A feed that stamps every item with its publish time as "updated" says nothing new: within a minute, no Updated.
     const showUpdated = updatedAt !== null && Math.abs(Date.parse(updatedAt) - Date.parse(date)) > 60_000;
 
     // One line: the whole of it shows at once after hydration, so the reading time never slides along. A phone-narrow
     // column keeps how long ago and the reading time; the full date and Updated join from 36em, and can wrap to two lines.
+    // Each dot holds on to what follows it, so none is left alone at a line's end.
     if (form === 'line') {
+        const kept = minutes ? KEPT_FOR_TIMES : KEPT_FOR_DATE;
         const facts = (
             <>
                 {published && (
                     <time dateTime={date}>
                         {publishedAt ? '' : 'First seen '}
                         {published.label}
-                        <span className="@max-[36em]:hidden"> · {published.full}</span>
+                        <span className="@max-[36em]:hidden">{` ·\u00a0${published.full}`}</span>
                     </time>
                 )}
                 {now && showUpdated && (
                     <span className="@max-[36em]:hidden">
-                        {' · Updated '}
+                        {' ·\u00a0Updated '}
                         <time dateTime={updatedAt}>{formatDate(updatedAt, 'recent', now, readerDayOptions())}</time>
                     </span>
                 )}
-                {' · '}
-                <Icon name="reading-time" size="inline" className="inline align-[-0.125em]" /> {minutes} read
+                {minutes && (
+                    <>
+                        {' '}
+                        <span className="whitespace-nowrap">
+                            · <Icon name="reading-time" size="inline" className="inline align-[-0.125em]" /> {minutes} read
+                        </span>
+                    </>
+                )}
             </>
         );
 
         return (
             <p className={`${FACTS_LINE} text-ink-2 ${showUpdated ? '@min-[36em]:min-h-[2lh]' : ''} ${published ? '' : 'invisible'}`}>
-                {author && <span className="@min-[36em]:hidden">By <strong className="font-semibold">{author}</strong> · </span>}
+                {author && <span className="@min-[36em]:hidden">By <strong className="font-semibold">{author}</strong> </span>}
                 {/* The times come after hydration. Beside an author they keep the room of their longest form, so the line wraps from the start
                     if it will. */}
-                {author ? <span className={`@max-[36em]:inline-block ${publishedAt ? KEPT_FOR_TIMES : KEPT_FOR_FIRST_SEEN}`}>{facts}</span> : facts}
+                {author ? (
+                    <span className={`@max-[36em]:inline-block ${publishedAt ? kept.published : kept.firstSeen}`}>
+                        <span className="@min-[36em]:hidden">· </span>
+                        {facts}
+                    </span>
+                ) : facts}
             </p>
         );
     }
@@ -252,11 +266,15 @@ export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, a
                     <dd className="min-h-[1lh] font-medium">{now && <time dateTime={updatedAt}>{formatDate(updatedAt, 'recent', now, readerDayOptions())}</time>}</dd>
                 </>
             )}
-            <dt className="text-muted">Reading time</dt>
-            <dd className="flex items-center gap-1.5 font-medium">
-                <Icon name="reading-time" size="inline" />
-                {minutes}
-            </dd>
+            {minutes && (
+                <>
+                    <dt className="text-muted">Reading time</dt>
+                    <dd className="flex items-center gap-1.5 font-medium">
+                        <Icon name="reading-time" size="inline" />
+                        {minutes}
+                    </dd>
+                </>
+            )}
         </dl>
     );
 }

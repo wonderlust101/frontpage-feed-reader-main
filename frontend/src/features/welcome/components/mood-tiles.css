@@ -7,7 +7,7 @@
         place-items: center;
         width: var(--mark, 3rem);
         height: var(--mark, 3rem);
-        border: 2px solid var(--welcome-edge);
+        border: 2px solid var(--sheet-edge);
         border-radius: 50%;
         background: var(--mood);
         color: var(--color-on-field);
@@ -70,8 +70,8 @@
         width: 100%;
         max-height: clamp(10rem, 22svh, 26rem);
         aspect-ratio: 16 / 10;
-        border: 2px solid var(--welcome-edge);
-        border-radius: 14px;
+        border: 2px solid var(--sheet-edge);
+        border-radius: var(--radius-stage);
         background: var(--color-on-field);
         transition:
             translate 150ms var(--ease-out),
@@ -170,7 +170,7 @@
 
         .mood-photos {
             max-height: clamp(7.25rem, 17svh, 12rem);
-            border-radius: 12px;
+            border-radius: var(--radius-panel);
         }
 
         .mood-tile-mark {

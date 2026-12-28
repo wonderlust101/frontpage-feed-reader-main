@@ -318,8 +318,9 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
                 onClosed(added.current, replace.current ?? undefined);
             }}
             // Side padding and margin stop growing with the text on a narrow screen (large text at 320px), so the form keeps
-            // its width; at the usual sizes they are the same as 1.5rem and 2rem.
-            className="pop-dialog mx-auto mt-[max(3rem,12vh)] mb-auto max-h-[calc(100dvh-max(3rem,12vh)-1rem)] w-[min(32rem,calc(100vw-min(2rem,10vw)))] rounded-stage border-[1.5px] border-ink bg-ground px-[min(1.5rem,7.5vw)] py-6 text-ink shadow-slab backdrop:bg-on-field/45 max-sm:mt-[min(3rem,3dvh)] max-sm:max-h-[calc(100dvh-0.5rem-min(3rem,3dvh))] max-sm:w-[calc(100vw-1rem)] max-sm:max-w-none max-sm:px-[min(1rem,4vw)] max-sm:py-[min(1rem,4vw)] max-sm:has-[form]:pb-0 md:p-8"
+            // its width; at the usual sizes they are the same as 1.5rem and 2rem. In a low window it takes nearly all of the height.
+            // Under a topic's feeds Done's row is the bottom padding, and a focused Follow scrolls clear of it.
+            className={`pop-dialog mx-auto mt-[max(3rem,12vh)] mb-auto max-h-[calc(100dvh-max(3rem,12vh)-1rem)] w-[min(32rem,calc(100vw-min(2rem,10vw)))] rounded-stage border-[1.5px] border-ink bg-ground px-[min(1.5rem,7.5vw)] py-6 text-ink shadow-slab backdrop:bg-on-field/45 max-sm:mt-[min(3rem,3dvh)] max-sm:max-h-[calc(100dvh-0.5rem-min(3rem,3dvh))] max-sm:w-[calc(100vw-1rem)] max-sm:max-w-none max-sm:px-[min(1rem,4vw)] max-sm:py-[min(1rem,4vw)] max-sm:has-[form]:pb-0 md:p-8 short:mt-2 short:max-h-[calc(100svh-1rem)] short:pt-3 ${hasTopic ? 'scroll-pb-28 pb-0 md:pb-0' : ''}`}
         >
             {/* Keyed by the screen, so useScreenMotion can slide the new one in over the old one leaving. */}
             <div key={step.kind} data-screen>
@@ -349,6 +350,7 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
                         note={answer && noteFor(answer, helpToggle)}
                         help={isHelpOpen && help?.content}
                         topics={hasTopic && <TopicResults text={address} onLeave={() => dialogRef.current?.close()} />}
+                        isMoreBelow={isMoreBelow}
                         replaces={replaceBox}
                         onOpenFeed={followed ? () => openFeed(followed) : null}
                         onSubmit={() => void add()}
@@ -372,7 +374,7 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
                     />
                 )}
             </div>
-            {isMoreBelow && step.kind === 'form' && (
+            {isMoreBelow && !hasTopic && step.kind === 'form' && (
                 // The bottom padding's strip (sticky insets count from inside the padding), a rule along its top: the fields scroll
                 // under it. Its negative margin keeps the scroll length the same with it or without.
                 <div aria-hidden="true" className="pointer-events-none max-sm:hidden sticky -bottom-6 z-10 -mx-[min(1.5rem,7.5vw)] -mb-6 h-6 border-t border-edge bg-ground md:-bottom-8 md:-mx-8 md:-mb-8 md:h-8" />

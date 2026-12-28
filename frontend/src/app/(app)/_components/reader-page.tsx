@@ -220,7 +220,7 @@ export function ReaderPage(props: ReaderPageProps) {
             publishedAt={item.publishedAt}
             sortAt={item.sortAt}
             updatedAt={item.updatedAt}
-            readingMinutes={item.readingMinutes}
+            readingMinutes={item.hasFullContent ? item.readingMinutes : null}
             author={isDiscover ? item.author : null}
             form={form}
         />

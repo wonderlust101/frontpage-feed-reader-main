@@ -135,10 +135,11 @@ export function ShellToast({ toast, announcement, bar }: { toast: ShellToastElem
         });
     }
 
-    // No height of its own, so nothing moves; the message stands on it, over the buttons at the dialog's foot.
+    // No height of its own, so nothing moves; the message stands over the button at the dialog's foot, as far up as that is
+    // (Add Feed's Done, whose row holds the dialog's bottom padding).
     const stuck = drawer && (
         <div className="pointer-events-none sticky bottom-0 z-20 h-0" onClick={() => keepFocusIn(drawer)}>
-            <div ref={holder} className="absolute inset-x-0 bottom-0 flex flex-col max-sm:bottom-2">{regions}</div>
+            <div ref={holder} className="absolute inset-x-0 bottom-6 flex flex-col max-sm:bottom-2 md:bottom-8 short:bottom-3">{regions}</div>
         </div>
     );
 

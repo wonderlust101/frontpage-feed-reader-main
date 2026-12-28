@@ -65,7 +65,8 @@ function FeedCategory({ category, picks, onChange }: { category: WelcomeCategory
                 <PickBox checked={state !== 'none'} isMixed={state === 'some'} onChange={() => onChange(toggleCategory(picks, category))} />
             </label>
             <div className="tear-feeds">
-                <ul aria-label={`${category.name}, already on`} className="tear-start">
+                {/* The role is spelled out: Safari drops it from a list without bullets. */}
+                <ul role="list" aria-label={`${category.name}, already on`} className="tear-start">
                     {starting.map(drawFeed)}
                 </ul>
                 {others.length > 0 && (
@@ -73,7 +74,7 @@ function FeedCategory({ category, picks, onChange }: { category: WelcomeCategory
                         <p aria-hidden="true" className="tear-more">
                             Add More
                         </p>
-                        <ul aria-label={`More in ${category.name}`} className="tear-rest">
+                        <ul role="list" aria-label={`More in ${category.name}`} className="tear-rest">
                             {others.map(drawFeed)}
                         </ul>
                     </>

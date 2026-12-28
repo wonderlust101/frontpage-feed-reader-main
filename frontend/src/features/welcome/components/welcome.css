@@ -2,9 +2,6 @@
 /* scaled up to fill a large one. Heights are svh: a phone's bars sliding away move nothing. */
 @layer components {
     .welcome {
-        /* The edge of its stickers and papers: ink on light, paper on dark. */
-        --welcome-edge: light-dark(var(--color-on-field), var(--color-paper));
-
         position: relative;
         isolation: isolate;
         overflow-x: clip;

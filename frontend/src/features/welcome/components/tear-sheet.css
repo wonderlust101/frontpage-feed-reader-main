@@ -12,7 +12,7 @@
         --tear-at: 0.375;
         /* From one feed to the next. */
         --between: 0.75rem;
-        --tear: 2px dashed color-mix(in oklab, var(--welcome-edge) 40%, transparent);
+        --tear: 2px dashed color-mix(in oklab, var(--sheet-edge) 40%, transparent);
 
         container: sheet / inline-size;
         margin-top: 2rem;
@@ -239,7 +239,7 @@
         }
 
         .tear-category + .tear-category {
-            border-top: 1.5px solid color-mix(in oklab, var(--welcome-edge) 22%, transparent);
+            border-top: 1.5px solid color-mix(in oklab, var(--sheet-edge) 22%, transparent);
         }
 
         .tear-count {

@@ -7,6 +7,7 @@ import { CardFoot, FeedName, StoryLink, StoryPhoto, StoryText, type CardProps } 
 const NEWEST_SHOWN = 2;
 
 interface LeadStoryProps extends CardProps {
+    isFirstScreen?: boolean;
     // The feed's other newest stories, which only a wide page has room for.
     showsNewest: boolean;
 }
@@ -30,7 +31,7 @@ export function LeadStory({ feed, color, now, hasPhotos, isFirstScreen, showsNew
                 {newest.length > 0 && (
                     <div className="discover-newest">
                         <p className="text-meta text-muted">Also New</p>
-                        <ul>
+                        <ul role="list">
                             {newest.map((story) => (
                                 <li key={story.id}>
                                     <StoryLink feed={feed} story={story} className="line-clamp-2 text-ui leading-[1.35] font-medium">
