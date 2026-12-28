@@ -5,6 +5,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { endOpening, isGrowing } from '@/features/welcome/front-page-opening';
 import { arrivalOf } from './_lib/page-arrival';
 
 // The page on screen and the one before it, set only in the browser (an effect): a server render never sees them, so the
@@ -30,7 +31,8 @@ export default function AppTemplate({ children }: { children: ReactNode }) {
 // it half over. Content that lands later still, in a skeleton's place (one marked data-skeleton), fades in on its own
 // (data-lands), or it would pop in.
 function PageArrival({ pathname, children }: { pathname: string; children: ReactNode }) {
-    const [arrival] = useState(() => arrivalOf(shownPath === pathname ? pathBefore : shownPath, pathname));
+    // The small front page growing into the real one is its arrival.
+    const [arrival] = useState(() => (isGrowing() ? 'none' : arrivalOf(shownPath === pathname ? pathBefore : shownPath, pathname)));
     const pageRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -39,6 +41,7 @@ function PageArrival({ pathname, children }: { pathname: string; children: React
 
         pathBefore = shownPath;
         shownPath = pathname;
+        endOpening();
     }, [pathname]);
 
     useLayoutEffect(() => {

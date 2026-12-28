@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
-import { Suspense } from 'react';
+import { Suspense, ViewTransition } from 'react';
 import { SectionSwitch } from '@/components/app-shell/section-switch';
 import { VerifyEmailNotice } from '@/features/auth/components/verify-email-notice';
 import { readVisitor } from '@/features/auth/read-visitor';
@@ -15,11 +15,13 @@ import { readGuestFirstPage } from '@/features/guest/guest-server';
 import { readFirstPage, readUnreadOnly } from '@/features/items/items-server';
 import { readPreferences } from '@/features/preferences/preferences-server';
 import { readSubscriptions } from '@/features/subscriptions/subscriptions-server';
+import { FRONT_PAGE_TRANSITION } from '@/features/welcome/front-page-opening';
 import { HOME_NAME } from '@/lib/home-name';
 import { READER_HOME } from '@/lib/routes';
 import { GuestListPage } from '../_components/guest-list-page';
 import { ReaderListPage } from '../_components/reader-list-page';
 import { firstStop } from '../_lib/first-stop';
+import { WelcomeHold } from './_components/welcome-hold';
 
 export const metadata: Metadata = { title: 'Your Front Page' };
 
@@ -27,12 +29,14 @@ const ALL_ITEMS = { scope: { kind: 'all' }, title: HOME_NAME, color: 'var(--colo
 
 export default function AllItemsPage() {
     return (
-        <div className="mx-auto flex w-full max-w-page flex-col gap-4 px-gutter py-12">
-            <SectionSwitch className="-mt-9" />
-            <Suspense>
-                <AllItems />
-            </Suspense>
-        </div>
+        <ViewTransition {...FRONT_PAGE_TRANSITION}>
+            <div className="front-page mx-auto flex w-full max-w-page flex-col gap-4 px-gutter py-12">
+                <SectionSwitch className="-mt-9" />
+                <Suspense fallback={<WelcomeHold />}>
+                    <AllItems />
+                </Suspense>
+            </div>
+        </ViewTransition>
     );
 }
 

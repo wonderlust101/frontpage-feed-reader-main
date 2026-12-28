@@ -168,3 +168,71 @@
         }
     }
 }
+
+/* After Follow it grows into the real front page: the welcome goes first, and the paper straightens as it grows. The page is */
+/* whole under the paper from the start, so only one of the two ever fades. React names the paper and the list page; the page's name */
+/* moves on to the root, so the paper grows into the whole window. */
+/* "!important": React takes the root out of a transition, and shrinks its overlay, in styles of its own. */
+:root:active-view-transition-type(front-page-grows) {
+    view-transition-name: front-page !important;
+}
+
+:root:active-view-transition-type(front-page-grows):has(.small-front-page) {
+    view-transition-name: welcome !important;
+}
+
+:root:active-view-transition-type(front-page-grows) .front-page {
+    view-transition-name: none !important;
+}
+
+::view-transition {
+    width: 100% !important;
+    height: 100% !important;
+    background: var(--color-workspace);
+    pointer-events: none;
+}
+
+::view-transition-old(welcome) {
+    animation: small-page-gone 160ms var(--ease-out) forwards;
+}
+
+::view-transition-group(front-page) {
+    z-index: 1;
+    animation-duration: 520ms;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+::view-transition-image-pair(front-page) {
+    overflow: clip;
+    background: var(--color-ground);
+    animation: small-page-grows 520ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+::view-transition-old(front-page),
+::view-transition-new(front-page) {
+    width: 100%;
+    height: 100%;
+    animation: none;
+    mix-blend-mode: normal;
+    object-fit: cover;
+    object-position: top;
+}
+
+::view-transition-old(front-page) {
+    animation: small-page-gone 120ms var(--ease-out) forwards;
+}
+
+@keyframes small-page-gone {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes small-page-grows {
+    from {
+        border-radius: var(--radius-panel);
+        box-shadow:
+            0 0 0 1.5px var(--color-control-edge),
+            var(--shadow-slab);
+    }
+}

@@ -7,7 +7,7 @@ import type { ListPageProps } from '../../../../src/app/(app)/_components/list-f
 import { SectionSwitch } from '../../../../src/components/app-shell/section-switch';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import '../../../helpers/navigation';
-import { renderPageBody } from '../../../helpers/page-body';
+import { renderPageBody as renderBody } from '../../../helpers/page-body';
 import { PREFERENCES, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 import { request } from '../../../helpers/request-headers';
 
@@ -24,6 +24,9 @@ const { VerifyEmailNotice } = await import('../../../../src/features/auth/compon
 const { GuestListPage } = await import('../../../../src/app/(app)/_components/guest-list-page');
 
 type ListPage = ReactElement<ListPageProps>;
+
+// Inside the <ViewTransition> that the small front page grows into.
+const renderPageBody = (page: ReactElement) => renderBody((page as ReactElement<{ children: ReactElement }>).props.children);
 
 const PAGE = { items: [], nextCursor: null, asOf: '2026-12-18T15:00:00.000Z', hasPictures: null };
 

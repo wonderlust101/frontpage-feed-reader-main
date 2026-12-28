@@ -2,11 +2,12 @@
 // elsewhere. A preview only: nothing in it opens.
 
 import type { DiscoverResponse, DiscoverStory } from '@frontpage/shared';
-import type { CSSProperties, ReactNode } from 'react';
+import { ViewTransition, type CSSProperties, type ReactNode } from 'react';
 import { useArrival } from '@/components/feedback/hooks/use-arrival';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { tokenEasing } from '@/lib/token-easing';
 import { feedCount } from '../feed-count';
+import { FRONT_PAGE_TRANSITION, letReaderGoFirst } from '../front-page-opening';
 import { useImageFailure } from '../hooks/use-image-failure';
 import { followIds, lastPickStory, previewStories, type Picks } from '../picks';
 import './small-front-page.css';
@@ -33,13 +34,15 @@ export function SmallFrontPage({ readerName, discover, picks, isUntouched, isFir
     const newestPick = lastPickStory(picks, discover);
 
     return (
-        <aside aria-label="Preview of your front page" data-first-look={isFirstLook || undefined} className="small-front-page">
-            <p className="small-front-page-name">{readerName}’s Front Page</p>
-            {lead
-                ? <SmallStories lead={lead} others={others} discover={discover} isUntouched={isUntouched} newestPick={newestPick} />
-                : <Waiting isUntouched={isUntouched} />}
-            {picks.moods.length > 0 && <p className="small-from">From {feedCount(followIds(picks, discover).length)}</p>}
-        </aside>
+        <ViewTransition {...FRONT_PAGE_TRANSITION} onShare={letReaderGoFirst}>
+            <aside aria-label="Preview of your front page" data-first-look={isFirstLook || undefined} className="small-front-page">
+                <p className="small-front-page-name">{readerName}’s Front Page</p>
+                {lead
+                    ? <SmallStories lead={lead} others={others} discover={discover} isUntouched={isUntouched} newestPick={newestPick} />
+                    : <Waiting isUntouched={isUntouched} />}
+                {picks.moods.length > 0 && <p className="small-from">From {feedCount(followIds(picks, discover).length)}</p>}
+            </aside>
+        </ViewTransition>
     );
 }
 
