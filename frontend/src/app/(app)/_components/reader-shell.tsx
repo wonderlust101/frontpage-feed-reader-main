@@ -26,7 +26,7 @@ import { leastUsedField } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, type SidebarSort } from '@/features/categories/sidebar-sort';
 import type { ItemScope } from '@/features/items/items-query';
 import { SortMenu } from '@/features/categories/components/sort-menu';
-import { CHANGE_PASSWORD_HREF, DELETE_ACCOUNT_HREF, isDiscoverPath, isSettingsPath, READER_HOME, readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
+import { CHANGE_PASSWORD_HREF, DELETE_ACCOUNT_HREF, DISCOVER_PAGE, isDiscoverPath, isSettingsPath, READER_HOME, readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
 import { addFeedCommand, AddFeedButton, AddFeedContext, AddFeedDialog, type AddFeedOptions, type OpenAddFeed } from './add-feed';
 import type { AddedFeed } from './add-feed-dialog';
 import { ArrangeTip } from './arrange-tip';
@@ -46,6 +46,7 @@ import { SETTINGS_PLACES, SETTINGS_RAIL } from '../_lib/settings-places';
 import { SETTINGS_SECTIONS, settingsSectionAt } from '../_lib/settings-sections';
 import { READER_SECTIONS } from '../_lib/shell-sections';
 import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
+import { useDiscoverSearch } from '../_hooks/use-discover-search';
 import { useKeepsUncategorized } from '../_hooks/use-keeps-uncategorized';
 import { useOpenFresh } from '../_hooks/use-open-fresh';
 import { usePageLayout } from '../_hooks/use-page-layout';
@@ -135,6 +136,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     // The add-feed dialog, while open: a new key each time, so it opens fresh.
     const [addFeed, setAddFeed] = useState<AddFeedOpen | null>(null);
     const openAddFeed: OpenAddFeed = (options) => setAddFeed((open) => ({ key: (open?.key ?? 0) + 1, ...options }));
+    const discover = useDiscoverSearch(openAddFeed, library.subscriptions.state.subscriptions.map((feed) => feed.feedId));
     // Ctrl K sets the layout of the list on screen, or of the list an open article is in.
     const listScope = usePathScope(pathname);
     const { pageName: listName, ...listLayout } = usePageLayout(listScope ?? { kind: 'all' });
@@ -189,7 +191,8 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     function afterJump(href: string) {
         openFresh(href);
 
-        if (href !== CHANGE_PASSWORD_HREF && href !== DELETE_ACCOUNT_HREF)
+        // Discover puts the focus on the card's Follow itself.
+        if (href !== CHANGE_PASSWORD_HREF && href !== DELETE_ACCOUNT_HREF && !href.startsWith(`${DISCOVER_PAGE}?`))
             focusPageHeading({ href });
     }
 
@@ -360,6 +363,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                                 sources={feedSearchSources(feeds, state.categories)}
                                 searchNotice={notSearched(library)}
                                 commands={commands}
+                                discover={discover}
                                 onJump={afterJump}
                                 feedback={<ShellFeedback />}
                             >

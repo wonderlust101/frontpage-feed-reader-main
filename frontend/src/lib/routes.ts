@@ -61,6 +61,11 @@ export function readerArticleHref(scope: ItemScope, shortId: string): Route {
     return `${readerListHref(scope)}/${shortId}` as Route;
 }
 
+// Discover at one feed's card, its Follow focused (arrive-at.tsx reads it, then cleans the address).
+export function discoverFeedHref(slug: string): Route {
+    return `${DISCOVER_PAGE}?feed=${slug}` as Route;
+}
+
 // A catalogue feed's article, read on Discover: the reader may not follow the feed yet.
 export function discoverArticleHref(feedSlug: string, shortId: string): Route {
     return `${DISCOVER_PAGE}/${feedSlug}/${shortId}` as Route;
