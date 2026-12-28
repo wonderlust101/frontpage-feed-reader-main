@@ -6,10 +6,8 @@ import { describe, expect, test } from 'bun:test';
 import { createFollowStore, madeFor } from '../../../../src/app/(app)/_lib/follow-store';
 import { subscription } from '../../../helpers/reader';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-function answer(id: string, categoryId: string, newCategoryIds: string[] = [], createdAt = new Date()): FollowCatalogueResponse {
-    return { subscriptions: [{ ...subscription(id, `f-${id}`, id, categoryId), createdAt: createdAt.toISOString() }], newCategoryIds };
+function answer(id: string, categoryId: string, newCategoryIds: string[] = [], newSubscriptionIds = [id]): FollowCatalogueResponse {
+    return { subscriptions: [subscription(id, `f-${id}`, id, categoryId)], newCategoryIds, newSubscriptionIds };
 }
 
 describe('this visit’s follows', () => {
@@ -34,10 +32,10 @@ describe('this visit’s follows', () => {
         expect(madeFor(store.getState(), 'quanta')).toEqual(['science']);
     });
 
-    test('a feed that turns out to be followed since last week is not one of them', () => {
+    test('a feed the answer doesn’t list as new is not one of them', () => {
         const store = createFollowStore(new QueryClient());
 
-        store.getState().actions.followed(answer('nasa', 'science', [], new Date(Date.now() - 7 * DAY_MS)));
+        store.getState().actions.followed(answer('nasa', 'science', [], []));
         store.getState().actions.followed(answer('quanta', 'science'));
 
         expect(Object.keys(store.getState().filedIn)).toEqual(['quanta']);
@@ -46,7 +44,7 @@ describe('this visit’s follows', () => {
     test('an answer without its feed adds nothing', () => {
         const store = createFollowStore(new QueryClient());
 
-        store.getState().actions.followed({ subscriptions: [], newCategoryIds: [] });
+        store.getState().actions.followed({ subscriptions: [], newCategoryIds: [], newSubscriptionIds: [] });
 
         expect(store.getState().filedIn).toEqual({});
     });

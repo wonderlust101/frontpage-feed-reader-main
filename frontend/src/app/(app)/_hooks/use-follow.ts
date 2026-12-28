@@ -59,6 +59,13 @@ export function useFollow(feed: FollowableFeed): Follow {
     // How the presses ended, for a screen reader. A new category has its name only once the categories are read again; a press
     // made by then speaks for itself.
     async function announce(isWanted: boolean, reloaded: Promise<void>) {
+        // An undo needs nothing from the reload.
+        if (!isWanted && !listed()) {
+            toasts.announce(`Unfollowed ${feed.title}.`);
+
+            return;
+        }
+
         await reloaded;
 
         const now = listed();
@@ -70,8 +77,6 @@ export function useFollow(feed: FollowableFeed): Follow {
             const name = nameOf(client.getQueryData(READER_SOURCE.categories.queryKey), now.categoryId);
 
             toasts.announce(name ? `Following ${feed.title}, in ${name}.` : `Following ${feed.title}.`);
-        } else if (!isWanted) {
-            toasts.announce(`Unfollowed ${feed.title}.`);
         }
     }
 
@@ -129,7 +134,8 @@ export function useFollow(feed: FollowableFeed): Follow {
         if (!failure)
             return announce(attempted, reloaded);
 
-        const refocus = () => (button?.isConnected ? button.focus() : focusHeadingIfLost());
+        // A page the reader left stays in the document, hidden.
+        const refocus = () => (button?.checkVisibility() ? button.focus() : focusHeadingIfLost());
 
         toasts.fail(failure, {
             lead: attempted ? 'Couldn’t Follow' : 'Couldn’t Undo',

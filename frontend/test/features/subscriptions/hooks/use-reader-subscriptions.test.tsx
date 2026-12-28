@@ -103,6 +103,22 @@ describe('unsubscribe', () => {
         expect(listed).toBe(3);
     });
 
+    test('takes the rows out again when its turn comes, though a read of the list brought them back', async () => {
+        api.answer('POST', '/api/subscriptions/delete', { held: true, body: { undo: UNDO } });
+
+        const { result, client } = renderReaderLibrary();
+        let free = () => {};
+
+        void inTurn(feedTurn('f-css'), () => new Promise<void>((resolve) => free = resolve));
+        await act(async () => void result.current.subscriptions.unsubscribe([feed(result.current, 's-css')]));
+        act(() => void client.setQueryData(SUBSCRIPTIONS_KEY, SUBSCRIPTION_LIST));
+        await act(async () => free());
+        await waitFor(() => expect(api.requests.some((request) => request.method === 'POST')).toBeTrue());
+
+        expect(client.getQueryData<SubscriptionListResponse>(SUBSCRIPTIONS_KEY)?.subscriptions.map((entry) => entry.id)).toEqual(['s-ux', 's-misc']);
+        await act(async () => api.release());
+    });
+
     test('Try Again takes its turn as well', async () => {
         api.answer('POST', '/api/subscriptions/delete', SERVER_ERROR, { held: true, body: { undo: UNDO } });
 

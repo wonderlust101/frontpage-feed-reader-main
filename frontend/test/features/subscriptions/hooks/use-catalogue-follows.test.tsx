@@ -41,7 +41,7 @@ function renderFollows() {
 
 describe('useCatalogueFollows', () => {
     test('follows many in one request, and puts them all in the list', async () => {
-        api.answer('POST', '/api/subscriptions/catalogue', { body: { subscriptions: [NASA, QUANTA], newCategoryIds: ['science'] } });
+        api.answer('POST', '/api/subscriptions/catalogue', { body: { subscriptions: [NASA, QUANTA], newCategoryIds: ['science'], newSubscriptionIds: ['s-nasa', 's-quanta'] } });
 
         const { follow } = renderFollows();
         const { data } = await act(() => follow(['f-nasa', 'f-quanta']));
@@ -81,7 +81,7 @@ describe('useCatalogueFollows', () => {
 
         // Only one of the two is there, so it didn't go through: a follow is all or none.
         expect((await act(() => follow(['f-nasa', 'f-quanta']))).failure?.status).toBe(0);
-        expect((await act(() => follow(['f-nasa', 'f-quanta']))).data).toEqual({ subscriptions: [NASA, QUANTA], newCategoryIds: [] });
+        expect((await act(() => follow(['f-nasa', 'f-quanta']))).data).toEqual({ subscriptions: [NASA, QUANTA], newCategoryIds: [], newSubscriptionIds: [] });
         expect(listed()).toEqual(['s-css', 's-ux', 's-misc', 's-nasa', 's-quanta']);
 
         expect(await act(() => undo('s-css', []))).toBeNull();
@@ -92,7 +92,7 @@ describe('useCatalogueFollows', () => {
     test('a list still on its way is asked for again, so the new feed is in it', async () => {
         client.clear();
         api.answer('GET', '/api/subscriptions', { held: true, body: { subscriptions: [] } }, { body: { subscriptions: [NASA] } });
-        api.answer('POST', '/api/subscriptions/catalogue', { body: { subscriptions: [NASA], newCategoryIds: [] } });
+        api.answer('POST', '/api/subscriptions/catalogue', { body: { subscriptions: [NASA], newCategoryIds: [], newSubscriptionIds: ['s-nasa'] } });
 
         const { result } = renderHook(() => {
             useQuery(subscriptionsQuery, client);

@@ -41,9 +41,9 @@ export function useCatalogueFollows(client: QueryClient) {
         if (result.failure?.status === 0) {
             const subscriptions = (await askServer())?.filter((subscription) => feedIds.includes(subscription.feedId));
 
-            // Which categories it made went with the answer.
+            // What it made went with the answer.
             if (subscriptions?.length === feedIds.length)
-                result = { data: { subscriptions, newCategoryIds: [] }, failure: null };
+                result = { data: { subscriptions, newCategoryIds: [], newSubscriptionIds: [] }, failure: null };
         }
 
         if (result.failure)

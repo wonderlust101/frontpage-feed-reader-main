@@ -294,12 +294,18 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
 
         // One request unsubscribes them all, or none; resolves to whether it did. The caller confirms first.
         const unsubscribe = async (subscriptions: Subscription[], onRestored?: (href: Route) => void): Promise<boolean> => {
-            dispatch({ type: 'removed', ids: subscriptions.map((subscription) => subscription.id) });
+            const ids = subscriptions.map((subscription) => subscription.id);
+
+            dispatch({ type: 'removed', ids });
 
             // A Follow pressed on one of them meanwhile (useFollow) waits: sent first, it would be lost. It then goes by the list,
             // so a refusal puts them back within the turn.
             const { data, failure } = await inTurn(subscriptions.map((subscription) => feedTurn(subscription.feedId)), async () => {
-                const body = { ids: subscriptions.map((subscription) => subscription.id) } satisfies RemoveSubscriptionsRequest;
+                const body = { ids } satisfies RemoveSubscriptionsRequest;
+
+                // Again: a read of the list that landed while this waited may have brought the rows back.
+                dispatch({ type: 'removed', ids });
+
                 const result = await send<RemoveSubscriptionsResponse>('POST', '/delete', body);
 
                 if (result.failure && result.failure.status !== 404)

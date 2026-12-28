@@ -24,9 +24,6 @@ export interface FollowStoreState {
     actions: FollowActions;
 }
 
-// Older than this, a subscription was there before the press (followed on another device). Wide, for clocks that are off.
-const NEW_WITHIN_MS = 24 * 60 * 60 * 1000;
-
 export const { Provider: FollowStoreProvider, useSelect: useFollows, useStoreApi: useFollowStore } = createStoreContext(createFollowStore, 'useFollows');
 
 export function createFollowStore(client: QueryClient) {
@@ -38,8 +35,8 @@ export function createFollowStore(client: QueryClient) {
         actions: {
             wish: (feedId, isWanted) => set((state) => ({ wishes: { ...state.wishes, [feedId]: isWanted } })),
             settle: (feedId) => set((state) => ({ wishes: Object.fromEntries(Object.entries(state.wishes).filter(([id]) => id !== feedId)) })),
-            followed: ({ subscriptions, newCategoryIds }) => set((state) => {
-                const added = subscriptions.filter((subscription) => Date.now() - Date.parse(subscription.createdAt) < NEW_WITHIN_MS);
+            followed: ({ subscriptions, newCategoryIds, newSubscriptionIds }) => set((state) => {
+                const added = subscriptions.filter((subscription) => newSubscriptionIds.includes(subscription.id));
 
                 return {
                     filedIn: { ...state.filedIn, ...Object.fromEntries(added.map((subscription) => [subscription.id, subscription.categoryId])) },

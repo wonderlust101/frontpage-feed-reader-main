@@ -43,7 +43,8 @@ export function SidebarDialogs({ library, rows }: { library: ReaderLibrary; rows
 
         void library.subscriptions.unsubscribe([feed], isOpen ? returnTo : undefined);
 
-        if (askedFrom?.isConnected)
+        // A page the reader left stays in the document, hidden.
+        if (askedFrom?.checkVisibility())
             focusOnceClosed(askedFrom);
         else
             focusCategoryRow(READER_HOME);

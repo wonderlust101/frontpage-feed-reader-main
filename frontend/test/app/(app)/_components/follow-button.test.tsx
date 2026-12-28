@@ -42,8 +42,8 @@ afterEach(() => {
     api.restore();
 });
 
-function nasa(createdAt = new Date().toISOString()): Subscription {
-    return { ...subscription('s-nasa', 'f-nasa', 'NASA', 'design'), createdAt };
+function nasa(): Subscription {
+    return subscription('s-nasa', 'f-nasa', 'NASA', 'design');
 }
 
 // `followed`: the reader's feeds as the page loads.
@@ -69,7 +69,7 @@ function button(name: string) {
 
 describe('FollowButton', () => {
     test('says Following before the answer, on every copy, and keeps the focus', async () => {
-        api.answer('POST', FOLLOW, { held: true, body: { subscriptions: [nasa()], newCategoryIds: [] } });
+        api.answer('POST', FOLLOW, { held: true, body: { subscriptions: [nasa()], newCategoryIds: [], newSubscriptionIds: ['s-nasa'] } });
         show([], 2);
 
         const [first] = buttons('Follow NASA');
@@ -86,7 +86,7 @@ describe('FollowButton', () => {
     });
 
     test('a second press undoes it without a question', async () => {
-        api.answer('POST', FOLLOW, { body: { subscriptions: [nasa()], newCategoryIds: [] } });
+        api.answer('POST', FOLLOW, { body: { subscriptions: [nasa()], newCategoryIds: [], newSubscriptionIds: ['s-nasa'] } });
         api.answer('POST', UNDO, { body: { undo: null } });
         show();
 
@@ -101,7 +101,7 @@ describe('FollowButton', () => {
 
     test('a feed followed earlier asks first, and turns back only once the reader confirms', async () => {
         api.answer('POST', UNDO, { body: { undo: null } });
-        show([nasa('2026-11-01T00:00:00.000Z')]);
+        show([nasa()]);
 
         await act(async () => fireEvent.click(button('Following NASA')));
         expect(buttons('Following NASA')).toHaveLength(1);
@@ -114,7 +114,7 @@ describe('FollowButton', () => {
 
     test('gives the focus back to the button after the question, answered or not', async () => {
         api.answer('POST', UNDO, { body: { undo: null } });
-        show([nasa('2026-11-01T00:00:00.000Z')]);
+        show([nasa()]);
 
         // Pressed without taking the focus, as Safari does it.
         await act(async () => fireEvent.click(button('Following NASA')));
@@ -130,8 +130,8 @@ describe('FollowButton', () => {
 
     test('Follow pressed while the unsubscribe is on its way waits for it', async () => {
         api.answer('POST', UNDO, { held: true, body: { undo: null } });
-        api.answer('POST', FOLLOW, { body: { subscriptions: [nasa()], newCategoryIds: [] } });
-        show([nasa('2026-11-01T00:00:00.000Z')]);
+        api.answer('POST', FOLLOW, { body: { subscriptions: [nasa()], newCategoryIds: [], newSubscriptionIds: ['s-nasa'] } });
+        show([nasa()]);
 
         await act(async () => fireEvent.click(button('Following NASA')));
         await act(async () => screen.getByRole('button', { name: 'Unsubscribe' }).click());
@@ -169,7 +169,7 @@ describe('FollowButton', () => {
     });
 
     test('pops when it changes, not when it asks, and never with reduced motion', async () => {
-        api.answer('POST', FOLLOW, { held: true, body: { subscriptions: [nasa()], newCategoryIds: [] } });
+        api.answer('POST', FOLLOW, { held: true, body: { subscriptions: [nasa()], newCategoryIds: [], newSubscriptionIds: ['s-nasa'] } });
         show();
 
         await act(async () => button('Follow NASA').click());
@@ -186,7 +186,7 @@ describe('FollowButton', () => {
     });
 
     test('does not pop for the question', async () => {
-        show([nasa('2026-11-01T00:00:00.000Z')]);
+        show([nasa()]);
 
         await act(async () => button('Following NASA').click());
 

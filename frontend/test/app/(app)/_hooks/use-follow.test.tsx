@@ -22,10 +22,11 @@ const UNDO = '/api/subscriptions/delete';
 const NASA_FEED = { id: 'f-nasa', title: 'NASA' };
 const QUANTA_FEED = { id: 'f-quanta', title: 'Quanta' };
 
-const NASA = followedNow('s-nasa', NASA_FEED);
-const QUANTA = followedNow('s-quanta', QUANTA_FEED);
+const NASA = subscription('s-nasa', NASA_FEED.id, NASA_FEED.title, 'science');
+const QUANTA = subscription('s-quanta', QUANTA_FEED.id, QUANTA_FEED.title, 'science');
 
-const LONG_FOLLOWED = { ...NASA, createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString() };
+// Followed on another device a moment ago: the answer has it, but doesn't list it as new.
+const FOLLOWED_TODAY = { ...NASA, createdAt: new Date().toISOString() };
 
 const WITH_SCIENCE: CategoryListResponse = {
     ...CATEGORY_LIST,
@@ -49,12 +50,14 @@ afterEach(() => {
     api.restore();
 });
 
-function followedNow(id: string, feed: { id: string; title: string }): Subscription {
-    return { ...subscription(id, feed.id, feed.title, 'science'), createdAt: new Date().toISOString() };
+// A follow that made the subscription.
+function followed(entry: Subscription, newCategoryIds: string[] = []): StubAnswer {
+    return { body: { subscriptions: [entry], newCategoryIds, newSubscriptionIds: [entry.id] } };
 }
 
-function followed(entry: Subscription, newCategoryIds: string[] = []): StubAnswer {
-    return { body: { subscriptions: [entry], newCategoryIds } };
+// A follow of a feed the reader had already.
+function alreadyFollowed(entry: Subscription): StubAnswer {
+    return { body: { subscriptions: [entry], newCategoryIds: [], newSubscriptionIds: [] } };
 }
 
 function renderFollows(wrapper: (props: { children: ReactNode }) => ReactNode = ReaderScreen) {
@@ -127,7 +130,7 @@ describe('a press', () => {
     });
 
     test('a feed that went meanwhile is simply not followed', async () => {
-        api.answer('POST', FOLLOW, { body: { subscriptions: [], newCategoryIds: [] } });
+        api.answer('POST', FOLLOW, { body: { subscriptions: [], newCategoryIds: [], newSubscriptionIds: [] } });
 
         const result = renderFollows();
 
@@ -212,6 +215,23 @@ describe('a press', () => {
 
         await act(async () => api.release());
         await waitFor(() => expect(announced()).toBe('Unfollowed NASA.'));
+    });
+
+    test('an undo is announced without waiting for the lists', async () => {
+        api.restore();
+        api = stubApi();
+        api.answer('GET', '/api/categories', { body: WITH_SCIENCE }, { held: true, body: WITH_SCIENCE });
+        api.answer('POST', FOLLOW, followed(NASA, ['science']));
+        api.answer('POST', UNDO, { body: { undo: null } });
+
+        const result = renderFollows();
+
+        await press(result, 'nasa');
+        await waitFor(() => expect(announced()).toBe('Following NASA, in Science.'));
+        await press(result, 'nasa');
+
+        await waitFor(() => expect(announced()).toBe('Unfollowed NASA.'));
+        await act(async () => api.release());
     });
 
     test('works from a page with a cache of its own, as an unfollowed article has', async () => {
@@ -305,9 +325,9 @@ describe('pressing again before the answer', () => {
         expect(shownToast()).toBeNull();
     });
 
-    // The page's list is old: the feed was followed last week, on another device or before this list could be read.
-    test('never takes away a feed that turns out to be followed since last week', async () => {
-        api.answer('POST', FOLLOW, { held: true, ...followed(LONG_FOLLOWED) });
+    // The page's list is old: the feed was followed on another device, or before this list could be read.
+    test('never takes away a feed the answer doesn’t list as new, however recent', async () => {
+        api.answer('POST', FOLLOW, { held: true, ...alreadyFollowed(FOLLOWED_TODAY) });
 
         const result = renderFollows();
 
@@ -321,8 +341,8 @@ describe('pressing again before the answer', () => {
     });
 
     test('nor when its list could not be read', async () => {
-        api.answer('POST', FOLLOW, { held: true, ...followed(LONG_FOLLOWED) });
-        api.answer('GET', '/api/subscriptions', { held: true }, { body: { subscriptions: [LONG_FOLLOWED] } });
+        api.answer('POST', FOLLOW, { held: true, ...alreadyFollowed(FOLLOWED_TODAY) });
+        api.answer('GET', '/api/subscriptions', { held: true }, { body: { subscriptions: [FOLLOWED_TODAY] } });
 
         const lists = { categories: WITH_SCIENCE, subscriptions: null, preferences: PREFERENCES };
         const result = renderFollows(({ children }) => <ReaderScreen lists={lists}>{children}</ReaderScreen>);
@@ -409,22 +429,23 @@ describe('undoing', () => {
 });
 
 describe('an answer that gets lost', () => {
-    test('is no failure when the server did follow', async () => {
+    test('is no failure when the server did follow, but leaving now asks', async () => {
         api.answer('POST', FOLLOW, { networkError: true });
-        api.answer('GET', '/api/subscriptions', { body: { subscriptions: [NASA] } });
+        api.answer('GET', '/api/subscriptions', { body: { subscriptions: [FOLLOWED_TODAY] } });
 
         const result = renderFollows();
 
         await press(result, 'nasa');
 
-        await waitFor(() => expect(result.current.nasa).toMatchObject({ state: 'followed-now', categoryName: 'Science' }));
+        await waitFor(() => expect(announced()).toBe('Following NASA, in Science.'));
+        expect(result.current.nasa).toMatchObject({ state: 'followed-before', categoryName: 'Science' });
         expect(shownToast()).toBeNull();
     });
 
-    test('still lets the last press win', async () => {
+    // Nothing says whose follow it was, so the undo waits for the question.
+    test('sends no undo for a press made meanwhile, and ends on Following', async () => {
         api.answer('POST', FOLLOW, { held: true, networkError: true });
-        api.answer('GET', '/api/subscriptions', { body: { subscriptions: [NASA] } });
-        api.answer('POST', UNDO, { body: { undo: null } });
+        api.answer('GET', '/api/subscriptions', { body: { subscriptions: [FOLLOWED_TODAY] } });
 
         const result = renderFollows();
 
@@ -432,9 +453,23 @@ describe('an answer that gets lost', () => {
         await press(result, 'nasa');
         await act(async () => api.release());
 
-        await waitFor(() => expect(writes().map((write) => write.path)).toEqual([FOLLOW, UNDO]));
-        await waitFor(() => expect(announced()).toBe('Unfollowed NASA.'));
-        expect(result.current.nasa.state).toBe('none');
+        await waitFor(() => expect(announced()).toBe('Following NASA, in Science.'));
+        expect(result.current.nasa.state).toBe('followed-before');
+        expect(writes().map((write) => write.path)).toEqual([FOLLOW]);
+        expect(shownToast()).toBeNull();
+    });
+
+    test('counts as followed before after Try Again too', async () => {
+        api.answer('POST', FOLLOW, { networkError: true }, alreadyFollowed(FOLLOWED_TODAY));
+        api.answer('GET', '/api/subscriptions', { networkError: true });
+
+        const result = renderFollows();
+
+        await press(result, 'nasa');
+        await waitFor(() => expect(shownToast()?.lead).toBe('Couldn’t Follow'));
+        await act(async () => shownToast()?.onRetry?.());
+
+        await waitFor(() => expect(result.current.nasa.state).toBe('followed-before'));
         expect(shownToast()).toBeNull();
     });
 
@@ -449,7 +484,7 @@ describe('an answer that gets lost', () => {
         await press(result, 'quanta');
         await act(async () => api.release('/api/subscriptions'));
 
-        await waitFor(() => expect(result.current.nasa.state).toBe('followed-now'));
+        await waitFor(() => expect(result.current.nasa.state).toBe('followed-before'));
         expect(shownToast()).toBeNull();
         await act(async () => api.release());
         await waitFor(() => expect(result.current.nasa.categoryName).toBe('Science'));
@@ -504,6 +539,21 @@ describe('a follow that fails', () => {
         await act(async () => api.release());
         await waitFor(() => expect(shownToast()?.name).toBe('Quanta'));
         await waitFor(() => expect(result.current.nasa.categoryName).toBe('Science'));
+    });
+
+    // Next keeps a page the reader left in the document, hidden, where focus() does nothing.
+    test('leaves the focus off a button that no longer shows', async () => {
+        api.answer('POST', FOLLOW, SERVER_ERROR);
+
+        const result = renderFollows();
+        const button = Object.assign(document.body.appendChild(document.createElement('button')), { checkVisibility: () => false });
+
+        await act(async () => result.current.nasa.press(button));
+        await waitFor(() => expect(shownToast()?.tone).toBe('error'));
+        act(() => shownToast()?.refocus?.());
+
+        expect(document.activeElement).not.toBe(button);
+        button.remove();
     });
 
     test('a limit is named, with nothing to try again', async () => {
