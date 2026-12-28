@@ -5,6 +5,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { SessionUser } from '@frontpage/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useForm, type FieldErrors } from 'react-hook-form';
 import type { z } from 'zod/mini';
@@ -16,10 +17,11 @@ import { TextLink } from '@/components/ui/text-link';
 import { authClient } from '@/features/auth/auth-client';
 import { authErrorMessage } from '@/features/auth/auth-errors';
 import { authRequest } from '@/features/auth/auth-request';
-import { forgetEmailChange, readEmailChange, rememberEmailChange } from '@/features/auth/email-storage';
+import { forgetEmailChange, forgetPendingEmail, readEmailChange, rememberEmailChange } from '@/features/auth/email-storage';
 import { useFormErrors } from '@/features/auth/hooks/use-form-errors';
 import { changeEmailSchema } from '@/features/auth/schemas';
 import { endSession } from '@/lib/full-page-load';
+import { sessionUserKey } from '@/lib/query/keys';
 import { useHasLeft } from '../_hooks/use-has-left';
 import { useSayError } from '../_hooks/use-say-error';
 import { EmailCodeForm } from './email-code-form';
@@ -46,6 +48,7 @@ const FIELD_OF_ERROR: Record<string, keyof EmailValues> = {
 
 export function EmailForm({ user, onChanged, onClose, onSaving }: EmailFormProps) {
     const askStep = useRef<HTMLDivElement>(null);
+    const client = useQueryClient();
     const { show } = useFeedbackActions();
     const hasLeft = useHasLeft();
     const sayError = useSayError();
@@ -74,6 +77,16 @@ export function EmailForm({ user, onChanged, onClose, onSaving }: EmailFormProps
         field?.select();
     }, [step]);
 
+    // The email has changed, whether or not the page was left meanwhile. From the reader as last saved: a name may have been
+    // saved since this form opened.
+    function finish(email: string) {
+        client.setQueryData<SessionUser>(sessionUserKey(user.id), (saved = user) => ({ ...saved, email, emailVerified: true }));
+        forgetEmailChange();
+        // An unfinished verification of the old address.
+        forgetPendingEmail();
+        onChanged(email);
+    }
+
     async function sendCode({ newEmail, password }: EmailValues) {
         // As the server stores it. One variable, not written out in the call: the library's types don't know `password`.
         const body = { newEmail: newEmail.toLowerCase(), password };
@@ -86,6 +99,13 @@ export function EmailForm({ user, onChanged, onClose, onSaving }: EmailFormProps
 
         if (failure?.status === 401) {
             endSession();
+
+            return;
+        }
+
+        // Theirs already, though the page shows another: an earlier code had worked, and its answer was lost.
+        if (failure?.code === 'EMAIL_UNCHANGED' && body.newEmail !== user.email.toLowerCase()) {
+            finish(body.newEmail);
 
             return;
         }
@@ -192,7 +212,7 @@ export function EmailForm({ user, onChanged, onClose, onSaving }: EmailFormProps
             </div>
             {step.name === 'code' && (
                 <div data-step="code" className="email-step">
-                    <EmailCodeForm user={user} email={step.email} onChanged={onChanged} onAskAgain={askAgain} onClose={cancel} onSaving={onSaving} />
+                    <EmailCodeForm user={user} email={step.email} onChanged={finish} onAskAgain={askAgain} onClose={cancel} onSaving={onSaving} />
                 </div>
             )}
         </div>

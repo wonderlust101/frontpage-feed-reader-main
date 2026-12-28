@@ -58,11 +58,11 @@ function Heard() {
 }
 
 // Closes the way its row does it: the form goes. `leave` takes the row away too.
-function renderForm() {
+function renderForm(user = ADA) {
     const client = createQueryClient();
     const told = { changed: [] as string[], closed: 0, saving: [] as boolean[] };
 
-    client.setQueryData(sessionUserKey(ADA.id), ADA);
+    client.setQueryData(sessionUserKey(user.id), user);
 
     function Row() {
         const [isOpen, setIsOpen] = useState(true);
@@ -80,7 +80,7 @@ function renderForm() {
         if (!isOpen)
             return <button onClick={() => setIsOpen(true)}>Open</button>;
 
-        return <EmailForm user={ADA} onChanged={change} onClose={close} onSaving={(isSaving) => told.saving.push(isSaving)} />;
+        return <EmailForm user={user} onChanged={change} onClose={close} onSaving={(isSaving) => told.saving.push(isSaving)} />;
     }
 
     function page(isShown: boolean) {
@@ -97,6 +97,7 @@ function renderForm() {
     const view = render(page(true));
 
     return {
+        client,
         told,
         leave: () => view.rerender(page(false)),
         comeBack: () => view.rerender(page(true)),
@@ -186,7 +187,6 @@ describe('step 1, the new address and the password', () => {
 
     test.each([
         ['INVALID_PASSWORD', 'Current password', 'That’s not your current password. Try again.', ''],
-        ['EMAIL_UNCHANGED', 'New email', 'That’s already your email.', 'my password'],
         ['INVALID_EMAIL', 'New email', 'Enter an email address like name@example.com.', 'my password'],
         ['EMAIL_IN_USE', 'New email', TAKEN, 'my password'],
     ])('%s is said under "%s", which gets the focus; only a wrong password is emptied', async (answer, label, message, keptPassword) => {
@@ -201,6 +201,22 @@ describe('step 1, the new address and the password', () => {
         expect([newEmail().value, password().value]).toEqual(['new@example.com', keptPassword]);
         expect(stepBox('code') === null).toBe(true);
         expect(readEmailChange(ADA.id)).toBeNull();
+    });
+
+    test.each([
+        ['ada@example.com', 'Ada@Example.com'],
+        ['Ada@Example.com', 'ada@example.com'],
+    ])('the address the page shows (%s), typed as %s, is said to be theirs already, under New email', async (shown, typed) => {
+        authServer.answer = refused(400, 'EMAIL_UNCHANGED');
+
+        const { told } = renderForm({ ...ADA, email: shown });
+
+        sendCode(typed);
+
+        await screen.findByText('That’s already your email.');
+        expect(describedBy(newEmail())).toEqual(['That’s already your email.']);
+        expect(password().value).toBe('my password');
+        expect(told.changed).toEqual([]);
     });
 
     test('an error for the field that has the focus is said aloud', async () => {
@@ -437,6 +453,26 @@ describe('a lost answer is checked before it’s called a failure', () => {
 
         await waitFor(() => expect(told.changed).toEqual(['new@example.com']));
     });
+
+    test('the account can’t be read either, and a new code is refused because the address is already theirs: it changed', async () => {
+        rememberPendingEmail('ada@example.com');
+        authServer.answer = NO_ANSWER;
+        authSession.answer = refused(500);
+
+        const { told, reader } = renderCodeStep();
+
+        paste();
+        await alert('Couldn’t change your email.');
+        press('Send a New Code');
+
+        authServer.answer = refused(400, 'EMAIL_UNCHANGED');
+        fireEvent.change(password(), { target: { value: 'my password' } });
+        fireEvent.submit(password().form!);
+
+        await waitFor(() => expect(told.changed).toEqual(['new@example.com']));
+        expect(reader()).toEqual({ ...ADA, email: 'new@example.com', emailVerified: true });
+        expect([readEmailChange(ADA.id), readPendingEmail()]).toEqual([null, null]);
+    });
 });
 
 describe('while a request is running', () => {
@@ -501,6 +537,41 @@ describe('while a request is running', () => {
         comeBack();
 
         expect(hasFocus(code())).toBe(true);
+    });
+
+    test('left while the code is checked, and the address was taken: a toast, and coming back starts over', async () => {
+        const answer = holdAnswer();
+        const { leave, comeBack } = renderCodeStep();
+
+        paste();
+        await waitFor(() => expect(authChanges).toHaveLength(1));
+        leave();
+        answer(refused(400, 'EMAIL_IN_USE'));
+
+        await waitFor(() => expect(toast()).toBe(`error: Couldn’t change your email. ${TAKEN}`));
+        expect(readEmailChange(ADA.id)).toBeNull();
+
+        comeBack();
+        expect(stepBox('code') === null).toBe(true);
+    });
+
+    test.each([
+        ['step 1, and the address is already theirs', renderForm, () => sendCode(), refused(400, 'EMAIL_UNCHANGED')],
+        ['step 2, and it worked', renderCodeStep, () => paste(), OK],
+    ])('left in %s: the email changes, and a name saved meanwhile stays', async (_, show, send, answered) => {
+        const answer = holdAnswer();
+        const { client, leave, reader } = show();
+
+        send();
+        await waitFor(() => expect(authChanges).toHaveLength(1));
+        leave();
+        client.setQueryData(sessionUserKey(ADA.id), { ...ADA, name: 'Ada King' });
+        answer(answered);
+
+        await waitFor(() => expect(reader()?.email).toBe('new@example.com'));
+        expect(reader()).toEqual({ ...ADA, name: 'Ada King', email: 'new@example.com', emailVerified: true });
+        expect(readEmailChange(ADA.id)).toBeNull();
+        expect(toast()).toBe('');
     });
 });
 

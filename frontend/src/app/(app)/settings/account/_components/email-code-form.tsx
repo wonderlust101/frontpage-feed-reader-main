@@ -5,7 +5,6 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { SessionUser } from '@frontpage/shared';
-import { useQueryClient } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod/mini';
@@ -16,12 +15,11 @@ import { authClient } from '@/features/auth/auth-client';
 import { authErrorMessage, CODE_ERRORS } from '@/features/auth/auth-errors';
 import { authRequest } from '@/features/auth/auth-request';
 import { CodeField } from '@/features/auth/components/code-field';
-import { forgetEmailChange, forgetPendingEmail } from '@/features/auth/email-storage';
+import { forgetEmailChange } from '@/features/auth/email-storage';
 import { codeStepHeading } from '@/features/auth/headings';
 import { useFormErrors } from '@/features/auth/hooks/use-form-errors';
 import { codeSchema } from '@/features/auth/schemas';
 import { endSession } from '@/lib/full-page-load';
-import { sessionUserKey } from '@/lib/query/keys';
 import { useHasLeft } from '../_hooks/use-has-left';
 import { useSayError } from '../_hooks/use-say-error';
 import { LedgerForm } from './ledger-form';
@@ -42,7 +40,6 @@ interface EmailCodeFormProps extends Pick<OpenableRowProps, 'onClose' | 'onSavin
 
 export function EmailCodeForm({ user, email, onChanged, onAskAgain, onClose, onSaving }: EmailCodeFormProps) {
     const descriptionId = useId();
-    const client = useQueryClient();
     const { show } = useFeedbackActions();
     const hasLeft = useHasLeft();
     const sayError = useSayError();
@@ -79,6 +76,11 @@ export function EmailCodeForm({ user, email, onChanged, onAskAgain, onClose, onS
 
         if (!hasChanged) {
             const message = authErrorMessage(failure);
+            const isTaken = failure.code === 'EMAIL_IN_USE';
+
+            // That code is used up: coming back mustn't open on it.
+            if (isTaken)
+                forgetEmailChange();
 
             if (hasLeft()) {
                 show({ tone: 'error', lead: 'Couldn’t change your email', message });
@@ -86,7 +88,7 @@ export function EmailCodeForm({ user, email, onChanged, onAskAgain, onClose, onS
                 return;
             }
 
-            if (failure.code === 'EMAIL_IN_USE') {
+            if (isTaken) {
                 onAskAgain('newEmail', message);
 
                 return;
@@ -100,10 +102,6 @@ export function EmailCodeForm({ user, email, onChanged, onAskAgain, onClose, onS
             return;
         }
 
-        client.setQueryData<SessionUser>(sessionUserKey(user.id), (saved = user) => ({ ...saved, email, emailVerified: true }));
-        forgetEmailChange();
-        // An unfinished verification of the old address.
-        forgetPendingEmail();
         onChanged(email);
     }
 
