@@ -27,14 +27,19 @@ export function forgetPendingEmail(): void {
     tryStorage(() => sessionStorage.removeItem(PENDING_KEY), undefined);
 }
 
-// The address a signed-in reader is moving to, while its code lasts.
-export function rememberEmailChange(readerId: string, email: string): void {
-    tryStorage(() => sessionStorage.setItem(CHANGE_KEY, JSON.stringify({ readerId, email, savedAt: Date.now() })), undefined);
+// The address a signed-in reader is moving to, while its code lasts. `isNewCode`: an earlier code was sent before it.
+export function rememberEmailChange(readerId: string, email: string, isNewCode = false): void {
+    tryStorage(() => sessionStorage.setItem(CHANGE_KEY, JSON.stringify({ readerId, email, savedAt: Date.now(), isNewCode })), undefined);
 }
 
 // null too for anyone but the reader who saved it.
 export function readEmailChange(readerId: string): string | null {
     return tryStorage(() => readFreshEmail(sessionStorage.getItem(CHANGE_KEY), PENDING_MAX_AGE_MS, readerId), null);
+}
+
+// About the change readEmailChange just gave.
+export function isNewCodeRemembered(): boolean {
+    return tryStorage(() => (JSON.parse(sessionStorage.getItem(CHANGE_KEY) ?? 'null') as { isNewCode?: unknown } | null)?.isNewCode === true, false);
 }
 
 export function forgetEmailChange(): void {

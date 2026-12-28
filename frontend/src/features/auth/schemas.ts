@@ -15,10 +15,7 @@ export const PASSWORD_TOO_SHORT_MESSAGE = `Use at least ${MIN_PASSWORD_LENGTH} c
 
 export const PASSWORD_TOO_LONG_MESSAGE = `Use at most ${MAX_PASSWORD_LENGTH} characters.`;
 
-const email = z.pipe(
-    z.string().check(z.minLength(1, { error: 'Enter your email address.' })),
-    z.email({ error: INVALID_EMAIL_MESSAGE }),
-);
+const email = emailOrAsk('Enter your email address.');
 
 const currentPassword = z.string().check(z.minLength(1, { error: 'Enter your password.' }));
 
@@ -61,7 +58,7 @@ export const resetPasswordSchema = z.object({ password: newPassword });
 
 export const deleteAccountSchema = z.object({ password: currentPassword });
 
-export const changeEmailSchema = z.object({ newEmail: email, password: currentPassword });
+export const changeEmailSchema = z.object({ newEmail: emailOrAsk('Enter your new email address.'), password: currentPassword });
 
 export const changePasswordSchema = z.object({ currentPassword, newPassword, revokeOtherSessions: z.boolean() }).check(
     z.refine((values) => values.newPassword !== values.currentPassword, {
@@ -69,3 +66,8 @@ export const changePasswordSchema = z.object({ currentPassword, newPassword, rev
         error: 'Choose a password that is different from your current one.',
     }),
 );
+
+// `emptyMessage`: what an empty field says.
+function emailOrAsk(emptyMessage: string) {
+    return z.pipe(z.string().check(z.minLength(1, { error: emptyMessage })), z.email({ error: INVALID_EMAIL_MESSAGE }));
+}

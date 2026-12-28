@@ -37,8 +37,8 @@ function Rows({ user }: { user: SessionUser }) {
     const reader = useSessionUser(user);
     const [openRow, setOpenRow] = useState<RowName | null>(null);
     const [isSaving, setIsSaving] = useState(false);
-    // Ctrl K's "Change Password" and "Delete Account" (lib/routes.ts), which can come while this page is already open; the
-    // email form is asked for by /verify-email.
+    // Ctrl K's "Change Email", "Change Password" and "Delete Account" (lib/routes.ts), which can come while this page is
+    // already open. The server opens the row too, so nothing moves as the page comes alive.
     const asked = useSearchParams().get('open');
     const [lastAsked, setLastAsked] = useState<string | null>(null);
     const [isDeleteAsked, setIsDeleteAsked] = useState(false);
@@ -46,8 +46,7 @@ function Rows({ user }: { user: SessionUser }) {
     const changingTo = useSyncExternalStore(subscribeToNothing, () => readEmailChange(reader.id), () => undefined);
     const [hasResumed, setHasResumed] = useState(false);
 
-    // The email row waits until that is known: which step it opens on depends on it.
-    if (asked !== lastAsked && (asked !== 'email' || changingTo !== undefined)) {
+    if (asked !== lastAsked) {
         setLastAsked(asked);
 
         if ((asked === 'email' || asked === 'password') && !isSaving)
@@ -89,7 +88,7 @@ function Rows({ user }: { user: SessionUser }) {
             first={(
                 <>
                     <NameRow user={reader} {...rowProps('name')} />
-                    <EmailRow user={reader} {...rowProps('email')} />
+                    <EmailRow user={reader} codeSentTo={changingTo} {...rowProps('email')} />
                     <PasswordRow user={reader} {...rowProps('password')} />
                 </>
             )}

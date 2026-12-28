@@ -6,7 +6,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { SessionUser } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useForm, type FieldErrors } from 'react-hook-form';
 import type { z } from 'zod/mini';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
@@ -17,7 +17,7 @@ import { TextLink } from '@/components/ui/text-link';
 import { authClient } from '@/features/auth/auth-client';
 import { authErrorMessage } from '@/features/auth/auth-errors';
 import { authRequest } from '@/features/auth/auth-request';
-import { forgetEmailChange, forgetPendingEmail, readEmailChange, rememberEmailChange, takeSignInEmail } from '@/features/auth/email-storage';
+import { forgetEmailChange, forgetPendingEmail, isNewCodeRemembered, rememberEmailChange, takeSignInEmail } from '@/features/auth/email-storage';
 import { useFormErrors } from '@/features/auth/hooks/use-form-errors';
 import { changeEmailSchema, INVALID_EMAIL_MESSAGE } from '@/features/auth/schemas';
 import { endSession } from '@/lib/full-page-load';
@@ -32,10 +32,15 @@ type EmailValues = z.infer<typeof changeEmailSchema>;
 
 // `focus`: the field that takes the focus when the reader comes back to step 1. `isResumed`: the form opened on the code,
 // so no step 1 was on screen for it to replace.
-type Step = { name: 'ask'; focus?: keyof EmailValues } | { name: 'code'; email: string; isResumed?: true };
+type Step = { name: 'ask'; focus?: keyof EmailValues } | { name: 'code'; email: string; isNewCode: boolean; isResumed?: true };
 
 interface EmailFormProps extends Pick<OpenableRowProps, 'onClose' | 'onSaving'> {
     user: SessionUser;
+    // Where a code is on its way to, as the form opens. undefined: not known yet, while the page the server drew comes alive.
+    codeSentTo: string | null | undefined;
+    // What was typed in New email the last time, and where to leave it: the row keeps it while the form is closed.
+    draft: string;
+    onDraft: (email: string) => void;
     onChanged: (email: string) => void;
 }
 
@@ -53,25 +58,30 @@ const LONGEST_ERROR = {
     password: { '--longest-error': `"${authErrorMessage({ status: 400, code: 'INVALID_PASSWORD' })}"` },
 };
 
-export function EmailForm({ user, onChanged, onClose, onSaving }: EmailFormProps) {
+export function EmailForm({ user, codeSentTo, draft, onDraft, onChanged, onClose, onSaving }: EmailFormProps) {
     const askStep = useRef<HTMLDivElement>(null);
     const client = useQueryClient();
     const { show } = useFeedbackActions();
     const hasLeft = useHasLeft();
     const sayError = useSayError();
-    // Back from their inbox: straight to the code. The row only opens in the browser, so storage can be read here.
-    const [step, setStep] = useState<Step>(() => {
-        const email = readEmailChange(user.id);
-
-        return email ? { name: 'code', email, isResumed: true } : { name: 'ask' };
-    });
-    const { register, handleSubmit, setError, clearErrors, resetField, reset, formState } = useForm<EmailValues>({
+    const [step, setStep] = useState<Step>(() => openingStep(codeSentTo));
+    const [isOpeningKnown, setIsOpeningKnown] = useState(codeSentTo !== undefined);
+    const { register, handleSubmit, setError, setValue, getValues, clearErrors, resetField, reset, formState } = useForm<EmailValues>({
         resolver: zodResolver(changeEmailSchema),
-        defaultValues: { newEmail: step.name === 'code' ? step.email : '', password: '' },
+        defaultValues: { newEmail: draft, password: '' },
         reValidateMode: 'onChange',
     });
     const { isSubmitting } = formState;
     const { errors, attempt } = useFormErrors(formState);
+
+    // Once: from here on the steps go by what the reader does, not by what is remembered meanwhile.
+    if (!isOpeningKnown && codeSentTo !== undefined) {
+        setIsOpeningKnown(true);
+        setStep(openingStep(codeSentTo));
+    }
+
+    // Closed for another row, say. A finished or cancelled change has emptied the field by then.
+    useEffect(() => () => onDraft(getValues('newEmail')), [getValues, onDraft]);
 
     // Not the form library's setFocus: it waits a tick, and a phone only opens its keyboard for a focus within the tap.
     useLayoutEffect(() => {
@@ -93,6 +103,7 @@ export function EmailForm({ user, onChanged, onClose, onSaving }: EmailFormProps
         forgetPendingEmail();
         // Or signing in would fill in the old address.
         takeSignInEmail();
+        setValue('newEmail', '');
         onChanged(email);
     }
 
@@ -139,12 +150,15 @@ export function EmailForm({ user, onChanged, onClose, onSaving }: EmailFormProps
             return;
         }
 
+        // Coming back to step 1 always says where to: a code was sent before this one.
+        const isNewCode = step.name === 'ask' && step.focus !== undefined;
+
         // Even if the page was left meanwhile: coming back opens on the code.
-        rememberEmailChange(user.id, body.newEmail);
+        rememberEmailChange(user.id, body.newEmail, isNewCode);
         // A fresh form for the way back. keepFieldsRef: without it the library waits for `register` to run again, which the
         // React Compiler skips, and the fields would stop working.
         reset({ newEmail, password: '' }, { keepFieldsRef: true });
-        setStep({ name: 'code', email: body.newEmail });
+        setStep({ name: 'code', email: body.newEmail, isNewCode });
     }
 
     // The first field with an error is the one that gets the focus.
@@ -157,6 +171,11 @@ export function EmailForm({ user, onChanged, onClose, onSaving }: EmailFormProps
     // `error`: what was wrong with the address.
     function askAgain(focus: keyof EmailValues, error?: string) {
         forgetEmailChange();
+
+        // Opened on the code, this form never saw the address typed.
+        if (step.name === 'code' && step.isResumed)
+            setValue('newEmail', step.email);
+
         setStep({ name: 'ask', focus });
 
         if (error)
@@ -165,6 +184,7 @@ export function EmailForm({ user, onChanged, onClose, onSaving }: EmailFormProps
 
     function cancel() {
         forgetEmailChange();
+        setValue('newEmail', '');
         onClose();
     }
 
@@ -196,7 +216,7 @@ export function EmailForm({ user, onChanged, onClose, onSaving }: EmailFormProps
                             spellCheck={false}
                             error={errors.newEmail?.message}
                             // Step 2's "already in use" comes to a form not sent yet, which the library doesn't check while typing.
-                            {...register('newEmail', { onChange: () => clearErrors('newEmail') })}
+                            {...register('newEmail', { onChange: () => errors.newEmail && clearErrors('newEmail') })}
                             readOnly={isSubmitting}
                         />
                         <div className="flex flex-col gap-1" style={LONGEST_ERROR.password}>
@@ -204,7 +224,7 @@ export function EmailForm({ user, onChanged, onClose, onSaving }: EmailFormProps
                                 aria-required
                                 id="email-password"
                                 label="Current password"
-                                hint="Just checking it’s really you."
+                                hint={step.name === 'ask' && step.focus === 'password' ? 'Enter your password and we’ll send a new code.' : 'Just checking it’s really you.'}
                                 autoComplete="current-password"
                                 error={errors.password?.message}
                                 {...register('password')}
@@ -221,9 +241,23 @@ export function EmailForm({ user, onChanged, onClose, onSaving }: EmailFormProps
             </div>
             {step.name === 'code' && (
                 <div data-step="code" data-resumed={step.isResumed} className="email-step">
-                    <EmailCodeForm user={user} email={step.email} onChanged={finish} onAskAgain={askAgain} onClose={cancel} onSaving={onSaving} />
+                    <EmailCodeForm
+                        user={user}
+                        email={step.email}
+                        isNewCode={step.isNewCode}
+                        onChanged={finish}
+                        onAskAgain={askAgain}
+                        onHide={onClose}
+                        onClose={cancel}
+                        onSaving={onSaving}
+                    />
                 </div>
             )}
         </div>
     );
+}
+
+// Back from their inbox: straight to the code.
+function openingStep(codeSentTo: string | null | undefined): Step {
+    return codeSentTo ? { name: 'code', email: codeSentTo, isNewCode: isNewCodeRemembered(), isResumed: true } : { name: 'ask' };
 }

@@ -5,7 +5,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { SessionUser } from '@frontpage/shared';
-import { useId } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod/mini';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
@@ -20,6 +20,7 @@ import { codeStepHeading } from '@/features/auth/headings';
 import { useFormErrors } from '@/features/auth/hooks/use-form-errors';
 import { codeSchema } from '@/features/auth/schemas';
 import { endSession } from '@/lib/full-page-load';
+import { useButtonAboveKeyboard } from '../_hooks/use-button-above-keyboard';
 import { useHasLeft } from '../_hooks/use-has-left';
 import { useSayError } from '../_hooks/use-say-error';
 import { LedgerForm } from './ledger-form';
@@ -33,16 +34,26 @@ interface EmailCodeFormProps extends Pick<OpenableRowProps, 'onClose' | 'onSavin
     user: SessionUser;
     // The new address, in small letters.
     email: string;
+    // An earlier code was sent before this one.
+    isNewCode: boolean;
     onChanged: (email: string) => void;
     // Back to step 1, to the field that needs the reader; `error` is what was wrong with the address.
     onAskAgain: (focus: 'newEmail' | 'password', error?: string) => void;
+    // Closes the row but keeps the code; onClose forgets it.
+    onHide: () => void;
 }
+
+// The answers after which the server has deleted the code.
+const USED_UP = ['OTP_EXPIRED', 'TOO_MANY_ATTEMPTS'];
 
 // Its room is kept under the box from the start (components.css), so no error moves the links below.
 const LONGEST_ERROR = authErrorMessage({ status: 400, code: 'INVALID_OTP' });
 
-export function EmailCodeForm({ user, email, onChanged, onAskAgain, onClose, onSaving }: EmailCodeFormProps) {
+export function EmailCodeForm({ user, email, isNewCode, onChanged, onAskAgain, onHide, onClose, onSaving }: EmailCodeFormProps) {
     const descriptionId = useId();
+    const fields = useRef<HTMLDivElement>(null);
+    // What a used-up code was refused with. From then on the server would call even the right code wrong, so it isn't asked.
+    const [usedUp, setUsedUp] = useState<string | null>(null);
     const { show } = useFeedbackActions();
     const hasLeft = useHasLeft();
     const sayError = useSayError();
@@ -54,6 +65,13 @@ export function EmailCodeForm({ user, email, onChanged, onAskAgain, onClose, onS
     const { isSubmitting } = formState;
     const { errors, attempt } = useFormErrors(formState);
 
+    useButtonAboveKeyboard(fields);
+
+    function refuse(message: string) {
+        sayError('code', message);
+        setError('code', { message }, { shouldFocus: true });
+    }
+
     // undefined when the account can't be read, or somebody else is signed in by now.
     async function readCurrentEmail(): Promise<string | undefined> {
         const { data } = await authRequest((fetchOptions) => authClient.getSession(undefined, fetchOptions));
@@ -62,6 +80,12 @@ export function EmailCodeForm({ user, email, onChanged, onAskAgain, onClose, onS
     }
 
     async function change({ code }: CheckedCode) {
+        if (usedUp) {
+            refuse(usedUp);
+
+            return;
+        }
+
         // Most answers use the code up, and a page left or loaded again may never hear which: nothing may open on it by then.
         const putBack = takeEmailChange();
 
@@ -106,13 +130,19 @@ export function EmailCodeForm({ user, email, onChanged, onAskAgain, onClose, onS
             return;
         }
 
-        const field = failure.code && CODE_ERRORS.includes(failure.code) ? 'code' : 'root';
+        if (failure.code && USED_UP.includes(failure.code))
+            setUsedUp(message);
 
-        sayError(field, message);
-        setError(field, { message }, { shouldFocus: true });
+        if (failure.code && CODE_ERRORS.includes(failure.code))
+            refuse(message);
+        else
+            setError('root', { message });
     }
 
-    const submit = handleSubmit(change, (invalid) => sayError('code', invalid.code?.message));
+    const submit = handleSubmit(change, (invalid) => (usedUp ? refuse(usedUp) : sayError('code', invalid.code?.message)));
+
+    const codeSentence = codeStepHeading(email).description;
+    const newCodeSentence = `We sent a new code to ${email}. Older ones no longer work.`;
 
     function sendWholeCode() {
         if (!isSubmitting)
@@ -128,13 +158,18 @@ export function EmailCodeForm({ user, email, onChanged, onAskAgain, onClose, onS
             className="gap-5"
             onSubmit={submit}
             onClose={onClose}
+            onEscape={onHide}
         >
-            <div className="flex flex-col gap-5">
+            <div ref={fields} className="flex flex-col gap-5">
                 <div className="flex flex-col gap-1">
                     <h3 className="text-title leading-tight font-bold">Confirm Your New Email</h3>
-                    <p id={descriptionId} className="text-ui [overflow-wrap:anywhere] text-ink-2">
-                        {codeStepHeading(email).description}
-                    </p>
+                    {/* Both sentences in one place, the other one unseen, so the box below stands still from one code to the next. */}
+                    <div className="grid text-ui [overflow-wrap:anywhere] text-ink-2 *:col-start-1 *:row-start-1">
+                        <p id={descriptionId}>{isNewCode ? newCodeSentence : codeSentence}</p>
+                        <p aria-hidden="true" className="invisible">
+                            {isNewCode ? codeSentence : newCodeSentence}
+                        </p>
+                    </div>
                 </div>
                 {errors.root?.message && <FormAlert lead="Couldn’t change your email." message={errors.root.message} attempt={attempt} />}
                 <div className="flex flex-col gap-1" style={{ '--longest-error': `"${LONGEST_ERROR}"` }}>
@@ -142,6 +177,7 @@ export function EmailCodeForm({ user, email, onChanged, onAskAgain, onClose, onS
                         id="email-change-code"
                         hint="Didn’t get it? Check your spam folder."
                         error={errors.code?.message}
+                        attempt={attempt}
                         {...register('code')}
                         describedBy={descriptionId}
                         readOnly={isSubmitting}

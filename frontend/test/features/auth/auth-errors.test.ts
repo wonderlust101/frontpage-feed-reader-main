@@ -41,6 +41,15 @@ describe('authErrorMessage', () => {
         expect(authErrorMessage({ status: 429 })).toBe('That’s a lot of tries in a row. Take a minute, then try again.');
     });
 
+    // Only the limit on codes lasts longer than the 5 minutes of the one on passwords.
+    test.each([
+        [300, 'That’s a lot of tries in a row. Try again in 5 minutes.'],
+        [301, 'That’s a lot of codes in a row. Try again in 6 minutes.'],
+        [3600, 'That’s a lot of codes in a row. Try again in 60 minutes.'],
+    ])('a wait of %d seconds says what there was too much of', (retryAfterSeconds, message) => {
+        expect(authErrorMessage({ status: 429, retryAfterSeconds })).toBe(message);
+    });
+
     test('reports server and network trouble', () => {
         expect(authErrorMessage({ status: 503 })).toBe('That’s a hiccup on our side. Try again in a moment.');
         expect(authErrorMessage({ status: 500 })).toBe('That’s a hiccup on our side. Try again in a moment.');

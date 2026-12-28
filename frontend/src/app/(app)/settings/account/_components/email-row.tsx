@@ -15,11 +15,14 @@ import { RowNote } from './row-note';
 
 interface EmailRowProps extends OpenableRowProps {
     user: SessionUser;
+    // Where a code is on its way to (email-form.tsx).
+    codeSentTo: string | null | undefined;
 }
 
-export function EmailRow({ user, isOpen, isLocked, onOpen, onClose, onSaving }: EmailRowProps) {
+export function EmailRow({ user, codeSentTo, isOpen, isLocked, onOpen, onClose, onSaving }: EmailRowProps) {
     // Until the row is opened again.
     const [isChanged, setIsChanged] = useState(false);
+    const [draft, setDraft] = useState('');
     const { announce } = useFeedbackActions();
     const openButton = useFocusWhenClosed(isOpen);
 
@@ -37,7 +40,7 @@ export function EmailRow({ user, isOpen, isLocked, onOpen, onClose, onSaving }: 
     if (isOpen)
         return (
             <LedgerFormRow label="Email">
-                <EmailForm user={user} onChanged={showChanged} onClose={onClose} onSaving={onSaving} />
+                <EmailForm user={user} codeSentTo={codeSentTo} draft={draft} onDraft={setDraft} onChanged={showChanged} onClose={onClose} onSaving={onSaving} />
             </LedgerFormRow>
         );
 
@@ -66,6 +69,7 @@ export function EmailRow({ user, isOpen, isLocked, onOpen, onClose, onSaving }: 
                 <EmailText email={user.email} />
             </p>
             {user.emailVerified ? <RowNote>{isChanged ? 'Changed just now' : 'Email verified'}</RowNote> : <RowNote tone="warning">Not verified</RowNote>}
+            {codeSentTo && <p className="mt-0.5 text-meta font-semibold text-ink-2">{`Code sent to ${codeSentTo}`}</p>}
         </LedgerRow>
     );
 }

@@ -90,4 +90,8 @@ describe('change email', () => {
 
         expect(result.error?.issues.map((issue) => issue.path[0])).toEqual(['newEmail', 'password']);
     });
+
+    test('asks for the new address when empty', () => {
+        expect(changeEmailSchema.safeParse({ newEmail: '', password: 'x' }).error?.issues[0]?.message).toBe('Enter your new email address.');
+    });
 });

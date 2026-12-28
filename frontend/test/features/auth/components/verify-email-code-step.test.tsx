@@ -101,4 +101,18 @@ describe('the code box', () => {
             .toBe('That’s not the code we sent. Check the email and try again.');
         await waitFor(() => expect(document.activeElement === box()).toBe(true));
     });
+
+    test('a refused code is selected, each time, so the next one replaces it; a pasted one sends itself again', async () => {
+        authServer.answer = { data: null, error: { status: 400, code: 'INVALID_OTP' } };
+        renderStep();
+
+        for (const [index, value] of ['123456', '654321'].entries()) {
+            paste(value);
+            await waitFor(() => expect(authChanges).toHaveLength(index + 1));
+            await waitFor(() => expect([box().selectionStart, box().selectionEnd]).toEqual([0, 6]));
+            box().setSelectionRange(6, 6);
+        }
+
+        expect(authChanges.map(({ body }) => (body as { otp: string }).otp)).toEqual(['123456', '654321']);
+    });
 });

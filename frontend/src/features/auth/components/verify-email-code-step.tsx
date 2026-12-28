@@ -139,6 +139,7 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
             <CodeField
                 id="code"
                 error={errors.code?.message}
+                attempt={attempt}
                 {...register('code')}
                 describedBy={descriptionId}
                 onWholeCode={sendWholeCode}

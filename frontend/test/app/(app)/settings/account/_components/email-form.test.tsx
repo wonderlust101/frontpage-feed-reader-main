@@ -7,9 +7,9 @@ import type { SessionUser } from '@frontpage/shared';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { useState } from 'react';
+import { Profiler, useEffect, useState } from 'react';
 import { FeedbackProvider, useFeedback } from '../../../../../../src/components/feedback/feedback-store';
-import { readEmailChange, readPendingEmail, readSignInEmail, rememberEmailChange, rememberPendingEmail, rememberSignInEmail } from '../../../../../../src/features/auth/email-storage';
+import { isNewCodeRemembered, readEmailChange, readPendingEmail, readSignInEmail, rememberEmailChange, rememberPendingEmail, rememberSignInEmail } from '../../../../../../src/features/auth/email-storage';
 import { createQueryClient } from '../../../../../../src/lib/query/client';
 import { sessionUserKey } from '../../../../../../src/lib/query/keys';
 
@@ -24,6 +24,11 @@ const OK = { data: {}, error: null };
 const NO_ANSWER = () => Promise.reject(new TypeError('Failed to fetch'));
 const WRONG_CODE = 'That’s not the code we sent. Check the email and try again.';
 const TAKEN = 'That email’s already in use. Try another.';
+const EXPIRED = 'That code has expired. Send a new one.';
+const TOO_MANY = 'That’s a few too many wrong codes. Send a new one.';
+const FIRST_CODE = 'We sent a 6-digit code to new@example.com. It expires in 10 minutes.';
+const NEW_CODE = 'We sent a new code to new@example.com. Older ones no longer work.';
+const SPAM = 'Didn’t get it? Check your spam folder.';
 
 beforeEach(() => {
     trackNavigations();
@@ -43,12 +48,19 @@ function refused(status: number, code?: string) {
     return { data: null, error: { status, code } };
 }
 
+// Everything said aloud, the same words twice too.
+const announced: string[] = [];
+
 const said = () => screen.getByRole('status', { name: 'Said' }).textContent;
 const toast = () => screen.getByRole('status', { name: 'Toast' }).textContent;
 
 function Heard() {
-    const message = useFeedback((state) => state.said.message);
+    const { message, count } = useFeedback((state) => state.said);
     const shown = useFeedback((state) => state.queue.shown);
+
+    useEffect(() => {
+        announced.push(message);
+    }, [message, count]);
 
     return (
         <>
@@ -58,15 +70,18 @@ function Heard() {
     );
 }
 
-// Closes the way its row does it: the form goes. `leave` takes the row away too.
+// Closes the way its row does it: the form goes, and what was typed in New email stays with the row. `leave` takes the row
+// away too. `drawn`: how often the form was drawn.
 function renderForm(user = ADA) {
     const client = createQueryClient();
     const told = { changed: [] as string[], closed: 0, saving: [] as boolean[] };
+    const drawn = { times: 0 };
 
     client.setQueryData(sessionUserKey(user.id), user);
 
     function Row() {
         const [isOpen, setIsOpen] = useState(true);
+        const [draft, setDraft] = useState('');
 
         function change(email: string) {
             told.changed.push(email);
@@ -81,7 +96,24 @@ function renderForm(user = ADA) {
         if (!isOpen)
             return <button onClick={() => setIsOpen(true)}>Open</button>;
 
-        return <EmailForm user={user} onChanged={change} onClose={close} onSaving={(isSaving) => told.saving.push(isSaving)} />;
+        return (
+            <Profiler
+                id="form"
+                onRender={() => {
+                    drawn.times += 1;
+                }}
+            >
+                <EmailForm
+                    user={user}
+                    codeSentTo={readEmailChange(user.id)}
+                    draft={draft}
+                    onDraft={setDraft}
+                    onChanged={change}
+                    onClose={close}
+                    onSaving={(isSaving) => told.saving.push(isSaving)}
+                />
+            </Profiler>
+        );
     }
 
     function page(isShown: boolean) {
@@ -100,6 +132,7 @@ function renderForm(user = ADA) {
     return {
         client,
         told,
+        drawn,
         leave: () => view.rerender(page(false)),
         comeBack: () => view.rerender(page(true)),
         reader: () => client.getQueryData<SessionUser>(sessionUserKey(ADA.id)),
@@ -178,12 +211,38 @@ describe('step 1, the new address and the password', () => {
         expect(told.saving).toEqual([true, false]);
     });
 
-    test('something that is no address is refused under its field, and nothing is sent', async () => {
+    test.each([
+        ['something that is no address', 'new@', 'Enter an email address like name@example.com.'],
+        ['an empty box', '', 'Enter your new email address.'],
+    ])('%s is refused under its field, and nothing is sent', async (_, typed, message) => {
         renderForm();
-        sendCode('new@');
+        sendCode(typed);
 
-        expect(await screen.findByText('Enter an email address like name@example.com.')).toBeTruthy();
+        expect(await screen.findByText(message)).toBeTruthy();
         expect(authChanges).toEqual([]);
+    });
+
+    test('typing an address draws nothing new, except to take its error away', async () => {
+        authServer.answer = refused(400, 'EMAIL_IN_USE');
+
+        const { drawn } = renderForm();
+
+        await Bun.sleep(20);
+
+        const before = drawn.times;
+
+        for (const value of ['n', 'ne', 'new@example.com'])
+            fireEvent.change(newEmail(), { target: { value } });
+
+        await Bun.sleep(20);
+        expect(drawn.times).toBe(before);
+
+        sendCode();
+        await screen.findByText(TAKEN);
+        fireEvent.change(newEmail(), { target: { value: 'other@example.com' } });
+        // Not by its words: what was said aloud holds them too.
+        await waitFor(() => expect(newEmail().getAttribute('aria-invalid')).toBeNull());
+        expect(describedBy(newEmail())).toEqual(['We’ll send a code to check it’s yours.']);
     });
 
     test.each([
@@ -230,6 +289,7 @@ describe('step 1, the new address and the password', () => {
 
     test.each([
         ['too many tries', { data: null, error: { status: 429 }, wait: 287 }, 'That’s a lot of tries in a row. Try again in 5 minutes.'],
+        ['too many codes', { data: null, error: { status: 429 }, wait: 3600 }, 'That’s a lot of codes in a row. Try again in 60 minutes.'],
         ['a server error', refused(500), 'That’s a hiccup on our side. Try again in a moment.'],
         ['no answer', NO_ANSWER, 'Frontpage isn’t answering right now. Try again in a few minutes.'],
         ['a refusal without a code', refused(400), 'That’s a hiccup on our side. Try again in a moment.'],
@@ -252,7 +312,8 @@ describe('step 2, the code', () => {
 
         expect(await screen.findByRole('heading', { name: 'Confirm Your New Email' })).toBeTruthy();
         expect(hasFocus(code())).toBe(true);
-        expect(describedBy(code())).toEqual(['Didn’t get it? Check your spam folder.', 'We sent a 6-digit code to new@example.com. It expires in 10 minutes.']);
+        // In the order they are read out.
+        expect(describedBy(code())).toEqual([FIRST_CODE, SPAM]);
         expect(stepBox('ask')!.inert).toBe(true);
         expect(password().value).toBe('');
         expect(readEmailChange(ADA.id)).toBe('new@example.com');
@@ -264,7 +325,7 @@ describe('step 2, the code', () => {
         renderCodeStep();
 
         expect(hasFocus(code())).toBe(true);
-        expect(screen.getByText('We sent a 6-digit code to new@example.com. It expires in 10 minutes.')).toBeTruthy();
+        expect(describedBy(code())).toEqual([FIRST_CODE, SPAM]);
         expect(stepBox('ask')!.inert).toBe(true);
         expect(password().value).toBe('');
     });
@@ -299,6 +360,57 @@ describe('step 2, the code', () => {
         expect(readEmailChange(ADA.id)).toBeNull();
     });
 
+    test('"Send a New Code" says why it asks for the password, until one is sent; "Use a Different Email" doesn’t', async () => {
+        const why = 'Enter your password and we’ll send a new code.';
+        const usual = 'Just checking it’s really you.';
+
+        renderCodeStep();
+        press('Use a Different Email');
+        expect(describedBy(password())).toEqual([usual]);
+
+        sendCode();
+        await waitFor(() => expect(stepBox('code') !== null).toBe(true));
+        press('Send a New Code');
+        expect(describedBy(password())).toEqual([why]);
+
+        // A refusal leaves the question as it is.
+        authServer.answer = NO_ANSWER;
+        sendCode();
+        await alert('Couldn’t send a code.');
+        expect(describedBy(password())).toEqual([why]);
+
+        authServer.answer = OK;
+        sendCode();
+        await waitFor(() => expect(stepBox('code') !== null).toBe(true));
+        press('Use a Different Email');
+        expect(describedBy(password())).toEqual([usual]);
+    });
+
+    test.each([['Send a New Code'], ['Use a Different Email']])('a code sent after "%s" says it is a new one, also when the form is opened again', async (way) => {
+        renderForm();
+        sendCode();
+        await waitFor(() => expect(stepBox('code') !== null).toBe(true));
+        expect(describedBy(code())[0]).toBe(FIRST_CODE);
+        expect(isNewCodeRemembered()).toBe(false);
+
+        press(way);
+        sendCode();
+        await waitFor(() => expect(stepBox('code') !== null).toBe(true));
+        expect(describedBy(code())).toEqual([NEW_CODE, SPAM]);
+
+        fireEvent.keyDown(code(), { key: 'Escape' });
+        fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+        expect(describedBy(code())).toEqual([NEW_CODE, SPAM]);
+    });
+
+    test('keeps the room of both sentences, but only one can be read', async () => {
+        renderCodeStep();
+
+        const sentences = [...stepBox('code')!.querySelectorAll('h3 + div > p')];
+
+        expect(sentences.map((sentence) => [sentence.textContent, sentence.getAttribute('aria-hidden')])).toEqual([[FIRST_CODE, null], [NEW_CODE, 'true']]);
+    });
+
     test('a different address can be typed without an error at its first letter, and gets its own code', async () => {
         renderForm();
         sendCode();
@@ -311,17 +423,15 @@ describe('step 2, the code', () => {
 
         sendCode('other@example.com');
 
-        expect(await screen.findByText('We sent a 6-digit code to other@example.com. It expires in 10 minutes.')).toBeTruthy();
+        await waitFor(() => expect(stepBox('code') !== null).toBe(true));
+        expect(describedBy(code())[0]).toBe('We sent a new code to other@example.com. Older ones no longer work.');
         expect(hasFocus(code())).toBe(true);
     });
 
-    test.each([
-        ['Cancel', () => press('Cancel')],
-        ['Escape', () => fireEvent.keyDown(code(), { key: 'Escape' })],
-    ])('%s closes the form, and the next time it opens on step 1', (_, close) => {
+    test('Cancel closes the form, and the next time it opens on step 1, empty', () => {
         const { told } = renderCodeStep();
 
-        close();
+        press('Cancel');
 
         expect(told.closed).toBe(1);
         expect(readEmailChange(ADA.id)).toBeNull();
@@ -329,6 +439,18 @@ describe('step 2, the code', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Open' }));
         expect(stepBox('code') === null).toBe(true);
         expect(newEmail().value).toBe('');
+    });
+
+    test('Escape closes the form but keeps the code: the next time it opens on step 2', () => {
+        const { told } = renderCodeStep();
+
+        fireEvent.keyDown(code(), { key: 'Escape' });
+
+        expect(told.closed).toBe(1);
+        expect(readEmailChange(ADA.id)).toBe('new@example.com');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+        expect(hasFocus(code())).toBe(true);
     });
 
     test('the right code changes the email everywhere in the tab, and nothing about it is remembered', async () => {
@@ -373,9 +495,9 @@ describe('step 2, the code', () => {
 
     test.each([
         [400, 'INVALID_OTP', WRONG_CODE, 'new@example.com'],
-        [400, 'OTP_EXPIRED', 'That code has expired. Send a new one.', null],
-        [403, 'TOO_MANY_ATTEMPTS', 'That’s a few too many wrong codes. Send a new one.', null],
-    ])('%d %s is said under the box, which gets the focus and keeps the code; it is remembered only if it can still work', async (status, answer, message, remembered) => {
+        [400, 'OTP_EXPIRED', EXPIRED, null],
+        [403, 'TOO_MANY_ATTEMPTS', TOO_MANY, null],
+    ])('%d %s is said under the box, which gets the focus and keeps the code, selected; it is remembered only if it can still work', async (status, answer, message, remembered) => {
         authServer.answer = refused(status, answer);
 
         const { told } = renderCodeStep();
@@ -384,25 +506,45 @@ describe('step 2, the code', () => {
         paste();
 
         await screen.findByText(message);
-        expect(describedBy(code())[0]).toBe(message);
+        expect(describedBy(code())).toEqual([message, FIRST_CODE]);
         expect(hasFocus(code())).toBe(true);
         expect(code().value).toBe('123456');
+        expect([code().selectionStart, code().selectionEnd]).toEqual([0, 6]);
         expect(told.changed).toEqual([]);
         expect(readEmailChange(ADA.id)).toBe(remembered);
     });
 
-    // The server answers "wrong code" to any code once it has deleted the right one.
-    test('a wrong code after too many of them doesn’t bring the used-up code back', async () => {
-        authServer.answer = refused(403, 'TOO_MANY_ATTEMPTS');
+    // The server has deleted the code by then, and would answer "wrong code" even to the right one.
+    test.each([
+        [400, 'OTP_EXPIRED', EXPIRED],
+        [403, 'TOO_MANY_ATTEMPTS', TOO_MANY],
+    ])('after %d %s no other try is sent: each gets the same answer, aloud too, until a new code is sent', async (status, answer, message) => {
+        authServer.answer = refused(status, answer);
         renderCodeStep();
         paste();
-        await screen.findByText(/^That’s a few too many/);
+        await screen.findByText(message);
 
-        authServer.answer = refused(400, 'INVALID_OTP');
-        press('Change Email');
-        await screen.findByText(WRONG_CODE);
+        authServer.answer = OK;
 
+        for (const tryAgain of [() => paste('654321'), () => press('Change Email'), () => fireEvent.input(code(), { target: { value: '12' }, inputType: 'insertText' })]) {
+            announced.length = 0;
+            tryAgain();
+            fireEvent.submit(code().form!);
+            await waitFor(() => expect(announced).toContain(message));
+            await Bun.sleep(20);
+            expect(describedBy(code())).toEqual([message, FIRST_CODE]);
+            expect(hasFocus(code())).toBe(true);
+        }
+
+        expect(authChanges).toHaveLength(1);
         expect(readEmailChange(ADA.id)).toBeNull();
+
+        press('Send a New Code');
+        sendCode();
+        await waitFor(() => expect(stepBox('code') !== null).toBe(true));
+        expect(code().getAttribute('aria-invalid')).toBeNull();
+        paste('654321');
+        await waitFor(() => expect(authChanges.at(-1)).toEqual({ route: 'changeEmail', body: { newEmail: 'new@example.com', otp: '654321' } }));
     });
 
     test('an address taken meanwhile goes back to step 1, said under New email until another one is typed', async () => {

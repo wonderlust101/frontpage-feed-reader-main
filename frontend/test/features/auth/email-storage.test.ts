@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import {
     forgetEmailChange,
     forgetPendingEmail,
+    isNewCodeRemembered,
     readEmailChange,
     readLinkedEmail,
     readPendingEmail,
@@ -68,6 +69,19 @@ describe('email change', () => {
         expect(readEmailChange('reader-a')).toBeNull();
     });
 
+    test('says whether its code came after an earlier one, also once put back', () => {
+        rememberEmailChange('reader-a', 'ada@example.com');
+        expect(isNewCodeRemembered()).toBe(false);
+
+        rememberEmailChange('reader-a', 'ada@example.com', true);
+        expect(isNewCodeRemembered()).toBe(true);
+        takeEmailChange()();
+        expect(isNewCodeRemembered()).toBe(true);
+
+        forgetEmailChange();
+        expect(isNewCodeRemembered()).toBe(false);
+    });
+
     test('is kept apart from the pending email', () => {
         rememberEmailChange('reader-a', 'ada@example.com');
         expect(readPendingEmail()).toBeNull();
@@ -116,6 +130,7 @@ describe('email change', () => {
         for (const saved of ['not json', 'null', '{"email":"ada@example.com","savedAt":1e15}', '{"readerId":"reader-a","email":42,"savedAt":1e15}']) {
             sessionStorage.setItem('frontpage-email-change', saved);
             expect(readEmailChange('reader-a')).toBeNull();
+            expect(isNewCodeRemembered()).toBe(false);
         }
     });
 
@@ -124,6 +139,7 @@ describe('email change', () => {
         expect(() => rememberEmailChange('reader-a', 'ada@example.com')).not.toThrow();
         expect(() => forgetEmailChange()).not.toThrow();
         expect(() => takeEmailChange()()).not.toThrow();
+        expect(isNewCodeRemembered()).toBe(false);
         expect(readEmailChange('reader-a')).toBeNull();
     });
 });

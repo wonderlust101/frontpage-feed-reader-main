@@ -30,6 +30,12 @@ export const CODE_ERRORS = ['INVALID_OTP', 'OTP_EXPIRED', 'TOO_MANY_ATTEMPTS'];
 
 const TOO_MANY_TRIES = 'That’s a lot of tries in a row.';
 
+const TOO_MANY_CODES = 'That’s a lot of codes in a row.';
+
+// shortcut: only the limit on emailed codes (an hour, auth.routes.ts) makes anyone wait longer than this, so its last 5
+// minutes still say "tries". A second long limit needs a code of its own from the server.
+const LONGEST_WAIT_FOR_TRIES_SECONDS = 5 * 60;
+
 const TOO_MANY_REQUESTS_MESSAGE = `${TOO_MANY_TRIES} Take a minute, then try again.`;
 
 export function authErrorMessage(failure: AuthFailure): string {
@@ -39,7 +45,7 @@ export function authErrorMessage(failure: AuthFailure): string {
         if (!seconds)
             return TOO_MANY_REQUESTS_MESSAGE;
 
-        return `${TOO_MANY_TRIES} Try again in ${waitText(seconds)}.`;
+        return `${seconds > LONGEST_WAIT_FOR_TRIES_SECONDS ? TOO_MANY_CODES : TOO_MANY_TRIES} Try again in ${waitText(seconds)}.`;
     }
 
     return failureMessage(failure, MESSAGES);

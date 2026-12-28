@@ -18,10 +18,12 @@ interface LedgerFormProps {
     className: string;
     onSubmit: (event: SubmitEvent<HTMLFormElement>) => Promise<void>;
     onClose: () => void;
+    // What Escape does, when that isn't what the second button does.
+    onEscape?: () => void;
     children: ReactNode;
 }
 
-export function LedgerForm({ isBusy, submitLabel, busyLabel = 'Saving…', closeLabel, note, className, onSubmit, onClose, children }: LedgerFormProps) {
+export function LedgerForm({ isBusy, submitLabel, busyLabel = 'Saving…', closeLabel, note, className, onSubmit, onClose, onEscape = onClose, children }: LedgerFormProps) {
     const form = useRef<HTMLFormElement>(null);
 
     // Not the form library's setFocus: it waits a tick, and useFocusWhenClosed would take the focus in between.
@@ -48,8 +50,8 @@ export function LedgerForm({ isBusy, submitLabel, busyLabel = 'Saving…', close
 
     // Escape also cancels a word being composed (Japanese, Chinese); that one is not for the form.
     function closeOnEscape(event: KeyboardEvent) {
-        if (event.key === 'Escape' && !event.nativeEvent.isComposing)
-            close();
+        if (event.key === 'Escape' && !event.nativeEvent.isComposing && !isBusy)
+            onEscape();
     }
 
     return (
