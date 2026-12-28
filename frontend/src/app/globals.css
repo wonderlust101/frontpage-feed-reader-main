@@ -24,6 +24,9 @@
     }
 }
 
+/* A low window, such as a phone on its side. */
+@custom-variant short (@media (height < 30rem));
+
 /* What a group holds, or has the pointer or focus on. Tailwind's group-has-* says the same as "anything in a group that */
 /* has …", and the browser then checks every element on the page again after each small change; these name what they style. */
 @custom-variant row-focus (:where(.group\/row):has(:focus-visible) &);

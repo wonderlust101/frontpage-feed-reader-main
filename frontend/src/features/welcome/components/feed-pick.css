@@ -24,7 +24,7 @@
         height: var(--face);
         overflow: hidden;
         padding: 4px;
-        border: 2px dashed color-mix(in oklab, var(--welcome-edge) 50%, transparent);
+        border: 2px dashed color-mix(in oklab, var(--sheet-edge) 50%, transparent);
         border-radius: var(--radius-stage);
         background: var(--color-paper) content-box;
         color: var(--color-on-field);
@@ -42,14 +42,14 @@
         min-height: 0;
         overflow: hidden;
         margin: 2px;
-        border-radius: 8px;
+        border-radius: var(--radius-toggle);
     }
 
     .feed-pick-face[data-on] {
         padding: 3px;
         border: 2.5px solid var(--color-on-field);
         background-clip: border-box;
-        box-shadow: 2px 2px 0 var(--color-slab);
+        box-shadow: var(--shadow-slab);
         rotate: var(--lean);
     }
 

@@ -19,7 +19,8 @@ interface MoodTilesProps {
 
 export function MoodTiles({ categories, picked, onToggle }: MoodTilesProps) {
     return (
-        <ul className="mood-tiles">
+        // The role is spelled out: Safari drops it from a list without bullets.
+        <ul role="list" className="mood-tiles">
             {MOODS.map((mood, index) => (
                 <li key={mood.id}>
                     <label className="mood-tile" style={{ '--mood': `var(--color-field-${mood.color})` }}>

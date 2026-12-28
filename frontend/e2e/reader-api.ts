@@ -81,6 +81,7 @@ const ANSWERS: Record<string, unknown> = {
 };
 
 Bun.serve({
+    hostname: '127.0.0.1',
     port: Number(process.env.PORT ?? 3220),
     fetch(request) {
         const answer = ANSWERS[new URL(request.url).pathname];

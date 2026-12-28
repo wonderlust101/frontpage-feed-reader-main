@@ -66,7 +66,7 @@ export function ShellToast({ toast, announcement, bar }: { toast: ShellToastElem
 
             // A dialog that scrolls itself keeps a focused control clear of the message (WCAG 2.4.11).
             if (drawer.hasAttribute('data-scrolls'))
-                drawer.style.scrollPaddingBottom = node.offsetHeight > 0 ? `${node.offsetHeight + 8}px` : '';
+                drawer.style.scrollPaddingBottom = node.offsetHeight > 0 ? `max(7rem, ${Math.ceil(drawer.getBoundingClientRect().bottom - node.getBoundingClientRect().top) + 8}px)` : '';
 
             // A toast shown after focus moved (a move's, once saved) may come up over the focused row: it's brought clear.
             const focused = document.activeElement;
@@ -135,10 +135,11 @@ export function ShellToast({ toast, announcement, bar }: { toast: ShellToastElem
         });
     }
 
-    // No height of its own, so nothing moves; the message stands on it, over the buttons at the dialog's foot.
+    // No height of its own, so nothing moves; the message stands over the button at the dialog's foot, as far up as that is
+    // (Add Feed's Done, whose row holds the dialog's bottom padding).
     const stuck = drawer && (
         <div className="pointer-events-none sticky bottom-0 z-20 h-0" onClick={() => keepFocusIn(drawer)}>
-            <div ref={holder} className="absolute inset-x-0 bottom-0 flex flex-col max-sm:bottom-2">{regions}</div>
+            <div ref={holder} className="absolute inset-x-0 bottom-6 flex flex-col max-sm:bottom-2 md:bottom-8 short:bottom-3">{regions}</div>
         </div>
     );
 

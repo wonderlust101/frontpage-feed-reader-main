@@ -10,7 +10,7 @@ import { verifyDismissedCookie } from '../../../../src/features/auth/verify-dism
 import { DEVICE_REDUCES_MOTION } from '../../../../src/lib/preferences/reduced-motion';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { resetMedia, setMedia } from '../../../helpers/media';
-import { PREFERENCES, ReaderScreen, shownToast } from '../../../helpers/reader';
+import { announced, PREFERENCES, ReaderScreen, shownToast } from '../../../helpers/reader';
 
 withDom();
 
@@ -105,6 +105,30 @@ describe('the offer', () => {
         await press('Dismiss email reminder');
         expect(isShown()).toBe(true);
         expect(document.querySelector('main')?.firstElementChild === note()).toBe(true);
+    });
+});
+
+describe('for a screen reader', () => {
+    test('the offer is read out once it shows, and not again on a later visit to the page', async () => {
+        const page = await openPage('/all', { isLoading: true });
+
+        expect(announced()).toBe('');
+
+        await page.draw({ isLoading: false });
+        expect(announced()).toBe('Your front page is ready. See how it works in 3 quick steps.');
+
+        await page.at('/all/x7Kp2mQa');
+        expect(announced()).toBe('First article? See how to make reading comfortable in 2 quick steps.');
+
+        await page.at('/all');
+        expect(isShown()).toBe(true);
+        expect(announced()).toStartWith('First article?');
+    });
+
+    test('nothing is, while the email notice goes first', async () => {
+        await openPage('/all', { verifyFor: 'reader-a' });
+
+        expect(announced()).toBe('');
     });
 });
 

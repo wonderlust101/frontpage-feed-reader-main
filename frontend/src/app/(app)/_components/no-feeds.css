@@ -1,9 +1,5 @@
 /* The empty front page's six moods: a list on a phone, two beside each other from a tablet up, three with photos from 1600px. */
 @layer components {
-    .no-feeds {
-        --welcome-edge: light-dark(var(--color-on-field), var(--color-paper));
-    }
-
     .no-feeds-moods {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -76,7 +72,7 @@
             height: clamp(10rem, 22svh, 26rem);
             max-height: none;
             aspect-ratio: auto;
-            border-radius: 10px;
+            border-radius: var(--radius-control);
         }
     }
 

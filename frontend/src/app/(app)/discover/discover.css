@@ -2,11 +2,6 @@
 /* the list of categories stands beside them from lg. It is measured in em, so large text gets fewer feeds side by side. A wide page */
 /* shows more feeds; words and pictures stay as big. */
 @layer components {
-    .discover {
-        /* Pictures and stickers are edged in ink on light and in paper on dark, as Settings' sheet is. */
-        --discover-edge: light-dark(var(--color-on-field), var(--color-paper));
-    }
-
     /* Focus scrolled into view clears the header (WCAG 2.4.11), and below lg the row of categories under it. */
     .discover :is(a, button) {
         scroll-margin-top: calc(var(--shell-header-h) + 1rem);
@@ -176,7 +171,7 @@
         }
 
         [data-pressed] > & {
-            border: 2px solid var(--discover-edge);
+            border: 2px solid var(--sheet-edge);
             background: var(--mood);
             color: var(--color-on-field);
         }
@@ -361,7 +356,7 @@
         display: grid;
         flex: none;
         place-items: center;
-        border: 2px solid var(--discover-edge);
+        border: 2px solid var(--sheet-edge);
         border-radius: 50%;
         color: var(--color-on-field);
         forced-color-adjust: none;
@@ -447,7 +442,7 @@
         place-items: center;
         width: 3.5rem;
         height: 3.5rem;
-        border: 2.5px solid var(--discover-edge);
+        border: 2.5px solid var(--sheet-edge);
         border-radius: 50%;
         background: var(--color-paper);
         color: var(--color-on-field);
@@ -787,7 +782,7 @@
     }
 
     .discover-lead > .discover-photo {
-        border: 2px solid var(--discover-edge);
+        border: 2px solid var(--sheet-edge);
         border-radius: var(--radius-control);
     }
 
@@ -867,6 +862,12 @@
         align-items: center;
         gap: 0.625rem;
         padding-block: 0.625rem;
+    }
+
+    .discover-line-words {
+        position: relative;
+        flex: 1;
+        min-width: 0;
     }
 
     .discover-line .discover-title {
@@ -992,6 +993,16 @@
         .discover-card > .discover-photo {
             display: none;
         }
+
+        /* A row's Follow goes under its words, 8px clear of the title's touch area. */
+        .discover-line {
+            flex-wrap: wrap;
+            row-gap: 0.875rem;
+        }
+
+        .discover-line > .discover-line-words {
+            flex-basis: 60%;
+        }
     }
 
     @container discover (width < 15em) {
@@ -1005,14 +1016,6 @@
 
         .discover-lead:not([data-photo]) {
             padding: 0.75rem;
-        }
-
-        .discover-line {
-            flex-wrap: wrap;
-        }
-
-        .discover-line > :nth-child(2) {
-            flex-basis: 60%;
         }
     }
 
@@ -1150,7 +1153,7 @@
             & > .discover-note::before {
                 position: absolute;
                 z-index: -1;
-                border: 2px solid var(--discover-edge);
+                border: 2px solid var(--sheet-edge);
                 border-radius: var(--radius-control);
                 background: var(--color-workspace);
                 box-shadow: var(--shadow-slab);
@@ -1186,7 +1189,7 @@
 
         .discover-panel[data-shape='cover'] .discover-lead:not([data-photo]) {
             padding: 1.25rem 1.5rem;
-            border: 2px solid var(--discover-edge);
+            border: 2px solid var(--sheet-edge);
             border-radius: var(--radius-control);
             box-shadow: var(--shadow-slab);
         }

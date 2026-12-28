@@ -21,6 +21,8 @@ export interface FollowStoreState {
     wishes: Readonly<Record<string, boolean>>;
     // This visit's follows by subscription id (a feed followed again elsewhere has a new one), with the category each went to.
     filedIn: Readonly<Record<string, string | null>>;
+    // Their feeds, undone ones included: what a card can ask without the reader's list.
+    filedFeedIds: readonly string[];
     madeCategoryIds: readonly string[];
     // The feeds asked for since the front page was last open, undone ones included.
     news: readonly string[];
@@ -34,6 +36,7 @@ export function createFollowStore(client: QueryClient) {
         client,
         wishes: {},
         filedIn: {},
+        filedFeedIds: [],
         madeCategoryIds: [],
         news: [],
         actions: {
@@ -47,6 +50,7 @@ export function createFollowStore(client: QueryClient) {
 
                 return {
                     filedIn: { ...state.filedIn, ...Object.fromEntries(added.map((subscription) => [subscription.id, subscription.categoryId])) },
+                    filedFeedIds: [...state.filedFeedIds, ...added.map((subscription) => subscription.feedId)],
                     madeCategoryIds: [...state.madeCategoryIds, ...newCategoryIds],
                 };
             }),

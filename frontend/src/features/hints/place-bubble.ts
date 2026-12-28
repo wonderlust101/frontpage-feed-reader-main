@@ -11,6 +11,8 @@ interface Moment {
     target: Box;
     // What the step is about besides its control, such as the story's headline.
     keepClear: Box[];
+    // Where the keyboard is.
+    focused?: Box | null;
     bubble: Size;
     // What the reader can see: the window, without a bar that lies over its top.
     view: Box;
@@ -21,10 +23,10 @@ interface Moment {
 export interface Place { side: Side; x: number; y: number }
 
 // From the control to the bubble, whose point reaches back to the ring.
-const GAP = 18;
+const GAP = { beside: 22, over: 18 };
 
 // The ring round the control, which the bubble stays off too.
-const RING = 12;
+const RING = 16;
 
 const SCREEN_EDGE = 12;
 
@@ -32,8 +34,9 @@ const SCREEN_EDGE = 12;
 const TOUCH = 2;
 
 // The first place that has room and covers nothing. Without one it gives up `keepClear`, then stands at the screen's edge
-// farthest from the control, whatever is there. Null only while the control is out of sight.
-export function placeBubble({ target, keepClear, bubble, view, isAtStart = false }: Moment): Place | null {
+// farthest from the control, whatever is there: over `focused` too, for the caller to see. Null only while the control is
+// out of sight.
+export function placeBubble({ target, keepClear, focused, bubble, view, isAtStart = false }: Moment): Place | null {
     const midX = (target.left + target.right) / 2;
     const midY = (target.top + target.bottom) / 2;
 
@@ -41,7 +44,7 @@ export function placeBubble({ target, keepClear, bubble, view, isAtStart = false
         return null;
 
     const room = grow(view, -SCREEN_EDGE);
-    const start = isAtStart ? target.left - GAP : midX - bubble.width / 2;
+    const start = isAtStart ? target.left - GAP.beside : midX - bubble.width / 2;
     const x = clamp(start, room.left, room.right - bubble.width);
     const beside = (y: number) => clamp(y, room.top, room.bottom - bubble.height);
     // Too tall for the room under the header, it lies over the header: its foot, with the buttons, stays on the screen.
@@ -50,39 +53,42 @@ export function placeBubble({ target, keepClear, bubble, view, isAtStart = false
     const clearTop = Math.min(...keepClear.map((box) => box.top), target.top);
     const clearBottom = Math.max(...keepClear.map((box) => box.bottom), target.bottom);
     // Past what the step is about, on the nearer side first.
-    const above: Place = { side: 'top', x, y: clearTop - GAP - bubble.height };
-    const past: Place[] = [{ side: 'bottom', x, y: clearBottom + GAP }, above];
+    const above: Place = { side: 'top', x, y: clearTop - GAP.over - bubble.height };
+    const past: Place[] = [{ side: 'bottom', x, y: clearBottom + GAP.over }, above];
 
     if (target.top - clearTop < clearBottom - target.bottom)
         past.reverse();
 
-    const right: Place = { side: 'right', x: target.right + GAP, y: beside(target.bottom + 8 - bubble.height) };
+    const right: Place = { side: 'right', x: target.right + GAP.beside, y: beside(target.bottom + 8 - bubble.height) };
     const isAtLeftEdge = start < room.left;
     const places: Place[] = [
         ...(isAtStart ? [above] : []),
         ...(isAtLeftEdge ? [right] : []),
-        { side: 'bottom', x, y: target.bottom + GAP },
-        { side: 'top', x, y: target.top - GAP - bubble.height },
+        { side: 'bottom', x, y: target.bottom + GAP.over },
+        { side: 'top', x, y: target.top - GAP.over - bubble.height },
         right,
-        { side: 'left', x: target.left - GAP - bubble.width, y: beside(midY - bubble.height / 2) },
+        { side: 'left', x: target.left - GAP.beside - bubble.width, y: beside(midY - bubble.height / 2) },
         ...past,
         far,
     ];
-    const isFree = (place: Place, taken: Box[]) => {
-        const box = { left: place.x, top: place.y, right: place.x + bubble.width, bottom: place.y + bubble.height };
+    const isFree = (place: Place, taken: Box[]) => isInside(boxAt(place, bubble), room) && !taken.some((other) => covers(place, bubble, other));
+    const always = [grow(target, RING), ...(focused ? [focused] : [])];
+    const all = [...always, ...keepClear.map((box) => grow(box, -TOUCH))];
 
-        return isInside(box, room) && !taken.some((other) => overlaps(box, other));
-    };
-    const ring = grow(target, RING);
+    return places.find((place) => isFree(place, all)) ?? places.find((place) => isFree(place, always)) ?? far;
+}
 
-    return places.find((place) => isFree(place, [ring, ...keepClear.map((box) => grow(box, -TOUCH))])) ?? places.find((place) => isFree(place, [ring])) ?? far;
+export function covers(place: Place, bubble: Size, other: Box): boolean {
+    const own = boxAt(place, bubble);
+
+    return own.left < other.right && own.right > other.left && own.top < other.bottom && own.bottom > other.top;
 }
 
 export function clamp(value: number, min: number, max: number): number {
     return Math.max(min, Math.min(value, max));
 }
 
-function grow({ left, top, right, bottom }: Box, by: number): Box {
+export function grow({ left, top, right, bottom }: Box, by: number): Box {
     return { left: left - by, top: top - by, right: right + by, bottom: bottom + by };
 }
 
@@ -93,6 +99,6 @@ function isInside(inner: Box, outer: Box): boolean {
     return inner.left >= left && inner.top >= top && inner.right <= right && inner.bottom <= bottom;
 }
 
-function overlaps(a: Box, b: Box): boolean {
-    return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+function boxAt({ x, y }: Place, { width, height }: Size): Box {
+    return { left: x, top: y, right: x + width, bottom: y + height };
 }

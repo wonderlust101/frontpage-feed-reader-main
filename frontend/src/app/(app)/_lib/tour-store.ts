@@ -5,6 +5,7 @@ import type { Hint } from '@frontpage/shared';
 import type { Route } from 'next';
 import { createStore } from 'zustand/vanilla';
 import type { TourState } from '@/features/hints/tour-state';
+import type { TourPage } from '@/features/hints/tour-steps';
 import { createStoreContext } from '@/lib/store-context';
 
 export interface TourStoreState {
@@ -19,6 +20,8 @@ export interface TourStoreState {
     story: Route | null;
     // Over for this visit, whether or not the account could be told.
     ended: readonly Hint[];
+    // The pages whose offer a screen reader has been told of.
+    told: readonly TourPage[];
     // Feeds are no longer as they were when the Subscriptions tour began.
     hasMoved: boolean;
     // Add Feed is open, with room for its tip.
@@ -37,6 +40,7 @@ export function createTourStore(verifyFor: string | null) {
         done: null,
         story: null,
         ended: [],
+        told: [],
         hasMoved: false,
         isAddingFeed: false,
         verifyFor,

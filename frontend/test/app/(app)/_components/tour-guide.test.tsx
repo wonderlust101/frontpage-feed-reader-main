@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import { useTour } from '../../../../src/app/(app)/_hooks/use-tour';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { resetMedia, setMedia } from '../../../helpers/media';
-import { CATEGORY_LIST, PREFERENCES, subscription } from '../../../helpers/reader';
+import { CATEGORY_LIST, PREFERENCES, subscription, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
 withDom();
 
@@ -204,13 +204,14 @@ describe('from page to page', () => {
         await press('Next');
         await press('Next');
 
-        const { left, top } = bubble()!.style;
+        const { translate } = bubble()!.style;
 
         await press('Next');
 
         expect(text()).toContain('Next: Reading an Article');
         expect(screen.getByRole('img', { name: '1 of 4 pages seen' })).toBeDefined();
-        expect([bubble()?.style.left, bubble()?.style.top]).toEqual([left, top]);
+        expect(translate).not.toBe('');
+        expect(bubble()?.style.translate).toBe(translate);
         expect(document.activeElement === bubble()).toBe(true);
         expect(saved(api)).toEqual(['tour-front-page']);
         expect(page).toBeDefined();
@@ -424,17 +425,35 @@ describe('on Discover', () => {
         api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
         await atDiscover();
 
-        const { left, top } = bubble()!.style;
+        const { translate } = bubble()!.style;
 
         await act(async () => screen.getByRole('button', { name: /NASA/ }).click());
         await settle();
         expect(bubbleTitle()).toBe('That’s It!');
-        expect([bubble()?.style.left, bubble()?.style.top]).toEqual([left, top]);
+        expect(translate).not.toBe('');
+        expect(bubble()?.style.translate).toBe(translate);
         expect(document.querySelectorAll('.hint-bubble')).toHaveLength(1);
 
         await later(STEP_DONE_MS + 50);
         expect(text()).toContain('Last Stop: Subscriptions');
         expect(saved(api)).toEqual(['tour-front-page', 'tip-discover']);
+    });
+
+    test('a follow that fails isn’t: the bubble stays where it is, and points at Follow again', async () => {
+        api.answer('POST', '/api/subscriptions/catalogue', { status: 500, body: { error: { code: 'internal', message: '', retryable: true } }, held: true });
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+        await atDiscover();
+        await act(async () => screen.getByRole('button', { name: /NASA/ }).click());
+        await settle();
+        expect(bubbleTitle()).toBe('Found Something Good?');
+        expect(document.querySelector('.hint-ring')).toBeNull();
+
+        await act(async () => api.release());
+        await settle();
+        expect(bubbleTitle()).toBe('Found Something Good?');
+        expect(document.querySelector('.hint-ring')).not.toBeNull();
+        expect(saved(api)).toEqual(['tour-front-page']);
     });
 
     test('with no feed left to follow it is passed over', async () => {

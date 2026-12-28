@@ -5,9 +5,10 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { requireUser } from '@/features/auth/require-user';
 import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
+import { TourNote } from '../../_components/tour-note';
 import { ManagerSkeleton } from './_components/manager-skeleton';
 import { SubscriptionsManager } from './_components/subscriptions-manager';
-import { ArrivedOffer, TourOffer } from './_components/tour-offer';
+import { TourOffer } from './_components/tour-offer';
 
 export const metadata: Metadata = { title: 'Subscriptions' };
 
@@ -17,7 +18,8 @@ export default function SubscriptionsPage() {
             <Suspense
                 fallback={
                     <>
-                        <TourOffer hasJob={false} />
+                        {/* The address isn't known yet: it keeps the note's place. */}
+                        <TourNote page="subscriptions" />
                         <ManagerSkeleton />
                     </>
                 }
@@ -33,7 +35,7 @@ async function SignedIn() {
 
     return (
         <>
-            <ArrivedOffer />
+            <TourOffer />
             <SubscriptionsManager />
         </>
     );

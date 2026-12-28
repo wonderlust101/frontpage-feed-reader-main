@@ -86,14 +86,14 @@ describe('MoodSection', () => {
         expect(document.querySelectorAll('.discover-line').length).toBe(2);
     });
 
-    test('only the first screen\'s photos are fetched at once', async () => {
+    test('only the first lead\'s photo is fetched at once: on a phone the cards beside it are off the screen', async () => {
         const feeds = ['One', 'Two', 'Three', 'Four'].map((title) => feed(title));
         const categories = [category('science', 'teach-me', feeds), category('culture', 'teach-me', [feed('Aeon')])];
 
         // As the server sends it: happy-dom loads no picture, and the browser's copy would show the pattern instead.
         const html = await renderPage(<DiscoverStoreProvider><MoodSection mood={moodOf('teach-me')} now={NOW} categories={categories} isFirst /></DiscoverStoreProvider>);
 
-        expect([...html.querySelectorAll('.discover-photo img')].map((image) => image.getAttribute('loading'))).toEqual(['eager', 'eager', 'eager', 'lazy', 'lazy']);
+        expect([...html.querySelectorAll('.discover-photo img')].map((image) => image.getAttribute('loading'))).toEqual(['eager', 'lazy', 'lazy', 'lazy', 'lazy']);
     });
 
     test('every feed gets the note it is given: in the time\'s place, or behind the name in a line', () => {

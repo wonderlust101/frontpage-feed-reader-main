@@ -224,6 +224,30 @@ describe('ArticleView', () => {
         expect(line.textContent).toEndWith('6 min read');
     });
 
+    // A dot alone at a line's end reads as a mistake, so each one is held to what follows it.
+    test('every dot of the one-line form stays with the words after it, the author’s too', () => {
+        const { container } = render(<ArticleFacts form="line" publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={new Date().toISOString()} readingMinutes={6} author="Jane Doe" />);
+
+        expect(screen.getByText('Jane Doe').parentElement!.textContent).toBe('By Jane Doe ');
+        expect(screen.getByText(/6 min read/).textContent).toMatch(/^·\s+6 min read$/);
+        expect(screen.getByText(/6 min read/).className).toContain('whitespace-nowrap');
+        // The two between words hold on by a space that doesn't break.
+        expect(container.textContent!.match(/·\u00a0/g)).toHaveLength(2);
+    });
+
+    test('without a reading time (only the opening was sent) neither form names one', () => {
+        const facts = { publishedAt: PUBLISHED, sortAt: PUBLISHED, updatedAt: null, readingMinutes: null };
+        const { rerender, container } = render(<ArticleFacts {...facts} />);
+
+        expect(screen.getByText('45 min ago')).toBeTruthy();
+        expect(screen.queryByText('Reading time')).toBeNull();
+
+        rerender(<ArticleFacts form="line" {...facts} />);
+
+        expect(container.textContent).toStartWith('45 min ago');
+        expect(container.textContent).not.toContain('read');
+    });
+
     test('the one-line form names a first-seen time so', () => {
         const { container } = render(<ArticleFacts form="line" publishedAt={null} sortAt={PUBLISHED} updatedAt={null} readingMinutes={6} />);
 

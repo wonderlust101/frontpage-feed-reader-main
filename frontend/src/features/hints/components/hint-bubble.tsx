@@ -12,7 +12,7 @@ import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { tokenEasing } from '@/lib/token-easing';
 import { isTypingTarget } from '@/lib/typing-target';
 import { useAnchor, type Anchor } from '../hooks/use-anchor';
-import { clamp, placeBubble, type Place } from '../place-bubble';
+import { clamp, covers, grow, placeBubble, type Box, type Place } from '../place-bubble';
 import { MORE, SEARCH_KEY } from '../tour-steps';
 
 interface HintBubbleProps {
@@ -41,8 +41,30 @@ interface HintBubbleProps {
 
 interface HintActionProps { onClick: () => void; children: ReactNode }
 
-// The ring stands this far round the control.
-const RING_PX = 5;
+interface PlaceOf {
+    // Where it stood last.
+    before: Place | null;
+    control: HTMLElement | null;
+    about?: Element | null;
+    focused: Box | null;
+    // With the focus in it the bubble stays: hiding would lose the reader's place.
+    isFocusInside: boolean;
+    isAtStart?: boolean;
+}
+
+// `source` isn't in the DOM types yet.
+interface Layer extends HTMLElement { showPopover: (options?: { source: HTMLElement }) => void }
+
+// The ring stands this far beside the control, or, near the screen's edge, as much less as keeps it whole. Above and below it
+// is the least, clear of the lines there.
+const RING_PX = 9;
+const RING_LEAST_PX = 5;
+
+// The ring's own edges, outside its box.
+const RING_EDGE_PX = 7;
+
+// The keyboard's ring reaches this far round what has the focus (globals.css).
+const FOCUS_PX = 5;
 
 // Where the first bubble comes from, in the middle, and where one without a control stands if none stood before it.
 const START_Y = 84;
@@ -57,7 +79,9 @@ const NUDGES_MS = [6000, 12_000];
 // From a tip showing to its words being read out: ones that come with their live region are missed.
 const TOLD_AFTER_MS = 100;
 
-const FOCUSABLE = ':is(a[href], button, input, select, textarea, [tabindex]):not([tabindex="-1"], :disabled)';
+const OPERABLE = 'a[href], button, input, select, textarea';
+
+const FOCUSABLE = `:is(${OPERABLE}, [tabindex]):not([tabindex="-1"], :disabled)`;
 
 export function HintBubble({ id, target, keepClear, isAtStart, takesFocus = false, icon = 'tour', title, text, isTextHeard = false, onEscape, children }: HintBubbleProps) {
     const titleId = useId();
@@ -67,6 +91,9 @@ export function HintBubble({ id, target, keepClear, isAtStart, takesFocus = fals
     const controlRef = useRef<HTMLElement>(null);
     const sightRef = useRef<Anchor['sight']>('away');
     const placeRef = useRef<Place>(null);
+    // What had the focus last outside the bubble, and what the layer was opened from.
+    const focusedRef = useRef<Element | null>(null);
+    const sourceRef = useRef<HTMLElement | null>(null);
     // The step whose control was looked for, and the one that has shown: each happens once.
     const soughtRef = useRef<string>(null);
     const arrivedRef = useRef<string>(null);
@@ -76,6 +103,16 @@ export function HintBubble({ id, target, keepClear, isAtStart, takesFocus = fals
     // Once: its words stay in the region, so they aren't read again as it comes back into sight.
     const [isTold, setIsTold] = useState(false);
     const words = <HintText text={text} />;
+
+    // For Tab a tip comes right after its control, wherever the page has it: that goes by what opened its layer.
+    function openFrom(layer: Layer, source: HTMLElement | null) {
+        if (!source || source === sourceRef.current)
+            return;
+
+        sourceRef.current = source;
+        layer.hidePopover();
+        layer.showPopover({ source });
+    }
 
     function follow({ control, sight }: Anchor) {
         const bubble = bubbleRef.current;
@@ -105,17 +142,33 @@ export function HintBubble({ id, target, keepClear, isAtStart, takesFocus = fals
                 control.scrollIntoView({ block: 'center', behavior: 'instant' });
         }
 
+        const isFocusInside = layer.contains(document.activeElement);
+
+        // A menu its control opened took over that button's Tab.
+        if (sight === 'aside')
+            sourceRef.current = null;
+        else if (!takesFocus && !isFocusInside)
+            openFrom(layer, focusableIn(control));
+
+        const isNew = arrivedRef.current !== id;
         const wasAway = layer.hasAttribute('data-away');
         const before = placeRef.current;
-        const place = sight === 'clear' ? findPlace(bubble, layer, before, control, control && keepClear?.(control), isAtStart) : null;
+
+        // A step takes the focus as it starts. With the focus inside, what had it before still counts, or the bubble would
+        // move away from under a press on it.
+        if (takesFocus && isNew)
+            focusedRef.current = null;
+        else if (!isFocusInside)
+            focusedRef.current = document.activeElement?.matches(':focus-visible') ? document.activeElement : null;
+
+        const about = control && keepClear?.(control);
+        const place = sight === 'clear' ? findPlace(bubble, layer, { before, control, about, focused: focusBox(focusedRef.current), isFocusInside, isAtStart }) : null;
 
         layer.toggleAttribute('data-away', !place);
         setIsShown(place !== null);
 
         if (!place)
             return;
-
-        const isNew = arrivedRef.current !== id;
 
         placeRef.current = place;
         arrivedRef.current = id;
@@ -140,6 +193,7 @@ export function HintBubble({ id, target, keepClear, isAtStart, takesFocus = fals
     useEffect(() => {
         const layer = bubbleRef.current?.parentElement;
 
+        sourceRef.current = null;
         layer?.showPopover();
 
         // Next keeps a page it leaves, hidden, and runs this again when it shows once more.
@@ -172,7 +226,7 @@ export function HintBubble({ id, target, keepClear, isAtStart, takesFocus = fals
 
         return () => {
             if (bubble?.contains(document.activeElement))
-                focusOn(controlRef.current);
+                focusableIn(controlRef.current)?.focus({ preventScroll: true });
 
             controlRef.current?.removeAttribute('data-hinted');
             controlRef.current = null;
@@ -244,41 +298,48 @@ function HintText({ text }: { text: string }) {
     ));
 }
 
-// Beside the control. Without one, where it stood before, moved up only if it is too tall for that now.
-function findPlace(
-    bubble: HTMLElement,
-    layer: HTMLElement,
-    before: Place | null,
-    control: HTMLElement | null,
-    about?: Element | null,
-    isAtStart?: boolean,
-): Place | null {
+// Beside the control. Without one, where it stood before, moved up only if it is too tall for that now. Null also while it
+// could only stand over what the keyboard is on.
+function findPlace(bubble: HTMLElement, layer: HTMLElement, { before, control, about, focused, isFocusInside, isAtStart }: PlaceOf): Place | null {
     const { width, height: layerHeight } = layer.getBoundingClientRect();
-    const height = Math.min(layerHeight, keyboardTop());
+    const view = { left: 0, top: 0, right: width, bottom: Math.min(layerHeight, keyboardTop()) };
     const size = { width: bubble.offsetWidth, height: bubble.offsetHeight };
+    const place = control ? besideControl(control) : whereItStood();
 
-    if (!control) {
+    return place && focused && !isFocusInside && covers(place, size, focused) ? null : place;
+
+    function whereItStood(): Place {
         const { side, x, y } = before ?? { side: 'bottom', x: (width - size.width) / 2, y: START_Y };
 
         return {
             side,
             x: clamp(x, SCREEN_EDGE, width - SCREEN_EDGE - size.width),
-            y: clamp(y, SCREEN_EDGE, height - SCREEN_EDGE - size.height),
+            y: clamp(y, SCREEN_EDGE, view.bottom - SCREEN_EDGE - size.height),
         };
     }
 
-    const target = control.getBoundingClientRect();
-    const clear = about?.getBoundingClientRect();
-    const header = headerHeight();
-    const isOnTop = (target.top + target.bottom) / 2 < header || control.closest('dialog') !== null;
+    function besideControl(control: HTMLElement): Place | null {
+        const target = control.getBoundingClientRect();
+        const clear = about?.getBoundingClientRect();
+        const header = headerHeight();
+        const isOnTop = (target.top + target.bottom) / 2 < header || control.closest('dialog') !== null;
 
-    return placeBubble({
-        target,
-        keepClear: clear?.width ? [clear] : [],
-        bubble: size,
-        view: { left: 0, top: isOnTop ? 0 : header, right: width, bottom: height },
-        isAtStart,
-    });
+        return placeBubble({
+            target,
+            keepClear: clear?.width ? [clear] : [],
+            focused,
+            bubble: size,
+            view: isOnTop ? view : { ...view, top: header },
+            isAtStart,
+        });
+    }
+}
+
+// What the keyboard is on, with its ring. Not a title: only code focuses that, to have it read out.
+function focusBox(focused: Element | null): Box | null {
+    const box = focused?.matches(OPERABLE) ? focused.getBoundingClientRect() : null;
+
+    return box?.width ? grow(box, FOCUS_PX) : null;
 }
 
 // Where the on-screen keyboard starts, which lies over the page without making it smaller. Zoomed in, the visual viewport
@@ -296,24 +357,39 @@ function headerHeight(): number {
     return height.endsWith('px') ? parseFloat(height) : 0;
 }
 
+// Measured first and moved after, by translate: the page isn't laid out again for each step of a scroll.
 function draw(bubble: HTMLElement, ring: HTMLElement | null, { side, x, y }: Place, control: HTMLElement | null) {
-    bubble.dataset.side = side;
-    Object.assign(bubble.style, { left: `${x}px`, top: `${y}px` });
+    const { offsetWidth, offsetHeight } = bubble;
+    const screen = bubble.parentElement?.getBoundingClientRect();
+    const box = control?.getBoundingClientRect();
 
-    if (!control || !ring)
+    bubble.dataset.side = side;
+    bubble.style.translate = `${snap(x)}px ${snap(y)}px`;
+
+    if (!control || !box || !screen || !ring)
         return;
 
-    const { left, top, width, height } = control.getBoundingClientRect();
-    const [middle, length] = side === 'top' || side === 'bottom' ? [left + width / 2 - x, bubble.offsetWidth] : [top + height / 2 - y, bubble.offsetHeight];
+    const [middle, length] = side === 'top' || side === 'bottom' ? [box.left + box.width / 2 - x, offsetWidth] : [box.top + box.height / 2 - y, offsetHeight];
+    const left = ringRoom(box.left);
+    const top = RING_LEAST_PX;
 
     bubble.style.setProperty('--hint-point', `${clamp(middle, POINT_INSET, length - POINT_INSET)}px`);
     Object.assign(ring.style, {
-        left: `${left - RING_PX}px`,
-        top: `${top - RING_PX}px`,
-        width: `${width + 2 * RING_PX}px`,
-        height: `${height + 2 * RING_PX}px`,
+        translate: `${snap(box.left - left)}px ${snap(box.top - top)}px`,
+        width: `${left + box.width + ringRoom(screen.width - box.right)}px`,
+        height: `${box.height + 2 * RING_LEAST_PX}px`,
     });
     ring.toggleAttribute('data-focused', control.matches(':focus-visible'));
+}
+
+// From a side of the control to the ring, given how far that side is from the screen's edge.
+function ringRoom(toEdge: number): number {
+    return clamp(toEdge - RING_EDGE_PX, RING_LEAST_PX, RING_PX);
+}
+
+// On whole pixels of the screen, where left and top put a box by themselves and translate doesn't: its edges stay sharp.
+function snap(px: number): number {
+    return Math.round(px * window.devicePixelRatio) / window.devicePixelRatio;
 }
 
 // It glides over once, so the eye follows it, and the ring lands round the control, then nudges twice. A new step stops
@@ -327,11 +403,12 @@ function arrive(bubble: HTMLElement, ring: HTMLElement | null, to: Place, from: 
     const start = from ?? { x: (window.innerWidth - bubble.offsetWidth) / 2, y: START_Y };
     const easing = tokenEasing('out');
 
-    bubble.animate({
-        translate: [`${start.x - to.x}px ${start.y - to.y}px`, '0 0'],
-        scale: [from ? 1 : 0.8, 1],
-        opacity: [from ? 1 : 0, 1],
-    }, { duration: 480, easing });
+    // Added to where it stands, so it still goes along with a scroll.
+    bubble.animate({ translate: [`${start.x - to.x}px ${start.y - to.y}px`, '0 0'] }, { duration: 480, easing, composite: 'add' });
+
+    if (!from)
+        bubble.animate({ scale: [0.8, 1], opacity: [0, 1] }, { duration: 480, easing });
+
     ring.animate({ scale: [1.35, 1], opacity: [0, 1] }, { duration: 420, delay: 260, easing: tokenEasing('spring'), fill: 'backwards' });
 
     for (const delay of NUDGES_MS)
@@ -350,10 +427,8 @@ function focusIfNowhere(bubble: HTMLElement) {
 }
 
 // The control, or, for a group of them, the one Tab would reach first.
-function focusOn(control: HTMLElement | null) {
-    const button = control?.matches(FOCUSABLE) ? control : control?.querySelector<HTMLElement>(FOCUSABLE);
-
-    button?.focus({ preventScroll: true });
+function focusableIn(control: HTMLElement | null): HTMLElement | null {
+    return control?.matches(FOCUSABLE) ? control : control?.querySelector<HTMLElement>(FOCUSABLE) ?? null;
 }
 
 // Its second press may land on the next bubble's button, which can lie where the last one's was.

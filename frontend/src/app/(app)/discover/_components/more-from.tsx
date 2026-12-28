@@ -38,7 +38,8 @@ export function MoreFrom({ feed, stories, form }: MoreFromProps) {
             <h2 className="border-b-[3px] px-4 pb-2 font-display text-ui font-bold" style={{ borderBottomColor: fieldOrNone(findGuestCategory(feed.categoryId)?.preset).color }}>
                 {heading}
             </h2>
-            <ul>
+            {/* The role is spelled out: Safari drops it from a list without bullets. */}
+            <ul role="list">
                 {stories.map((story) => <StoryRow key={story.id} story={story} feedSlug={feed.slug} />)}
             </ul>
         </section>

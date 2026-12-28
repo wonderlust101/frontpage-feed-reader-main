@@ -282,6 +282,23 @@ describe('watching', () => {
         expect(calls()).toBe(before);
     });
 
+    test('leaves out what changes in the bubble itself, and the moment between two controls', async () => {
+        watch();
+        query('header button').focus();
+
+        const before = heard.length;
+
+        query('#bubble').append(document.createElement('p'));
+        await Bun.sleep(0);
+        expect(heard).toHaveLength(before);
+
+        query('#shown').focus();
+        expect(heard).toHaveLength(before + 1);
+
+        query('#shown').blur();
+        expect(heard).toHaveLength(before + 2);
+    });
+
     test('stops everything when the bubble goes', () => {
         const { unmount } = watch();
         const before = heard.length;

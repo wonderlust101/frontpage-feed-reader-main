@@ -8,6 +8,9 @@ const SMALL_PHONE = { width: 320, height: 640 };
 
 const bubble = (page: Page) => page.locator('.hint-bubble');
 
+// Safari's Tab skips buttons unless its owner says otherwise; Option with it doesn't.
+const tabIn = (browserName: string) => (browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+
 async function start(page: Page, name: 'Show a Step' | 'Show a Tip') {
     await openPage(page, '/design-system');
 
@@ -50,8 +53,7 @@ for (const viewport of [SMALL_PHONE, DESKTOP]) {
             await expect(page.getByRole('dialog', { name: 'This Dot Means New' })).toBeFocused();
             await expectBesideControl(page, 'demo-story-dot');
 
-            // Safari's Tab skips buttons unless its owner says otherwise; Option with it doesn't.
-            const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+            const tab = tabIn(browserName);
 
             for (const name of ['End Tour', 'Next']) {
                 await page.keyboard.press(tab);
@@ -76,14 +78,24 @@ for (const viewport of [SMALL_PHONE, DESKTOP]) {
             await expect(page.getByRole('button', { name: 'Show a Step' })).toBeFocused();
         });
 
-        test('a tip leaves the page where it is, and Got It puts the focus on what it was about', async ({ page }) => {
+        test('a tip leaves the page where it is, Tab goes from what it is about to Got It, and that puts the focus back there', async ({ page, browserName }) => {
             await start(page, 'Show a Tip');
             await expect(bubble(page)).not.toBeFocused();
             await expectBesideControl(page, 'demo-follow');
 
-            await page.getByRole('button', { name: 'Got It' }).click();
+            const follow = page.locator('[data-tour="demo-follow"]');
+            const gotIt = page.getByRole('button', { name: 'Got It' });
+
+            // The page has the bubble elsewhere: the browser goes by what it was opened from.
+            await follow.focus();
+            await page.keyboard.press(tabIn(browserName));
+            await expect(gotIt).toBeFocused();
+            await page.keyboard.press(`Shift+${tabIn(browserName)}`);
+            await expect(follow).toBeFocused();
+
+            await gotIt.click();
             await expect(bubble(page)).toHaveCount(0);
-            await expect(page.locator('[data-tour="demo-follow"]')).toBeFocused();
+            await expect(follow).toBeFocused();
         });
     });
 }

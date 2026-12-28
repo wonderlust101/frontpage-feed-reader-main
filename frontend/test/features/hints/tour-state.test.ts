@@ -15,13 +15,13 @@ const STOPS: NextStop[] = ['article', 'discover', 'subscriptions'];
 
 const IDLE: TourState = { kind: 'idle' };
 const STOPPED: TourState = { kind: 'stopped' };
-const GOODBYE: TourState = { kind: 'goodbye', page: 'subscriptions', changed: false };
+const GOODBYE: TourState = { kind: 'goodbye', page: 'subscriptions' };
 
 const running = (page: TourStop, step: number): TourState => ({ kind: 'running', page, step });
 const paused = (page: TourPage, step: number): TourState => ({ kind: 'paused', page, step });
 const asking = (next: NextStop): TourState => ({ kind: 'asking', next });
 
-const next = (controls: string[], more: { stops?: NextStop[]; changed?: boolean } = {}): TourEvent => ({ type: 'next', controls, stops: STOPS, changed: false, ...more });
+const next = (controls: string[], more: { stops?: NextStop[] } = {}): TourEvent => ({ type: 'next', controls, stops: STOPS, ...more });
 const leave = (page: TourStop | null, hasOpenedStory = false): TourEvent => ({ type: 'leave', page, hasOpenedStory });
 
 const after = (state: TourState, ...events: TourEvent[]) => events.reduce(tourReducer, state);
@@ -136,7 +136,7 @@ describe('from page to page', () => {
 
     test('ends after the article while the other stops do not exist', () => {
         expect(after(running('front-page', 2), next(COMPUTER, { stops: ['article'] }))).toEqual(asking('article'));
-        expect(after(running('article', 1), next(ARTICLE, { stops: ['article'] }))).toEqual({ kind: 'goodbye', page: 'article', changed: false });
+        expect(after(running('article', 1), next(ARTICLE, { stops: ['article'] }))).toEqual({ kind: 'goodbye', page: 'article' });
     });
 
     test('a stop left out is passed over, and the tour never turns back', () => {
@@ -152,10 +152,6 @@ describe('from page to page', () => {
         expect(after(running('front-page', 0), next([]))).toEqual(asking('article'));
         expect(after(running('article', 0), next(COMPUTER))).toEqual(asking('discover'));
         expect(after(running('subscriptions', 0), next(['search']))).toEqual(GOODBYE);
-    });
-
-    test('the goodbye knows whether feeds were moved', () => {
-        expect(after(running('subscriptions', 2), next(SUBSCRIPTIONS, { changed: true }))).toEqual({ kind: 'goodbye', page: 'subscriptions', changed: true });
     });
 
     test('Show Me answers only a question', () => {

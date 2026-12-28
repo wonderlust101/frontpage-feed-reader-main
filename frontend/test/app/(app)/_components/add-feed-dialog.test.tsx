@@ -628,6 +628,15 @@ describe('AddFeedDialog', () => {
             expect(closed).toEqual([[]]);
         });
 
+        // Four feeds are taller than a low window: Done must not be found only by scrolling past them.
+        test('Done stays at the foot of the window on every screen', async () => {
+            answerCatalogue();
+            open(null);
+            await type('cooking');
+
+            expect(button('Done').parentElement!.className.split(' ')).toEqual(expect.arrayContaining(['sticky', 'bottom-0']));
+        });
+
         test('See More on Discover closes the dialog', async () => {
             answerCatalogue();
             open(null);

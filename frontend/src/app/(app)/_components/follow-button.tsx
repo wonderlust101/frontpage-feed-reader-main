@@ -14,8 +14,9 @@ import { useFollow, type FollowableFeed } from '../_hooks/use-follow';
 // text from about 130%.
 const ONE_SIZE = 'min-h-[1.6em] min-w-[8.1em]';
 
-// Follow's edge is 1.5px and Following's 2px: the half pixel between them, as a border so it rounds as theirs do.
-const HALF_PIXEL = 'border-[0.5px] border-transparent';
+// Follow's edge is 1.5px and Following's 2px: the half pixel between them, as a border so it rounds as theirs do. Forced
+// colors would draw that border, a second frame, so there it is padding.
+const HALF_PIXEL = 'border-[0.5px] border-transparent forced-colors:border-0 forced-colors:p-[0.5px]';
 
 const WORDS = 'flex items-center gap-2 [grid-area:1/1]';
 

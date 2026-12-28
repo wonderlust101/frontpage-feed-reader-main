@@ -34,6 +34,8 @@
     --color-on-ink: #f2f2f2;
     /* The light ground colour in both themes, like print: the face of a feed sticker. */
     --color-paper: #f4f4f4;
+    /* The edge of a sticker, a picture or a sheet of sticker paper: ink on light, paper on dark. */
+    --sheet-edge: light-dark(var(--color-on-field), var(--color-paper));
     /* The highlight on the list header's round sticker: paper, never #ffffff. */
     --color-glint: #fafafa;
 

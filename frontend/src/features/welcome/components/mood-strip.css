@@ -3,7 +3,7 @@
 /* stamps, never with a hole in it. It goes by the sheet's width in the reader's own text size (em), not the screen's. */
 @layer components {
     .mood-strip {
-        --perforation: 2px dashed color-mix(in oklab, var(--welcome-edge) 38%, transparent);
+        --perforation: 2px dashed color-mix(in oklab, var(--sheet-edge) 38%, transparent);
 
         position: relative;
         z-index: 3;
@@ -13,7 +13,7 @@
         width: fit-content;
         max-width: 100%;
         margin-bottom: 0.625rem;
-        border: 1.5px solid var(--welcome-edge);
+        border: 1.5px solid var(--sheet-edge);
         border-radius: var(--radius-control);
         background: light-dark(var(--color-paper), var(--color-ground-2));
         box-shadow: var(--shadow-slab);
@@ -126,7 +126,7 @@
     /* The ring of the piece the keyboard is on lies above its neighbours; the open one's follows its own paper. */
     .mood-tab:focus-visible {
         z-index: 3;
-        border-radius: 6px;
+        border-radius: var(--radius-tag);
     }
 
     .mood-tab[aria-selected='true']:focus-visible {
@@ -291,8 +291,8 @@
             width: 100%;
             min-height: 3.75rem;
             padding-inline: 0.875rem 1rem;
-            border: 1.5px solid var(--welcome-edge);
-            border-top: 2px dashed color-mix(in oklab, var(--welcome-edge) 38%, transparent);
+            border: 1.5px solid var(--sheet-edge);
+            border-top: 2px dashed color-mix(in oklab, var(--sheet-edge) 38%, transparent);
             border-radius: 0 0 var(--radius-stage) var(--radius-stage);
             background: light-dark(var(--color-paper), var(--color-ground-2));
             box-shadow: var(--shadow-slab);

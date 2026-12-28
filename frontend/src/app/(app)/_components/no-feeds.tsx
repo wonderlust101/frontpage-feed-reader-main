@@ -14,13 +14,14 @@ import './no-feeds.css';
 
 export function NoFeeds() {
     return (
-        <div className="no-feeds pt-3">
+        <div className="pt-3">
             <h2 className="type-state-page text-balance">Nothing to Read Yet</h2>
             <p className="mt-2 text-ui text-ink-2">Pick a few moods, and we’ll fill it for you. Or have a look around.</p>
             <Link href={WELCOME_PAGE} className={buttonClassName('primary', 'mt-4 justify-center max-sm:min-h-12 max-sm:w-full')}>
                 Pick My Moods
             </Link>
-            <ul className="no-feeds-moods">
+            {/* The role is spelled out: Safari drops it from a list without bullets. */}
+            <ul role="list" className="no-feeds-moods">
                 {MOODS.map((mood) => (
                     <li key={mood.id}>
                         <Link href={`${DISCOVER_PAGE}#${mood.categories[0]}` as Route} className="no-feeds-mood" style={{ '--mood': `var(--color-field-${mood.color})` }}>

@@ -272,7 +272,7 @@ describe('why a search found a row', () => {
     });
 
     test('a renamed feed found by its own title says so, and one found by its address says that', () => {
-        expect(feedSearchNote(renamed, 'tricks', ['My CSS feed', 'example.org'])).toBe('Matches its original title, “CSS-Tricks”');
+        expect(feedSearchNote(renamed, 'tricks', ['My CSS feed', 'example.org'])).toBe('Matches the feed’s own title, “CSS-Tricks”');
         expect(feedSearchNote(renamed, '/rss', ['My CSS feed', 'example.org'])).toBe('Matches its address');
     });
 

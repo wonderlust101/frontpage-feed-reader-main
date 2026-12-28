@@ -24,12 +24,13 @@ const STOPPED_MS = 6000;
 
 const PAGE_STICKERS: Record<TourStop, IconName> = { 'front-page': 'all-items', article: 'reading', discover: 'website', subscriptions: 'feed' };
 
-export function TourGuide() {
+// `isFollowing`: a Follow was pressed, and the server hasn't answered yet.
+export function TourGuide({ isFollowing }: { isFollowing: boolean }) {
     const pathname = usePathname();
     const router = useRouter();
     const pointer = useMediaQuery('(pointer: coarse)', false) ? 'touch' : 'mouse';
     const isTyping = useIsTyping();
-    const { tour, done, story, setDone, send, next, pages } = useTour();
+    const { tour, done, story, hasMoved, setDone, send, next, pages } = useTour();
     const page = tourPageAt(pathname);
     const controls = useControls(pathname, page);
     const isHere = tour.kind === 'running' && tour.page === page;
@@ -148,7 +149,7 @@ export function TourGuide() {
                 <HintBubble
                     id={`${tour.page}-${current.index}`}
                     // A followed feed's Follow is no longer one to point at: the bubble stays there, rather than go to the next.
-                    target={done && tour.page === 'discover' ? null : current.step.target}
+                    target={(done || isFollowing) && tour.page === 'discover' ? null : current.step.target}
                     keepClear={(control) => control.closest('.article-row, .lib-row, [data-bottom-bar]')}
                     isAtStart={current.step.isAtStart}
                     takesFocus={!done}
@@ -188,7 +189,7 @@ export function TourGuide() {
         }
 
         case 'goodbye': {
-            const { title, text, yes, no } = goodbyeMessage(tour.page, tour.changed);
+            const { title, text, yes, no } = goodbyeMessage(tour.page, hasMoved);
 
             return (
                 <HintBubble id="goodbye" target={null} takesFocus icon="mark-read" title={title} text={text} onEscape={end}>

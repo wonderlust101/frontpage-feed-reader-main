@@ -161,7 +161,7 @@ describe('UnfollowedReader', () => {
         document.addEventListener('click', (event) => event.preventDefault(), { once: true, capture: true });
         await act(async () => screen.getByRole('menuitem', { name: /^Open Original/ }).click());
         expect(readersLists()).toBe(before);
-        expect(reader?.getQueryCache().getAll().map((query) => query.queryKey[0]).sort()).toEqual(['categories', 'preferences', 'subscriptions']);
+        expect(reader?.getQueryCache().getAll().map((query) => query.queryKey[0]).sort()).toEqual(['categories', 'preferences', 'session-user', 'subscriptions']);
         expect(api.requests).toEqual([]);
     });
 

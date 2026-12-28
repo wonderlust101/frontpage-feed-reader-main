@@ -47,7 +47,7 @@
         width: 100%;
         aspect-ratio: 16 / 9;
         border: 1.5px solid var(--color-on-field);
-        border-radius: 10px;
+        border-radius: var(--radius-control);
         background: var(--color-ground-2);
         object-fit: cover;
     }
@@ -108,7 +108,7 @@
         width: 3.5rem;
         height: 2.625rem;
         border: 1px solid var(--color-on-field);
-        border-radius: 6px;
+        border-radius: var(--radius-tag);
         object-fit: cover;
     }
 

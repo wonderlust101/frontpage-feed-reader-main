@@ -57,4 +57,11 @@ describe('FeedLine', () => {
         expect(screen.getByRole('link', { name: 'Story grist' }).getAttribute('href')).toBe('/discover/grist/grist-short');
         expect(screen.getByRole('button', { name: 'Follow' }).closest('a')).toBeNull();
     });
+
+    // A `flex-1` here once beat the stylesheet, so Follow never went under the words and their titles broke letter by letter.
+    test('leaves the width of its words to discover.css, where a utility would win', () => {
+        render(<ul><FeedLine feed={feed('Grist')} follow={FOLLOW} /></ul>);
+
+        expect(screen.getByRole('heading', { level: 4 }).closest('.discover-line > div')?.className).toBe('discover-line-words');
+    });
 });

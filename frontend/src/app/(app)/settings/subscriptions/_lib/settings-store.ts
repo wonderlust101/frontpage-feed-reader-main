@@ -5,7 +5,6 @@ import type { Subscription } from '@frontpage/shared';
 import { createStore } from 'zustand/vanilla';
 import { EMPTY_DRAFT, type CreateDraft, type ReaderCategory } from '@/features/categories/reader-categories';
 import { createStoreContext } from '@/lib/store-context';
-import { toggleInSet } from '@/lib/toggle-in-set';
 
 export type Confirming = { kind: 'unsubscribe'; feeds: Subscription[] } | { kind: 'delete'; categories: ReaderCategory[] } | null;
 
@@ -22,6 +21,8 @@ export interface SettingsActions {
     // Every row shown, or, once they all are, none of them; rows outside the view keep their state.
     toggleShown: (shownKeys: string[]) => void;
     selectAll: (keys: string[]) => void;
+    // Ticked by the tour, so its last step has a bar to show: the reader's own first press lets go of them.
+    tickForTour: (keys: string[]) => void;
     clearSelection: () => void;
     // Rows deleted or unsubscribed leave the selection once the server agrees.
     dropGone: (keys: ReadonlySet<string>) => void;
@@ -43,6 +44,8 @@ export interface SettingsActions {
 export interface SettingsState {
     search: string;
     selected: ReadonlySet<string>;
+    // Those of `selected` the reader never chose.
+    tickedByTour: readonly string[];
     // The row last ticked or unticked, where focus goes back when the selection is cleared.
     lastToggled: string | null;
     isSelecting: boolean;
@@ -65,6 +68,7 @@ export function createSettingsStore() {
     return createStore<SettingsState>()((set) => ({
         search: '',
         selected: new Set(),
+        tickedByTour: [],
         lastToggled: null,
         isSelecting: false,
         arrivedKey: null,
@@ -77,11 +81,20 @@ export function createSettingsStore() {
         announcement: '',
         actions: {
             setSearch: (search) => set({ search, arrivedKey: null }),
-            toggle: (key) => set((state) => ({ selected: toggleInSet(state.selected, key), lastToggled: key, arrivedKey: null })),
+            toggle: (key) => set((state) => {
+                const own = withoutTours(state);
+
+                if (!state.selected.has(key))
+                    own.add(key);
+                else
+                    own.delete(key);
+
+                return { selected: own, tickedByTour: [], lastToggled: key, arrivedKey: null };
+            }),
             toggleShown: (shownKeys) =>
                 set((state) => {
                     const isAllShown = shownKeys.every((key) => state.selected.has(key));
-                    const next = new Set(state.selected);
+                    const next = withoutTours(state);
 
                     for (const key of shownKeys) {
                         if (isAllShown)
@@ -90,10 +103,11 @@ export function createSettingsStore() {
                             next.add(key);
                     }
 
-                    return { selected: next, arrivedKey: null };
+                    return { selected: next, tickedByTour: [], arrivedKey: null };
                 }),
             selectAll: (keys) => set((state) => ({ selected: new Set([...state.selected, ...keys]), arrivedKey: null })),
-            clearSelection: () => set({ selected: new Set() }),
+            tickForTour: (keys) => set({ selected: new Set(keys), tickedByTour: keys }),
+            clearSelection: () => set({ selected: new Set(), tickedByTour: [] }),
             dropGone: (keys) => set((state) => ({ selected: new Set([...state.selected].filter((key) => !keys.has(key))) })),
             setSelecting: (isSelecting) => set({ isSelecting }),
             setArrived: (arrivedKey) => set({ arrivedKey }),
@@ -119,4 +133,9 @@ export function useSettingsActions(): SettingsActions {
 // A form or dialog is open: a rename refused now would take the reader away from it.
 export function isSettingsBusy(state: SettingsState): boolean {
     return state.isCreating || state.renaming !== null || state.confirming !== null;
+}
+
+// The ticks without the tour's examples, which go with the reader's own first one, whichever box it is.
+function withoutTours({ selected, tickedByTour }: SettingsState): Set<string> {
+    return new Set([...selected].filter((key) => !tickedByTour.includes(key)));
 }

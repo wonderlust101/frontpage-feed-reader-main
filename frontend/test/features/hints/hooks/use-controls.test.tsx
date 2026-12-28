@@ -2,7 +2,7 @@
 
 import { withDom } from '../../../helpers/dom';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { useControls } from '../../../../src/features/hints/hooks/use-controls';
 
 withDom();
@@ -70,6 +70,26 @@ describe('useControls', () => {
 
         await change(() => query('[data-tour="menu-button"]').removeAttribute('style'));
         expect(result.current).toEqual(['menu-button', 'search']);
+    });
+
+    test('doesn’t look at the page again for the bubble’s own moves, which come with every scroll', async () => {
+        page.insertAdjacentHTML('beforeend', '<div class="hint-layer"><div class="hint-bubble"></div></div>');
+        renderHook(() => useControls('/all', 'front-page'));
+
+        const looks = spyOn(document, 'querySelectorAll');
+
+        try {
+            await change(() => {
+                query('.hint-bubble').style.width = '10px';
+                query('.hint-layer').toggleAttribute('data-away', true);
+            });
+            expect(looks).toHaveBeenCalledTimes(0);
+
+            await change(() => query('ul').toggleAttribute('data-changed', true));
+            expect(looks).toHaveBeenCalled();
+        } finally {
+            looks.mockRestore();
+        }
     });
 
     test('keeps what it knew while the same page loads anew, but takes nothing along to another page', async () => {

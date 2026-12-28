@@ -5,6 +5,7 @@
 
 import { useState } from 'react';
 import { useFollow, type FollowableFeed } from '../../_hooks/use-follow';
+import { useFollows } from '../../_lib/follow-store';
 
 interface FiledInProps {
     feed: FollowableFeed;
@@ -12,7 +13,14 @@ interface FiledInProps {
     topic: { name: string; color: string };
 }
 
-export function FiledIn({ feed, topic }: FiledInProps) {
+// Most cards say nothing, and a page has near a hundred: they ask the store alone, as Follow reads the reader's lists already.
+export function FiledIn(props: FiledInProps) {
+    const isAskedFor = useFollows((state) => props.feed.id in state.wishes || state.filedFeedIds.includes(props.feed.id));
+
+    return isAskedFor && <FiledPlace {...props} />;
+}
+
+function FiledPlace({ feed, topic }: FiledInProps) {
     const { state, categoryName, categoryColor } = useFollow(feed);
     const [isOut, setOut] = useState(false);
 

@@ -18,7 +18,7 @@ interface HintMoment {
     // The `data-tour` names on the page right now.
     controls: readonly string[];
     // The reader came to Subscriptions to do something ("Move Feeds Here", a feed's own link), so its tour isn't offered.
-    hasJob: boolean;
+    hasJob?: boolean;
 }
 
 // How many feeds a page's tour needs to have something to show.

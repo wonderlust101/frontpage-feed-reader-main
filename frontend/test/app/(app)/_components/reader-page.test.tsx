@@ -275,6 +275,18 @@ describe('ReaderPage', () => {
         expect(screen.getAllByRole('region', { name: 'Next in Design' })).toHaveLength(1);
     });
 
+    test('names a reading time only where the whole article is here', async () => {
+        const { unmount } = render(reader('a', settled(A)), { wrapper: Session });
+
+        expect(await screen.findByText(/3 min read/)).toBeTruthy();
+        unmount();
+
+        render(reader('b', settled({ ...B, item: { ...B.item, hasFullContent: false } })), { wrapper: Session });
+
+        expect(await screen.findByText(/only sends the start/)).toBeTruthy();
+        expect(screen.queryByText(/min read|Reading time/)).toBeNull();
+    });
+
     test('opening an article marks it read, with no toast', async () => {
         await show(reader('a', settled(A)));
         await waitFor(() => expect(readActions.marks).toEqual([{ ids: ['a'], isRead: true }]));

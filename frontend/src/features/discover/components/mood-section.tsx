@@ -15,7 +15,7 @@ interface MoodSectionProps {
     // Its categories that have a feed.
     categories: DiscoverCategory[];
     now: Date;
-    // The page's first: its photos are in the first screen.
+    // The page's first: its lead's photo is in the first screen.
     isFirst?: boolean;
     // A feed's Follow button.
     follow?: (feed: DiscoverFeed) => ReactNode;
@@ -102,13 +102,13 @@ function Panel({ category, color, shape, now, isFirst = false, follow, filed }: 
 
     const partsOf = (feed: DiscoverFeed) => ({ feed, follow: follow?.(feed), filed: filed?.(feed, category) });
 
-    function small(feed: DiscoverFeed, isFirstScreen = false) {
+    function small(feed: DiscoverFeed) {
         const isLastOdd = others.length % 2 === 1 && feed === others.at(-1);
 
         if (shape === 'half')
             return <FeedLine key={feed.id} {...partsOf(feed)} isLastOdd={isLastOdd} />;
 
-        return <FeedCard key={feed.id} {...partsOf(feed)} {...card} isFirstScreen={isFirstScreen} isLastOdd={isLastOdd} />;
+        return <FeedCard key={feed.id} {...partsOf(feed)} {...card} isLastOdd={isLastOdd} />;
     }
 
     if (!lead)
@@ -130,7 +130,7 @@ function Panel({ category, color, shape, now, isFirst = false, follow, filed }: 
             more={others.length > FIRST_SMALL && others.slice(FIRST_SMALL).map((feed) => small(feed))}
         >
             <LeadStory {...partsOf(lead)} {...card} isFirstScreen={isFirst} showsNewest={shape !== 'half'} />
-            {others.slice(0, FIRST_SMALL).map((feed) => small(feed, isFirst))}
+            {others.slice(0, FIRST_SMALL).map((feed) => small(feed))}
         </CategoryPanel>
     );
 }
