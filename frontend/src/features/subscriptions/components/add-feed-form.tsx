@@ -99,9 +99,9 @@ export function AddFeedForm(props: AddFeedFormProps) {
                 id={`${titleId}-address`}
                 label={words.label}
                 className="mt-6 max-sm:mt-3"
-                // Plain text, as a topic is no address; the rest is what type="url" would do for one.
+                // Plain text, as a topic is no address, and no inputMode="url": an iPhone's keyboard for addresses has no space bar.
+                // The rest is what type="url" would do for one.
                 type="text"
-                inputMode="url"
                 autoCapitalize="none"
                 autoCorrect="off"
                 // On a short phone the keyboard covers Add feed: its own key says Go and submits.

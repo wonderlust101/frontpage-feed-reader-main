@@ -50,7 +50,8 @@ describe('AddFeedForm', () => {
         const field = screen.getByLabelText<HTMLInputElement>('Address or topic');
 
         expect(field.placeholder).toBe('nngroup.com or cooking');
-        expect([field.type, field.inputMode]).toEqual(['text', 'url']);
+        // With inputMode="url" an iPhone shows no space bar, so "world news" couldn't be typed.
+        expect([field.type, field.getAttribute('inputmode')]).toEqual(['text', null]);
         expect(screen.getByText('Paste a site’s address, or type a topic like cooking.')).toBeTruthy();
     });
 
