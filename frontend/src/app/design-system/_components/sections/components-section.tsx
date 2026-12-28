@@ -93,7 +93,7 @@ export function ComponentsSection() {
                 <Specimen
                     title="Tour Step and Tip"
                     stage="frame"
-                    description="One bubble for both: ink in light and paper in dark, with a Lemon sticker and a Lemon ring round the control it is about. It never covers that control, nor a story’s headline, leaves when the control scrolls out of sight, and waits while a menu is open. A step takes the focus; a tip never does."
+                    description="One bubble for both: ink in light and paper in dark, with a Lemon sticker and a Lemon ring round the control it is about. It never covers that control, a story’s headline or what the keyboard is on, leaves when the control scrolls out of sight, and waits while a menu is open. A step takes the focus; a tip never does."
                 >
                     <HintBubbleDemo />
                 </Specimen>

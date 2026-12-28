@@ -4,7 +4,7 @@
 // rest of a tour that was left halfway. It never starts by itself.
 
 import { useQuery } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ import { useTour } from '../_hooks/use-tour';
 import { useVerifyDue } from '../_hooks/use-verify-due';
 import { focusPageHeading } from '../_lib/focus-page-heading';
 import { useLibrarySource } from '../_lib/library-source';
+import { useTourStore } from '../_lib/tour-store';
 
 interface TourNoteProps {
     page: TourPage;
@@ -61,13 +62,33 @@ function Note({ page, hasJob, feeds }: NoteProps) {
     const due = useDueNote({ page, hasJob, feeds }, controls);
     const { tour, start, send } = useTour();
     const feedback = useFeedbackActions();
+    const store = useTourStore();
     const noteRef = useRef<HTMLElement>(null);
+    const isOffer = due === 'offer';
+    const isOfferShown = isOffer && controls !== null;
+    const steps = stepsLeft(page, tour.kind === 'paused' ? tour.step : 0, controls ?? EVERY_CONTROL).length;
+
+    // Once: it stands above the title, where the focus starts, so a screen reader would pass it by.
+    const tell = useEffectEvent(() => {
+        const { told } = store.getState();
+
+        if (told.includes(page))
+            return;
+
+        const { title, text } = offerMessage(page, steps);
+
+        store.setState({ told: [...told, page] });
+        feedback.announce(`${title} ${text}`);
+    });
+
+    useEffect(() => {
+        if (isOfferShown)
+            tell();
+    }, [isOfferShown]);
 
     if (!due)
         return null;
 
-    const isOffer = due === 'offer';
-    const steps = stepsLeft(page, tour.kind === 'paused' ? tour.step : 0, controls ?? EVERY_CONTROL).length;
     const { title, text, yes, no } = isOffer ? offerMessage(page, steps) : resumeMessage(steps);
     const slim = isOffer && page === 'front-page' ? SLIM : null;
 

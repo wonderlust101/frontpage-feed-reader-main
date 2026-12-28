@@ -21,6 +21,18 @@ export function HintBubbleDemo() {
 
     return (
         <div className="flex flex-col gap-8">
+            {/* Far from what it is about, as in the app: Tab goes from Follow into it all the same. */}
+            {shown === 'tip' && (
+                <HintBubble
+                    id="tip"
+                    target="demo-follow"
+                    title="Found Something Good?"
+                    text="Press Follow and its new articles show up on your front page."
+                    onEscape={close}
+                >
+                    <HintButton onClick={close}>Got It</HintButton>
+                </HintBubble>
+            )}
             <div className="flex flex-wrap gap-4">
                 <Button ref={startRef} variant="secondary" onClick={() => setShown('step')}>Show a Step</Button>
                 <Button variant="secondary" onClick={() => setShown('tip')}>Show a Tip</Button>
@@ -49,17 +61,6 @@ export function HintBubbleDemo() {
                 </HintBubble>
             )}
             <Button variant="secondary" data-tour="demo-follow" className="self-start" onClick={close}>Follow</Button>
-            {shown === 'tip' && (
-                <HintBubble
-                    id="tip"
-                    target="demo-follow"
-                    title="Found Something Good?"
-                    text="Press Follow and its new articles show up on your front page."
-                    onEscape={close}
-                >
-                    <HintButton onClick={close}>Got It</HintButton>
-                </HintBubble>
-            )}
         </div>
     );
 }

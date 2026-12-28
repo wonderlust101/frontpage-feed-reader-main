@@ -3308,6 +3308,8 @@
         --color-focus-halo: var(--color-ink);
 
         position: absolute;
+        top: 0;
+        left: 0;
         display: flex;
         container-type: inline-size;
         max-height: calc(100% - 24px);
@@ -3463,6 +3465,8 @@
 
     .hint-ring {
         position: absolute;
+        top: 0;
+        left: 0;
         border: 3px solid var(--color-ink);
         border-radius: 12px;
         box-shadow:
@@ -3470,7 +3474,7 @@
             0 0 0 6.5px var(--color-ink);
     }
 
-    /* The ring lies over the keyboard's own, so that one is drawn again outside it. */
+    /* The keyboard's own ring is lost close inside this one, so it is drawn again outside it. */
     .hint-ring[data-focused] {
         outline: 3px solid var(--color-ink);
         outline-offset: 10px;

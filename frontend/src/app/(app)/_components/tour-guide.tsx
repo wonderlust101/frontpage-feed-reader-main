@@ -150,7 +150,7 @@ export function TourGuide({ isFollowing }: { isFollowing: boolean }) {
                     id={`${tour.page}-${current.index}`}
                     // A followed feed's Follow is no longer one to point at: the bubble stays there, rather than go to the next.
                     target={(done || isFollowing) && tour.page === 'discover' ? null : current.step.target}
-                    keepClear={(control) => control.closest('.article-row, .lib-row, [data-bottom-bar]')}
+                    keepClear={(control) => (page === 'article' ? shownTitle() : control.closest('.article-row, .lib-row, [data-bottom-bar]'))}
                     isAtStart={current.step.isAtStart}
                     takesFocus={!done}
                     icon={done ? 'mark-read' : 'tour'}
@@ -203,6 +203,19 @@ export function TourGuide({ isFollowing }: { isFollowing: boolean }) {
         default:
             return null;
     }
+}
+
+// Its words, not its box, which is as wide as the page. Not the title of a page kept for Back.
+function shownTitle(): Range | null {
+    const title = Array.from(document.querySelectorAll('main h1')).find((heading) => heading.checkVisibility());
+    const words = document.createRange();
+
+    if (!title)
+        return null;
+
+    words.selectNodeContents(title);
+
+    return words;
 }
 
 // The tour's pages as small stickers, pressed on once they are done.

@@ -33,8 +33,12 @@ export function useControls(page: string, stop: TourStop | null): readonly strin
         // Once a field's place is filled again: it loses the focus before its row is back.
         const lookAfter = () => queueMicrotask(look);
 
-        // Any attribute: a page kept for Back is hidden by its style, the closed sidebar by one on <html>.
-        const changes = new MutationObserver(look);
+        // Any attribute: a page kept for Back is hidden by its style, the closed sidebar by one on <html>. Not the bubble's
+        // own, which moves with every scroll.
+        const changes = new MutationObserver((records) => {
+            if (records.some(({ target }) => !(target instanceof Element && target.closest('.hint-layer'))))
+                look();
+        });
 
         changes.observe(document.documentElement, { subtree: true, childList: true, attributes: true });
         window.addEventListener('resize', look);

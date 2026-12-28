@@ -15,6 +15,10 @@ withDom();
 
 const CONTROL = new DOMRect(700, 300, 40, 40);
 
+// Where the address field is, for a test that puts it in the bubble's way: right under the control, or all over the page.
+const UNDER_CONTROL = new DOMRect(660, 380, 120, 44);
+const EVERYWHERE = new DOMRect(0, 0, 1440, 900);
+
 const offsets = ['offsetWidth', 'offsetHeight'].map((name) => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)] as const);
 
 let isInSight: boolean;
@@ -22,6 +26,9 @@ let scrolled: string[];
 let played: { on: string; delay: number }[];
 let ended: number;
 let screenWidth: number;
+let controlAt: DOMRect;
+let fieldAt: DOMRect;
+let openedFrom: (Element | undefined)[];
 
 type BubbleProps = ComponentProps<typeof HintBubble>;
 
@@ -64,11 +71,13 @@ beforeEach(() => {
     played = [];
     ended = 0;
     screenWidth = 1440;
+    controlAt = CONTROL;
+    fieldAt = new DOMRect();
     setMedia(DEVICE_REDUCES_MOTION, true);
     Object.assign(document, { elementsFromPoint: () => (isInSight ? [document.body] : []) });
     Object.assign(HTMLElement.prototype, {
         getBoundingClientRect(this: HTMLElement) {
-            return this.matches('[popover]') ? new DOMRect(0, 0, screenWidth, 900) : this.dataset.tour ? CONTROL : new DOMRect();
+            return this.matches('[popover]') ? new DOMRect(0, 0, screenWidth, 900) : this.dataset.tour ? controlAt : this.matches('[aria-label="Address"]') ? fieldAt : new DOMRect();
         },
         scrollIntoView(this: HTMLElement) {
             scrolled.push(this.dataset.tour ?? '');
@@ -104,10 +113,17 @@ describe("a tour's step", () => {
     test('stands beside its control with a ring round it', () => {
         render(<Page takesFocus />);
 
-        expect(bubble().style.left).toBe(`${720 - 323 / 2}px`);
-        expect(bubble().style.top).toBe('358px');
+        // On whole pixels: its middle would be at 558.5.
+        expect(bubble().style.translate).toBe('559px 362px');
         expect(bubble().dataset.side).toBe('bottom');
-        expect(ring()?.getAttribute('style')).toContain('left: 695px');
+        expect(ring()?.getAttribute('style')).toBe('translate: 691px 291px; width: 58px; height: 58px;');
+    });
+
+    test('its ring comes closer to a control at the screen’s edge, so it stays whole', () => {
+        controlAt = new DOMRect(13, 10, 44, 44);
+        render(<Page takesFocus />);
+
+        expect(ring()?.getAttribute('style')).toBe('translate: 7px 5px; width: 59px; height: 58px;');
     });
 
     test('brings its control into sight once, and takes the focus once it is there', () => {
@@ -225,6 +241,112 @@ describe('a tip', () => {
         listener.disconnect();
 
         expect(changes).toEqual([]);
+    });
+});
+
+describe('for the keyboard', () => {
+    const { showPopover } = HTMLElement.prototype;
+    const field = () => screen.getByRole('textbox');
+
+    beforeEach(() => {
+        openedFrom = [];
+        HTMLElement.prototype.showPopover = function (this: HTMLElement, options?: { source?: HTMLElement }) {
+            openedFrom.push(options?.source);
+            showPopover.call(this);
+        };
+    });
+
+    afterEach(() => void (HTMLElement.prototype.showPopover = showPopover));
+
+    // Where Tab goes from there is the browser's: e2e/hint-bubble.e2e.ts.
+    test('a tip opens from its control, once, so Tab leads from that into it', () => {
+        render(<Page />);
+        expect(openedFrom.at(-1) === control()).toBe(true);
+
+        const times = openedFrom.length;
+
+        setInSight(false);
+        setInSight(true);
+        expect(openedFrom).toHaveLength(times);
+        expect(isShown()).toBe(true);
+    });
+
+    test('and again after a menu, which may have been its control’s own', () => {
+        render(<Page />);
+
+        const times = openedFrom.length;
+
+        act(() => screen.getByTestId('menu').showPopover());
+        act(() => screen.getByTestId('menu').hidePopover());
+
+        // The menu's own, then the tip's.
+        expect(openedFrom.slice(times).map((source) => source === control())).toEqual([false, true]);
+    });
+
+    test('a step, which has the focus itself, doesn’t', () => {
+        render(<Page takesFocus />);
+
+        expect(openedFrom).toEqual([undefined]);
+    });
+
+    test('it moves off what has the focus, and back once that has moved on', () => {
+        fieldAt = UNDER_CONTROL;
+        render(<Page />);
+        expect(bubble().dataset.side).toBe('bottom');
+
+        act(() => field().focus());
+        expect(bubble().dataset.side).toBe('top');
+        expect(isShown()).toBe(true);
+
+        act(() => control().focus());
+        expect(bubble().dataset.side).toBe('bottom');
+    });
+
+    test('with no other place it steps aside, unseen, and comes back', () => {
+        fieldAt = EVERYWHERE;
+        render(<Page />);
+        act(() => field().focus());
+        expect(isShown()).toBe(false);
+
+        act(() => control().focus());
+        expect(isShown()).toBe(true);
+    });
+
+    test('so does a step the reader has gone on from, also without a control', () => {
+        fieldAt = EVERYWHERE;
+
+        const { rerender } = render(<Page takesFocus />);
+
+        act(() => field().focus());
+        expect(isShown()).toBe(false);
+
+        act(() => control().focus());
+        rerender(<Page takesFocus id="ask" target={null} />);
+        expect(isShown()).toBe(true);
+
+        act(() => field().focus());
+        expect(isShown()).toBe(false);
+    });
+
+    test('a step starts whatever has the focus, as it takes that', () => {
+        fieldAt = EVERYWHERE;
+
+        const { rerender } = render(<Page hasBubble={false} />);
+
+        act(() => field().focus());
+        rerender(<Page takesFocus />);
+
+        expect(isShown()).toBe(true);
+        expect(document.activeElement === bubble()).toBe(true);
+    });
+
+    test('it stays where it is as the focus comes in, or a press on Got It would miss', () => {
+        fieldAt = UNDER_CONTROL;
+        render(<Page />);
+        act(() => field().focus());
+        act(() => screen.getByRole('button', { name: 'Got It' }).focus());
+
+        expect(bubble().dataset.side).toBe('top');
     });
 });
 
@@ -348,12 +470,12 @@ describe('the page around it', () => {
 
     test('without a control it stays where it stood, pointing at nothing', () => {
         const { rerender } = render(<Page takesFocus />);
-        const { left, top } = bubble().style;
+        const { translate } = bubble().style;
 
         rerender(<Page takesFocus id="ask" target={null} title="Next: Discover" />);
 
-        expect(bubble().style.left).toBe(left);
-        expect(bubble().style.top).toBe(top);
+        expect(translate).not.toBe('');
+        expect(bubble().style.translate).toBe(translate);
         expect(isShown()).toBe(true);
         expect(ring()).toBeNull();
     });
@@ -367,7 +489,7 @@ describe('a screen that changes', () => {
         screenWidth = 390;
         act(() => void window.dispatchEvent(new Event('resize')));
 
-        expect(bubble().style.left).toBe(`${390 - 12 - 323}px`);
+        expect(bubble().style.translate).toStartWith(`${390 - 12 - 323}px `);
     });
 
     test('ends where the on-screen keyboard starts', () => {
@@ -375,7 +497,7 @@ describe('a screen that changes', () => {
 
         setGlobal('visualViewport', keyboard);
         render(<Page takesFocus />);
-        // Below the control would end at 506px, under the keyboard.
+        // Below the control would end at 510px, under the keyboard.
         expect(bubble().dataset.side).toBe('top');
 
         keyboard.height = 900;
@@ -400,6 +522,8 @@ describe('motion', () => {
         setInSight(true);
 
         expect(played).toEqual([
+            // From the middle, and out of nothing.
+            { on: 'hint-bubble', delay: 0 },
             { on: 'hint-bubble', delay: 0 },
             { on: 'hint-ring', delay: 260 },
             { on: 'hint-ring', delay: 6000 },

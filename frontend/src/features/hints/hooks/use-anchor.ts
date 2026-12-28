@@ -29,7 +29,11 @@ export function useAnchor(bubble: RefObject<HTMLElement | null>, { id, target }:
 
         const listening = new AbortController();
         const sizes = new ResizeObserver(look);
-        const attributes = new MutationObserver(look);
+        // Not of the bubble's own: its size says what matters there.
+        const attributes = new MutationObserver((changes) => {
+            if (changes.some(({ target }) => !own.contains(target)))
+                look();
+        });
         let moves: IntersectionObserver | undefined;
         let control: HTMLElement | null = null;
         // It has been in sight, so the bubble stays with it.
@@ -86,8 +90,14 @@ export function useAnchor(bubble: RefObject<HTMLElement | null>, { id, target }:
 
         // Captured, as a list's own scroll and a popover's toggle don't bubble. Focus: the keyboard's ring goes round the bubble's.
         // A transition: a bar that fades in hides its controls until it has started.
-        for (const type of ['scroll', 'resize', 'toggle', 'focusin', 'focusout', 'transitionend'])
+        for (const type of ['scroll', 'resize', 'toggle', 'focusin', 'transitionend'])
             window.addEventListener(type, look, { capture: true, passive: true, signal: listening.signal });
+
+        // On its way to another control it is nowhere for a moment: only `focusin` counts then, or the bubble would flicker.
+        window.addEventListener('focusout', (event) => {
+            if (!event.relatedTarget)
+                look();
+        }, { capture: true, signal: listening.signal });
 
         // The on-screen keyboard resizes this one alone.
         window.visualViewport?.addEventListener('resize', look, { signal: listening.signal });

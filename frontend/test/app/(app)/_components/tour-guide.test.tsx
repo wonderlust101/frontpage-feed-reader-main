@@ -5,7 +5,7 @@ import { navigations } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import type { Hint } from '@frontpage/shared';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test';
 import { useTour } from '../../../../src/app/(app)/_hooks/use-tour';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { resetMedia, setMedia } from '../../../helpers/media';
@@ -169,6 +169,25 @@ describe('a page’s steps', () => {
         expect(saved(api)).toEqual([]);
     });
 
+    test('on an article the bubble leaves the title clear, not one of a page kept for Back', async () => {
+        const words = spyOn(Range.prototype, 'getBoundingClientRect').mockImplementation(function (this: Range) {
+            return this.toString() === 'A Story' ? new DOMRect(300, 345, 800, 120) : new DOMRect();
+        });
+
+        try {
+            await openPage(STORY);
+            document.querySelector('main')!.insertAdjacentHTML('afterbegin', '<div style="display: none"><h1>Front Page</h1></div>');
+            await press('Show Me Around');
+
+            // Under Aa it would lie on the title.
+            expect(bubbleTitle()).toBe('Make It Comfortable');
+            expect(bubble()?.dataset.side).toBe('top');
+        } finally {
+            words.mockRestore();
+            document.querySelector('main > div')?.remove();
+        }
+    });
+
     test('the last step done takes the page with it, also when that took its control away', async () => {
         const page = await openPage(STORY, { seen: ALL_BUT_READING });
 
@@ -204,13 +223,14 @@ describe('from page to page', () => {
         await press('Next');
         await press('Next');
 
-        const { left, top } = bubble()!.style;
+        const { translate } = bubble()!.style;
 
         await press('Next');
 
         expect(text()).toContain('Next: Reading an Article');
         expect(screen.getByRole('img', { name: '1 of 4 pages seen' })).toBeDefined();
-        expect([bubble()?.style.left, bubble()?.style.top]).toEqual([left, top]);
+        expect(translate).not.toBe('');
+        expect(bubble()?.style.translate).toBe(translate);
         expect(document.activeElement === bubble()).toBe(true);
         expect(saved(api)).toEqual(['tour-front-page']);
         expect(page).toBeDefined();
@@ -424,12 +444,13 @@ describe('on Discover', () => {
         api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
         await atDiscover();
 
-        const { left, top } = bubble()!.style;
+        const { translate } = bubble()!.style;
 
         await act(async () => screen.getByRole('button', { name: /NASA/ }).click());
         await settle();
         expect(bubbleTitle()).toBe('That’s It!');
-        expect([bubble()?.style.left, bubble()?.style.top]).toEqual([left, top]);
+        expect(translate).not.toBe('');
+        expect(bubble()?.style.translate).toBe(translate);
         expect(document.querySelectorAll('.hint-bubble')).toHaveLength(1);
 
         await later(STEP_DONE_MS + 50);
