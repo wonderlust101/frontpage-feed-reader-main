@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { NO_FIELD } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import type { ItemScope, ScopeIds } from '@/features/items/items-query';
+import { HOME_NAME } from '@/lib/home-name';
 import { resolvePathScope, scopeFromPath } from '../_lib/page-scope';
 import { useLibrarySource } from '../_lib/library-source';
 
@@ -46,7 +47,7 @@ export function useReaderList(scope: ScopeIds): { name: string; color: string } 
     const category = useCategory(scope.kind === 'category' ? scope.id : feed?.categoryId);
 
     if (scope.kind === 'all')
-        return { name: 'All Items', color: 'var(--color-field-lemon)' };
+        return { name: HOME_NAME, color: 'var(--color-field-lemon)' };
 
     return { name: (scope.kind === 'feed' ? feed?.title : category?.name) ?? UNNAMED_LIST, color: category?.color ?? NO_FIELD.color };
 }

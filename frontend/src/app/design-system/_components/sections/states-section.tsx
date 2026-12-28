@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { StatusPill } from '@/components/ui/status-pill';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { ListAllRead } from '@/features/items/components/list-all-read';
+import { HOME_NAME } from '@/lib/home-name';
 import { DocSection, Specimen } from './doc-section';
 import { ConfirmDemo, ErrorToastDemo, ToastDemo } from '../demos/feedback-demo';
 import { DeviceStickersDemo, LoadErrorDemo, QuietBarsDemo, StateArtDemo, StateLabelsDemo } from '../demos/failure-states-demo';
@@ -47,7 +48,7 @@ export function StatesSection() {
 
                 <Specimen
                     title="Category Panel"
-                    description="The signed-in panel while categories load (All Items works at once), before the reader has any, and when the list couldn’t load: the headline says it failed, so it never reads as having none. Organised, it holds pins above the categories, the ⇅ sort, and categories that unfold to their feeds; any row can be dragged (a grip shows on hover; on a touch screen, press and hold; categories in Your order), and a feed dropped on a category row lights it in its field with an ink ring."
+                    description={`The signed-in panel while categories load (${HOME_NAME} works at once), before the reader has any, and when the list couldn’t load: the headline says it failed, so it never reads as having none. Organised, it holds pins above the categories, the ⇅ sort, and categories that unfold to their feeds; any row can be dragged (a grip shows on hover; on a touch screen, press and hold; categories in Your order), and a feed dropped on a category row lights it in its field with an ink ring.`}
                     className="xl:col-span-2"
                 >
                     <div className="flex flex-wrap gap-4">

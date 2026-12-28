@@ -68,8 +68,8 @@ describe('useListTitle', () => {
     });
 
     test('All Items keeps its own title', () => {
-        const { result } = setup({ kind: 'all' }, { title: 'All Items', color: 'y' });
+        const { result } = setup({ kind: 'all' }, { title: 'Front Page', color: 'y' });
 
-        expect(result.current.live).toEqual({ title: 'All Items', color: 'y' });
+        expect(result.current.live).toEqual({ title: 'Front Page', color: 'y' });
     });
 });

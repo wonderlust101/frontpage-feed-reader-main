@@ -125,7 +125,7 @@ function Session({ children }: { children: ReactNode }) {
     );
 }
 
-function list(scope: ItemScope, firstPage: Promise<ItemListResponse | null>, name = 'All Items', layout: PageLayout = 'list') {
+function list(scope: ItemScope, firstPage: Promise<ItemListResponse | null>, name = 'Front Page', layout: PageLayout = 'list') {
     return <ArticleList scope={scope} layout={layout} name={name} color={LEMON} firstPage={firstPage} titleRef={{ current: null }} />;
 }
 
@@ -133,7 +133,7 @@ function list(scope: ItemScope, firstPage: Promise<ItemListResponse | null>, nam
 function LaidOutList({ firstPage }: { firstPage: Promise<ItemListResponse | null> }) {
     const { layout } = usePageLayout(ALL);
 
-    return list(ALL, firstPage, 'All Items', layout);
+    return list(ALL, firstPage, 'Front Page', layout);
 }
 
 async function settle() {
@@ -735,7 +735,7 @@ describe('ArticleList', () => {
     // Not in the list's box, which some browsers would hang a phone's fixed button from in Cards.
     test('what goes on top of the list comes before it, and not on an empty one', async () => {
         const topped = (scope: ItemScope, first: ItemListResponse) => (
-            <ArticleList scope={scope} layout="cards" name="All Items" color={LEMON} firstPage={settled(first)} titleRef={{ current: null }} top={<p>On top</p>} />
+            <ArticleList scope={scope} layout="cards" name="Front Page" color={LEMON} firstPage={settled(first)} titleRef={{ current: null }} top={<p>On top</p>} />
         );
         const { unmount } = render(topped(ALL, page(articles(1, 2))), { wrapper: Session });
 
@@ -793,7 +793,7 @@ describe('ArticleList', () => {
     test("a Try Again that works hands its focus to the page's title", async () => {
         window.history.replaceState(null, '', '/all');
         api.answer('GET', '/api/items', { status: 500, body: { error: { code: 'internal', message: '', retryable: false } } }, { body: page([item(1)]) });
-        render(<main><h1 tabIndex={-1}>All Items</h1>{list(ALL, settled(null))}</main>, { wrapper: Session });
+        render(<main><h1 tabIndex={-1}>Front Page</h1>{list(ALL, settled(null))}</main>, { wrapper: Session });
 
         const button = await screen.findByRole('button', { name: 'Try Again' });
 
@@ -807,7 +807,7 @@ describe('ArticleList', () => {
     describe('an Unread list with nothing on its first page', () => {
         const unreadOnly = (first: ItemListResponse) => (
             <main>
-                <ArticleList layout="list" scope={ALL} unreadOnly name="All Items" color={LEMON} firstPage={settled(first)} titleRef={{ current: null }} onShowAll={() => {}} />
+                <ArticleList layout="list" scope={ALL} unreadOnly name="Front Page" color={LEMON} firstPage={settled(first)} titleRef={{ current: null }} onShowAll={() => {}} />
             </main>
         );
         const reads = () => api.requests.filter((request) => request.path === '/api/items').length;
@@ -1109,7 +1109,7 @@ describe('ArticleList in a layout', () => {
 
         // These are still on their way.
         Object.defineProperty(HTMLImageElement.prototype, 'complete', { get: () => false, configurable: true });
-        render(list(ALL, settled(page([item(1), pictured(2), pictured(3)])), 'All Items', 'media'), { wrapper: Session });
+        render(list(ALL, settled(page([item(1), pictured(2), pictured(3)])), 'Front Page', 'media'), { wrapper: Session });
 
         const images = [...document.querySelectorAll('article img')].map((image) => [image.getAttribute('loading'), image.getAttribute('fetchpriority')]);
 
@@ -1117,7 +1117,7 @@ describe('ArticleList in a layout', () => {
     });
 
     test('in Media, the server HTML has Media\'s skeleton', () => {
-        const html = renderToString(<Session>{list(ALL, settled(page(articles(1, 3))), 'All Items', 'media')}</Session>);
+        const html = renderToString(<Session>{list(ALL, settled(page(articles(1, 3))), 'Front Page', 'media')}</Session>);
 
         expect(html).toContain('Loading articles');
         expect(html).toContain('data-layout="media"');
@@ -1129,7 +1129,7 @@ describe('ArticleList in Cards', () => {
 
     const pictured = (n: number) => ({ ...item(n), imageUrl: `https://api.test/images/${n}.webp` });
 
-    function cards(scope: ItemScope, firstPage: ItemListResponse, name = 'All Items') {
+    function cards(scope: ItemScope, firstPage: ItemListResponse, name = 'Front Page') {
         return render(list(scope, settled(firstPage), name, 'cards'), { wrapper: Session });
     }
 
@@ -1207,7 +1207,7 @@ describe('ArticleList in Cards', () => {
     });
 
     test('in Cards, the server HTML has Cards\' skeleton', () => {
-        const html = renderToString(<Session>{list(ALL, settled(page(articles(1, 3))), 'All Items', 'cards')}</Session>);
+        const html = renderToString(<Session>{list(ALL, settled(page(articles(1, 3))), 'Front Page', 'cards')}</Session>);
 
         expect(html).toContain('Loading articles');
         expect(html).toContain('data-layout="cards"');

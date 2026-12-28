@@ -91,7 +91,7 @@ export function shellPlace(pathname: string, homeHref: string, sectionHrefs: rea
     return { section, category: pathname === homeHref || pathname.startsWith(`${homeHref}/`) ? homeHref : null };
 }
 
-// Section tabs (header) and the drawer's Sections group appear only once there is a choice: with Feed alone they would
+// Section tabs (header) and the drawer's Sections group appear only once there is a choice: with Front Page alone they would
 // just repeat All Items.
 export function showsSectionTabs(sections: readonly ShellView[]): boolean {
     return sections.length > 1;

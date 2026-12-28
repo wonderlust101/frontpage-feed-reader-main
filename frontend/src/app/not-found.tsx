@@ -8,6 +8,7 @@ import { Suspense } from 'react';
 import { LonePage } from '@/components/feedback/error-page';
 import { StatePage } from '@/components/feedback/state-page';
 import { buttonClassName } from '@/components/ui/button';
+import { HOME_NAME } from '@/lib/home-name';
 import { READER_HOME } from '@/lib/routes';
 import { hasSessionCookie } from '@/lib/session-cookie';
 
@@ -28,7 +29,7 @@ export default function NotFound() {
 }
 
 async function WayOn() {
-    return hasSessionCookie(await headers()) ? <WayOnLink href={READER_HOME} label="Go to All Items" /> : HOME_LINK;
+    return hasSessionCookie(await headers()) ? <WayOnLink href={READER_HOME} label={`Go to ${HOME_NAME}`} /> : HOME_LINK;
 }
 
 function WayOnLink({ href, label }: { href: Route; label: string }) {

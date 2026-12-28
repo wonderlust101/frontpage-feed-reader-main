@@ -24,7 +24,7 @@ function renderMenu(page = 'Photos') {
                 kind: 'choices',
                 key: 'layout',
                 label: 'Layout',
-                items: [option('same', 'Same as All Items (List)', false), option('list', 'List', false), option('media', 'Media', true), option('cards', 'Cards', false)],
+                items: [option('same', 'Same as Front Page (List)', false), option('list', 'List', false), option('media', 'Media', true), option('cards', 'Cards', false)],
             },
         ],
     ];
@@ -63,14 +63,14 @@ describe('choices with a mouse', () => {
         const group = screen.getByRole('group', { name: 'Layout' });
 
         expect(within(group).getAllByRole('menuitemradio').map((option) => [option.textContent, option.getAttribute('aria-checked')])).toEqual([
-            ['Same as All Items (List)', 'false'],
+            ['Same as Front Page (List)', 'false'],
             ['List', 'false'],
             ['Media', 'true'],
             ['Cards', 'false'],
         ]);
         expect(screen.queryByRole('menuitem', { name: 'Layout' })).toBeNull();
         press('ArrowDown');
-        expect(isFocused(radio('Same as All Items (List)'))).toBe(true);
+        expect(isFocused(radio('Same as Front Page (List)'))).toBe(true);
     });
 
     test('picking a choice closes the menu and runs it', async () => {
@@ -97,7 +97,7 @@ describe('choices in a sheet', () => {
 
         expect(within(group).getByText('Layout')).toBeTruthy();
         expect(within(group).getAllByRole('menuitemradio').map((option) => [option.textContent, option.getAttribute('aria-checked')])).toEqual([
-            ['Same as All Items (List)', 'false'],
+            ['Same as Front Page (List)', 'false'],
             ['List', 'false'],
             ['Media', 'true'],
             ['Cards', 'false'],
@@ -112,7 +112,7 @@ describe('choices in a sheet', () => {
         await waitFor(() => expect(isFocused(item('Mark All as Read'))).toBe(true));
 
         press('ArrowDown');
-        expect(isFocused(radio('Same as All Items (List)'))).toBe(true);
+        expect(isFocused(radio('Same as Front Page (List)'))).toBe(true);
         press('End');
         expect(isFocused(radio('Cards'))).toBe(true);
     });

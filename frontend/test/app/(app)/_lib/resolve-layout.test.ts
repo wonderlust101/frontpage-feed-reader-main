@@ -18,7 +18,7 @@ const SOURCES: LayoutSources = {
     ],
 };
 
-const ALL_ITEMS = { name: 'All Items', layout: 'cards' } as const;
+const ALL_ITEMS = { name: 'Front Page', layout: 'cards' } as const;
 
 describe('resolveLayout', () => {
     test('All Items uses the reader preference and has no parent', () => {
@@ -81,7 +81,7 @@ describe('layoutSources', () => {
 
 describe('possessive', () => {
     test('a name ending in s takes an apostrophe only', () => {
-        expect(possessive('All Items')).toBe('All Items’');
+        expect(possessive('Feeds')).toBe('Feeds’');
         expect(possessive('Photos')).toBe('Photos’');
         expect(possessive('Design')).toBe('Design’s');
         expect(possessive('SOS')).toBe('SOS’');

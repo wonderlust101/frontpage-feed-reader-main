@@ -7,6 +7,7 @@ import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import type { ScopeIds } from '@/features/items/items-query';
 import { preferencesQuery } from '@/features/preferences/preferences-query';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
+import { HOME_NAME } from '@/lib/home-name';
 
 export interface LayoutSources {
     allItems: PageLayout;
@@ -27,10 +28,8 @@ export interface ResolvedLayout {
     parent: { name: string; layout: PageLayout } | null;
 }
 
-export const ALL_ITEMS_NAME = 'All Items';
-
 export function resolveLayout(scope: ScopeIds, sources: LayoutSources): ResolvedLayout {
-    const root = { name: ALL_ITEMS_NAME, layout: sources.allItems };
+    const root = { name: HOME_NAME, layout: sources.allItems };
 
     if (scope.kind === 'all')
         return { layout: sources.allItems, own: sources.allItems, parent: null };
@@ -92,7 +91,7 @@ function known(layout: string | null | undefined): PageLayout | null {
 // '' for a page the lists don't hold.
 export function pageName(scope: ScopeIds, sources: LayoutSources): string {
     if (scope.kind === 'all')
-        return ALL_ITEMS_NAME;
+        return HOME_NAME;
 
     if (scope.kind === 'feed')
         return sources.feeds.find((feed) => feed.feedId === scope.id)?.title ?? '';
@@ -113,7 +112,7 @@ function inherit(own: PageLayout | null, root: { name: string; layout: PageLayou
     return { layout: own ?? root.layout, own, parent: root };
 }
 
-// "All Items" -> "All Items'", "Design" -> "Design's".
+// "Front Page" -> "Front Page’s", "Design" -> "Design's".
 export function possessive(name: string): string {
     return /s$/i.test(name) ? `${name}’` : `${name}’s`;
 }

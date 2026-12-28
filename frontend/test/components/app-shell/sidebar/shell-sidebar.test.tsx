@@ -18,7 +18,7 @@ afterEach(() => {
 
 function renderSidebar() {
     render(
-        <ShellProvider homeHref={READER_HOME} sections={[]} previews={[]} categories={[]} pinned={[]} nav={<a href="#all-items">All Items</a>}>
+        <ShellProvider homeHref={READER_HOME} sections={[]} previews={[]} categories={[]} pinned={[]} nav={<a href="#all-items">Front Page</a>}>
             <ShellSidebar id="shell-sidebar" action={<button type="button">Add Feed</button>} />
         </ShellProvider>,
     );
@@ -30,7 +30,7 @@ describe('ShellSidebar rail', () => {
     test('given places (Settings\' pages), the rail lists them under its own name, the way back first, and marks the current one', () => {
         const rail = {
             label: 'Settings pages',
-            back: { href: '/all' as const, name: 'Back to All Items', color: 'var(--color-field-lemon)', icon: 'back' as const },
+            back: { href: '/all' as const, name: 'Back to Front Page', color: 'var(--color-field-lemon)', icon: 'back' as const },
             places: [{ href: '/settings/subscriptions' as const, name: 'Subscriptions', color: 'var(--color-field-lemon)', icon: 'feed' as const }],
             current: '/settings/subscriptions',
         };
@@ -44,7 +44,7 @@ describe('ShellSidebar rail', () => {
 
         const links = within(screen.getByRole('navigation', { name: 'Settings pages', hidden: true })).getAllByRole('link', { hidden: true });
 
-        expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['Back to All Items', 'Subscriptions']);
+        expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['Back to Front Page', 'Subscriptions']);
         expect(links[1]?.getAttribute('aria-current')).toBe('page');
     });
 
@@ -59,7 +59,7 @@ describe('ShellSidebar rail', () => {
 
         const links = within(screen.getByRole('navigation', { name: 'Lists', hidden: true })).getAllByRole('link', { hidden: true });
 
-        expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['All Items', 'Photos']);
+        expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['Front Page', 'Photos']);
     });
 });
 
@@ -98,7 +98,7 @@ describe('ShellSidebar', () => {
 
         expect(hidden(toggle)).toBe(false);
         expect(hidden(screen.getByRole('button', { name: 'Add Feed' }))).toBe(true);
-        expect(hidden(screen.getByRole('link', { name: 'All Items' }))).toBe(true);
+        expect(hidden(screen.getByRole('link', { name: 'Front Page' }))).toBe(true);
     });
 });
 

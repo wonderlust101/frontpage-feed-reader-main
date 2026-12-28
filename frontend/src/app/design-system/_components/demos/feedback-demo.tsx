@@ -8,10 +8,11 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Toast } from '@/components/feedback/toast';
+import { HOME_NAME } from '@/lib/home-name';
 
 interface DemoToast { icon: IconName; lead: string; name: string }
 
-const MARKED_READ: DemoToast = { icon: 'mark-all-read', lead: 'Marked as read', name: 'Everything in All Items' };
+const MARKED_READ: DemoToast = { icon: 'mark-all-read', lead: 'Marked as read', name: `Everything on ${HOME_NAME}` };
 
 const UNDONE: DemoToast = { icon: 'undo', lead: 'Undone', name: '12 items are unread again' };
 

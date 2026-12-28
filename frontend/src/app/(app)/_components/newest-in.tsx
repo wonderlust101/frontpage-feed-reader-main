@@ -9,6 +9,7 @@ import { useId } from 'react';
 import { TITLE_FOCUS, TITLE_LINK } from '@/features/items/components/article-row';
 import { readerDayOptions, timeOf } from '@/features/items/day-groups';
 import type { ItemScope } from '@/features/items/items-query';
+import { inList } from '@/lib/home-name';
 import { useNow } from '@/lib/hooks/use-now';
 import { readerArticleHref } from '@/lib/routes';
 import { useReaderList } from '../_hooks/use-reader-list';
@@ -35,7 +36,7 @@ export function NewestIn({ scope, missing }: { scope: ItemScope; missing?: strin
 
     return (
         <section aria-labelledby={headingId}>
-            <h2 id={headingId} className={INSTEAD_HEADING}>Newest in {list.name}</h2>
+            <h2 id={headingId} className={INSTEAD_HEADING}>Newest {inList(list.name)}</h2>
             <ul>
                 {newest.map((item) => <NewestRow key={item.id} item={item} scope={scope} />)}
             </ul>

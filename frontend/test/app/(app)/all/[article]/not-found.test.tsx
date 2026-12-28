@@ -68,10 +68,10 @@ function Session({ children }: { children: ReactNode }) {
 
 describe('an article route that leads nowhere', () => {
     test.each([
-        ['All Items', AllArticleNotFound],
+        ['Front Page', AllArticleNotFound],
         ['a category', CategoryArticleNotFound],
         ['a feed', FeedArticleNotFound],
-    ] as [string, ComponentType][])('in %s, shows the Missing page with the way to All Items and its newest articles', async (_, Page) => {
+    ] as [string, ComponentType][])('in %s, shows the Missing page with the way to Front Page and its newest articles', async (_, Page) => {
         const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two')], nextCursor: null, asOf: new Date().toISOString(), hasPictures: null };
 
         api.answer('GET', '/api/items', { body: page });
@@ -80,8 +80,8 @@ describe('an article route that leads nowhere', () => {
 
         expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('This Article Isn’t Here');
         expect(screen.getByText('Missing')).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'Go to All Items' }).getAttribute('href')).toBe('/all');
-        expect(await screen.findByText('Newest in All Items')).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Go to Front Page' }).getAttribute('href')).toBe('/all');
+        expect(await screen.findByText('Newest on Front Page')).toBeTruthy();
         expect(screen.getByRole('link', { name: /Newest one/ }).getAttribute('href')).toBe('/all/n1');
     });
 });

@@ -81,7 +81,7 @@ describe('setPageLayout', () => {
 
         expect(patches()).toEqual([{ path: '/api/preferences', body: { layout: 'cards' } }]);
         expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'cards', uncategorizedLayout: null } });
-        expect(said(result)).toBe('All Items now shows Cards, and so do 4 categories and 3 feeds.');
+        expect(said(result)).toBe('Front Page now shows Cards, and so do 4 categories and 3 feeds.');
     });
 
     test('rapid presses keep one save in flight and send the last', async () => {
@@ -168,7 +168,7 @@ describe('setPageLayout', () => {
 
         expect(patches()).toEqual([{ path: '/api/categories/photos', body: { layout: null } }]);
         expect(categoryLayout(result.current.client, 'photos')).toBeNull();
-        expect(said(result)).toBe('Photos now shows All Items’ layout (Cards).');
+        expect(said(result)).toBe('Photos now shows Front Page’s layout (Cards).');
     });
 
     test('Uncategorized saves to the preferences, where "Same as All Items" is null', async () => {
@@ -180,7 +180,7 @@ describe('setPageLayout', () => {
 
         expect(patches()).toEqual([{ path: '/api/preferences', body: { uncategorizedLayout: null } }]);
         expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'list', uncategorizedLayout: null } });
-        expect(said(result)).toBe('Uncategorized now shows All Items’ layout (List), and so does 1 of its feeds.');
+        expect(said(result)).toBe('Uncategorized now shows Front Page’s layout (List), and so does 1 of its feeds.');
     });
 });
 

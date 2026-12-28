@@ -20,7 +20,7 @@ const DESIGN: ScopeIds = { kind: 'category', id: 'design' };
 const CSS: ScopeIds = { kind: 'feed', id: 'f-css' };
 const LOOKUPS = { categories: CATEGORY_LIST.categories, feeds: SUBSCRIPTION_LIST.subscriptions };
 const LINKS = [
-    ['All Items', '/all'],
+    ['Front Page', '/all'],
     ['Design', '/category/design'],
     ['CSS-Tricks', '/feed/f-css'],
     ['An article', '/feed/f-css/x7Kp2mQa'],

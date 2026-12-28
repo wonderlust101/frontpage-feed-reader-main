@@ -104,15 +104,15 @@ describe('PageMenu', () => {
         expect(screen.queryByRole('button', { name: 'Actions for Uncategorized' })).toBeNull();
         unmount();
 
-        show({ kind: 'all' }, 'All Items');
-        expect(screen.queryByRole('button', { name: 'Actions for All Items' })).toBeNull();
+        show({ kind: 'all' }, 'Front Page');
+        expect(screen.queryByRole('button', { name: 'Actions for Front Page' })).toBeNull();
     });
 
     test('All Items with a layout group has just that group', () => {
         const list: Extract<RowAction, { kind: 'item' }> = { kind: 'item', key: 'list', label: 'List', current: true, onSelect: () => {} };
 
-        show({ kind: 'all' }, 'All Items', CATEGORY_LIST, [[{ kind: 'choices', key: 'layout', label: 'Layout', items: [list] }]]);
-        open('All Items');
+        show({ kind: 'all' }, 'Front Page', CATEGORY_LIST, [[{ kind: 'choices', key: 'layout', label: 'Layout', items: [list] }]]);
+        open('Front Page');
 
         expect(labels()).toEqual(['List']);
     });

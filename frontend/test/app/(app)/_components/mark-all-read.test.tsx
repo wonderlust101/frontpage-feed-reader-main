@@ -77,7 +77,7 @@ describe('MarkAllRead', () => {
 
     test('the count is exact, never capped as the sidebar pills are', () => {
         client.setQueryData(['categories'], { ...CATEGORY_LIST, unreadTotal: 250 });
-        show({ kind: 'all' }, 'All Items');
+        show({ kind: 'all' }, 'Front Page');
 
         expect(screen.getByRole('button', { name: /^Mark 250 as Read/ })).toBeTruthy();
     });
@@ -132,8 +132,8 @@ describe('MarkAllRead', () => {
         test.each([
             [1, 'Mark 3 Unread Articles as Read?'],
             [null, 'Mark Unread Articles as Read?'],
-        ])('All Items (%p waiting) asks about the others, and says these stay', (waiting, title) => {
-            show({ kind: 'all' }, 'All Items', waiting);
+        ])('Front Page (%p waiting) asks about the others, and says these stay', (waiting, title) => {
+            show({ kind: 'all' }, 'Front Page', waiting);
             fireEvent.click(button()!);
 
             expect(screen.getByRole('heading', { name: title, hidden: true })).toBeTruthy();
@@ -142,7 +142,7 @@ describe('MarkAllRead', () => {
     });
 
     test('All Items asks first, and marks only on confirm', () => {
-        show({ kind: 'all' }, 'All Items');
+        show({ kind: 'all' }, 'Front Page');
 
         fireEvent.click(screen.getByRole('button', { name: /^Mark 4 as Read/ }));
         expect(read.markedAll).toEqual([]);
@@ -152,7 +152,7 @@ describe('MarkAllRead', () => {
         expect(screen.getByRole('button', { name: 'Mark as Read', hidden: true }).className).not.toContain('error');
         fireEvent.click(screen.getByRole('button', { name: 'Mark as Read', hidden: true }));
 
-        expect(read.markedAll).toEqual([{ scope: { kind: 'all' }, name: 'All Items', marking: 4 }]);
+        expect(read.markedAll).toEqual([{ scope: { kind: 'all' }, name: 'Front Page', marking: 4 }]);
     });
 
     test('while the articles failed to load it is hidden, keeping its place', async () => {

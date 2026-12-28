@@ -5,7 +5,7 @@ import { READER_HOME, readerCategoryHref, SUBSCRIPTIONS_PAGE } from '../../../..
 import { found } from '../../../helpers/reader';
 
 const VIEWS: ShellView[] = [
-    { href: READER_HOME, label: 'All Items', icon: 'all-items' },
+    { href: READER_HOME, label: 'Front Page', icon: 'all-items' },
     { href: '/sign-up', label: 'Saved', icon: 'saved', preview: 'Keep articles for later.' },
 ];
 
@@ -52,7 +52,7 @@ describe('buildResultGroups', () => {
     });
 
     test('before a query, lists every view and category to jump to, account-only views last, and no sources', () => {
-        expect(titles(build())).toEqual([['Go To', ['All Items', 'Frontend', 'Design', 'Saved']]]);
+        expect(titles(build())).toEqual([['Go To', ['Front Page', 'Frontend', 'Design', 'Saved']]]);
     });
 
     test('numbers options across groups, so each has its position in the whole list', () => {

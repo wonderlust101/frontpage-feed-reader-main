@@ -34,7 +34,7 @@ describe('VerifyEmailNotice', () => {
                 </div>
                 <div>
                     <VerifyEmailNotice userId="reader-a" />
-                    <h1 tabIndex={-1}>All Items</h1>
+                    <h1 tabIndex={-1}>Front Page</h1>
                 </div>
             </>,
         );
@@ -43,7 +43,7 @@ describe('VerifyEmailNotice', () => {
 
         expect(notice()).toBeNull();
         expect(isVerifyDismissedInBrowser('reader-a')).toBe(true);
-        expect(document.activeElement?.textContent).toBe('All Items');
+        expect(document.activeElement?.textContent).toBe('Front Page');
     });
 
     test('a page cached before Dismiss stays quiet; another reader still sees theirs', () => {

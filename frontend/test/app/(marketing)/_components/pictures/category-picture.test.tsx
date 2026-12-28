@@ -15,7 +15,7 @@ describe('unreadAt', () => {
     test('adds each feed as it lands, to its category and to All Items', () => {
         const [first] = LOOSE_FEEDS;
 
-        expect(unreadAt(2)).toEqual({ ...unreadAt(0), 'All Items': first!.unread, [first!.category]: first!.unread });
+        expect(unreadAt(2)).toEqual({ ...unreadAt(0), 'Front Page': first!.unread, [first!.category]: first!.unread });
     });
 
     test('ends on the still picture’s counts, which is what null draws', () => {

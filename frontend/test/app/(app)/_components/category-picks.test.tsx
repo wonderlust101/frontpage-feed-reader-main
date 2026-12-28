@@ -86,7 +86,7 @@ describe('a missing category', () => {
         expect(shownNames()).toEqual(['Design', 'Film', 'Food', 'Music']);
         expect(screen.getByRole('link', { name: /Design/ }).getAttribute('href')).toBe('/category/design');
         expect(screen.getByRole('link', { name: /Design/ }).textContent).toContain('99+ unread');
-        expect(screen.queryByText('Newest in All Items')).toBeNull();
+        expect(screen.queryByText('Newest on Front Page')).toBeNull();
     });
 
     test('Shuffle swaps in four other categories', () => {
@@ -117,7 +117,7 @@ describe('a missing category', () => {
         seed([]);
         render(<CategoryNotFound />, { wrapper: AsReader });
 
-        expect(await screen.findByText('Newest in All Items')).toBeTruthy();
+        expect(await screen.findByText('Newest on Front Page')).toBeTruthy();
         expect(screen.queryByRole('list', { name: /categories/i })).toBeNull();
         expect(screen.queryByRole('button', { name: 'Shuffle' })).toBeNull();
     });

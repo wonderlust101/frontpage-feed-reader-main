@@ -45,7 +45,7 @@ describe('All Items page, for a guest', () => {
 
         expect(page.type).toBe(GuestListPage);
         expect(page.props.scope).toEqual({ kind: 'all' });
-        expect(page.props.title).toBe('All Items');
+        expect(page.props.title).toBe('Front Page');
         expect(page.props.unreadOnly).toBeFalse();
         expect(await page.props.firstPage).toEqual(PAGE);
         expect(api.requests).toEqual([{ method: 'GET', path: '/api/guest/items', body: undefined, cookie: null }]);

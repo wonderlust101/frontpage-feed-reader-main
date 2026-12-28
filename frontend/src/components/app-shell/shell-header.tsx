@@ -27,8 +27,6 @@ export function ShellHeader({ sources, searchNotice, places = [], commands, draw
     const { homeHref, sections, previews, categories, place } = useShell();
     const currentCategoryHref = place.category !== homeHref ? place.category : null;
     const hasSectionTabs = showsSectionTabs(sections);
-    // Without tabs, home is the sidebar's All Items, so search names it that rather than "Feed".
-    const goToSections = hasSectionTabs ? sections : sections.map((section) => (section.href === homeHref ? { ...section, label: 'All Items' } : section));
     const headerRef = useRef<HTMLElement>(null);
 
     // --shell-header-h is the room the header takes at the top while it sticks: 4rem, more when large text wraps it,
@@ -89,7 +87,7 @@ export function ShellHeader({ sources, searchNotice, places = [], commands, draw
             <div className="@container flex min-w-11 flex-1 justify-end sm:justify-center lg:mr-2">
                 <SearchPalette
                     commands={commands}
-                    views={[...goToSections, ...places, ...previews]}
+                    views={[...sections, ...places, ...previews]}
                     categories={categories}
                     sources={sources}
                     notice={searchNotice}

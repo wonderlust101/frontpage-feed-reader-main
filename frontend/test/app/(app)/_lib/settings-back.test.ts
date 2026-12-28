@@ -12,7 +12,7 @@ const LISTS = {
     ],
 };
 
-const ALL_ITEMS = { href: '/all', label: 'All Items', color: null };
+const ALL_ITEMS = { href: '/all', label: 'Front Page', color: null };
 
 // The target with its href read as a plain string, so the expected values can be written as text.
 function back(path: string): { href: string; label: string; color: string | null } {
