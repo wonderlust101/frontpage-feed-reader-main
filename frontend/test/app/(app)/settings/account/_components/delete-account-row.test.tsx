@@ -2,11 +2,12 @@
 
 import { withDom } from '../../../../../helpers/dom';
 import { authChanges, authServer } from '../../../../../helpers/auth-client';
-import { ADA, renderAccountPage, row } from '../../../../../helpers/account-page';
-import { trackNavigations } from '../../../../../helpers/navigation';
+import { ADA, renderAccountPage, row, THIS_DEVICE } from '../../../../../helpers/account-page';
+import { stubApi } from '../../../../../helpers/api';
+import { search, trackNavigations } from '../../../../../helpers/navigation';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { StrictMode } from 'react';
 import { FeedbackProvider } from '../../../../../../src/components/feedback/feedback-store';
 import { createQueryClient } from '../../../../../../src/lib/query/client';
@@ -130,7 +131,7 @@ test('stays open in React’s development mode, which closes and reopens it as i
         <StrictMode>
             <QueryClientProvider client={createQueryClient()}>
                 <FeedbackProvider>
-                    <DeleteAccountRow user={ADA} isLocked={false} />
+                    <DeleteAccountRow user={ADA} isAsked={false} onReached={() => {}} isLocked={false} />
                 </FeedbackProvider>
             </QueryClientProvider>
         </StrictMode>,
@@ -145,3 +146,42 @@ test('stays open in React’s development mode, which closes and reopens it as i
 function settle() {
     return new Promise((resolve) => setTimeout(resolve, 20));
 }
+
+describe('come to from Ctrl K (?open=delete)', () => {
+    beforeEach(() => {
+        history.replaceState(null, '', '/settings/account?open=delete');
+        search.params = new URLSearchParams('open=delete');
+    });
+
+    afterEach(() => {
+        search.params = new URLSearchParams();
+        history.replaceState(null, '', '/all');
+    });
+
+    test('its button has the focus, nothing opens, and the address is cleaned', () => {
+        renderAccountPage();
+
+        expect(document.activeElement === openButton()).toBe(true);
+        expect(dialog()).toBeNull();
+        expect(window.location.pathname + window.location.search).toBe('/settings/account');
+    });
+
+    // It is unseen until then, and what is unseen can't take the focus.
+    test('it waits for the devices above it, and takes the focus once', async () => {
+        const api = stubApi();
+
+        api.answer('GET', '/api/devices', { body: { devices: [THIS_DEVICE] }, held: true });
+        renderAccountPage({ devices: null });
+        expect(document.activeElement === openButton()).toBe(false);
+
+        api.release();
+        await waitFor(() => expect(document.activeElement === openButton()).toBe(true));
+
+        const editName = screen.getByRole('button', { name: 'Edit Name' });
+
+        editName.focus();
+        fireEvent.click(editName);
+        expect(document.activeElement === openButton()).toBe(false);
+        api.restore();
+    });
+});

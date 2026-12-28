@@ -30,22 +30,26 @@ function Rows({ user }: { user: SessionUser }) {
     const reader = useSessionUser(user);
     const [openRow, setOpenRow] = useState<RowName | null>(null);
     const [isSaving, setIsSaving] = useState(false);
-    // Ctrl K's "Change Password" (CHANGE_PASSWORD_HREF), which can come while this page is already open.
-    const isPasswordAsked = useSearchParams().get('open') === 'password';
-    const [wasPasswordAsked, setWasPasswordAsked] = useState(false);
+    // Ctrl K's "Change Password" and "Delete Account" (lib/routes.ts), which can come while this page is already open.
+    const asked = useSearchParams().get('open');
+    const [lastAsked, setLastAsked] = useState<string | null>(null);
+    const [isDeleteAsked, setIsDeleteAsked] = useState(false);
 
-    if (isPasswordAsked !== wasPasswordAsked) {
-        setWasPasswordAsked(isPasswordAsked);
+    if (asked !== lastAsked) {
+        setLastAsked(asked);
 
-        if (isPasswordAsked && !isSaving)
+        if (asked === 'password' && !isSaving)
             setOpenRow('password');
+
+        if (asked === 'delete')
+            setIsDeleteAsked(true);
     }
 
     // Used once: a refresh of the cleaned address opens nothing.
     useEffect(() => {
-        if (isPasswordAsked)
+        if (asked === 'password' || asked === 'delete')
             window.history.replaceState(null, '', ACCOUNT_PAGE);
-    }, [isPasswordAsked]);
+    }, [asked]);
 
     function rowProps(row: RowName): OpenableRowProps {
         return {
@@ -69,7 +73,7 @@ function Rows({ user }: { user: SessionUser }) {
             second={(
                 <>
                     <DevicesRow readerId={reader.id} isLocked={isSaving} />
-                    <DeleteAccountRow user={reader} isLocked={isSaving} />
+                    <DeleteAccountRow user={reader} isLocked={isSaving} isAsked={isDeleteAsked} onReached={() => setIsDeleteAsked(false)} />
                 </>
             )}
         />
