@@ -1,5 +1,5 @@
 // The welcome's picks, kept per device until Follow, so a reload or Skip loses nothing and the server draws them in the first
-// paint. The reader's id comes first, so another account in this browser starts empty: `<id>:<moods>:<off>:<changed>`.
+// paint. The reader's id comes first, so another account in this browser starts empty: `<id>:<moods>:<on>:<out>:<off>`.
 
 import { slugify } from '@frontpage/shared';
 import { CATALOGUE, MOODS } from '@frontpage/shared/catalogue';
@@ -18,17 +18,17 @@ const FEED_SLUGS = CATALOGUE.flatMap((category) => category.feeds.map((feed) => 
 
 // `value` as next/headers gives it: already decoded, so it must not be decoded again. Names the catalogue doesn't have are dropped.
 export function readPicks(value: string | undefined, userId: string): Picks {
-    const [moods, off, changed, ...rest] = value?.startsWith(`${userId}:`) ? value.slice(userId.length + 1).split(':') : [];
+    const [moods, on, out, off, ...rest] = value?.startsWith(`${userId}:`) ? value.slice(userId.length + 1).split(':') : [];
 
-    if (moods === undefined || off === undefined || changed === undefined || rest.length > 0)
+    if (moods === undefined || on === undefined || out === undefined || off === undefined || rest.length > 0)
         return NO_PICKS;
 
-    return { moods: knownNames(moods, MOOD_IDS), changed: knownNames(changed, FEED_SLUGS), off: knownNames(off, CATEGORY_IDS) };
+    return { moods: knownNames(moods, MOOD_IDS), on: knownNames(on, FEED_SLUGS), out: knownNames(out, FEED_SLUGS), off: knownNames(off, CATEGORY_IDS) };
 }
 
 // The Set-Cookie string for document.cookie, as is clearPicks's.
-export function writePicks({ moods, off, changed }: Picks, userId: string): string {
-    const lists = [moods, off, changed].map((names) => names.join('.')).join(':');
+export function writePicks({ moods, on, out, off }: Picks, userId: string): string {
+    const lists = [moods, on, out, off].map((names) => names.join('.')).join(':');
 
     return `${PICKS_COOKIE}=${encodeURIComponent(userId)}:${lists}; path=/; max-age=${THIRTY_DAYS_IN_SECONDS}; samesite=lax`;
 }

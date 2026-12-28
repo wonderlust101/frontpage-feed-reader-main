@@ -13,10 +13,13 @@ interface Today {
     stories?: Record<string, DiscoverStory[]>;
 }
 
+// Every catalogue category with its mood, in the order the API gives them.
+const CATEGORIES = MOODS.flatMap((mood) => mood.categories.map((id) => ({ ...CATALOGUE.find((category) => category.id === id)!, mood: mood.id })));
+
 // Today's Discover answer as the API gives it: feeds by rank, the failing ones left out.
 function discoverToday({ busy = [], failing = [], stories = {} }: Today = {}): DiscoverResponse {
     return {
-        categories: CATALOGUE.map(({ id, mood, name, preset, feeds }) => ({
+        categories: CATEGORIES.map(({ id, mood, name, preset, feeds }) => ({
             id,
             mood,
             name,
@@ -94,7 +97,7 @@ describe('toggleMood', () => {
         expect(pick('get-nerdy', 'feed-me', 'get-nerdy').moods).toEqual(['feed-me']);
     });
 
-    test('a mood taken out and picked again keeps its changes, as the last pick', () => {
+    test('a mood taken out and picked again keeps its feeds as they were, as the last pick', () => {
         const changed = toggleCategory(toggleFeed(pick('teach-me', 'feed-me'), SCIENCE, FIRST), categoryOf('culture'));
         const again = toggleMood(toggleMood(changed, 'teach-me'), 'teach-me');
 
@@ -110,7 +113,7 @@ describe('toggleFeed', () => {
         expect(isFeedOn(off, SCIENCE, FIRST)).toBe(false);
         expect(slugsOn(off)).toEqual([SECOND.slug, THIRD.slug]);
         expect(toggleFeed(off, SCIENCE, FIRST)).toEqual(before);
-        expect(before).toEqual({ moods: ['teach-me'], changed: [], off: [] });
+        expect(before).toEqual({ moods: ['teach-me'], on: [], out: [], off: [] });
     });
 
     test('turns on a feed that starts off', () => {
@@ -118,11 +121,37 @@ describe('toggleFeed', () => {
     });
 
     test('in a category that is off, turns the category on with only that feed', () => {
-        for (const feed of [SECOND, FOURTH]) {
-            const off = toggleCategory(toggleFeed(NO_PICKS, SCIENCE, FIRST), SCIENCE);
+        // Before: the first turned off by hand, the fourth on.
+        const off = toggleCategory(toggleFeed(toggleFeed(NO_PICKS, SCIENCE, FIRST), SCIENCE, FOURTH), SCIENCE);
 
+        for (const feed of [FIRST, SECOND, FOURTH])
             expect(slugsOn(toggleFeed(off, SCIENCE, feed))).toEqual([feed.slug]);
-        }
+    });
+});
+
+// Feeds start and stop failing or being busy between two visits, which changes the three that start on.
+describe('what the reader chose, on a later day', () => {
+    const withoutFirst = categoryOf('science', discoverToday({ failing: [FIRST.slug] }));
+    const firstIsBusy = categoryOf('science', discoverToday({ busy: [FIRST.slug] }));
+
+    test('a feed turned on stays on when it becomes one of the first three', () => {
+        const picks = toggleFeed(NO_PICKS, SCIENCE, FOURTH);
+
+        expect(slugsOn(picks, withoutFirst)).toEqual([SECOND.slug, THIRD.slug, FOURTH.slug]);
+        expect(slugsOn(toggleFeed(picks, withoutFirst, FOURTH), withoutFirst)).toEqual([SECOND.slug, THIRD.slug]);
+    });
+
+    test('a feed turned off stays off when it is no longer one of the first three', () => {
+        const picks = toggleFeed(NO_PICKS, SCIENCE, FIRST);
+
+        expect(slugsOn(picks, firstIsBusy)).toEqual([SECOND.slug, THIRD.slug, FOURTH.slug]);
+        expect(slugsOn(toggleFeed(picks, firstIsBusy, FIRST), firstIsBusy)).toEqual([FIRST.slug, SECOND.slug, THIRD.slug, FOURTH.slug]);
+    });
+
+    test('the only feed ticked in a category that was off stays the only one', () => {
+        const picks = toggleFeed(toggleCategory(NO_PICKS, SCIENCE), SCIENCE, SECOND);
+
+        expect(slugsOn(picks, withoutFirst)).toEqual([SECOND.slug]);
     });
 });
 
@@ -171,12 +200,15 @@ describe('followIds', () => {
     });
 
     test('counts every picked mood, whether its sheet was opened or not', () => {
-        expect(followIds(pick(...MOODS.map((mood) => mood.id)), TODAY)).toHaveLength(48);
+        const all = followIds(pick(...MOODS.map((mood) => mood.id)), TODAY);
+
+        expect(all).toHaveLength(48);
+        expect(new Set(all).size).toBe(48);
     });
 
     test('gives ids in the order of the moods and the ranks, whatever was picked first', () => {
         const picks = toggleCategory(toggleFeed(pick('teach-me', 'feed-me'), SCIENCE, FOURTH), categoryOf('culture'));
-        const feedMe = ['health-wellness', 'food-cooking'].flatMap((id) => categoryOf(id).feeds.slice(0, 3));
+        const feedMe = ['food-cooking', 'health-wellness'].flatMap((id) => categoryOf(id).feeds.slice(0, 3));
 
         expect(followIds(picks, TODAY)).toEqual([...feedMe, FIRST, SECOND, THIRD, FOURTH].map((feed) => feed.id));
     });
