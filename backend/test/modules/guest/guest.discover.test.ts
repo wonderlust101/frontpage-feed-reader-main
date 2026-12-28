@@ -9,6 +9,7 @@ import { createShortId } from '../../../src/lib/short-id';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
 import { getDiscover, pickFeatured } from '../../../src/modules/guest/guest.discover';
 import { proxiedLink } from '../../../src/modules/images/images.links';
+import { SAMPLE_UUID } from '../../helpers/factories';
 import { feedIdByUrl, newGuestItem } from '../../helpers/guest-seed';
 import { createTestDb } from '../../helpers/test-db';
 
@@ -41,7 +42,7 @@ async function newStory(feedId: string, daysAgo: number, title: string, values: 
 
 describe('pickFeatured', () => {
     const story = (title: string, { summary = '', imageUrl = null }: Partial<DiscoverStory> = {}): DiscoverStory =>
-        ({ shortId: 'x7Kp2mQa', title, summary, imageUrl, url: null, sortAt: NOW.toISOString(), isLinkOnly: false });
+        ({ id: SAMPLE_UUID, shortId: 'x7Kp2mQa', title, summary, imageUrl, url: null, sortAt: NOW.toISOString(), isLinkOnly: false });
     const plain = story('Plain');
     const photo = story('Photo', { imageUrl: PHOTO });
     const summary = story('Summary', { summary: 'A short excerpt.' });
@@ -162,6 +163,17 @@ describe('getDiscover', () => {
 
         expect(newest.map(({ title }) => title)).toEqual(expected.slice(0, 3));
         expect(featured!.title).toBe(expected[0]!);
+    });
+
+    test('stories of two feeds at the same time each carry their id, which is how the front page orders them', async () => {
+        for (const rank of [1, 2]) {
+            const feedId = await idOf('environment', rank);
+            const id = await newGuestItem(testDb.db, feedId, NOW, 1);
+            const { featured, newest } = await feed(feedId);
+
+            expect(featured).toMatchObject({ id, sortAt: '2026-03-09T12:00:00.000Z' });
+            expect(newest.map((story) => story.id)).toEqual([id]);
+        }
     });
 
     test('is busy at 701 articles in 7 days, not at 700', async () => {

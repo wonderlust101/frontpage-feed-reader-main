@@ -120,7 +120,6 @@ describe('the guest rate limit', () => {
         expect(last.status).toBe(429);
         expect(last.headers.get('x-robots-tag')).toBe('noindex');
         expect(last.headers.get('cache-control')).toBe('no-store');
-        expect((await fetch(`${limited.url}/api/guest/discover`)).status).toBe(429);
     });
 });
 
@@ -348,6 +347,35 @@ describe('/api/guest/discover', () => {
             expect(res.headers.get('cache-control')).toBe('no-store');
         } finally {
             await broken.close();
+        }
+    });
+
+    test('30 requests a minute pass and the 31st is 429, no-store; the site\'s server key never counts', async () => {
+        const KEY = 'a-guest-server-key-of-32-characters-at-least';
+        const limited = await startTestApp();
+        const hit = (path = 'discover', headers = {}) => fetch(`${limited.url}/api/guest/${path}`, { headers });
+        const withKey = () => hit('discover', { 'X-Guest-Server-Key': KEY });
+
+        env.GUEST_SERVER_KEY = KEY;
+
+        try {
+            for (let i = 0; i < 31; i++)
+                expect((await withKey()).status).toBe(200);
+
+            for (let i = 0; i < 30; i++)
+                expect((await hit()).status).toBe(200);
+
+            const over = await hit();
+
+            expect(over.status).toBe(429);
+            expect(over.headers.get('cache-control')).toBe('no-store');
+            expect(await over.json()).toMatchObject({ error: { code: 'rate_limited', message: 'Too many requests. Try again in a minute.' } });
+            expect((await withKey()).status).toBe(200);
+            // The other guest reads keep the router's own, higher limit.
+            expect((await hit('feeds')).status).toBe(200);
+        } finally {
+            env.GUEST_SERVER_KEY = undefined;
+            await limited.close();
         }
     });
 });

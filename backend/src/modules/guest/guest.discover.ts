@@ -97,6 +97,7 @@ async function selectNewestStories(db: Database, now: Date) {
     const rows = await db
         .select({
             feedId: starterFeeds.feedId,
+            id: newest.id,
             shortId: newest.shortId,
             title: newest.title,
             summary: newest.summary,

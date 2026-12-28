@@ -447,6 +447,8 @@ export interface GuestFeedListResponse {
 
 // A catalogue feed's article as Discover and the welcome show it; an ItemSummary with less.
 export interface DiscoverStory {
+    // Splits stories of the same time, highest first, as the front page does.
+    id: string;
     shortId: string;
     title: string;
     summary: string;
