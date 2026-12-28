@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import {
     CATEGORY_COLORS,
+    HINTS,
     MAX_CATEGORIES,
     MAX_CATEGORY_NAME_LENGTH,
     MAX_CUSTOM_TITLE_LENGTH,
@@ -126,9 +127,19 @@ export const updateCategoryBody = requestBody({
 );
 
 // All items always has a layout, so `layout` is never null; `uncategorizedLayout: null` makes Uncategorized inherit it.
-export const updatePreferencesBody = requestBody({ layout: pageLayout.optional(), uncategorizedLayout: pageLayout.nullable().optional() }).refine(
-    (changes) => changes.layout !== undefined || changes.uncategorizedLayout !== undefined,
-    'Send layout, uncategorizedLayout or both',
+// `seen` adds to the reader's list, never removes.
+export const updatePreferencesBody = requestBody({
+    layout: pageLayout.optional(),
+    uncategorizedLayout: pageLayout.nullable().optional(),
+    seen: z
+        .array(z.enum(HINTS))
+        .min(1)
+        .max(HINTS.length)
+        .transform((hints) => [...new Set(hints)])
+        .optional(),
+}).refine(
+    (changes) => changes.layout !== undefined || changes.uncategorizedLayout !== undefined || changes.seen !== undefined,
+    'Send layout, uncategorizedLayout, seen or more',
 );
 
 export const categoryIdsBody = requestBody({ ids: idList(MAX_CATEGORIES, 1) });

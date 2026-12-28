@@ -23,7 +23,7 @@ afterEach(() => {
     api.restore();
 });
 
-const CARDS = { preferences: { layout: 'cards', uncategorizedLayout: null } } as const;
+const CARDS = { preferences: { layout: 'cards', uncategorizedLayout: null, isLayoutPicked: true, seen: [] as never[] } } as const;
 
 function setup(scope: ItemScope, lists: Partial<FixtureLists> = {}) {
     const all: FixtureLists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: CARDS, ...lists };

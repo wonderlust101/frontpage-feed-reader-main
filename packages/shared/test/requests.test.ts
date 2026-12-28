@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from 'bun:test';
 import type { z } from 'zod';
-import { MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, MAX_PINS, MAX_READ_BATCH, MAX_SUBSCRIPTION_BATCH, MAX_UNDO_ENTRIES } from '../src/api';
+import { HINTS, MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, MAX_PINS, MAX_READ_BATCH, MAX_SUBSCRIPTION_BATCH, MAX_UNDO_ENTRIES } from '../src/api';
 import {
     categoriesUndoBody,
     categoryIdsBody,
@@ -349,8 +349,17 @@ describe('updatePreferencesBody', () => {
         expect(updatePreferencesBody.parse({ layout: 'list', uncategorizedLayout: 'media' })).toEqual({ layout: 'list', uncategorizedLayout: 'media' });
     });
 
+    test('takes hints, each once', () => {
+        expect(updatePreferencesBody.parse({ seen: ['welcome', 'tip-feed', 'welcome'] })).toEqual({ seen: ['welcome', 'tip-feed'] });
+        expect(updatePreferencesBody.parse({ seen: [...HINTS] })).toEqual({ seen: [...HINTS] });
+    });
+
+    test.each<[string, unknown]>([['no hints', []], ['an unknown hint', ['tour-guide']], ['more hints than there are', [...HINTS, 'welcome']], ['a hint outside a list', 'welcome']])('refuses %s', (_case, seen) => {
+        expect(isRefused(updatePreferencesBody, { seen })).toBe(true);
+    });
+
     test('refuses a body with nothing to change', () => {
-        expect(updatePreferencesBody.safeParse({}).error?.issues[0]?.message).toBe('Send layout, uncategorizedLayout or both');
+        expect(updatePreferencesBody.safeParse({}).error?.issues[0]?.message).toBe('Send layout, uncategorizedLayout, seen or more');
     });
 
     test.each<[string, unknown]>([['a null layout', { layout: null }], ['an unknown layout', { layout: 'grid' }], ['a numeric layout', { layout: 1 }]])('refuses %s', (_case, body) => {

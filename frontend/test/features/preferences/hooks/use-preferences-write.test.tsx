@@ -38,7 +38,7 @@ test('setLayout shows the change at once, then sends it', async () => {
     });
 
     // The request is still held.
-    expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'list', uncategorizedLayout: 'cards' } });
+    expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'list', uncategorizedLayout: 'cards', isLayoutPicked: true, seen: [] } });
     expect(api.requests.map(({ method, path, body }) => ({ method, path, body }))).toEqual([{ method: 'PATCH', path: '/api/preferences', body: { uncategorizedLayout: 'cards' } }]);
 
     await act(async () => api.release());

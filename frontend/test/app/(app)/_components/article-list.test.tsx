@@ -990,7 +990,7 @@ describe('ArticleList in a layout', () => {
     });
 
     function setAllItemsLayout(layout: PageLayout) {
-        act(() => client.setQueryData(preferencesQuery.queryKey, { preferences: { layout, uncategorizedLayout: null } }));
+        act(() => client.setQueryData(preferencesQuery.queryKey, { preferences: { layout, uncategorizedLayout: null, isLayoutPicked: true, seen: [] } }));
     }
 
     function drawnLayout() {

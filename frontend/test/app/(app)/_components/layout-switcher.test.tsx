@@ -45,7 +45,7 @@ function show({ photos = null, allItems = 'list', name = 'Photos' }: Layouts = {
         ...CATEGORY_LIST,
         categories: [...CATEGORY_LIST.categories, { id: 'photos', slug: 'photos', name, color: null, position: 2, pinPosition: null, layout: photos, unread: 0 }],
     };
-    const preferences = { preferences: { layout: allItems, uncategorizedLayout: null } };
+    const preferences = { preferences: { layout: allItems, uncategorizedLayout: null, isLayoutPicked: true, seen: [] } };
 
     return render(
         <ReaderSourceSession lists={{ categories, subscriptions: SUBSCRIPTION_LIST, preferences }}>

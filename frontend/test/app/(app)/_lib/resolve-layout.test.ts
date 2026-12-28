@@ -66,7 +66,7 @@ describe('layoutSources', () => {
     test('an unknown layout counts as none, and on All Items as List', () => {
         const odd = 'grid' as never;
         const sources = layoutSources({
-            preferences: { preferences: { layout: odd, uncategorizedLayout: odd } },
+            preferences: { preferences: { layout: odd, uncategorizedLayout: odd, isLayoutPicked: true, seen: [] } },
             categories: { categories: [{ id: 'photos', name: 'Photos', layout: odd, color: null, unreadCount: 0 }] } as never,
             subscriptions: { subscriptions: [{ feedId: 'f1', title: 'One', categoryId: 'photos', layout: odd }] } as never,
         });

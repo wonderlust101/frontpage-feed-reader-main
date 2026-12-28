@@ -41,7 +41,7 @@ export const SUBSCRIPTION_LIST: SubscriptionListResponse = {
     subscriptions: [subscription('s-css', 'f-css', 'CSS-Tricks', 'design'), subscription('s-ux', 'f-ux', 'UX Collective', 'design'), subscription('s-misc', 'f-misc', 'Misc', null)],
 };
 
-export const PREFERENCES: PreferencesResponse = { preferences: { layout: 'list', uncategorizedLayout: null } };
+export const PREFERENCES: PreferencesResponse = { preferences: { layout: 'list', uncategorizedLayout: null, isLayoutPicked: true, seen: [] } };
 
 export interface FixtureLists {
     categories: CategoryListResponse | null;

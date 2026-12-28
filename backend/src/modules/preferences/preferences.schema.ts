@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
-import type { PageLayout } from '@frontpage/shared';
+import type { Hint, PageLayout } from '@frontpage/shared';
 import { users } from '../auth/auth.schema';
 
 /**
@@ -13,12 +13,15 @@ export const userPreferences = pgTable(
         userId: text('user_id')
             .primaryKey()
             .references(() => users.id, { onDelete: 'cascade' }),
-        layout: text('layout').$type<PageLayout>().notNull().default('list'),
+        /** All items' layout; null = the reader never picked one. */
+        layout: text('layout').$type<PageLayout>(),
         /** Overrides `layout` for the Uncategorized page; null = same as All items. */
         uncategorizedLayout: text('uncategorized_layout').$type<PageLayout>(),
         refreshIntervalMinutes: integer('refresh_interval_minutes').notNull().default(30),
         itemOrder: text('item_order').$type<'newest' | 'oldest'>().notNull().default('newest'),
         showRead: boolean('show_read').notNull().default(true),
+        /** The welcome, tours and tips this account has been shown. */
+        seen: text('seen').array().$type<Hint[]>().notNull().default([]),
         lastVisitedAt: timestamp('last_visited_at', { withTimezone: true }),
         updatedAt: timestamp('updated_at', { withTimezone: true })
             .notNull()

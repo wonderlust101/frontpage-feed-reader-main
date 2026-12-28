@@ -124,10 +124,18 @@ export const PAGE_LAYOUTS = ['list', 'media', 'cards'] as const;
 
 export type PageLayout = (typeof PAGE_LAYOUTS)[number];
 
+// What an account is shown once: the welcome, the tours and the tips.
+export const HINTS = ['welcome', 'tour-front-page', 'tour-article', 'tour-subscriptions', 'tip-discover', 'tip-category', 'tip-feed', 'tip-add-feed'] as const;
+
+export type Hint = (typeof HINTS)[number];
+
 // `layout` is All items' layout, always set; `uncategorizedLayout` null means it uses All items'.
 export interface Preferences {
     layout: PageLayout;
     uncategorizedLayout: PageLayout | null;
+    // False while `layout` is only the default: the reader never picked one.
+    isLayoutPicked: boolean;
+    seen: Hint[];
 }
 
 export interface PreferencesResponse {

@@ -80,7 +80,7 @@ describe('setPageLayout', () => {
         expect(await press(result, { kind: 'all' }, 'cards')).toBe(true);
 
         expect(patches()).toEqual([{ path: '/api/preferences', body: { layout: 'cards' } }]);
-        expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'cards', uncategorizedLayout: null } });
+        expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'cards', uncategorizedLayout: null, isLayoutPicked: true, seen: [] } });
         expect(said(result)).toBe('Front Page now shows Cards, and so do 4 categories and 3 feeds.');
     });
 
@@ -179,7 +179,7 @@ describe('setPageLayout', () => {
         await press(result, { kind: 'category', id: 'uncategorized', slug: 'uncategorized' }, null);
 
         expect(patches()).toEqual([{ path: '/api/preferences', body: { uncategorizedLayout: null } }]);
-        expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'list', uncategorizedLayout: null } });
+        expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'list', uncategorizedLayout: null, isLayoutPicked: true, seen: [] } });
         expect(said(result)).toBe('Uncategorized now shows Front Page’s layout (List), and so does 1 of its feeds.');
     });
 });

@@ -23,7 +23,7 @@ export function render({ photos = null, allItems = 'list', uncategorized = null 
         categories: [...CATEGORY_LIST.categories, { id: 'photos', slug: 'photos', name: 'Photos', color: null, position: 2, pinPosition: null, layout: photos, unread: 0 }],
     };
 
-    const preferences = { preferences: { layout: allItems, uncategorizedLayout: uncategorized } };
+    const preferences = { preferences: { layout: allItems, uncategorizedLayout: uncategorized, isLayoutPicked: true, seen: [] } };
 
     function Session({ children }: { children: ReactNode }) {
         return (
