@@ -376,6 +376,46 @@ describe('a try with no answer', () => {
         expect(fullLoads).toEqual(['/signed-out?next=%2Fall']);
     });
 
+    test('the page left with it, a list that answers 401 leaves the page again', async () => {
+        const page = await tryUnheard();
+
+        page.leave();
+        await waitFor(() => expect(document.querySelectorAll('dialog[open]')).toHaveLength(0));
+        await readSignedOut(page);
+
+        expect(fullLoads).toEqual(['/signed-out?next=%2Fall']);
+    });
+
+    // It says nothing about the try before: with the database down, the session can't be read either.
+    test.each([500, 503])('a %s after it promises nothing, and signed out on the try after that is still gone', async (status) => {
+        await tryUnheard();
+        authServer.answer = { data: null, error: { status } };
+
+        const first = inside().getByRole('alert');
+
+        fireEvent.submit(field().form!);
+        await waitFor(() => expect(inside().getByRole('alert') === first).toBe(false));
+        expect(alerts()).toEqual([UNHEARD]);
+
+        authServer.answer = SIGNED_OUT;
+        fireEvent.submit(field().form!);
+        expect(await doneTitle()).toBeTruthy();
+    });
+
+    test('a press while offline sends nothing: signed out after it is only signed out', async () => {
+        Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+        authServer.answer = noAnswer;
+        openDialog();
+        submit();
+        await waitFor(() => expect(alerts()).toEqual(['You’re offline. Reconnect, then try again.']));
+        delete (navigator as { onLine?: boolean }).onLine;
+        authServer.answer = SIGNED_OUT;
+        fireEvent.submit(field().form!);
+
+        await waitFor(() => expect(fullLoads).toEqual(['/signed-out?next=%2Fall']));
+        expect(dialog().dataset.phase).not.toBe('deleted');
+    });
+
     test('an answer in between settles it: signed out after a wrong password is only signed out', async () => {
         await tryUnheard();
         authServer.answer = WRONG;
@@ -480,12 +520,11 @@ describe('deleted', () => {
     test('a press meant for Delete Account, which stood there, doesn’t skip it', async () => {
         await deleteIt();
         fireEvent.click(homeButton());
-        // "none", or a second Escape would close it all the same.
-        expect([pressEscape(), dialog().getAttribute('closedby')]).toEqual([false, 'none']);
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        expect(pressEscape()).toBe(false);
         expect(fullLoads).toEqual([]);
 
         passGuard();
-        expect(dialog().getAttribute('closedby')).toBeNull();
         fireEvent.click(homeButton());
         expect(fullLoads).toEqual(['/']);
     });
@@ -501,7 +540,7 @@ describe('deleted', () => {
     // The homepage can take seconds to come on a slow connection.
     test.each([
         ['Go to Homepage', () => fireEvent.click(homeButton())],
-        ['Escape', () => pressEscape()],
+        ['Escape', () => fireEvent.keyDown(document.body, { key: 'Escape' })],
     ])('after %s the button says it is opening, aloud too, and can be pressed again', async (_, leave) => {
         await deleteIt();
         fireEvent.click(homeButton());
@@ -515,6 +554,17 @@ describe('deleted', () => {
         expect(inside().getByRole('status').textContent).toBe('Opening…');
         fireEvent.click(opening);
         expect(fullLoads).toEqual(['/', '/']);
+    });
+
+    // A browser asks a page only once whether Escape may close a dialog, so it is told that nothing closes this one.
+    test('no Escape closes it, a held one least of all', async () => {
+        await deleteIt();
+        expect(dialog().getAttribute('closedby')).toBe('none');
+        passGuard();
+        expect(dialog().getAttribute('closedby')).toBe('none');
+        fireEvent.keyDown(document.body, { key: 'Escape', repeat: true });
+
+        expect(fullLoads).toEqual([]);
     });
 
     test('Escape does too, and the dialog stays until it has', async () => {

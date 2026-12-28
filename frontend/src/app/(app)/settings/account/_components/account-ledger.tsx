@@ -55,7 +55,11 @@ function Rows({ user }: { user: SessionUser }) {
         return {
             isOpen: openRow === row,
             isLocked: isSaving,
-            onOpen: () => setOpenRow(row),
+            onOpen: () => {
+                // Typing by now: the devices, late, mustn't take the focus away.
+                setIsDeleteAsked(false);
+                setOpenRow(row);
+            },
             onClose: () => setOpenRow(null),
             onSaving: setIsSaving,
         };

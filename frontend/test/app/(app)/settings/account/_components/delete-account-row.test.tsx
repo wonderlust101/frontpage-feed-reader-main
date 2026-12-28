@@ -184,4 +184,30 @@ describe('come to from Ctrl K (?open=delete)', () => {
         expect(document.activeElement === openButton()).toBe(false);
         api.restore();
     });
+
+    test('a reader who has opened a row meanwhile keeps the focus there', async () => {
+        const api = stubApi();
+
+        api.answer('GET', '/api/devices', { body: { devices: [THIS_DEVICE] }, held: true });
+        renderAccountPage({ devices: null });
+        fireEvent.click(screen.getByRole('button', { name: 'Edit Name' }));
+
+        const name = screen.getByRole('textbox', { name: 'Name' });
+
+        expect(document.activeElement === name).toBe(true);
+        api.release();
+        await within(row('Devices')).findByText('Firefox on Linux');
+        expect(document.activeElement === name).toBe(true);
+        api.restore();
+    });
+
+    test('it takes the focus when the devices didn’t show up, too', async () => {
+        const api = stubApi();
+
+        api.answer('GET', '/api/devices', { status: 400, body: { error: { code: 'x', message: '', retryable: false } } });
+        renderAccountPage({ devices: null });
+
+        await waitFor(() => expect(document.activeElement === openButton()).toBe(true));
+        api.restore();
+    });
 });

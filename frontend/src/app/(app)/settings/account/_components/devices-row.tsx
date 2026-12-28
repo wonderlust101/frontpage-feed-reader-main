@@ -19,6 +19,8 @@ import { DevicesSkeleton } from './devices-skeleton';
 import { LedgerListRow } from './ledger-row';
 import { RowNote } from './row-note';
 
+const ONLY_HERE = 'You’re only signed in here.';
+
 interface DevicesRowProps {
     readerId: string;
     // Another row is saving. A password change gives this browser a new session, and a request still sent with the old one
@@ -103,13 +105,19 @@ function DeviceList({ readerId, devices, isLocked, focusOwedRef }: DeviceListPro
                 ))}
             </ul>
             <div className="mt-3 grid grid-cols-[minmax(0,1fr)] justify-items-start *:[grid-area:1/1]">
-                {/* Room for the tallest thing said here, so Delete account below stays put as devices are signed out. */}
-                <span aria-hidden="true" className={devices.length > 2 ? buttonClassName('secondary', 'invisible', 'grow') : 'invisible text-ui'}>
-                    &nbsp;
+                {/* Room for either thing said here, however it wraps, so Delete account below stays put as devices are signed
+                    out. Not for an error, which would leave a gap for something rare. */}
+                <span aria-hidden="true" className="invisible text-ui">
+                    {ONLY_HERE}
                 </span>
+                {devices.length > 2 && (
+                    <span aria-hidden="true" className={buttonClassName('secondary', 'invisible', 'grow')}>
+                        {`Sign Out ${devices.length - 1} Other Devices`}
+                    </span>
+                )}
                 {left === 0 && (
                     <p ref={onlyHere} tabIndex={-1} className="self-center text-ui text-ink-2">
-                        You’re only signed in here.
+                        {ONLY_HERE}
                     </p>
                 )}
                 {hasAllButton && (

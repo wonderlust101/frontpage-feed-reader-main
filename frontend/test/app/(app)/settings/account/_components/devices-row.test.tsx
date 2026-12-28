@@ -84,7 +84,7 @@ describe('the list', () => {
         renderAccountPage({ devices: list });
 
         expect(others()?.textContent ?? undefined).toEqual(all === undefined ? undefined : expect.stringContaining(all));
-        expect(devices().queryByText('You’re only signed in here.') !== null).toBe(isOnly);
+        expect(devices().queryByText('You’re only signed in here.', { ignore: '[aria-hidden="true"]' }) !== null).toBe(isOnly);
     });
 });
 

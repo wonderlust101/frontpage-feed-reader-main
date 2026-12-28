@@ -6,7 +6,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { SessionUser } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffectEvent, useId, useLayoutEffect, useRef, useState, type SubmitEvent, type SyntheticEvent } from 'react';
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type SubmitEvent, type SyntheticEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod/mini';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
@@ -91,7 +91,12 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
         if (dialog)
             dialog.scrollTop = 0;
 
-        return () => dialog?.close();
+        return () => {
+            dialog?.close();
+            // However it is left. Its close event is too late for this: by then React has let go of the dialog.
+            unheardRef.current?.();
+            unheardRef.current = null;
+        };
     }, []);
 
     // Once out of sight: emptied at once, the field would be seen to lose its dots.
@@ -129,6 +134,8 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
 
     async function deleteAccount(values: DeleteAccountValues) {
         const wasUnheard = unheardRef.current !== null;
+        // Then nothing is sent, so nothing can be gone.
+        const wasOnline = navigator.onLine;
         // From here, not from the answer: the account can be gone, and the lists signed out, before that arrives.
         const letSessionEnd = unheardRef.current ?? holdEndingSession(client);
 
@@ -151,10 +158,11 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
             return;
         }
 
-        // With no answer, or a proxy's 502 or 504 in its place, the account may be gone, so nothing is promised.
-        const isUnheard = [0, 502, 504].includes(failure.status);
+        // With no answer, or a proxy's 502 or 504 in its place, the account may be gone, so nothing is promised. Nor by a server
+        // error after that: it says nothing about the try before.
+        const isUnheard = [0, 502, 504].includes(failure.status) || (wasUnheard && failure.status >= 500);
 
-        if (isUnheard && !hasLeft())
+        if (isUnheard && (wasUnheard || wasOnline) && !hasLeft())
             unheardRef.current = letSessionEnd;
         else
             letSessionEnd();
@@ -208,7 +216,22 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
             event.preventDefault();
     }
 
-    // Escape. Browsers that know closedby don't ask while it is deleting.
+    // Escape, once deleted. On the window: a click on the dialog's own ground takes the focus out of it.
+    const leaveOnEscape = useEffectEvent((event: KeyboardEvent) => {
+        if (event.key === 'Escape' && !event.repeat)
+            goHome();
+    });
+
+    useEffect(() => {
+        if (!isDeleted)
+            return;
+
+        window.addEventListener('keydown', leaveOnEscape);
+
+        return () => window.removeEventListener('keydown', leaveOnEscape);
+    }, [isDeleted]);
+
+    // Escape while asking, and in browsers that don't know closedby.
     function cancel(event: SyntheticEvent) {
         if (!isAsking)
             event.preventDefault();
@@ -221,13 +244,7 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
         await motionEnd(dialog);
 
         // Open: React's development mode closes and reopens it as it mounts. Off the page: the row opened a new one.
-        if (dialog.open)
-            return;
-
-        unheardRef.current?.();
-        unheardRef.current = null;
-
-        if (dialog.isConnected)
+        if (!dialog.open && dialog.isConnected)
             onClosed();
     }
 
@@ -239,8 +256,8 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
             aria-describedby={isDeleted ? undefined : whyId}
             data-phase={phase}
             data-failed={errors.root ? true : undefined}
-            // preventDefault on cancel isn't enough: Chrome and Firefox close it on the third Escape.
-            closedby={phase === 'deleting' || (isDeleted && !canLeave) ? 'none' : undefined}
+            // preventDefault on cancel isn't enough: a browser asks once, and closes it on a later Escape all the same.
+            closedby={isAsking ? undefined : 'none'}
             onCancel={cancel}
             onClose={(event) => void finishClosing(event.currentTarget)}
             className="delete-account pop-dialog m-auto rounded-stage border-[1.5px] border-ink bg-ground text-ink shadow-slab backdrop:bg-on-field/45"
