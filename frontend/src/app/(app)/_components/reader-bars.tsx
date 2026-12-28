@@ -105,7 +105,7 @@ const INSET_FOCUS = 'focus-visible:-outline-offset-[5px]! focus-visible:shadow-[
 
 function TopButton({ title, onClick, className }: { title: string; onClick: () => void; className: string }) {
     return (
-        <button type="button" title="Back to the top" onClick={onClick} className={`group/top flex flex-1 items-center gap-1.5 self-stretch rounded-tag text-ui font-bold ${INSET_FOCUS} ${className}`}>
+        <button type="button" title="Back to the top" onClick={onClick} className={`group/top flex flex-1 items-center gap-1.5 self-stretch rounded-tag text-ui font-medium ${INSET_FOCUS} ${className}`}>
             <span dir="auto" className="min-w-0 truncate group-hover/top:underline">
                 <span className="sr-only">Back to the top: </span>
                 {title}
