@@ -1,6 +1,5 @@
 // Page 2: what a feed is, in three drawings, and the feeds of every picked mood on one sticker sheet, a mood at a time.
 
-import type { DiscoverCategory } from '@frontpage/shared';
 import { MOODS, type MoodId } from '@frontpage/shared/catalogue';
 import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
@@ -10,9 +9,10 @@ import { pressOn } from '../press-on';
 import { HowItWorks } from './how-it-works';
 import { MoodStrip, NextMood, panelId, tabId, type Mood } from './mood-strip';
 import { TearSheet } from './tear-sheet';
+import type { WelcomeCategory } from '../welcome-discover';
 
 interface FeedsPageProps {
-    categories: DiscoverCategory[];
+    categories: WelcomeCategory[];
     picks: Picks;
     onChange: (picks: Picks) => void;
     // A mood was opened: its name, to read out.

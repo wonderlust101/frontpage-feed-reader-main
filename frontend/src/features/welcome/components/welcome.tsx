@@ -3,7 +3,6 @@
 // The welcome: a new reader picks moods on page 1 and meets their feeds on page 2, beside a small front page that fills up. It
 // follows and saves nothing itself: its caller does, and answers with what went wrong.
 
-import type { DiscoverResponse } from '@frontpage/shared';
 import { useEffect, useState } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { LoadErrorCard } from '@/components/feedback/load-error-card';
@@ -11,6 +10,7 @@ import { Toast } from '@/components/feedback/toast';
 import { loadPage } from '@/lib/full-page-load';
 import type { Picks } from '../picks';
 import { WelcomePages } from './welcome-pages';
+import type { WelcomeDiscover } from '../welcome-discover';
 import './welcome.css';
 
 export interface WelcomeFailure {
@@ -22,7 +22,7 @@ export interface WelcomeFailure {
 interface WelcomeProps {
     readerName: string;
     // Null when the feeds couldn't be loaded.
-    discover: DiscoverResponse | null;
+    discover: WelcomeDiscover | null;
     startingPicks: Picks;
     onPicksChange: (picks: Picks) => void;
     // Both leave the page when they work, or answer with what to show.
@@ -59,7 +59,10 @@ export function Welcome({ readerName, discover, startingPicks, onPicksChange, on
 
         if (failure) {
             setLeaving(null);
-            setFailed({ ...failure, button });
+
+            // The browser's Back can't be held off: a message whose button left with its page isn't shown.
+            if (button.isConnected)
+                setFailed({ ...failure, button });
         }
     }
 
@@ -104,13 +107,14 @@ export function Welcome({ readerName, discover, startingPicks, onPicksChange, on
                         onPicksChange={onPicksChange}
                         onFollow={(feedIds, button) => void leave('follow', () => onFollow(feedIds), button)}
                         isFollowing={leaving === 'follow'}
+                        isLeaving={leaving !== null}
                         problem={problem}
                         onTurned={() => setFailed(null)}
                     />
                 ) : (
                     <main className="welcome-main">
                         <section className="welcome-moods">
-                            <h1 className="welcome-title">Welcome, {readerName}!</h1>
+                            <h1 tabIndex={-1} className="welcome-title">Welcome, {readerName}!</h1>
                             <LoadErrorCard
                                 what="Your Moods"
                                 line="That’s a hiccup on our side. Try again, or skip for now."

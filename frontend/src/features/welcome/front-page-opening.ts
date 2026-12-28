@@ -12,9 +12,15 @@ export const FRONT_PAGE_TRANSITION = { name: 'front-page', share: { [FRONT_PAGE_
 // On a slow connection an empty front page is better than a welcome that seems stuck.
 const LONGEST_HOLD_MS = 3000;
 
+// Further than this from where it began, a press was a drag.
+const DRAG_SLOP_PX = 10;
+
 const FIRST_MOVES = ['pointerdown', 'keydown', 'wheel'] as const;
 
 let opening: { hold: Promise<void>; grows: boolean } | null = null;
+
+// Where the press that ended the motion began.
+let press: PointerEvent;
 
 // The transition types to go to the front page with.
 export function openFrontPage(): string[] {
@@ -45,8 +51,10 @@ export function letReaderGoFirst(): () => void {
     function finish(event: Event) {
         listening.abort();
 
-        if (event.type === 'pointerdown')
+        if (event.type === 'pointerdown') {
+            press = event as PointerEvent;
             window.addEventListener('click', passOn, { capture: true, once: true });
+        }
 
         for (const animation of document.documentElement.getAnimations({ subtree: true })) {
             if ((animation.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition'))
@@ -62,6 +70,8 @@ export function letReaderGoFirst(): () => void {
 
 // The press began on the transition's picture of the page, so the browser gives the click to the root, not to what lies there.
 function passOn(click: MouseEvent) {
-    if (click.target === document.documentElement)
+    const isDrag = Math.hypot(click.clientX - press.clientX, click.clientY - press.clientY) > DRAG_SLOP_PX;
+
+    if (!isDrag && click.target === document.documentElement)
         document.elementFromPoint(click.clientX, click.clientY)?.dispatchEvent(new MouseEvent('click', click));
 }

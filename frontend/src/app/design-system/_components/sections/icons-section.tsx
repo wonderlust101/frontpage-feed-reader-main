@@ -142,18 +142,6 @@ const ICON_GROUPS: IconGroup[] = [
         ],
     },
     {
-        title: 'Moods',
-        description: 'The six moods a new reader picks from, always on their round stickers.',
-        items: [
-            ['mood-feed-me', 'Feed Me'],
-            ['mood-teach-me', 'Teach Me Something'],
-            ['mood-pretty-things', 'Show Me Pretty Things'],
-            ['mood-have-fun', 'Let’s Have Fun'],
-            ['mood-catch-me-up', 'Catch Me Up'],
-            ['mood-get-nerdy', 'Let’s Get Nerdy'],
-        ],
-    },
-    {
         title: 'Empty States',
         description: 'Shown large, above a sentence that says what happened and what to do next.',
         items: [

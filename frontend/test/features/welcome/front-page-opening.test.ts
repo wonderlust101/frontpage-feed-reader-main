@@ -77,11 +77,25 @@ describe('letReaderGoFirst', () => {
 
         button.addEventListener('click', pressed);
         letReaderGoFirst();
-        window.dispatchEvent(new Event('pointerdown'));
+        window.dispatchEvent(new MouseEvent('pointerdown', { clientX: 60 }));
         document.documentElement.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 60 }));
         document.documentElement.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 60 }));
 
         expect(pressed.mock.results.map((result) => result.value)).toEqual([60]);
+        under.mockRestore();
+    });
+
+    test('a drag that ends on a headline opens nothing', () => {
+        const link = document.createElement('a');
+        const under = spyOn(document, 'elementFromPoint').mockImplementation(() => link);
+        const pressed = mock(() => {});
+
+        link.addEventListener('click', pressed);
+        letReaderGoFirst();
+        window.dispatchEvent(new MouseEvent('pointerdown', { clientX: 60, clientY: 400 }));
+        document.documentElement.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 60, clientY: 200 }));
+
+        expect(pressed).not.toHaveBeenCalled();
         under.mockRestore();
     });
 

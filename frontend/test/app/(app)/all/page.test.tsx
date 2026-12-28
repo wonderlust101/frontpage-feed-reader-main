@@ -9,7 +9,7 @@ import { stubApi, type ApiStub } from '../../../helpers/api';
 import '../../../helpers/navigation';
 import { renderPageBody as renderBody } from '../../../helpers/page-body';
 import { PREFERENCES, SUBSCRIPTION_LIST } from '../../../helpers/reader';
-import { request } from '../../../helpers/request-headers';
+import { holdConnection, request } from '../../../helpers/request-headers';
 
 mock.module('server-only', () => ({}));
 
@@ -119,16 +119,51 @@ describe('feed page, for a reader', () => {
         expect((await drawn(emailVerified, dismissedBy)).map((child) => child.type)).toEqual([ReaderListPage]);
     });
 
-    test('a new reader without feeds goes to the welcome, until they have seen it', async () => {
-        api.answer('GET', '/api/auth/get-session', ...Array.from({ length: 2 }, () => ({ body: { session: {}, user: { id: 'reader-a', name: 'Ada', email: 'ada@example.com', emailVerified: true } } })));
-        api.answer('GET', '/api/items', { body: PAGE }, { body: PAGE });
-        api.answer('GET', '/api/preferences', { body: PREFERENCES }, { body: { preferences: { ...PREFERENCES.preferences, seen: ['welcome'] } } });
-        api.answer('GET', '/api/subscriptions', { body: { subscriptions: [] } }, { body: { subscriptions: [] } });
+    const READER = { body: { session: {}, user: { id: 'reader-a', name: 'Ada', email: 'ada@example.com', emailVerified: true } } };
+    const SEEN = { body: { preferences: { ...PREFERENCES.preferences, seen: ['welcome'] } } };
+    const asked = () => api.requests.map((sent) => sent.path);
 
-        const error = await renderPageBody(AllItemsPage()).catch((caught: { digest: string }) => caught);
+    test('a new reader without feeds goes to the welcome, asked anew each time', async () => {
+        api.answer('GET', '/api/auth/get-session', READER);
+        api.answer('GET', '/api/items', { body: PAGE });
+        api.answer('GET', '/api/preferences', { body: PREFERENCES });
+        api.answer('GET', '/api/subscriptions', { body: { subscriptions: [] } });
 
-        expect((error as { digest: string }).digest).toContain(';/welcome;');
-        expect(await renderPageBody(AllItemsPage())).toHaveProperty('props');
+        const connection = holdConnection();
+        let isSent = false;
+        const sent = renderPageBody(AllItemsPage())
+            .catch((caught: { digest: string }) => caught)
+            .finally(() => (isSent = true));
+
+        await connection.asked;
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(isSent).toBeFalse();
+        connection.release();
+        expect(((await sent) as { digest: string }).digest).toContain(';/welcome;');
+    });
+
+    test('once they have seen it they get the list, without waiting for their subscriptions', async () => {
+        api.answer('GET', '/api/auth/get-session', READER);
+        api.answer('GET', '/api/items', { body: PAGE });
+        api.answer('GET', '/api/preferences', SEEN);
+
+        const page = (await renderPageBody(AllItemsPage())) as ReactElement<{ children: (ReactElement | false)[] }>;
+
+        expect(page.props.children.filter((child) => child !== false).map((child) => child.type)).toEqual([ReaderListPage]);
+        expect(asked()).not.toContain('/api/subscriptions');
+    });
+
+    test('the preferences are asked for beside the sign-in check, not after it', async () => {
+        api.answer('GET', '/api/auth/get-session', { ...READER, held: true });
+        api.answer('GET', '/api/items', { body: PAGE });
+        api.answer('GET', '/api/preferences', SEEN);
+
+        const page = renderPageBody(AllItemsPage());
+
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        expect(asked()).toContain('/api/preferences');
+        api.release();
+        await page;
     });
 
     test("another reader's dismissal doesn't hide it", async () => {

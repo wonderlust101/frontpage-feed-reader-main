@@ -3,10 +3,10 @@
 
 import type { Route } from 'next';
 import 'client-only';
-import { createContext, use, useEffect, type Dispatch, type SetStateAction } from 'react';
+import { createContext, use, useEffect, type Dispatch, type SetStateAction, type MouseEvent } from 'react';
 import type { Heading } from '../headings';
 
-export interface SwitchLinkTarget { prompt?: string; label: string; href: Route; onClick?: () => void }
+export interface SwitchLinkTarget { prompt?: string; label: string; href: Route; onClick?: (event: MouseEvent) => void }
 
 export interface FrameLinks { switchLink: SwitchLinkTarget | null; guestLink: boolean }
 

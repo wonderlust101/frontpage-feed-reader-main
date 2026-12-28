@@ -66,7 +66,7 @@ function pick(...moods: MoodId[]): Picks {
 
 const slugsOn = (picks: Picks, category = SCIENCE) => feedsOn(picks, category).map((feed) => feed.slug);
 
-const ids = (stories: DiscoverStory[]) => stories.map((shown) => shown.id);
+const ids = (stories: { id: string }[]) => stories.map((shown) => shown.id);
 
 describe('the feeds that start on', () => {
     test('are the three most dependable of every category', () => {

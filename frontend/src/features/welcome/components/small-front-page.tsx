@@ -1,20 +1,21 @@
 // The small front page the picks fill with real stories: beside the moods where there is room, and one line above the buttons
 // elsewhere. A preview only: nothing in it opens.
 
-import type { DiscoverResponse, DiscoverStory } from '@frontpage/shared';
+import type { MoodId } from '@frontpage/shared/catalogue';
 import { ViewTransition, type CSSProperties, type ReactNode } from 'react';
 import { useArrival } from '@/components/feedback/hooks/use-arrival';
-import { Icon, type IconName } from '@/components/ui/icon';
+import { CategoryIcon } from '@/components/ui/catalogue-icons';
 import { tokenEasing } from '@/lib/token-easing';
 import { feedCount } from '../feed-count';
 import { FRONT_PAGE_TRANSITION, letReaderGoFirst } from '../front-page-opening';
 import { useImageFailure } from '../hooks/use-image-failure';
 import { followIds, lastPickStory, previewStories, type Picks } from '../picks';
+import type { WelcomeDiscover, WelcomeStory } from '../welcome-discover';
 import './small-front-page.css';
 
 interface SmallFrontPageProps {
     readerName: string;
-    discover: DiscoverResponse;
+    discover: WelcomeDiscover;
     picks: Picks;
     // As the page opened: what is on it then doesn't slide in.
     isUntouched: boolean;
@@ -23,10 +24,10 @@ interface SmallFrontPageProps {
 }
 
 // Three categories on their stickers, pressed on one after the other as the reader comes in.
-const WAITING: { icon: IconName; style: CSSProperties }[] = [
-    { icon: 'food', style: { '--mood': 'var(--color-field-coral)', '--lean': '3.6deg', '--turn': '-9deg', '--beat': '300ms' } },
-    { icon: 'science', style: { '--mood': 'var(--color-field-aqua)', '--lean': '-2.7deg', '--turn': '7deg', '--beat': '390ms' } },
-    { icon: 'palette', style: { '--mood': 'var(--color-field-rose)', '--lean': '-2.7deg', '--turn': '-5deg', '--beat': '450ms' } },
+const WAITING: { category: string; mood: MoodId; style: CSSProperties }[] = [
+    { category: 'food-cooking', mood: 'feed-me', style: { '--mood': 'var(--color-field-coral)', '--lean': '3.6deg', '--turn': '-9deg', '--beat': '300ms' } },
+    { category: 'science', mood: 'teach-me', style: { '--mood': 'var(--color-field-aqua)', '--lean': '-2.7deg', '--turn': '7deg', '--beat': '390ms' } },
+    { category: 'design', mood: 'pretty-things', style: { '--mood': 'var(--color-field-rose)', '--lean': '-2.7deg', '--turn': '-5deg', '--beat': '450ms' } },
 ];
 
 export function SmallFrontPage({ readerName, discover, picks, isUntouched, isFirstLook }: SmallFrontPageProps) {
@@ -47,7 +48,7 @@ export function SmallFrontPage({ readerName, discover, picks, isUntouched, isFir
 }
 
 // The last pick's story, on screens without room for the page itself.
-export function LatestStory({ story }: { story: DiscoverStory | null }) {
+export function LatestStory({ story }: { story: WelcomeStory | null }) {
     if (!story) {
         return (
             <p className="latest-story text-meta text-ink-2">
@@ -69,11 +70,11 @@ export function LatestStory({ story }: { story: DiscoverStory | null }) {
 }
 
 interface SmallStoriesProps {
-    lead: DiscoverStory;
-    others: DiscoverStory[];
-    discover: DiscoverResponse;
+    lead: WelcomeStory;
+    others: WelcomeStory[];
+    discover: WelcomeDiscover;
     isUntouched: boolean;
-    newestPick: DiscoverStory | null;
+    newestPick: WelcomeStory | null;
 }
 
 function SmallStories({ lead, others, discover, isUntouched, newestPick }: SmallStoriesProps) {
@@ -104,9 +105,9 @@ function Waiting({ isUntouched }: { isUntouched: boolean }) {
     return (
         <div className="small-waiting" data-untouched={isUntouched || undefined}>
             <span aria-hidden="true" className="flex">
-                {WAITING.map(({ icon, style }) => (
-                    <span key={icon} className="mood-sticker" style={style}>
-                        <Icon name={icon} />
+                {WAITING.map(({ category, mood, style }) => (
+                    <span key={category} className="mood-sticker" style={style}>
+                        <CategoryIcon id={category} mood={mood} />
                     </span>
                 ))}
             </span>
@@ -139,6 +140,6 @@ function StoryPhoto({ src }: { src: string | null }) {
     return <img {...watch} src={src} alt="" className="small-photo" />;
 }
 
-function feedTitle(story: DiscoverStory, discover: DiscoverResponse): string | undefined {
+function feedTitle(story: WelcomeStory, discover: WelcomeDiscover): string | undefined {
     return discover.categories.flatMap((category) => category.feeds).find((feed) => feed.newest.includes(story))?.title;
 }

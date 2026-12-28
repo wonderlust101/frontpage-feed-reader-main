@@ -1,19 +1,19 @@
 // The sticker sheet: every picked mood's feeds, one mood on top. A tear line separates what the reader starts with from what they can
 // add. A sheet that isn't open is inert, and keeps its room on a computer, so the buttons below stay where they are.
 
-import type { DiscoverCategory } from '@frontpage/shared';
 import type { MoodId } from '@frontpage/shared/catalogue';
 import { CategoryTape } from '@/components/ui/category-tape';
 import { categoryState, feedsOn, isFeedOn, NO_PICKS, toggleCategory, toggleFeed, type Picks } from '../picks';
 import { FeedPick } from './feed-pick';
 import { panelId, tabId, type Mood } from './mood-strip';
 import { PickBox } from './pick-box';
+import type { WelcomeCategory } from '../welcome-discover';
 import './tear-sheet.css';
 
 interface TearSheetProps {
     moods: Mood[];
     openMood: MoodId;
-    categories: DiscoverCategory[];
+    categories: WelcomeCategory[];
     picks: Picks;
     onChange: (picks: Picks) => void;
 }
@@ -42,7 +42,7 @@ export function TearSheet({ moods, openMood, categories, picks, onChange }: Tear
     );
 }
 
-function FeedCategory({ category, picks, onChange }: { category: DiscoverCategory; picks: Picks; onChange: (picks: Picks) => void }) {
+function FeedCategory({ category, picks, onChange }: { category: WelcomeCategory; picks: Picks; onChange: (picks: Picks) => void }) {
     const state = categoryState(picks, category);
     const starting = feedsOn(NO_PICKS, category);
     const others = category.feeds.filter((feed) => !starting.includes(feed));

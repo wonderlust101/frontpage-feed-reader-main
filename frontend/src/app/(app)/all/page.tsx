@@ -49,9 +49,11 @@ async function AllItems() {
 
     const firstPage = readFirstPage('all', null);
 
+    // Beside the sign-in check, not after it; the read never rejects.
+    const preferences = readPreferences();
     const user = await requireUser(READER_HOME);
-    // The shell reads both too, so they are asked for once.
-    const stop = firstStop(await readPreferences(), await readSubscriptions());
+    // Only a reader who hasn't seen the welcome waits for their subscriptions too; the shell's own reads are shared.
+    const stop = await firstStop(await preferences, readSubscriptions);
 
     if (stop !== READER_HOME) {
         // Asked anew each time: Next would keep this answer for a minute, and send a reader who has just pressed Skip back.

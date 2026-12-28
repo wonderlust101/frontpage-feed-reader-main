@@ -1,18 +1,18 @@
 // Page 1's six moods as photo tiles, one photo for each category. A whole tile is one check box; the photos are decoration.
 
-import type { DiscoverCategory } from '@frontpage/shared';
 import { MOODS, type MoodId } from '@frontpage/shared/catalogue';
 import { Icon } from '@/components/ui/icon';
 import { useImageFailure } from '../hooks/use-image-failure';
 import { PHOTO_SIZES, photoOf, type CategoryId } from '../photos';
 import { MoodSticker } from './mood-sticker';
+import type { WelcomeCategory } from '../welcome-discover';
 import './mood-tiles.css';
 
 // A row on a computer; the others load as they come near the screen.
 const FIRST_TILES = 3;
 
 interface MoodTilesProps {
-    categories: DiscoverCategory[];
+    categories: WelcomeCategory[];
     picked: MoodId[];
     onToggle: (mood: MoodId) => void;
 }

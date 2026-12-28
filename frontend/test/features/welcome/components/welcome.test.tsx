@@ -120,6 +120,8 @@ describe('when the feeds could not be loaded', () => {
         open({ discover: null, onSkip });
 
         expect(screen.getByRole('heading', { name: /Your Moods Didn.t Show Up/ })).toBeTruthy();
+        // Where the focus lands when a page opens.
+        expect(screen.getByRole('heading', { level: 1 }).getAttribute('tabindex')).toBe('-1');
         expect(screen.queryAllByRole('checkbox')).toEqual([]);
         expect(screen.queryByRole('button', { name: 'See My Feeds' })).toBeNull();
 

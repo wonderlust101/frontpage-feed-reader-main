@@ -210,6 +210,35 @@ describe('Follow', () => {
     });
 });
 
+describe('while it is leaving', () => {
+    test('ticking and Back do nothing', async () => {
+        const onPicksChange = mock(() => {});
+
+        open({ onPicksChange, onFollow: () => new Promise(() => {}) });
+        await turnTo('feeds');
+        await press(/^Follow/);
+        fireEvent.click(feed('Science 2'));
+        await press('Back');
+
+        expect(feed('Science 2').checked).toBe(true);
+        expect(onPicksChange).not.toHaveBeenCalled();
+        expect(heading().textContent).toBe('Meet Your Feeds');
+    });
+
+    test('a failure that comes after the browser’s Back shows nothing, as its button is gone', async () => {
+        let fail: (failure: WelcomeFailure) => void = () => {};
+
+        open({ onFollow: () => new Promise((resolve) => (fail = resolve)) });
+        await turnTo('feeds');
+        await press(/^Follow/);
+        act(() => history.back());
+        await waitFor(() => expect(heading().textContent).toBe('Welcome, Sam!'));
+        await act(async () => fail(FAILURE));
+
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+});
+
 describe('the messages', () => {
     test('belong to their page, and go with it', async () => {
         open({ onFollow: async () => FAILURE });

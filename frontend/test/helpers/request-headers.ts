@@ -10,7 +10,27 @@ const real = await import('next/headers');
 
 const realServer = await import('next/server');
 
-export const request = { cookie: '', userAgent: '' };
+export const request = { cookie: '', userAgent: '', connection: async () => {} };
+
+// connection() stays open until released, so a test sees that the page waits for it.
+export function holdConnection(): { asked: Promise<void>; release: () => void } {
+    const asked = Promise.withResolvers<void>();
+    const held = Promise.withResolvers<void>();
+
+    request.connection = () => {
+        asked.resolve();
+
+        return held.promise;
+    };
+
+    return {
+        asked: asked.promise,
+        release: () => {
+            request.connection = async () => {};
+            held.resolve();
+        },
+    };
+}
 
 mock.module('next/headers', () => ({
     ...real,
@@ -20,4 +40,4 @@ mock.module('next/headers', () => ({
 }));
 
 // A test's request is there from the start.
-mock.module('next/server', () => ({ ...realServer, connection: async () => {} }));
+mock.module('next/server', () => ({ ...realServer, connection: () => request.connection() }));

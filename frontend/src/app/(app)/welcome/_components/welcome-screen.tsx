@@ -3,7 +3,6 @@
 // The welcome with what it saves: the picks in this browser, the feeds the reader follows, and that they have seen it. It
 // leaves for the front page once that has its list, so the page never shows empty first.
 
-import type { DiscoverResponse } from '@frontpage/shared';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { redirect, useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -23,11 +22,12 @@ import { reloadCounts } from '@/lib/query/client';
 import { ITEMS_KEY } from '@/lib/query/keys';
 import { READER_HOME } from '@/lib/routes';
 import { useFollowStore } from '../../_lib/follow-store';
+import type { WelcomeDiscover } from '@/features/welcome/welcome-discover';
 
 interface WelcomeScreenProps {
     userId: string;
     readerName: string;
-    discover: DiscoverResponse | null;
+    discover: WelcomeDiscover | null;
     startingPicks: Picks;
 }
 

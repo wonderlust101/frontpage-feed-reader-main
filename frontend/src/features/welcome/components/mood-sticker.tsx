@@ -1,7 +1,7 @@
 // A mood's round sticker: its icon on its color (--mood, set by what it stands on), always leaning the same way.
 
 import type { MoodId } from '@frontpage/shared/catalogue';
-import { Icon } from '@/components/ui/icon';
+import { MoodIcon } from '@/components/ui/catalogue-icons';
 
 const LEANS: Record<MoodId, string> = {
     'feed-me': '-2.7deg',
@@ -16,7 +16,7 @@ const LEANS: Record<MoodId, string> = {
 export function MoodSticker({ mood, flies = false }: { mood: MoodId; flies?: boolean }) {
     return (
         <span aria-hidden="true" data-flies={flies ? mood : undefined} className="mood-sticker" style={{ '--lean': LEANS[mood] }}>
-            <Icon name={`mood-${mood}`} />
+            <MoodIcon mood={mood} />
         </span>
     );
 }

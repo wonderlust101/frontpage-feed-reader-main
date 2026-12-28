@@ -12,20 +12,27 @@ function having(...seen: Hint[]): PreferencesResponse {
     return { preferences: { layout: 'list', uncategorizedLayout: null, isLayoutPicked: false, seen } };
 }
 
+// Their subscriptions, read only when the answer depends on them.
+const readNone = async () => NO_FEEDS;
+const neverRead = () => Promise.reject(new Error('read for nothing'));
+
 describe('firstStop', () => {
-    test('is the welcome for a reader without feeds who hasn\'t seen it, whatever else they have seen', () => {
-        expect(firstStop(having(), NO_FEEDS)).toBe('/welcome');
-        expect(firstStop(having('tip-discover'), NO_FEEDS)).toBe('/welcome');
+    test('is the welcome for a reader without feeds who hasn\'t seen it, whatever else they have seen', async () => {
+        expect(await firstStop(having(), readNone)).toBe('/welcome');
+        expect(await firstStop(having('tip-discover'), readNone)).toBe('/welcome');
     });
 
-    test('is the front page once the welcome was seen, or with any feed', () => {
-        expect(firstStop(having('welcome'), NO_FEEDS)).toBe('/all');
-        expect(firstStop(having(), SUBSCRIPTION_LIST)).toBe('/all');
+    test('is the front page once the welcome was seen, without reading their feeds', async () => {
+        expect(await firstStop(having('welcome'), neverRead)).toBe('/all');
     });
 
-    test('is the front page while an answer is missing, or comes from an older API that doesn\'t say', () => {
-        expect(firstStop(null, NO_FEEDS)).toBe('/all');
-        expect(firstStop(having(), null)).toBe('/all');
-        expect(firstStop({ preferences: { layout: 'list', uncategorizedLayout: null } } as PreferencesResponse, NO_FEEDS)).toBe('/all');
+    test('is the front page with any feed, or when their feeds can\'t be read', async () => {
+        expect(await firstStop(having(), async () => SUBSCRIPTION_LIST)).toBe('/all');
+        expect(await firstStop(having(), async () => null)).toBe('/all');
+    });
+
+    test('is the front page when what was seen is unknown: no answer, or an older API that doesn\'t say', async () => {
+        expect(await firstStop(null, neverRead)).toBe('/all');
+        expect(await firstStop({ preferences: { layout: 'list', uncategorizedLayout: null } } as PreferencesResponse, neverRead)).toBe('/all');
     });
 });

@@ -28,7 +28,7 @@ afterEach(() => {
 function SwitchLink() {
     const link = use(FrameLinksContext)?.switchLink;
 
-    return link && <a href={link.href}>{link.label}</a>;
+    return link && <a href={link.href} onClick={link.onClick}>{link.label}</a>;
 }
 
 function open(address: string) {
@@ -56,5 +56,21 @@ describe('VerifyEmailForm', () => {
         await act(async () => void fireEvent.input(view.getByLabelText('Code'), { target: { value: '123456' } }));
 
         await waitFor(() => expect(fullLoads).toEqual([place]));
+    });
+
+    // Next may hold a page it fetched ahead while the reader was a guest, shell and all.
+    test('Do This Later leaves with a full page load', async () => {
+        const view = open('/verify-email?from=sign-up');
+        const link = await view.findByRole('link', { name: 'Do This Later' });
+
+        expect(fireEvent.click(link)).toBe(false);
+        expect(fullLoads).toEqual(['/welcome']);
+    });
+
+    test('a press that opens a new tab is left to the browser', async () => {
+        const view = open('/verify-email?from=sign-up');
+
+        expect(fireEvent.click(await view.findByRole('link', { name: 'Do This Later' }), { ctrlKey: true })).toBe(true);
+        expect(fullLoads).toEqual([]);
     });
 });

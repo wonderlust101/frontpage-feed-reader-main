@@ -6,10 +6,10 @@ import { READER_HOME, WELCOME_PAGE } from '@/lib/routes';
 
 type FirstStop = typeof READER_HOME | typeof WELCOME_PAGE;
 
-export function firstStop(preferences: PreferencesResponse | null, subscriptions: SubscriptionListResponse | null): FirstStop {
-    const hasNoFeeds = subscriptions?.subscriptions.length === 0;
-    // An older API doesn't say what was seen.
-    const isUnseen = preferences?.preferences.seen?.includes('welcome') === false;
+export async function firstStop(preferences: PreferencesResponse | null, readOwn: () => Promise<SubscriptionListResponse | null>): Promise<FirstStop> {
+    // Only a welcome known to be unseen can be due: an older API doesn't say what was seen.
+    if (preferences?.preferences.seen?.includes('welcome') !== false)
+        return READER_HOME;
 
-    return hasNoFeeds && isUnseen ? WELCOME_PAGE : READER_HOME;
+    return (await readOwn())?.subscriptions.length === 0 ? WELCOME_PAGE : READER_HOME;
 }

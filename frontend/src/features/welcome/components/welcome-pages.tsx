@@ -1,6 +1,5 @@
 // The welcome's two pages and what they share: the reader's picks, the bar with the buttons and the small front page.
 
-import type { DiscoverResponse } from '@frontpage/shared';
 import { useState, type ReactNode } from 'react';
 import { feedCount } from '../feed-count';
 import { usePageTurn } from '../hooks/use-page-turn';
@@ -10,21 +9,24 @@ import { MoodTiles } from './mood-tiles';
 import { LatestStory, SmallFrontPage } from './small-front-page';
 import { TurningPages } from './turning-pages';
 import { WelcomeButtons } from './welcome-buttons';
+import type { WelcomeDiscover } from '../welcome-discover';
 
 interface WelcomePagesProps {
     readerName: string;
-    discover: DiscoverResponse;
+    discover: WelcomeDiscover;
     startingPicks: Picks;
     onPicksChange: (picks: Picks) => void;
     onFollow: (feedIds: string[], button: HTMLElement) => void;
     isFollowing: boolean;
+    // Follow or Skip is on its way: the picks and the page stay as they are.
+    isLeaving: boolean;
     // A message about something that failed.
     problem: ReactNode;
     // A message about the page the reader left goes with it.
     onTurned: () => void;
 }
 
-export function WelcomePages({ readerName, discover, startingPicks, onPicksChange, onFollow, isFollowing, problem, onTurned }: WelcomePagesProps) {
+export function WelcomePages({ readerName, discover, startingPicks, onPicksChange, onFollow, isFollowing, isLeaving, problem, onTurned }: WelcomePagesProps) {
     const [firstPicks] = useState(startingPicks);
     const [picks, setPicks] = useState(startingPicks);
     const [needsPick, setNeedsPick] = useState(false);
@@ -35,6 +37,10 @@ export function WelcomePages({ readerName, discover, startingPicks, onPicksChang
     const feedIds = followIds(picks, discover);
 
     function change(next: Picks) {
+        // Follow has forgotten the saved picks; a change now would write them back.
+        if (isLeaving)
+            return;
+
         setPicks(next);
         setNeedsPick(false);
         setSaid(next.moods.length > 0 ? `${feedCount(followIds(next, discover).length)} on your front page` : '');
@@ -84,8 +90,8 @@ export function WelcomePages({ readerName, discover, startingPicks, onPicksChang
                         isFollowing={isFollowing}
                         needsPick={needsPick}
                         problem={problem}
-                        onBack={() => isResting() || goBack()}
-                        onGoOn={(button) => isResting() || goOn(button)}
+                        onBack={() => isLeaving || isResting() || goBack()}
+                        onGoOn={(button) => isLeaving || isResting() || goOn(button)}
                     />
                 </div>
                 <SmallFrontPage readerName={readerName} discover={discover} picks={picks} isUntouched={picks === firstPicks} isFirstLook={firstPage === 'moods'} />

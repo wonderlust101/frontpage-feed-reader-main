@@ -10,6 +10,7 @@ import { requireUser } from '@/features/auth/require-user';
 import { readDiscover } from '@/features/discover/discover-server';
 import { readSubscriptions } from '@/features/subscriptions/subscriptions-server';
 import { PICKS_COOKIE, readPicks } from '@/features/welcome/picks-cookie';
+import { welcomeDiscover } from '@/features/welcome/welcome-discover';
 import { READER_HOME, WELCOME_PAGE } from '@/lib/routes';
 import { WelcomeScreen } from './_components/welcome-screen';
 
@@ -34,7 +35,7 @@ async function NewReader() {
         redirect(READER_HOME);
     }
 
-    const discover = await readDiscover().catch(() => null);
+    const discover = await readDiscover().then(welcomeDiscover).catch(() => null);
     const startingPicks = readPicks((await cookies()).get(PICKS_COOKIE)?.value, user.id);
     const [firstName = user.name] = user.name.trim().split(/\s+/);
 
