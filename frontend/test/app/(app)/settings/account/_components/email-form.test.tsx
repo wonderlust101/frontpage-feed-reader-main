@@ -24,10 +24,10 @@ const OK = { data: {}, error: null };
 const NO_ANSWER = () => Promise.reject(new TypeError('Failed to fetch'));
 const WRONG_CODE = 'That’s not the code we sent. Check the email and try again.';
 const TAKEN = 'That email’s already in use. Try another.';
-const EXPIRED = 'That code has expired. Send a new one.';
-const TOO_MANY = 'That’s a few too many wrong codes. Send a new one.';
+const EXPIRED = 'That code has expired. Get a new one.';
+const TOO_MANY = 'That’s one wrong code too many. Get a new one.';
 const FIRST_CODE = 'We sent a 6-digit code to new@example.com. It expires in 10 minutes.';
-const NEW_CODE = 'We sent a new code to new@example.com. Older ones no longer work.';
+const NEW_CODE = 'We sent a new code to new@example.com. Older ones don’t work anymore.';
 const SPAM = 'Didn’t get it? Check your spam folder.';
 
 beforeEach(() => {
@@ -184,7 +184,7 @@ describe('step 1, the new address and the password', () => {
         renderForm();
 
         expect(hasFocus(newEmail())).toBe(true);
-        expect(describedBy(newEmail())).toEqual(['We’ll send a code to check it’s yours.']);
+        expect(describedBy(newEmail())).toEqual(['We’ll email you a code to make sure it’s yours.']);
         expect(describedBy(password())).toEqual(['Just checking it’s really you.']);
         expect(screen.getByRole('link', { name: 'Forgot Your Current Password?' }).getAttribute('href')).toBe('/forgot-password');
         expect(stepBox('ask')!.inert).toBe(false);
@@ -242,7 +242,7 @@ describe('step 1, the new address and the password', () => {
         fireEvent.change(newEmail(), { target: { value: 'other@example.com' } });
         // Not by its words: what was said aloud holds them too.
         await waitFor(() => expect(newEmail().getAttribute('aria-invalid')).toBeNull());
-        expect(describedBy(newEmail())).toEqual(['We’ll send a code to check it’s yours.']);
+        expect(describedBy(newEmail())).toEqual(['We’ll email you a code to make sure it’s yours.']);
     });
 
     test.each([
@@ -289,7 +289,7 @@ describe('step 1, the new address and the password', () => {
 
     test.each([
         ['too many tries', { data: null, error: { status: 429 }, wait: 287 }, 'That’s a lot of tries in a row. Try again in 5 minutes.'],
-        ['too many codes', { data: null, error: { status: 429 }, wait: 3600 }, 'That’s a lot of codes in a row. Try again in 60 minutes.'],
+        ['too many codes', { data: null, error: { status: 429 }, wait: 3600 }, 'You’ve asked for a lot of codes. Try again in 60 minutes.'],
         ['a server error', refused(500), 'That’s a hiccup on our side. Try again in a moment.'],
         ['no answer', NO_ANSWER, 'Frontpage isn’t answering right now. Try again in a few minutes.'],
         ['a refusal without a code', refused(400), 'That’s a hiccup on our side. Try again in a moment.'],
@@ -424,7 +424,7 @@ describe('step 2, the code', () => {
         sendCode('other@example.com');
 
         await waitFor(() => expect(stepBox('code') !== null).toBe(true));
-        expect(describedBy(code())[0]).toBe('We sent a new code to other@example.com. Older ones no longer work.');
+        expect(describedBy(code())[0]).toBe('We sent a new code to other@example.com. Older ones don’t work anymore.');
         expect(hasFocus(code())).toBe(true);
     });
 

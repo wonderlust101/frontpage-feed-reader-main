@@ -94,7 +94,7 @@ describe('closed', () => {
         expect(emailRow().getByText('Not verified').closest('p')?.querySelector('svg')).toBeTruthy();
         expect(emailRow().getByRole('link', { name: 'Verify Email' }).getAttribute('href')).toBe('/verify-email?from=settings');
         expect(emailRow().queryByText('Email verified')).toBeNull();
-        expect(emailRow().getByText('Verify it so we can reach you for things like password resets.')).toBeTruthy();
+        expect(emailRow().getByText('Verify it so we can reach you, like when you forget your password.')).toBeTruthy();
         // In the order Tab follows.
         expect([...row('Email').querySelectorAll('.ledger-pair > :is(a, button)')].map((element) => element.textContent)).toEqual(['Verify Email', 'Change Email']);
     });

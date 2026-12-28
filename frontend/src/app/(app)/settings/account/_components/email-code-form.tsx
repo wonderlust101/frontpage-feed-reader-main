@@ -139,7 +139,7 @@ export function EmailCodeForm({ user, email, isNewCode, onChanged, onAskAgain, o
     const submit = handleSubmit(change, (invalid) => (usedUp ? refuse(usedUp) : sayError('code', invalid.code?.message)));
 
     const codeSentence = codeStepHeading(email).description;
-    const newCodeSentence = `We sent a new code to ${email}. Older ones no longer work.`;
+    const newCodeSentence = `We sent a new code to ${email}. Older ones don’t work anymore.`;
 
     function sendWholeCode() {
         if (!isSubmitting)

@@ -21,7 +21,7 @@ describe('authErrorMessage', () => {
         ['EMAIL_NOT_VERIFIED', 'confirm your email'],
         ['INVALID_OTP', 'not the code we sent'],
         ['OTP_EXPIRED', 'expired'],
-        ['TOO_MANY_ATTEMPTS', 'too many wrong codes'],
+        ['TOO_MANY_ATTEMPTS', 'one wrong code too many'],
     ])('maps %s', (code, expected) => {
         expect(authErrorMessage({ code, status: 400 })).toContain(expected);
     });
@@ -44,8 +44,8 @@ describe('authErrorMessage', () => {
     // Only the limit on codes lasts longer than the 5 minutes of the one on passwords.
     test.each([
         [300, 'That’s a lot of tries in a row. Try again in 5 minutes.'],
-        [301, 'That’s a lot of codes in a row. Try again in 6 minutes.'],
-        [3600, 'That’s a lot of codes in a row. Try again in 60 minutes.'],
+        [301, 'You’ve asked for a lot of codes. Try again in 6 minutes.'],
+        [3600, 'You’ve asked for a lot of codes. Try again in 60 minutes.'],
     ])('a wait of %d seconds says what there was too much of', (retryAfterSeconds, message) => {
         expect(authErrorMessage({ status: 429, retryAfterSeconds })).toBe(message);
     });

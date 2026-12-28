@@ -21,8 +21,8 @@ const MESSAGES: Record<string, string> = {
     INVALID_TOKEN: 'This reset link has expired or was already used. Get a new one.',
     EMAIL_NOT_VERIFIED: 'Almost there: confirm your email, then sign in.',
     INVALID_OTP: 'That’s not the code we sent. Check the email and try again.',
-    OTP_EXPIRED: 'That code has expired. Send a new one.',
-    TOO_MANY_ATTEMPTS: 'That’s a few too many wrong codes. Send a new one.',
+    OTP_EXPIRED: 'That code has expired. Get a new one.',
+    TOO_MANY_ATTEMPTS: 'That’s one wrong code too many. Get a new one.',
 };
 
 // The answers about the code itself, said under its box.
@@ -34,7 +34,7 @@ export const USED_UP_ERRORS = ['OTP_EXPIRED', 'TOO_MANY_ATTEMPTS'];
 
 const TOO_MANY_TRIES = 'That’s a lot of tries in a row.';
 
-const TOO_MANY_CODES = 'That’s a lot of codes in a row.';
+const TOO_MANY_CODES = 'You’ve asked for a lot of codes.';
 
 // shortcut: only the limit on emailed codes (an hour, auth.routes.ts) makes anyone wait longer than this, so its last 5
 // minutes still say "tries". A second long limit needs a code of its own from the server.

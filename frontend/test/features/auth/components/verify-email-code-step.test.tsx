@@ -142,8 +142,8 @@ describe('the code box', () => {
 
     // The server has deleted the code by then, and would call even the right one wrong.
     test.each([
-        [400, 'OTP_EXPIRED', 'That code has expired. Send a new one.'],
-        [403, 'TOO_MANY_ATTEMPTS', 'That’s a few too many wrong codes. Send a new one.'],
+        [400, 'OTP_EXPIRED', 'That code has expired. Get a new one.'],
+        [403, 'TOO_MANY_ATTEMPTS', 'That’s one wrong code too many. Get a new one.'],
     ])('after %d %s no other try is sent and each gets the same answer, until a new code is sent', async (status, code, message) => {
         authServer.answer = { data: null, error: { status, code } };
         await renderAfterTheWait();

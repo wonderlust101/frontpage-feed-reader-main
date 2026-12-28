@@ -209,7 +209,7 @@ export function EmailForm({ user, codeSentTo, draft, onDraft, onChanged, onClose
                             aria-required
                             id="new-email"
                             label="New email"
-                            hint="We’ll send a code to check it’s yours."
+                            hint="We’ll email you a code to make sure it’s yours."
                             type="email"
                             autoComplete="email"
                             autoCapitalize="none"

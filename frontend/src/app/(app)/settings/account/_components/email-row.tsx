@@ -63,7 +63,7 @@ export function EmailRow({ user, codeSentTo, isOpen, isLocked, onOpen, onClose, 
         <LedgerRow
             label="Email"
             action={user.emailVerified ? change : verifyOrChange}
-            hint={!user.emailVerified && 'Verify it so we can reach you for things like password resets.'}
+            hint={!user.emailVerified && 'Verify it so we can reach you, like when you forget your password.'}
         >
             <p className="text-ui break-words">
                 <EmailText email={user.email} />
