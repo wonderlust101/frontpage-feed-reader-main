@@ -771,6 +771,22 @@ describe('ArticleList', () => {
         expect(screen.getByRole('heading', { level: 2, name: 'No Feeds in Reading Yet' })).toBeTruthy();
     });
 
+    test('without any feeds the front page offers the moods, and Uncategorized only Add Feed', () => {
+        // The counts here say otherwise, so each asks again.
+        api.answer('GET', '/api/items', { body: page([]) }, { body: page([]) });
+        client.setQueryData(subscriptionsQuery.queryKey, { subscriptions: [] });
+
+        const { unmount } = render(list(ALL, settled(page([]))), { wrapper: Session });
+
+        expect(screen.getByRole('link', { name: 'Pick My Moods' })).toBeTruthy();
+        unmount();
+
+        render(list({ kind: 'category', id: UNCATEGORIZED, slug: UNCATEGORIZED }, settled(page([])), 'Uncategorized'), { wrapper: Session });
+
+        expect(screen.getByRole('button', { name: 'Add Feed' })).toBeTruthy();
+        expect(screen.queryByRole('link', { name: 'Pick My Moods' })).toBeNull();
+    });
+
     test('with the Unread filter on, a page with no feeds still says why, never "caught up"', () => {
         // The counts here say otherwise, so it asks again.
         api.answer('GET', '/api/items', { body: page([]) }, { body: page([]) });

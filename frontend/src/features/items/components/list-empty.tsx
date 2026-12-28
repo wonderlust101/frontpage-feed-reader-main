@@ -13,6 +13,8 @@ import { ListAllRead, type NextUp } from './list-all-read';
 interface ListEmptyProps {
     // The Add feed button, which the empty states that ask for a feed draw (the reader's own, passed in).
     addFeed?: ReactNode;
+    // What a reader without any feeds sees on the front page, in place of the plain card (the app's own, passed in).
+    noFeeds?: ReactNode;
     kind: EmptyKind;
     name: string;
     // The page's colour as CSS: no sticker wears it, so none can pass for the category.
@@ -37,7 +39,8 @@ interface ListEmptyProps {
 const SITE_LINK = 'inline-flex min-h-11 items-center gap-1 font-semibold text-ui underline decoration-1 underline-offset-4 hover:decoration-2';
 
 export function ListEmpty({
-    addFeed, kind, name, pageColor, siteUrl, isBroken = false, categoryId, hasUncategorized = false, onShowAll, isGuest, isEverythingRead = false, nextUp,
+    addFeed, noFeeds, kind, name, pageColor, siteUrl, isBroken = false, categoryId, hasUncategorized = false,
+    onShowAll, isGuest, isEverythingRead = false, nextUp,
 }: ListEmptyProps) {
     const site = !isBroken && isWebUrl(siteUrl) && (
         <a href={siteUrl} target="_blank" rel="noopener noreferrer" className={SITE_LINK}>
@@ -51,7 +54,7 @@ export function ListEmpty({
         case 'caught-up':
             return <ListAllRead name={isEverythingRead ? null : name} nextUp={nextUp} onShowAll={onShowAll} />;
         case 'no-feeds':
-            return (
+            return noFeeds ?? (
                 <EmptyPage title="Nothing to Read Yet" line="Add a site you like, and its new articles land here." icon="add-feed" color="leaf" pageColor={pageColor} hasRows>
                     {addFeed}
                 </EmptyPage>

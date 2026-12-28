@@ -1,7 +1,7 @@
 // The element that holds the welcome's pages, and what happens as one turns into the other: the focus goes to the new title, the picked
 // moods' stickers fly to their new places, and the page comes in from its side.
 
-import { Component, createRef, type ReactNode } from 'react';
+import { Component, createRef, type FocusEvent, type ReactNode } from 'react';
 import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { tokenEasing } from '@/lib/token-easing';
 import type { WelcomePage } from '../hooks/use-page-turn';
@@ -44,7 +44,7 @@ export class TurningPages extends Component<TurningPagesProps> {
 
     override render() {
         return (
-            <main ref={this.pages} data-shows={this.props.page} className="welcome-main">
+            <main ref={this.pages} data-shows={this.props.page} onFocus={bringClear} className="welcome-main">
                 {this.props.children}
             </main>
         );
@@ -53,4 +53,10 @@ export class TurningPages extends Component<TurningPagesProps> {
     private pageOf(page: WelcomePage): HTMLElement | null {
         return this.pages.current?.querySelector<HTMLElement>(`[data-page="${page}"]`) ?? null;
     }
+}
+
+// What the keyboard lands on is never under the bar: Firefox leaves a control that only half shows where it is. By its scroll margin.
+function bringClear({ target }: FocusEvent<HTMLElement>) {
+    if (target.matches(':focus-visible'))
+        target.scrollIntoView({ block: 'nearest' });
 }

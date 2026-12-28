@@ -24,9 +24,7 @@ export function MoodTiles({ categories, picked, onToggle }: MoodTilesProps) {
                 <li key={mood.id}>
                     <label className="mood-tile" style={{ '--mood': `var(--color-field-${mood.color})` }}>
                         <input type="checkbox" className="mood-tile-box" checked={picked.includes(mood.id)} onChange={() => onToggle(mood.id)} />
-                        <span aria-hidden="true" className="mood-photos">
-                            {mood.categories.map((id) => <TilePhoto key={id} category={id} loading={index < FIRST_TILES ? 'eager' : 'lazy'} />)}
-                        </span>
+                        <MoodPhotos categories={mood.categories} loading={index < FIRST_TILES ? 'eager' : 'lazy'} />
                         <span className="mood-tile-mark">
                             <MoodSticker mood={mood.id} flies={picked.includes(mood.id)} />
                             <span aria-hidden="true" className="mood-tile-check">
@@ -46,6 +44,15 @@ export function MoodTiles({ categories, picked, onToggle }: MoodTilesProps) {
                 </li>
             ))}
         </ul>
+    );
+}
+
+// One for each category; decoration, on their mood's color (--mood).
+export function MoodPhotos({ categories, loading }: { categories: readonly CategoryId[]; loading: 'eager' | 'lazy' }) {
+    return (
+        <span aria-hidden="true" className="mood-photos">
+            {categories.map((id) => <TilePhoto key={id} category={id} loading={loading} />)}
+        </span>
     );
 }
 

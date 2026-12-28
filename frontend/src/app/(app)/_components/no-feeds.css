@@ -1,0 +1,95 @@
+/* The empty front page's six moods: a list on a phone, two beside each other from a tablet up, three with photos from 1600px. */
+@layer components {
+    .no-feeds {
+        --welcome-edge: light-dark(var(--color-on-field), var(--color-paper));
+    }
+
+    .no-feeds-moods {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+    }
+
+    .no-feeds-mood {
+        --mark: 3.25rem;
+
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        height: 100%;
+        min-height: 5rem;
+        padding: 0.75rem 1rem;
+        border: 1.5px solid var(--color-control-edge);
+        border-radius: var(--radius-control);
+        background: var(--color-workspace);
+        transition:
+            scale 150ms var(--ease-out),
+            border-color 150ms,
+            background-color 150ms;
+    }
+
+    .no-feeds-name {
+        display: block;
+        font: 700 calc(1.125rem * var(--text-scale)) / 1.2 var(--font-display);
+        letter-spacing: -0.01em;
+    }
+
+    .no-feeds-mood .mood-photos {
+        display: none;
+    }
+
+    @media (hover: hover) {
+        .no-feeds-mood:hover {
+            border-color: var(--color-ink);
+            background: var(--color-ground);
+        }
+    }
+
+    @media (width < 40rem) {
+        .no-feeds-moods {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0.5rem;
+        }
+
+        .no-feeds-mood {
+            min-height: 4.25rem;
+            padding: 0.5rem 0.875rem;
+        }
+    }
+
+    @media (width >= 100rem) {
+        .no-feeds-moods {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1.25rem;
+        }
+
+        .no-feeds-mood {
+            flex-wrap: wrap;
+            align-content: space-between;
+            padding: 0.875rem;
+        }
+
+        .no-feeds-mood .mood-photos {
+            display: grid;
+            flex: 1 0 100%;
+            height: clamp(10rem, 22svh, 26rem);
+            max-height: none;
+            aspect-ratio: auto;
+            border-radius: 10px;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        :where(:root:not([data-motion='reduce'])) .no-feeds-mood:active {
+            scale: 0.985;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+        :where(:root:not([data-motion='reduce'])) .no-feeds-mood:hover .mood-sticker {
+            rotate: 0deg;
+            scale: 1.04;
+        }
+    }
+}
