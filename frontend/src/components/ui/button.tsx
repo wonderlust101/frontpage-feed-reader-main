@@ -25,11 +25,12 @@ const SLAB_HOVER =
 const FILLED_PRESS =
     `${SLAB_HOVER} not-disabled:not-aria-disabled:hover:bg-[oklch(from_var(--block-field)_calc(l_-_0.05)_c_h)] disabled:not-aria-busy:border-control-edge disabled:not-aria-busy:bg-ground-2 disabled:not-aria-busy:text-ink aria-disabled:not-aria-busy:border-control-edge aria-disabled:not-aria-busy:bg-ground-2 aria-disabled:not-aria-busy:text-ink`;
 
+// Red on a dark dialog is too close to it for a near-black edge, so that one takes the outlined button's.
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     primary: `rounded-control border-2 border-on-field bg-field-lemon text-on-field [--block-field:var(--color-field-lemon)] ${FILLED_PRESS}`,
     secondary: `rounded-control border-[1.5px] border-control-edge text-ink hover:border-ink hover:bg-ground-2 ${SLAB_HOVER}`,
     quiet: 'text-ink transition-colors duration-200 underline decoration-1 underline-offset-4 hover:decoration-2',
-    destructive: `rounded-control border-2 border-on-field bg-destructive text-on-ink [--block-field:var(--color-destructive)] ${FILLED_PRESS}`,
+    destructive: `rounded-control border-2 border-control-edge bg-destructive text-on-ink [--block-field:var(--color-destructive)] ${FILLED_PRESS}`,
 };
 
 // `type` defaults to "button" so it never submits a form by accident.
