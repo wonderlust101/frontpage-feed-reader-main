@@ -6,6 +6,8 @@ export interface GuestFeed {
     title: string;
     feedUrl: string;
     siteUrl: string;
+    // The site's official icon, when the one we find there is missing, tiny or hard to recognize.
+    iconUrl?: string;
     description: string;
     format: string;
 }

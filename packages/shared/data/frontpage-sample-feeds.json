@@ -208,6 +208,7 @@
                     "title": "Financial Times",
                     "feedUrl": "https://www.ft.com/rss/home/international",
                     "siteUrl": "https://www.ft.com/",
+                    "iconUrl": "https://cdn.jsdelivr.net/npm/@financial-times/logo-images@1.15.0/src/brand-ft-logo-square-coloured-ftlogo-tiny-ps.svg",
                     "description": "Global business, financial markets, and analysis.",
                     "format": "rss2"
                 },
@@ -243,6 +244,7 @@
                     "title": "CoinDesk",
                     "feedUrl": "https://www.coindesk.com/arc/outboundfeeds/rss/",
                     "siteUrl": "https://www.coindesk.com/",
+                    "iconUrl": "https://cdn.bsky.app/img/avatar/plain/did:plc:wx2xiglkqnxmyshobdghoda7/bafkreibg23sr2v2mzl2bdbnhxltnvy3vs2owa7nad3yjdgsa3qyhlekdzu",
                     "description": "Cryptocurrency, blockchain, and digital assets.",
                     "format": "rss2"
                 },
@@ -264,6 +266,7 @@
                     "title": "Afford Anything",
                     "feedUrl": "https://affordanything.com/feed/",
                     "siteUrl": "https://affordanything.com/",
+                    "iconUrl": "https://affordanything.com/wp-content/uploads/2025/12/Afford-Anything-Yoast-Logo.png",
                     "description": "Personal finance, investing, and financial freedom.",
                     "format": "rss2"
                 },
@@ -327,6 +330,7 @@
                     "title": "Science",
                     "feedUrl": "https://www.science.org/rss/news_current.xml",
                     "siteUrl": "https://www.science.org/",
+                    "iconUrl": "https://cdn.bsky.app/img/avatar/plain/did:plc:vqgovau5gkirnk3ss5qwjdmz/bafkreihcvrkv32bc2gkpygeiwe6hhhtrbgmc5lpow3gycawzwnoaa5dy2e",
                     "description": "Scientific research and news across disciplines.",
                     "format": "rss2"
                 }
@@ -467,6 +471,7 @@
                     "title": "GameSpot",
                     "feedUrl": "https://www.gamespot.com/feeds/mashup/",
                     "siteUrl": "https://www.gamespot.com/",
+                    "iconUrl": "https://cdn.bsky.app/img/avatar/plain/did:plc:u3h37fd6wwb3fsybvrcu4hqq/bafkreihfwl2rmq33vlx4buz2ecna4tqbwug6rdxuju6g6ixw3hwtnb2mn4",
                     "description": "Gaming news, reviews, and previews.",
                     "format": "rss2"
                 },
@@ -474,6 +479,7 @@
                     "title": "PC Gamer",
                     "feedUrl": "https://www.pcgamer.com/rss/",
                     "siteUrl": "https://www.pcgamer.com/",
+                    "iconUrl": "https://cdn.bsky.app/img/avatar/plain/did:plc:xfftitftvsd6ucolk4xwcrt4/bafkreigs44ngpjdy5hvpixb5gzzoazqo3r224c2wuracaxqhthyhpljmfi",
                     "description": "PC gaming, hardware, and reviews.",
                     "format": "rss2"
                 },
@@ -481,6 +487,7 @@
                     "title": "Eurogamer",
                     "feedUrl": "https://www.eurogamer.net/feed",
                     "siteUrl": "https://www.eurogamer.net/",
+                    "iconUrl": "https://cdn.bsky.app/img/avatar/plain/did:plc:33wdmcwpkvsckk4sqcnsav42/bafkreicdoa747aiyworjdqtd6lkxldgi6miqjthf6ocvhhupmrtm5kdcfu",
                     "description": "Video game journalism and features.",
                     "format": "rss2"
                 },
@@ -579,6 +586,7 @@
                     "title": "Sky Sports",
                     "feedUrl": "https://www.skysports.com/rss/12040",
                     "siteUrl": "https://www.skysports.com/",
+                    "iconUrl": "https://www.skysports.com/apple-touch-icon.png",
                     "description": "Football, motorsport, and international sports.",
                     "format": "rss2"
                 },
@@ -775,6 +783,7 @@
                     "title": "Literary Hub",
                     "feedUrl": "https://lithub.com/feed/",
                     "siteUrl": "https://lithub.com/",
+                    "iconUrl": "https://cdn.bsky.app/img/avatar/plain/did:plc:lkyhqocxaxemokytpa42ghrc/bafkreiaakpfpnsbe6qhdkepf2hkb5ihwbffj62624tnuvcyd4u7fvk6t3m",
                     "description": "Books, authors, and literary culture.",
                     "format": "rss2"
                 },
