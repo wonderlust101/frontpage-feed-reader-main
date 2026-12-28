@@ -130,15 +130,16 @@ export function retrySubscriptionController(db: Database): ApiHandler<Subscripti
 }
 
 /**
- * POST /api/subscriptions/delete { ids }: removes all of them or none.
+ * POST /api/subscriptions/delete { ids, emptyCategoryIds? }: removes all of them or none, then the named categories left
+ * empty.
  *
  * @param db - Database to read and write.
  * @returns The handler; it answers with the `undo`.
  */
 export function removeSubscriptionsController(db: Database): ApiHandler<RemoveSubscriptionsResponse> {
     return async (req, res) => {
-        const { ids } = parseInput(removeSubscriptionsBody, req.body);
-        const result = await removeSubscriptions(db, currentUser(res).id, ids);
+        const { ids, emptyCategoryIds } = parseInput(removeSubscriptionsBody, req.body);
+        const result = await removeSubscriptions(db, currentUser(res).id, ids, emptyCategoryIds);
 
         res.json(result);
     };

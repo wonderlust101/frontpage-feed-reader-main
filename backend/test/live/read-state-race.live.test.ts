@@ -15,7 +15,7 @@ import { takeLibraryLock } from '../../src/modules/categories/categories.queries
 import { deleteCategories, restoreCategories } from '../../src/modules/categories/categories.service';
 import { setItemsRead } from '../../src/modules/items/items.read-state';
 import { getItem } from '../../src/modules/items/items.service';
-import { moveSubscriptions } from '../../src/modules/subscriptions/subscriptions.batch';
+import { moveSubscriptions, removeSubscriptions } from '../../src/modules/subscriptions/subscriptions.batch';
 import { followCatalogueFeeds } from '../../src/modules/subscriptions/subscriptions.catalogue';
 import { httpErrorFrom } from '../helpers/errors';
 import { newCategory, newFeed, newUser, uniqueSlug } from '../helpers/factories';
@@ -144,6 +144,26 @@ describe.skipIf(!process.env.LIVE_FEEDS)('live: two tabs on real Postgres', () =
             await expectTurnsWith(db, reader, ['Travel', 'Science'], () => restoreCategories(db, reader, undo!));
 
             expect(await db.$count(categories, eq(categories.userId, reader))).toBe(2);
+        });
+    });
+
+    test.skipIf(!DATABASE_URL)('undoing a follow waits for a feed another tab is moving into its category, then keeps that category', async () => {
+        await withReaderAndCatalogue(async (db, reader, feedIds) => {
+            const science = await followCatalogueFeeds(db, reader, { feedIds: feedIds.slice(0, 1) });
+            const travel = await followCatalogueFeeds(db, reader, { feedIds: feedIds.slice(-1) });
+            const [categoryId] = science.newCategoryIds;
+            const moved = travel.subscriptions[0]!.id;
+
+            await expectWriteToWaitFor(`update subscriptions set category_id = '${categoryId}' where user_id = $1 and id = '${moved}'`, reader, () =>
+                removeSubscriptions(db, reader, [science.subscriptions[0]!.id], science.newCategoryIds),
+            );
+
+            const left = await db
+                .select({ id: subscriptions.id, categoryId: subscriptions.categoryId })
+                .from(subscriptions)
+                .where(eq(subscriptions.userId, reader));
+
+            expect(left).toEqual([{ id: moved, categoryId: categoryId! }]);
         });
     });
 

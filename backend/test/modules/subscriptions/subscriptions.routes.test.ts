@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, describe, expect, mock, spyOn, test } from 'bun:test';
 import type { RequestHandler } from 'express';
 import type {
+    CategoryListResponse,
     FollowCatalogueResponse,
     RemoveSubscriptionsResponse,
     RestoreSubscriptionsResponse,
@@ -338,6 +339,18 @@ describe('POST /api/subscriptions/catalogue', () => {
 
         expect(res.status).toBe(400);
         expect(await res.json()).toMatchObject({ error: { code: 'bad_request' } });
+    });
+
+    test('undone through POST /delete with its newCategoryIds → the category goes too; more than 16 ids → 400', async () => {
+        const reader = await signUp(server.url);
+        const feedIds = [await newCatalogueFeed('/catalogue-undo.xml')];
+        const followed = (await (await reader.send('POST', '/api/subscriptions/catalogue', { feedIds })).json()) as FollowCatalogueResponse;
+        const undo = (emptyCategoryIds: string[]) =>
+            reader.send('POST', '/api/subscriptions/delete', { ids: followed.subscriptions.map((subscription) => subscription.id), emptyCategoryIds });
+
+        expect((await undo(Array.from({ length: 17 }, () => crypto.randomUUID()))).status).toBe(400);
+        expect((await undo(followed.newCategoryIds)).status).toBe(200);
+        expect((await (await reader.get('/api/categories')).json()) as CategoryListResponse).toMatchObject({ categories: [], feeds: [] });
     });
 
     test('a feed outside the catalogue → 404 feed_not_found', async () => {

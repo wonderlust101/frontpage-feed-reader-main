@@ -183,7 +183,8 @@ export const updateSubscriptionBody = requestBody({
 // `categoryId` is required here: null moves them to Uncategorized.
 export const moveSubscriptionsBody = requestBody({ ids: idList(MAX_SUBSCRIPTION_BATCH, 1), categoryId: uuid.nullable() });
 
-export const removeSubscriptionsBody = requestBody({ ids: idList(MAX_SUBSCRIPTION_BATCH, 1) });
+// `emptyCategoryIds`: the categories a follow made (at most the catalogue's 16), deleted too if they are left empty.
+export const removeSubscriptionsBody = requestBody({ ids: idList(MAX_SUBSCRIPTION_BATCH, 1), emptyCategoryIds: idList(16, 0).optional() });
 
 const removedSubscription = z.object({
     id: uuid,
