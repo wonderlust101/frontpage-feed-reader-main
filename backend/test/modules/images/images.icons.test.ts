@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import express, { type Request, type Response } from 'express';
 import { eq, sql } from 'drizzle-orm';
 import sharp from 'sharp';
-import { feedIcons, feeds, subscriptions } from '../../../src/db/schema';
+import { feedIcons, feeds, starterFeeds, subscriptions } from '../../../src/db/schema';
 import { prepareIcon } from '../../../src/lib/images/process';
 import { refreshDueIcons } from '../../../src/modules/images/images.icons';
 import { newFeed, newUser, uniqueSlug } from '../../helpers/factories';
@@ -121,6 +121,52 @@ async function feedWithIcon(values: Partial<typeof feeds.$inferInsert> = {}): Pr
     return { feedId, hash };
 }
 
+describe('a feed whose icon the catalogue names', () => {
+    const url = () => `${server.url}/feed.xml`;
+    const catalogueIcons = () => new Map([[url(), `${server.url}/official.png`]]);
+
+    test("takes that icon and doesn't ask the site", async () => {
+        const feedId = await followedFeed({ url: url() });
+
+        serveHome('<link rel="icon" href="/a.png" sizes="192x192">');
+        await servePng('/a.png', 192, 192, 20);
+
+        const hash = await hashOf(await servePng('/official.png', 512, 512, 120));
+
+        await refreshDueIcons(testDb.db, { catalogueIcons: catalogueIcons() });
+
+        expect((await feedRow(feedId)).iconHash).toBe(hash);
+        expect(hits).toEqual(['/official.png']);
+    });
+
+    test('searches the site as usual when that icon is gone', async () => {
+        const feedId = await followedFeed({ url: url() });
+
+        serveHome('<link rel="icon" href="/a.png" sizes="192x192">');
+
+        const hash = await hashOf(await servePng('/a.png', 192, 192, 20));
+
+        await refreshDueIcons(testDb.db, { catalogueIcons: catalogueIcons() });
+
+        expect((await feedRow(feedId)).iconHash).toBe(hash);
+    });
+
+    test("keeps the stored icon when that icon can't be fetched right now", async () => {
+        const feedId = await followedFeed({ url: url() });
+        const hash = await hashOf(await servePng('/official.png', 512, 512, 120));
+
+        await refreshDueIcons(testDb.db, { catalogueIcons: catalogueIcons() });
+        await makeDue(feedId);
+        routes.set('/official.png', (_req, res) => {
+            res.status(503).end();
+        });
+        await servePng('/favicon.ico', 16, 16, 20);
+        await refreshDueIcons(testDb.db, { catalogueIcons: catalogueIcons() });
+
+        expect((await feedRow(feedId)).iconHash).toBe(hash);
+    });
+});
+
 describe('finding the icon', () => {
     test('stores the declared apple-touch-icon', async () => {
         const feedId = await followedFeed();
@@ -168,6 +214,43 @@ describe('finding the icon', () => {
 
         expect(await refreshDueIcons(testDb.db)).toEqual({ checked: 1, stored: 1 });
         expect((await feedRow(feedId)).iconHash).toMatch(/^[0-9a-f]{16}$/);
+    });
+
+    test('a sharp icon beats a smaller one listed before it, and ends the search', async () => {
+        const feedId = await followedFeed();
+
+        serveHome('<link rel="icon" href="/small.png" sizes="48x48"><link rel="apple-touch-icon" href="/touch.png">');
+        await servePng('/small.png', 48, 48, 10);
+
+        const touch = await servePng('/touch.png', 152, 152);
+
+        await refreshDueIcons(testDb.db);
+        expect((await feedRow(feedId)).iconHash).toBe(await hashOf(touch));
+        expect(hits).not.toContain('/favicon.ico');
+    });
+
+    test('tries /apple-touch-icon.png when the page declares nothing sharp', async () => {
+        const feedId = await followedFeed();
+
+        serveHome();
+        await servePng('/favicon.ico', 48, 48, 10);
+
+        const touch = await servePng('/apple-touch-icon.png', 180, 180);
+
+        await refreshDueIcons(testDb.db);
+        expect((await feedRow(feedId)).iconHash).toBe(await hashOf(touch));
+    });
+
+    test('keeps the largest icon when none is sharp', async () => {
+        const feedId = await followedFeed();
+
+        serveHome('<link rel="icon" href="/small.png">');
+        await servePng('/small.png', 32, 32, 10);
+
+        const favicon = await servePng('/favicon.ico', 64, 64);
+
+        await refreshDueIcons(testDb.db);
+        expect((await feedRow(feedId)).iconHash).toBe(await hashOf(favicon));
     });
 
     test('falls back to /favicon.ico, then the feed image', async () => {
@@ -384,7 +467,19 @@ describe('failures', () => {
 });
 
 describe('which feeds a pass claims', () => {
-    test('skips feeds checked within 7 days and feeds nobody follows', async () => {
+    test('claims a catalogue feed nobody follows', async () => {
+        const feedId = await newFeed(testDb.db, { siteUrl: server.url });
+
+        await testDb.db.insert(starterFeeds).values({ feedId, categoryId: 'design', title: 'Design', position: 0 });
+        serveHome();
+
+        const icon = await servePng('/favicon.ico', 64, 64);
+
+        expect(await refreshDueIcons(testDb.db)).toEqual({ checked: 1, stored: 1 });
+        expect((await feedRow(feedId)).iconHash).toBe(await hashOf(icon));
+    });
+
+    test('skips feeds checked within 7 days and feeds neither followed nor in the catalogue', async () => {
         const recent = await followedFeed({ iconCheckedAt: new Date(Date.now() - 3 * DAY_MS) });
         const orphan = await newFeed(testDb.db, { siteUrl: server.url });
 

@@ -1,10 +1,11 @@
 import { and, eq, exists, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { CATALOGUE } from '@frontpage/shared/catalogue';
 import type { Database } from '../../db';
 import { env } from '../../config/env';
 import { HttpError } from '../../errors';
 import { fetchFeed, findIconLinks, type FetchFeedOptions } from '../../lib/feed';
-import { prepareIcon, type PreparedImage } from '../../lib/images/process';
-import { feeds } from '../feeds/feeds.schema';
+import { ICON_SIZE, PIXEL_ART_MAX_SIDE, prepareIcon, type PreparedIcon } from '../../lib/images/process';
+import { feeds, starterFeeds } from '../feeds/feeds.schema';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { feedIcons } from './images.schema';
 
@@ -16,6 +17,8 @@ export interface IconPassOptions {
     /** Stop starting work at this time (ms since the epoch). */
     deadline?: number;
     isStopping?: () => boolean;
+    /** Icon URLs to use before asking the site, by feed URL; the catalogue's own by default. */
+    catalogueIcons?: ReadonlyMap<string, string>;
 }
 
 export interface IconPassResult {
@@ -34,7 +37,7 @@ interface ClaimedFeed {
 }
 
 interface IconSearch {
-    icon: PreparedImage | null;
+    icon: PreparedIcon | null;
     /** True when the site answered and has no usable icon, so a stored one can go. */
     conclusive: boolean;
 }
@@ -45,22 +48,22 @@ export const ICON_PASS_CONCURRENCY = 3;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ICON_MAX_BYTES = 1024 * 1024;
-const MAX_CANDIDATES = 5;
 // The source answered that the icon doesn't exist: proof, unlike a timeout or a 5xx.
 const GONE_STATUSES = new Set([404, 410]);
+const CATALOGUE_ICONS = new Map(CATALOGUE.flatMap(({ feeds: list }) => list.flatMap(({ feedUrl, iconUrl }) => iconUrl ? [[feedUrl, iconUrl] as const] : [])));
 
 /**
- * Finds, stores or removes the icons of followed feeds not checked in 7 days, 3 feeds at a time.
+ * Finds, stores or removes the icons of followed and starter feeds not checked in 7 days, 3 feeds at a time.
  *
  * @remarks Claimed feeds are stamped first, so a crash never loops on one feed; feeds left when the pass stops come
  * back in 7 days. A failure never touches the feed's health.
  * @param db - Database to update.
- * @param options - The time, how many feeds to claim, a deadline and a stop check.
+ * @param options - The time, how many feeds to claim, a deadline, a stop check and the catalogue's icon URLs.
  * @returns How many feeds were checked and how many got a new icon.
  * @throws {Error} The first error a feed hit (a database error), once every feed has been tried.
  */
 export async function refreshDueIcons(db: Database, options: IconPassOptions = {}): Promise<IconPassResult> {
-    const { now = new Date(), limit = ICONS_PER_PASS, deadline = Infinity, isStopping = () => false } = options;
+    const { now = new Date(), limit = ICONS_PER_PASS, deadline = Infinity, isStopping = () => false, catalogueIcons = CATALOGUE_ICONS } = options;
     const shouldStop = () => isStopping() || Date.now() >= deadline;
     const result: IconPassResult = { checked: 0, stored: 0 };
 
@@ -82,7 +85,7 @@ export async function refreshDueIcons(db: Database, options: IconPassOptions = {
 
             // One feed's database error (e.g. it was deleted mid-pass) must not stop the others.
             try {
-                const { icon, conclusive } = await findIcon(feed, shouldStop);
+                const { icon, conclusive } = await findIcon(feed, shouldStop, catalogueIcons.get(feed.url));
 
                 if (icon && icon.hash !== feed.iconHash) {
                     await storeIcon(db, feed.id, icon);
@@ -105,7 +108,7 @@ export async function refreshDueIcons(db: Database, options: IconPassOptions = {
 }
 
 /**
- * Stamps up to `limit` followed feeds whose icon is due (never checked first), in one statement.
+ * Stamps up to `limit` followed or starter feeds whose icon is due (never checked first), in one statement.
  *
  * @remarks SKIP LOCKED lets a second server claiming at the same time take other feeds.
  * @param db - Database to claim from.
@@ -114,17 +117,13 @@ export async function refreshDueIcons(db: Database, options: IconPassOptions = {
  * @returns The claimed feeds.
  */
 async function claimDueFeeds(db: Database, now: Date, limit: number): Promise<ClaimedFeed[]> {
-    const isFollowed = exists(
-        db
-            .select({ one: sql`1` })
-            .from(subscriptions)
-            .where(eq(subscriptions.feedId, feeds.id)),
-    );
+    const isFollowed = exists(db.select({ one: sql`1` }).from(subscriptions).where(eq(subscriptions.feedId, feeds.id)));
+    const isStarter = exists(db.select({ one: sql`1` }).from(starterFeeds).where(eq(starterFeeds.feedId, feeds.id)));
     const isDue = or(isNull(feeds.iconCheckedAt), lt(feeds.iconCheckedAt, new Date(now.getTime() - ICON_RECHECK_DAYS * DAY_MS)));
     const due = db
         .select({ id: feeds.id })
         .from(feeds)
-        .where(and(isDue, isFollowed))
+        .where(and(isDue, or(isFollowed, isStarter)))
         .orderBy(sql`${feeds.iconCheckedAt} asc nulls first`)
         .limit(limit)
         .for('update', { skipLocked: true });
@@ -137,18 +136,29 @@ async function claimDueFeeds(db: Database, now: Date, limit: number): Promise<Cl
 }
 
 /**
- * Tries the icons the site's home page declares, then its /favicon.ico, then the feed's image, and keeps the first
- * one prepareIcon accepts; a tiny favicon only when none of them is a proper-size icon.
+ * Takes the icon the catalogue names, if any. Else finds the sharpest of the site's icons: the ones its home page
+ * declares, /apple-touch-icon.png and /favicon.ico. The feed's own image only comes in when the site has none, or just a
+ * tiny favicon.
  *
  * @remarks When site_url is a deeper page that declares no icons, the site root is read too (one more request, and
  * only then). When the site can't be reached at all, the feed URL's own host is read instead. A failed read of
  * any page makes the search inconclusive, so a stored icon stays.
  * @param feed - The claimed feed.
  * @param shouldStop - Checked before each candidate.
+ * @param catalogueIcon - The icon URL the catalogue names for this feed.
  * @returns The icon, or null and whether the search proved the site has none.
  */
-async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean): Promise<IconSearch> {
+async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean, catalogueIcon?: string): Promise<IconSearch> {
     const fetchOptions = { timeoutMs: env.FEED_FETCH_TIMEOUT_MS, allowLoopback: env.FEED_ALLOW_LOOPBACK, userAgent: env.FEED_USER_AGENT };
+
+    if (catalogueIcon) {
+        const named = await sharpestIcon([catalogueIcon], fetchOptions, shouldStop);
+
+        // Out of reach for now: a stored icon stays, rather than the site's worse one for a week.
+        if (named.icon || (!named.conclusive && feed.iconHash))
+            return named;
+    }
+
     const site = feed.siteUrl ?? new URL(feed.url).origin;
     let conclusive = true;
     let isSiteUnreachable = false;
@@ -190,48 +200,53 @@ async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean): Promise<I
         declared = await readDeclared(feedOrigin);
     }
 
-    const candidates = [...new Set([...declared, URL.parse('/favicon.ico', iconSite)?.href, feed.imageUrl])];
-    const picked = await firstIcon(
-        candidates.filter((candidate) => candidate != null).slice(0, MAX_CANDIDATES),
-        fetchOptions,
-        shouldStop,
-    );
+    const wellKnown = ['/apple-touch-icon.png', '/favicon.ico'].map((path) => URL.parse(path, iconSite)?.href);
+    const candidates = [...new Set([...declared, ...wellKnown])].filter((candidate) => candidate != null);
+    let picked = await sharpestIcon(candidates, fetchOptions, shouldStop);
+
+    if (feed.imageUrl && (!picked.icon || picked.icon.side <= PIXEL_ART_MAX_SIDE)) {
+        const own = await sharpestIcon([feed.imageUrl], fetchOptions, shouldStop, picked.icon);
+
+        picked = { icon: own.icon, conclusive: picked.conclusive && own.conclusive };
+    }
 
     return { icon: picked.icon, conclusive: picked.icon !== null || (conclusive && picked.conclusive) };
 }
 
 /**
- * The first candidate prepareIcon accepts as a proper-size icon, else the first tiny favicon: a feed's own logo, often
- * a later candidate, beats a 16 px favicon.
+ * The first candidate at least as large as the icon we store, else the largest of them. It goes by the real size: what a
+ * page declares is often missing or wrong.
  *
- * @param urls - The candidates, best first.
+ * @param urls - The candidates, likely best first.
  * @param fetchOptions - How to fetch each.
  * @param shouldStop - Checked before each candidate.
+ * @param best - An icon found earlier, kept unless a candidate is larger.
  * @returns The icon or null, and whether every candidate was proved missing or unusable (not failed or skipped).
  */
-async function firstIcon(urls: string[], fetchOptions: FetchFeedOptions, shouldStop: () => boolean): Promise<IconSearch> {
-    let smallIcon: PreparedImage | null = null;
+async function sharpestIcon(urls: string[], fetchOptions: FetchFeedOptions, shouldStop: () => boolean, best: PreparedIcon | null = null): Promise<IconSearch> {
+    let icon = best;
     let conclusive = true;
 
     for (const url of urls) {
         if (shouldStop())
-            return { icon: smallIcon, conclusive: false };
+            return { icon, conclusive: false };
 
         try {
             const source = await fetchFeed(url, { ...fetchOptions, maxBytes: ICON_MAX_BYTES });
-            const icon = source.notModified ? null : await prepareIcon(source.bytes);
+            const candidate = source.notModified ? null : await prepareIcon(source.bytes);
 
-            if (icon && !icon.isPixelArt)
-                return { icon, conclusive: true };
+            if (candidate && candidate.side > (icon?.side ?? 0))
+                icon = candidate;
 
-            smallIcon ??= icon;
+            if (icon && icon.side >= ICON_SIZE)
+                break;
         } catch (err) {
             if (!(err instanceof HttpError && GONE_STATUSES.has(err.upstreamStatus ?? 0)))
                 conclusive = false;
         }
     }
 
-    return { icon: smallIcon, conclusive };
+    return { icon, conclusive };
 }
 
 /**
@@ -241,7 +256,7 @@ async function firstIcon(urls: string[], fetchOptions: FetchFeedOptions, shouldS
  * @param feedId - The feed.
  * @param icon - The prepared icon.
  */
-async function storeIcon(db: Database, feedId: string, icon: PreparedImage) {
+async function storeIcon(db: Database, feedId: string, icon: PreparedIcon) {
     await db.transaction(async (tx) => {
         await tx
             .insert(feedIcons)

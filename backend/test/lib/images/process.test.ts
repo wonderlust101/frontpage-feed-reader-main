@@ -165,6 +165,24 @@ describe('prepareIcon', () => {
         expect(await pixelAt(bytes, 1, 1)).toEqual([0x0a, 0x0a, 0x0a, 255]);
     });
 
+    test('a white disc with its own logo on it stays on paper', async () => {
+        const bytes = await iconBytes(svg(180, 180, '<circle cx="90" cy="90" r="90" fill="#ffffff"/><rect x="60" y="60" width="60" height="60" fill="#c03030"/>'));
+
+        expect((await pixelAt(bytes, 1, 1))[3]).toBe(0);
+    });
+
+    test('a plain white disc still goes on ink', async () => {
+        const bytes = await iconBytes(svg(180, 180, '<circle cx="90" cy="90" r="90" fill="#ffffff"/>'));
+
+        expect(await pixelAt(bytes, 1, 1)).toEqual([0x0a, 0x0a, 0x0a, 255]);
+    });
+
+    test('a small white mark with a colored accent still goes on ink', async () => {
+        const bytes = await iconBytes(svg(180, 180, '<rect x="30" y="60" width="120" height="60" fill="#ffffff"/><circle cx="135" cy="105" r="15" fill="#c03030"/>'));
+
+        expect(await pixelAt(bytes, 1, 1)).toEqual([0x0a, 0x0a, 0x0a, 255]);
+    });
+
     test('a dark mark on transparency stays on paper', async () => {
         const bytes = await iconBytes(svg(180, 180, '<circle cx="90" cy="90" r="45" fill="#000000"/>'));
 
@@ -203,15 +221,25 @@ describe('prepareIcon', () => {
         // 16 × 4 = 64 px, centred: the border is x 16–19, the square starts at x 20. An uneven 74 px scale starts it at 15.
         expect((await pixelAt(bytes, 18, 48))[3]).toBeLessThan(30);
         expect((await pixelAt(bytes, 21, 48))[3]).toBeGreaterThan(220);
-        expect(icon?.isPixelArt).toBe(true);
+        expect(icon?.side).toBe(16);
     });
 
-    test('a 64×64 icon is not pixel art', async () => {
-        expect((await prepareIcon(await solidPng(64, 64)))?.isPixelArt).toBeUndefined();
+    test('tells how large the icon file is: its shorter side, and no limit for an SVG', async () => {
+        expect((await prepareIcon(await solidPng(100, 64)))?.side).toBe(64);
+        expect((await prepareIcon(svg(24, 24, '<circle cx="12" cy="12" r="10"/>')))?.side).toBe(Infinity);
+    });
+
+    test('a blank white square is refused, as a stand-in for a missing icon', async () => {
+        expect(await prepareIcon(await solidPng(100, 100, '#ffffff'))).toBeNull();
     });
 
     test('an icon under 16×16 is refused', async () => {
         expect(await prepareIcon(await solidPng(15, 15))).toBeNull();
+    });
+
+    test('an icon with nothing visible in it is refused', async () => {
+        expect(await prepareIcon(await solidPng(64, 64, 'transparent'))).toBeNull();
+        expect(await prepareIcon(svg(64, 64, '<rect width="64" height="64" fill="none"/>'))).toBeNull();
     });
 
     test('a shape wider than 2:1 is refused', async () => {

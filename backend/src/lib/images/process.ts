@@ -7,8 +7,11 @@ export interface PreparedImage {
     bytes: Buffer;
     /** The first 16 hex characters of the SHA-256 of `bytes`. */
     hash: string;
-    /** An icon made from a small favicon (31 px or less): the icon search keeps looking for a proper-size one. */
-    isPixelArt?: boolean;
+}
+
+export interface PreparedIcon extends PreparedImage {
+    /** The shorter side of the icon file in pixels; Infinity for an SVG, sharp at any size. */
+    side: number;
 }
 
 interface OpenOptions {
@@ -37,6 +40,8 @@ interface SvgSize {
 interface IconMeasure {
     coverage: number;
     lightness: number;
+    /** The share of the mark that isn't light, so it shows on paper. */
+    drawn: number;
 }
 
 interface IconPlacement {
@@ -65,8 +70,9 @@ export const MAX_ANIMATION_FRAMES = 100;
 export const MAX_ANIMATION_TOTAL_PIXELS = 400_000_000;
 
 const ICON_MIN_SIDE = 16;
+
 // A raster icon smaller than this is a favicon drawn pixel by pixel; it is enlarged with nearest-neighbour scaling.
-const PIXEL_ART_MAX_SIDE = 31;
+export const PIXEL_ART_MAX_SIDE = 31;
 // Twice the icon size, so a small SVG is drawn sharp rather than scaled up.
 const ICON_SVG_MIN_SIDE = 192;
 const SVG_DEFAULT_DENSITY = 72;
@@ -80,6 +86,11 @@ const OPAQUE_ALPHA = 250;
 const SOLID_MIN_COVERAGE = 0.9;
 const SOLID_MAX_RATIO = 1.1;
 const LIGHT_MARK_MIN_LIGHTNESS = 0.8;
+// A light shape that covers this much of its box (a disc covers 0.79) and has this much drawn on it carries its own logo.
+const LIGHT_PLATE_MIN_COVERAGE = 0.6;
+const LIGHT_PLATE_MIN_DRAWN = 0.05;
+// WordPress answers /apple-touch-icon.png with a plain white square when a site has none.
+const BLANK_MIN_LIGHTNESS = 0.99;
 const INK = '#0a0a0a';
 const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
 const THUMBNAIL_WIDTH = 640;
@@ -100,12 +111,13 @@ sharp.concurrency(1);
  * Turns a site's icon file into the 96×96 WebP every feed shows.
  *
  * @remarks A full-bleed square fills the frame; any other shape sits 74 px inside it, on an ink square when the mark is
- * light. ICO files use their largest frame; a raster icon of 31 px or less is enlarged with hard pixel edges.
+ * light, unless it is a light plate with its own logo on it. ICO files use their largest frame; a raster icon of 31 px or
+ * less is enlarged with hard pixel edges.
  * @param source - The icon file's bytes (PNG, SVG, ICO, …).
- * @returns The WebP and its hash, or null when the bytes aren't an image, are under 16×16, wider or taller than 2:1,
- * or over 4 000 000 pixels.
+ * @returns The WebP and its hash, or null when the bytes aren't an image, show nothing (fully transparent, or a white
+ * square), are under 16×16, wider or taller than 2:1, or over 4 000 000 pixels.
  */
-export async function prepareIcon(source: Uint8Array): Promise<PreparedImage | null> {
+export async function prepareIcon(source: Uint8Array): Promise<PreparedIcon | null> {
     try {
         const openOptions = { maxPixels: ICON_MAX_PIXELS, animated: false, svgMinSide: ICON_SVG_MIN_SIDE };
         const { image, width, height, isVector } = await openImage(source, openOptions);
@@ -114,15 +126,26 @@ export async function prepareIcon(source: Uint8Array): Promise<PreparedImage | n
         if ((!isVector && Math.min(width, height) < ICON_MIN_SIDE) || ratio > ICON_MAX_RATIO)
             return null;
 
-        const { coverage, lightness } = await measureIcon(image.clone());
+        const measure = await measureIcon(image.clone());
+
+        if (!measure)
+            return null;
+
+        const { coverage, lightness, drawn } = measure;
         const isSolid = coverage >= SOLID_MIN_COVERAGE && ratio <= SOLID_MAX_RATIO;
+
+        if (isSolid && lightness >= BLANK_MIN_LIGHTNESS)
+            return null;
+
+        const isPlate = coverage >= LIGHT_PLATE_MIN_COVERAGE && drawn >= LIGHT_PLATE_MIN_DRAWN;
+        const isOnInk = !isSolid && !isPlate && lightness >= LIGHT_MARK_MIN_LIGHTNESS;
         const isPixelArt = !isVector && Math.min(width, height) <= PIXEL_ART_MAX_SIDE;
         // A whole-number scale keeps every source pixel the same size (16 px → 64 px, not an uneven 74).
         const scale = Math.floor(ICON_MARK_SIZE / Math.max(width, height));
         const pixelArt = isPixelArt ? { width: width * scale, height: height * scale } : null;
-        const bytes = await placeIcon(image, { isSolid, isOnInk: !isSolid && lightness >= LIGHT_MARK_MIN_LIGHTNESS, pixelArt });
+        const bytes = await placeIcon(image, { isSolid, isOnInk, pixelArt });
 
-        return { bytes, hash: createHash('sha256').update(bytes).digest('hex').slice(0, 16), ...(isPixelArt && { isPixelArt }) };
+        return { bytes, hash: createHash('sha256').update(bytes).digest('hex').slice(0, 16), side: isVector ? Infinity : Math.min(width, height) };
     } catch {
         return null;
     }
@@ -305,16 +328,18 @@ function startsWith(bytes: Uint8Array, signature: number[]): boolean {
 }
 
 /**
- * Reads an icon's pixels once at 96 px, for how much of the box is opaque and how light the mark is.
+ * Reads an icon's pixels once at 96 px, for how much of the box is opaque, how light the mark is and how much of it isn't.
  *
  * @param image - The icon's pipeline (a clone; it is consumed).
- * @returns The share of pixels with alpha ≥ 250, and the alpha-weighted luminance from 0 to 1.
+ * @returns The share of pixels with alpha ≥ 250, the alpha-weighted luminance from 0 to 1 and the alpha-weighted share
+ * that isn't light; null when every pixel is transparent.
  */
-async function measureIcon(image: Sharp): Promise<IconMeasure> {
+async function measureIcon(image: Sharp): Promise<IconMeasure | null> {
     const { data } = await image.resize(ICON_SIZE, ICON_SIZE, { fit: 'inside' }).ensureAlpha().raw().timeout(PROCESS_TIMEOUT).toBuffer({ resolveWithObject: true });
     let opaque = 0;
     let alphaSum = 0;
     let lightSum = 0;
+    let drawnSum = 0;
 
     for (let i = 0; i < data.length; i += 4) {
         const alpha = data[i + 3]!;
@@ -323,11 +348,14 @@ async function measureIcon(image: Sharp): Promise<IconMeasure> {
         if (alpha >= OPAQUE_ALPHA)
             opaque++;
 
+        if (luminance < LIGHT_MARK_MIN_LIGHTNESS)
+            drawnSum += alpha;
+
         alphaSum += alpha;
         lightSum += luminance * alpha;
     }
 
-    return { coverage: opaque / (data.length / 4), lightness: alphaSum ? lightSum / alphaSum : 0 };
+    return alphaSum === 0 ? null : { coverage: opaque / (data.length / 4), lightness: lightSum / alphaSum, drawn: drawnSum / alphaSum };
 }
 
 /**

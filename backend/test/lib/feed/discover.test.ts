@@ -88,6 +88,12 @@ describe('findIconLinks', () => {
         expect(findIconLinks(page('', '<link rel="icon" href="/b.png">'), PAGE)).toEqual([]);
     });
 
+    test('reads links between </head> and <body>, which browsers put in the head', () => {
+        const html = '<html><head><title>Blog</title></head><link rel="icon" href="/late.png"><body><link rel="icon" href="/b.png"></body></html>';
+
+        expect(findIconLinks(html, PAGE)).toEqual(['https://site.example/late.png']);
+    });
+
     test('drops javascript: and data: hrefs, and duplicates', () => {
         const links = '<link rel="icon" href="javascript:alert(1)"><link rel="icon" href="data:image/png;base64,AA"><link rel="icon" href="/a.png"><link rel="icon" href="/a.png">';
 

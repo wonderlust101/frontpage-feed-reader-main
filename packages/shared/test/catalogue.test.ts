@@ -39,6 +39,15 @@ describe('CATALOGUE', () => {
             expect(url.startsWith('https://')).toBe(true);
     });
 
+    test('icon URLs are https', () => {
+        const iconUrls = CATALOGUE.flatMap((category) => category.feeds.flatMap((feed) => feed.iconUrl ?? []));
+
+        expect(iconUrls.length).toBeGreaterThan(0);
+
+        for (const url of iconUrls)
+            expect(url.startsWith('https://')).toBe(true);
+    });
+
     test('presets are known colours and neighbours differ', () => {
         CATALOGUE.forEach((category, i) => {
             expect(PRESETS).toContain(category.preset);

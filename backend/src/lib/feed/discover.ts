@@ -416,7 +416,9 @@ function findDescription(value: unknown, depth: number): string | null {
  * // → ['https://a.example/f.png']
  */
 export function findIconLinks(html: string, pageUrl: string): string[] {
-    const headEnd = html.search(/<\/head\s*>|<body[\s>]/i);
+    // Browsers put links between </head> and <body> in the head too (Sportsnet's icons sit there).
+    const bodyStart = html.search(/<body[\s>]/i);
+    const headEnd = bodyStart === -1 ? html.search(/<\/head\s*>/i) : bodyStart;
     const head = headEnd === -1 ? html : html.slice(0, headEnd);
     let base = pageUrl;
     const icons: RankedIcon[] = [];

@@ -45,7 +45,7 @@ const CLAIM_MS = 2 * MINUTE_MS;
 /**
  * Starts refreshing stored feeds in the background: a burst now, then the next one `tickMs` after each burst ends, so
  * two bursts never overlap. Each burst refreshes every followed or starter feed due before the next burst, 5 at a
- * time, then looks for the icons of followed feeds not checked in 7 days.
+ * time, then looks for the icons of those feeds not checked in 7 days.
  *
  * @remarks Between bursts nothing touches the database, so Neon can scale to zero.
  * @param db - Database to refresh.
