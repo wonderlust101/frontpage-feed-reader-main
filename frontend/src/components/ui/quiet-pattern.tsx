@@ -1,7 +1,7 @@
 // An article's quiet pattern: seven soft shapes in its category's colour (the box's currentColor), or faint ink lines with no
 // colour, so a grey band never reads as a loading skeleton. Decorative only.
 
-import { quietShapes, type Shape } from '../quiet-pattern';
+import { quietShapes, type Shape } from '@/lib/quiet-pattern';
 
 // Drawn on a box this wide (the mock's card) and sliced to fit the real one, so it scales like a picture would.
 const WIDTH = 300;

@@ -1,9 +1,9 @@
 // QuietPattern: the article's shapes as SVG, at the mock's strengths in a colour or as faint ink lines with none.
 
-import { withDom } from '../../../helpers/dom';
+import { withDom } from '../../helpers/dom';
 import { render } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
-import { QuietPattern } from '../../../../src/features/items/components/quiet-pattern';
+import { QuietPattern } from '../../../src/components/ui/quiet-pattern';
 
 withDom();
 

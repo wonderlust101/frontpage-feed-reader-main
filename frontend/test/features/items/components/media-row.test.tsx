@@ -5,7 +5,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
 import type { ItemSummary } from '@frontpage/shared';
 import type { Route } from 'next';
-import { ItemPicture } from '../../../../src/features/items/components/item-picture';
+import { ItemPicture } from '../../../../src/components/ui/item-picture';
 import { MediaRow } from '../../../../src/features/items/components/media-row';
 import type { ArticleTarget } from '../../../../src/features/items/components/article-row';
 import { ReadDot } from '../../../../src/features/items/components/read-dot';
