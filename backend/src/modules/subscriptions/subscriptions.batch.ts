@@ -1,7 +1,7 @@
 // Each batch is one transaction that locks categories before subscriptions, and subscriptions in feed order, like every
 // other write, so two of them can't deadlock.
 
-import { and, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, notExists, or, sql } from 'drizzle-orm';
 import {
     MAX_SUBSCRIPTIONS,
     MAX_UNDO_ENTRIES,
@@ -56,11 +56,19 @@ export async function moveSubscriptions(db: Database, userId: string, { ids, cat
  * @param db - Database to write.
  * @param userId - The signed-in reader.
  * @param ids - The subscription ids.
+ * @param emptyCategoryIds - Categories to delete as well, for undoing a follow that made them: only those that are the
+ * reader's and hold no feed afterwards; any other id is skipped.
  * @returns What {@link restoreSubscriptions} needs to undo it (null past MAX_UNDO_ENTRIES feeds or marks).
  * @throws {NotFoundError} `subscription_not_found` (404), removing none, unless every id is the reader's.
  */
-export async function removeSubscriptions(db: Database, userId: string, ids: string[]): Promise<RemoveSubscriptionsResponse> {
+export async function removeSubscriptions(db: Database, userId: string, ids: string[], emptyCategoryIds: string[] = []): Promise<RemoveSubscriptionsResponse> {
     return db.transaction(async (tx) => {
+        const named = and(eq(categories.userId, userId), inArray(categories.id, emptyCategoryIds));
+
+        // Categories before subscriptions (the lock order); held, so no feed goes into one between the check and the delete.
+        if (emptyCategoryIds.length > 0)
+            await tx.select({ id: categories.id }).from(categories).where(named).orderBy(categories.id).for('update');
+
         const removed = await lockOwnSubscriptions(tx, userId, ids);
 
         await tx.delete(subscriptions).where(and(eq(subscriptions.userId, userId), inArray(subscriptions.id, ids)));
@@ -79,6 +87,12 @@ export async function removeSubscriptions(db: Database, userId: string, ids: str
             .delete(itemReadStates)
             .where(and(eq(itemReadStates.userId, userId), inArray(itemReadStates.itemId, feedItemIds)))
             .returning({ itemId: itemReadStates.itemId, isRead: itemReadStates.isRead });
+
+        if (emptyCategoryIds.length > 0) {
+            const feedsInside = tx.select({ id: subscriptions.id }).from(subscriptions).where(eq(subscriptions.categoryId, categories.id));
+
+            await tx.delete(categories).where(and(named, notExists(feedsInside)));
+        }
 
         const isTooLargeToUndo = removed.length > MAX_UNDO_ENTRIES || marks.length > MAX_UNDO_ENTRIES;
 

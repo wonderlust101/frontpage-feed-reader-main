@@ -40,6 +40,8 @@ export type CategoriesUndo = z.infer<typeof categoriesUndoBody>;
 
 export type SubscribeRequest = z.infer<typeof subscribeBody>;
 
+export type FollowCatalogueRequest = z.infer<typeof followCatalogueBody>;
+
 export type UpdateSubscriptionRequest = z.infer<typeof updateSubscriptionBody>;
 
 // Moves every listed subscription to one category (null = Uncategorized), or none of them.
@@ -166,6 +168,9 @@ const customTitle = z
 // A url that isn't a string becomes "", which parseFeedUrl answers with `invalid_url`.
 export const subscribeBody = requestBody({ url: z.string().catch(''), categoryId: uuid.nullable().optional() });
 
+// Feeds of the guest catalogue, all followed or none. An id sent twice counts once.
+export const followCatalogueBody = requestBody({ feedIds: z.array(uuid).min(1).max(200) });
+
 export const updateSubscriptionBody = requestBody({
     customTitle: customTitle.optional(),
     categoryId: uuid.nullable().optional(),
@@ -178,7 +183,8 @@ export const updateSubscriptionBody = requestBody({
 // `categoryId` is required here: null moves them to Uncategorized.
 export const moveSubscriptionsBody = requestBody({ ids: idList(MAX_SUBSCRIPTION_BATCH, 1), categoryId: uuid.nullable() });
 
-export const removeSubscriptionsBody = requestBody({ ids: idList(MAX_SUBSCRIPTION_BATCH, 1) });
+// `emptyCategoryIds`: the categories a follow made (at most the catalogue's 16), deleted too if they are left empty.
+export const removeSubscriptionsBody = requestBody({ ids: idList(MAX_SUBSCRIPTION_BATCH, 1), emptyCategoryIds: idList(16, 0).optional() });
 
 const removedSubscription = z.object({
     id: uuid,

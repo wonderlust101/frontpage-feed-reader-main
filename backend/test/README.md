@@ -2,14 +2,14 @@
 
 Tests use `bun:test` and run without a database server or network. Tests that need Postgres use `createTestDb()` (in-memory PGlite, built from the committed migrations); route tests run the real app on one with `startTestApp()` and sign in with `signUp()`. Run them from the repo root:
 
-| Command                                                                                            | What it runs                                                                                                                   |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `bun run test`                                                                                     | Every offline test (what CI runs)                                                                                              |
-| `bun run test:live`                                                                                | Only `live/`: hits the real curated feeds over the network                                                                     |
-| `RACE_TEST_DATABASE_URL=postgres://frontpage:frontpage@localhost:5432/frontpage bun run test:live` | Also runs the two-tab race tests (read state, batch lock order) against the local Docker Postgres (localhost only; never Neon) |
-| `bun run fixtures:feeds`                                                                           | Re-downloads the curated feed snapshots into `fixtures/feeds/curated/`                                                         |
-| `bun run fixtures:quality`                                                                         | Re-downloads the problem feeds listed in `fixtures/feeds/quality/feeds.json`                                                   |
-| `bun test test/quality/ --update-snapshots`                                                        | Rewrites the reader-text snapshot: read its diff first, it's what readers will see change                                      |
+| Command                                                                                            | What it runs                                                                                                                                      |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run test`                                                                                     | Every offline test (what CI runs)                                                                                                                 |
+| `bun run test:live`                                                                                | Only `live/`: hits the real curated feeds over the network                                                                                        |
+| `RACE_TEST_DATABASE_URL=postgres://frontpage:frontpage@localhost:5432/frontpage bun run test:live` | Also runs the two-tab race tests (read state, batch lock order, catalogue follows) against the local Docker Postgres (localhost only; never Neon) |
+| `bun run fixtures:feeds`                                                                           | Re-downloads the curated feed snapshots into `fixtures/feeds/curated/`                                                                            |
+| `bun run fixtures:quality`                                                                         | Re-downloads the problem feeds listed in `fixtures/feeds/quality/feeds.json`                                                                      |
+| `bun test test/quality/ --update-snapshots`                                                        | Rewrites the reader-text snapshot: read its diff first, it's what readers will see change                                                         |
 
 ## Layout
 
