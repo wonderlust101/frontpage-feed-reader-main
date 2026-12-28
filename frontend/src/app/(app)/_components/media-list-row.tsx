@@ -2,7 +2,7 @@
 // category's colour. Its inputs are plain strings and cached objects, so on the minute tick only changed rows draw again.
 
 import { memo } from 'react';
-import { ItemPicture } from '@/features/items/components/item-picture';
+import { ItemPicture } from '@/components/ui/item-picture';
 import { MediaRow } from '@/features/items/components/media-row';
 import { ReadDot } from '@/features/items/components/read-dot';
 import { useArticleRowActions } from '../_hooks/use-article-row-actions';

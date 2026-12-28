@@ -10,7 +10,7 @@ import { useIsApplePlatform } from '@/lib/hooks/use-is-apple-platform';
 import type { ShellCategory, ShellView } from '../nav-entries';
 import { NoResults } from './no-results';
 import { ResultList } from './result-list';
-import { buildResultGroups, type ResultOption, type SearchFn, type SearchSource, type ShellCommand } from './search-results';
+import { buildResultGroups, type DiscoverSearch, type ResultOption, type SearchFn, type SearchSource, type ShellCommand } from './search-results';
 
 // `bar` goes over the results (SearchLoadError); `lost` is what is missing, in words: "feeds".
 export interface SearchNotice { bar: ReactNode; lost: string }
@@ -21,6 +21,8 @@ interface SearchPaletteProps {
     categories: ShellCategory[];
     sources?: SearchSource[];
     search?: SearchFn;
+    // Discover's feeds and Add Feed from an address: a reader's only.
+    discover?: DiscoverSearch;
     // What of the reader's own couldn't be searched, while there is a query.
     notice?: SearchNotice;
     currentCategoryHref: string | null;
@@ -41,7 +43,7 @@ interface ScopeSelectProps {
     onChange: (scopeHref: string | null) => void;
 }
 
-export function SearchPalette({ commands = [], views, categories, sources = [], search, notice, currentCategoryHref, onJump }: SearchPaletteProps) {
+export function SearchPalette({ commands = [], views, categories, sources = [], search, discover, notice, currentCategoryHref, onJump }: SearchPaletteProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const router = useRouter();
@@ -54,7 +56,19 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
 
     const trimmedQuery = query.trim();
     const searchResults = search && trimmedQuery ? search(trimmedQuery, scopeHref) : null;
-    const groups = buildResultGroups({ query, commands, views, categories, sources, searchResults, scopeHref, currentCategoryHref });
+    const found = discover && trimmedQuery ? discover.find(trimmedQuery) : null;
+    const groups = buildResultGroups({
+        query,
+        commands: found?.address ? [found.address, ...commands] : commands,
+        views,
+        categories,
+        sources,
+        // None of them is in one of the reader's categories.
+        discover: scopeHref ? [] : found?.feeds,
+        searchResults,
+        scopeHref,
+        currentCategoryHref,
+    });
     const options = groups.flatMap((group) => group.options);
 
     // The list can shrink under a kept index (a new scope), so the active row is clamped to it.
@@ -125,7 +139,7 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
         if (event.key !== 'Tab' || event.nativeEvent.isComposing)
             return;
 
-        const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('input, select, button')).filter(
+        const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('input, select, button, a[href]')).filter(
             (control) => !control.closest('[inert]') && control.checkVisibility?.() !== false,
         );
         const first = controls[0];
@@ -175,9 +189,12 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
                                 onChange={(event) => {
                                     setQuery(event.target.value);
                                     setActiveIndex(0);
+
+                                    if (event.target.value.trim())
+                                        discover?.want();
                                 }}
                                 onKeyDown={moveOrOpen}
-                                placeholder="Views, categories, feeds"
+                                placeholder={discover ? 'Views, categories, feeds, topics' : 'Views, categories, feeds'}
                                 className="palette-input h-16 min-w-0 flex-1 bg-transparent placeholder:text-muted max-sm:h-10"
                             />
                         </span>
@@ -209,13 +226,17 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
                                 ))}
                             </ul>
                         ) : (
-                            <NoResults
-                                query={trimmedQuery}
-                                scopeHref={scopeHref}
-                                canSearchArticles={Boolean(search)}
-                                notSearched={notice?.lost}
-                                onSearchEverywhere={() => setScopeHref(null)}
-                            />
+                            // Not before Discover's feeds have come: they may hold the match.
+                            (scopeHref || !found?.isLoading) && (
+                                <NoResults
+                                    query={trimmedQuery}
+                                    scopeHref={scopeHref}
+                                    canSearchArticles={Boolean(search)}
+                                    notSearched={notice?.lost}
+                                    onSearchEverywhere={() => setScopeHref(null)}
+                                    onBrowseDiscover={discover ? () => dialogRef.current?.close() : undefined}
+                                />
+                            )
                         )}
                     </div>
                     <PaletteFooter />

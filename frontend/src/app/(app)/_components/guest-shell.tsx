@@ -28,6 +28,7 @@ import { GUEST_SOURCE } from '../_lib/guest-source';
 import { LibrarySourceContext } from '../_lib/library-source';
 import { ListRefreshContext } from '../_lib/list-refresh';
 import { ReaderNavStoreProvider } from '../_lib/reader-nav-store';
+import { READER_SECTIONS } from '../_lib/shell-sections';
 import { LayoutActionsContext, ReadActionsContext } from '../_lib/shared-library';
 import { UnreadCountContext } from '../_lib/unread-count';
 
@@ -137,6 +138,7 @@ function GuestShellContent({ sections, previews, sources, account, headerEnd, ch
                         <AppShell
                             homeHref={READER_HOME}
                             sections={sections}
+                            tabRoom={READER_SECTIONS}
                             previews={previews}
                             categories={shellCategories}
                             sources={feedSources ?? sources}

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Glob } from 'bun';
 import { join } from 'node:path';
-import { SHELL_SECTIONS } from '@/app/(app)/_components/shell-fallback';
+import { READER_SECTIONS } from '@/app/(app)/_lib/shell-sections';
 import { buildResultGroups } from '@/components/app-shell/search/search-results';
 import { HOME_NAME, inList } from '@/lib/home-name';
 
@@ -10,7 +10,7 @@ const SRC = join(import.meta.dir, '../../src/');
 function search(query: string) {
     const nothing = { commands: [], categories: [], sources: [], searchResults: null, scopeHref: null, currentCategoryHref: null };
 
-    return buildResultGroups({ ...nothing, query, views: SHELL_SECTIONS })
+    return buildResultGroups({ ...nothing, query, views: READER_SECTIONS })
         .flatMap((group) => group.options.map((option) => option.title));
 }
 

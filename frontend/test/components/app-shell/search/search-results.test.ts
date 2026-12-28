@@ -139,3 +139,13 @@ describe('buildResultGroups', () => {
         expect(groups[0]?.options.find((option) => option.title === 'Uncategorized')?.lead).toEqual({ icon: 'empty-inbox' });
     });
 });
+
+describe('buildResultGroups with Discover’s feeds', () => {
+    test('they come last, after the reader’s own feeds, in the order given', () => {
+        const discover = [{ href: '/discover?feed=css-weekly' as const, name: 'Zed CSS', detail: 'Design' }, { href: '/discover?feed=a' as const, name: 'A CSS', detail: 'Frontend' }];
+        const groups = build({ query: 'css', discover });
+
+        expect(titles(groups).slice(-2)).toEqual([['Feeds', ['CSS-Tricks', 'CSS Weekly']], ['On Discover', ['Zed CSS', 'A CSS']]]);
+        expect(groups.at(-1)?.options.map((option) => option.index)).toEqual([2, 3]);
+    });
+});

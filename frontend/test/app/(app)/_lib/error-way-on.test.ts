@@ -34,6 +34,10 @@ describe('errorWayOn', () => {
         expect(errorWayOn('/settings/reading')).toEqual({ kind: 'page', href: '/settings', label: 'Go to Settings' } satisfies ErrorWayOn);
     });
 
+    test('Discover goes to All Items', () => {
+        expect(errorWayOn('/discover')).toEqual(ALL_ITEMS);
+    });
+
     test('a trailing slash reads the same', () => {
         expect(errorWayOn('/all/')).toBeNull();
         expect(errorWayOn('/category/cat-1/')).toEqual(ALL_ITEMS);

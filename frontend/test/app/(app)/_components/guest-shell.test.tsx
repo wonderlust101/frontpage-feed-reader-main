@@ -480,6 +480,21 @@ describe('GuestShell', () => {
         expect(navigations.at(-1)).toBe(`/feed/${FEED_B.id}`);
     });
 
+    test('the palette offers a guest neither Discover’s feeds nor Add Feed from an address', async () => {
+        api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
+        await renderGuest();
+
+        act(() => void fireEvent.keyDown(window, { key: 'k', ctrlKey: true }));
+
+        for (const value of ['minimalist', 'nngroup.com']) {
+            fireEvent.change(screen.getByRole('combobox', { name: 'Search and Jump' }), { target: { value } });
+            expect(screen.queryByRole('group', { name: 'On Discover' }) === null).toBe(true);
+            expect(screen.queryByRole('option', { name: /^Add Feed from/ }) === null).toBe(true);
+        }
+
+        expect(api.requests.map((request) => request.path)).not.toContain('/api/guest/feeds');
+    });
+
     test('after /signed-out, says once that the visitor was signed out, with Sign in back to this page', async () => {
         sessionStorage.setItem('frontpage-signed-out', '1');
         path.name = '/category/world-news';

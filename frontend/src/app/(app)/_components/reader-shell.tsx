@@ -16,6 +16,7 @@ import type { RailPlace } from '@/components/app-shell/nav-entries';
 import { NavRow } from '@/components/app-shell/nav-row';
 import { DRAG_KIT } from '@/components/app-shell/arrange/drag-kit';
 import { ShellCategoryList, type RowExpansion, type RowRename } from '@/components/app-shell/category-list/category-list';
+import { ShellToastHost } from '@/components/app-shell/shell-toast';
 import { SettingsNav } from '@/components/app-shell/sidebar/settings-nav';
 import { Icon } from '@/components/ui/icon';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
@@ -25,13 +26,13 @@ import { leastUsedField } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, type SidebarSort } from '@/features/categories/sidebar-sort';
 import type { ItemScope } from '@/features/items/items-query';
 import { SortMenu } from '@/features/categories/components/sort-menu';
-import { CHANGE_EMAIL_HREF, CHANGE_PASSWORD_HREF, DELETE_ACCOUNT_HREF, isSettingsPath, READER_HOME, readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
+import { CHANGE_EMAIL_HREF, CHANGE_PASSWORD_HREF, DELETE_ACCOUNT_HREF, DISCOVER_PAGE, isDiscoverPath, isSettingsPath, READER_HOME, readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
 import { addFeedCommand, AddFeedButton, AddFeedContext, AddFeedDialog, type AddFeedOptions, type OpenAddFeed } from './add-feed';
 import type { AddedFeed } from './add-feed-dialog';
 import { ArrangeTip } from './arrange-tip';
+import { FrontPageNews } from './front-page-news';
 import { ReaderProviders } from './reader-providers';
 import { ReaderSession, type ReaderLists } from './reader-session';
-import { SHELL_SECTIONS } from './shell-fallback';
 import { ShellFeedback } from './shell-feedback';
 import { CategoriesLoadError, FeedsLoadError, notSearched } from './shell-load-errors';
 import { SidebarDialogs } from './sidebar-dialogs';
@@ -43,7 +44,9 @@ import { replaceFeed, type FeedReplace } from '../_lib/replace-feed';
 import { backTarget, SettingsBackContext } from '../_lib/settings-back';
 import { SETTINGS_PLACES, SETTINGS_RAIL } from '../_lib/settings-places';
 import { SETTINGS_SECTIONS, settingsSectionAt } from '../_lib/settings-sections';
+import { READER_SECTIONS } from '../_lib/shell-sections';
 import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
+import { useDiscoverSearch } from '../_hooks/use-discover-search';
 import { useKeepsUncategorized } from '../_hooks/use-keeps-uncategorized';
 import { useOpenFresh } from '../_hooks/use-open-fresh';
 import { usePageLayout } from '../_hooks/use-page-layout';
@@ -67,6 +70,9 @@ interface ReaderShellProps {
     children: ReactNode;
 }
 
+// With what was followed on Discover, on the front page's tab.
+const SECTIONS = READER_SECTIONS.map((section) => (section.href === READER_HOME ? { ...section, sticker: <FrontPageNews /> } : section));
+
 // `key`: a new one on each open, so the dialog starts afresh.
 interface AddFeedOpen extends AddFeedOptions {
     key: number;
@@ -84,9 +90,11 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 <FeedbackProvider>
                     <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
                         <ReaderNavStoreProvider>
-                            <ReaderShellContent account={account} readerKey={initial.readerKey}>
-                                {children}
-                            </ReaderShellContent>
+                            <ShellToastHost>
+                                <ReaderShellContent account={account} readerKey={initial.readerKey}>
+                                    {children}
+                                </ReaderShellContent>
+                            </ShellToastHost>
                         </ReaderNavStoreProvider>
                     </SidebarStoreProvider>
                 </FeedbackProvider>
@@ -128,6 +136,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     // The add-feed dialog, while open: a new key each time, so it opens fresh.
     const [addFeed, setAddFeed] = useState<AddFeedOpen | null>(null);
     const openAddFeed: OpenAddFeed = (options) => setAddFeed((open) => ({ key: (open?.key ?? 0) + 1, ...options }));
+    const discover = useDiscoverSearch(openAddFeed, library.subscriptions.state.subscriptions.map((feed) => feed.feedId));
     // Ctrl K sets the layout of the list on screen, or of the list an open article is in.
     const listScope = usePathScope(pathname);
     const { pageName: listName, ...listLayout } = usePageLayout(listScope ?? { kind: 'all' });
@@ -182,7 +191,8 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     function afterJump(href: string) {
         openFresh(href);
 
-        if (href !== CHANGE_EMAIL_HREF && href !== CHANGE_PASSWORD_HREF && href !== DELETE_ACCOUNT_HREF)
+        // Discover puts the focus on the card's Follow itself.
+        if (href !== CHANGE_EMAIL_HREF && href !== CHANGE_PASSWORD_HREF && href !== DELETE_ACCOUNT_HREF && !href.startsWith(`${DISCOVER_PAGE}?`))
             focusPageHeading({ href });
     }
 
@@ -311,7 +321,8 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                         <div className="contents" onClick={onLinkClick}>
                             <AppShell
                                 homeHref={READER_HOME}
-                                sections={SHELL_SECTIONS}
+                                sections={SECTIONS}
+                                placeSidebar={(sidebar) => !isDiscoverPath(pathname) && sidebar}
                                 categories={shellCategories}
                                 pinned={shellPinned}
                                 account={account}
@@ -352,6 +363,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                                 sources={feedSearchSources(feeds, state.categories)}
                                 searchNotice={notSearched(library)}
                                 commands={commands}
+                                discover={discover}
                                 onJump={afterJump}
                                 feedback={<ShellFeedback />}
                             >

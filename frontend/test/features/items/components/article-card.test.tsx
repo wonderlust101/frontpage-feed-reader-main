@@ -8,7 +8,7 @@ import type { ItemSummary } from '@frontpage/shared';
 import type { Route } from 'next';
 import { ArticleCard } from '../../../../src/features/items/components/article-card';
 import type { ArticleTarget } from '../../../../src/features/items/components/article-row';
-import { ItemPicture } from '../../../../src/features/items/components/item-picture';
+import { ItemPicture } from '../../../../src/components/ui/item-picture';
 import { ReadDot } from '../../../../src/features/items/components/read-dot';
 import type { RowTime } from '../../../../src/features/items/day-groups';
 

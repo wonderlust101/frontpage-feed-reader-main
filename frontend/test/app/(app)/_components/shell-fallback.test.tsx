@@ -6,7 +6,7 @@ import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { ShellFallback } from '../../../../src/app/(app)/_components/shell-fallback';
+import { DISCOVER_MARK_SCRIPT, ShellFallback } from '../../../../src/app/(app)/_components/shell-fallback';
 
 withDom();
 
@@ -24,6 +24,48 @@ describe('ShellFallback', () => {
         expect(within(firstRow).getAllByRole('button').length).toBe(1);
         within(firstRow).getByRole('button', { name: 'Sidebar' });
         expect(screen.queryAllByRole('link', { name: /sign in|create account|settings/i, hidden: true }).length).toBe(0);
+    });
+
+    test('keeps the section tabs\' room, unseen and out of reach', () => {
+        render(<ShellFallback />);
+
+        const room = document.querySelector('[data-tab-room]') as HTMLElement;
+
+        expect([...room.children].map((tab) => tab.textContent)).toEqual(['Front Page', 'Discover']);
+        expect(room.classList.contains('invisible')).toBe(true);
+        expect(room.getAttribute('aria-hidden')).toBe('true');
+        expect(room.querySelectorAll('a, button').length).toBe(0);
+        expect(screen.queryByRole('navigation', { name: 'Sections' })).toBeNull();
+    });
+
+    // An article's first HTML doesn't know its path, so there the browser marks it.
+    test.each([['/discover/nasa/x7Kp2mQa', true], ['/discover', true], ['/discovery', false], ['/feed/nasa/x7Kp2mQa', false]])('before the server knows the path, %s is marked by the browser: %p', (pathname, isMarked) => {
+        const dataset: Record<string, string> = {};
+
+        new Function('location', 'document', DISCOVER_MARK_SCRIPT)({ pathname }, { currentScript: { dataset } });
+
+        expect('onDiscover' in dataset).toBe(isMarked);
+    });
+
+    // The class hides it (a style sheet, which happy-dom doesn't load) once the mark stands before it.
+    test('on Discover alone the sidebar is hidden from the start', () => {
+        const isHidden = () => {
+            const place = screen.getByRole('complementary', { name: 'Sidebar' }).parentElement!;
+
+            return place.classList.contains('[[data-on-discover]~&]:hidden') && place.matches('[data-on-discover] ~ *');
+        };
+
+        path.name = '/discover';
+
+        const { unmount } = render(<ShellFallback />);
+
+        expect(isHidden()).toBe(true);
+        unmount();
+
+        path.name = '/all';
+        render(<ShellFallback />);
+
+        expect(isHidden()).toBe(false);
     });
 
     test('on a Settings page the sidebar is already Settings\' with its way back to All Items', () => {

@@ -16,6 +16,12 @@ export interface SearchSource { href: Route; name: string; detail: string; categ
 
 export type SearchFn = (query: string, categoryHref: string | null) => SearchResults;
 
+// What search finds beyond the reader's own: the shell reads it once `want` says something is typed.
+export interface DiscoverSearch {
+    want: () => void;
+    find: (query: string) => { address?: ShellCommand; feeds: Omit<SearchSource, 'categoryHref'>[]; isLoading: boolean };
+}
+
 // Something to do rather than somewhere to go (Add feed): run from the palette, which closes first. Its group already says
 // "Actions", so it has a second line only when that says something (`detail`).
 export interface ShellCommand { label: string; icon: IconName; detail?: string; keywords?: string[]; run: () => void }
@@ -42,13 +48,16 @@ interface ResultInput {
     views: ShellView[];
     categories: ShellCategory[];
     sources: SearchSource[];
+    discover?: Omit<SearchSource, 'categoryHref'>[];
     searchResults: SearchResults | null;
     scopeHref: string | null;
     currentCategoryHref: string | null;
 }
 
 // Groups with no options are left out. `searchResults` (from the shell's `search`) replaces the plain `sources` list when given.
-export function buildResultGroups({ query, commands, views, categories, sources, searchResults, scopeHref, currentCategoryHref }: ResultInput): ResultGroup[] {
+export function buildResultGroups(input: ResultInput): ResultGroup[] {
+    const { query, commands, views, categories, sources, discover = [], searchResults, scopeHref, currentCategoryHref } = input;
+
     const needle = query.trim().toLowerCase();
 
     const commandOptions: UnnumberedOption[] = commands
@@ -92,12 +101,7 @@ export function buildResultGroups({ query, commands, views, categories, sources,
     // The current category's sources come first; the sort is stable, so the rest keep their order.
     const sourceOptions: UnnumberedOption[] = [...matchedSources]
         .sort((a, b) => Number(b.categoryHref === currentCategoryHref) - Number(a.categoryHref === currentCategoryHref))
-        .map((source) => ({
-            href: source.href,
-            title: source.name,
-            detail: source.detail,
-            lead: source.color ? { tile: feedInitial(source.name), color: source.color, iconUrl: source.iconUrl } : { initial: source.name.charAt(0) },
-        }));
+        .map(sourceOption);
 
     const unnumbered = [
         { label: 'Actions', options: commandOptions },
@@ -105,6 +109,7 @@ export function buildResultGroups({ query, commands, views, categories, sources,
         { label: 'Go To', options: [...viewOptions.filter((option) => !option.locked), ...categoryOptions, ...viewOptions.filter((option) => option.locked)] },
         { label: 'Articles', options: articleOptions },
         { label: 'Feeds', options: sourceOptions },
+        { label: 'On Discover', options: discover.map(sourceOption) },
     ];
 
     let nextIndex = 0;
@@ -120,4 +125,13 @@ export function buildResultGroups({ query, commands, views, categories, sources,
     }
 
     return groups;
+}
+
+function sourceOption(source: Omit<SearchSource, 'categoryHref'>): UnnumberedOption {
+    return {
+        href: source.href,
+        title: source.name,
+        detail: source.detail,
+        lead: source.color ? { tile: feedInitial(source.name), color: source.color, iconUrl: source.iconUrl } : { initial: source.name.charAt(0) },
+    };
 }

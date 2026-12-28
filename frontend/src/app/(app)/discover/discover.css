@@ -1,0 +1,1392 @@
+/* Discover (app/(app)/discover). How many feeds a category starts with goes by the room its moods have (the `discover` container): */
+/* the list of categories stands beside them from lg. It is measured in em, so large text gets fewer feeds side by side. A wide page */
+/* shows more feeds; words and pictures stay as big. */
+@layer components {
+    .discover {
+        /* Pictures and stickers are edged in ink on light and in paper on dark, as Settings' sheet is. */
+        --discover-edge: light-dark(var(--color-on-field), var(--color-paper));
+    }
+
+    /* Focus scrolled into view clears the header (WCAG 2.4.11), and below lg the row of categories under it. */
+    .discover :is(a, button) {
+        scroll-margin-top: calc(var(--shell-header-h) + 1rem);
+    }
+
+    .discover-panel {
+        scroll-margin-top: calc(var(--shell-header-h) + 1.25rem);
+    }
+
+    @media (width < 64rem) {
+        .discover :is(a, button) {
+            scroll-margin-top: calc(var(--shell-header-h) + 4.75rem);
+        }
+
+        .discover-panel {
+            scroll-margin-top: calc(var(--shell-header-h) + 4.25rem);
+        }
+    }
+
+    .discover-moods {
+        container: discover / inline-size;
+    }
+
+    /* The list of categories, where the sidebar stands: level with the page's title where there is room, higher on a shorter */
+    /* screen, and scrolling inside itself when even that is too little. Bigger stickers on a taller one. */
+    .discover-stops {
+        --row: max(2.1875rem, calc(var(--text-story) * 1.5));
+        --dot: 1.75rem;
+        --between: 0.5rem;
+        --name: max(1.75rem, calc(var(--text-story) * 1.5));
+        --tall: 50rem;
+
+        position: sticky;
+        top: var(--shell-header-h);
+        display: flex;
+        flex-direction: column;
+        align-self: flex-start;
+        height: calc(100svh - var(--shell-header-h));
+        padding: clamp(0.75rem, 100svh - var(--shell-header-h) - var(--tall) - 0.75rem, 3rem) 0 0.75rem 1rem;
+    }
+
+    @media (height >= 67rem) {
+        .discover-stops {
+            --row: max(2.625rem, calc(var(--text-story) * 1.5));
+            --dot: 2rem;
+            --between: 0.75rem;
+            --name: max(2rem, calc(var(--text-story) * 1.5));
+            --tall: 60rem;
+        }
+    }
+
+    @media (pointer: coarse) {
+        .discover-stops {
+            --row: 2.75rem;
+        }
+    }
+
+    .discover-list {
+        flex: 0 1 auto;
+        overflow-y: auto;
+        min-height: 0;
+        padding: 0.875rem 1rem;
+        border: 1px solid var(--color-edge);
+        border-radius: 18px;
+        background: var(--color-ground);
+        scrollbar-width: none;
+    }
+
+    .discover-list-mood + .discover-list-mood {
+        margin-top: var(--between);
+    }
+
+    .discover-list-name {
+        position: relative;
+        margin-left: calc(var(--dot) + 1rem);
+        font-family: var(--font-display);
+        font-size: calc(var(--text-story) * 1.0625);
+        font-weight: 700;
+        line-height: var(--name);
+        letter-spacing: -0.01em;
+    }
+
+    .discover-list li {
+        position: relative;
+    }
+
+    /* The line runs through the middle of every sticker, a piece at a time: from the stop above to this one's middle, and on to */
+    /* the next. Dashed where the reader hasn't been, solid between two they have. */
+    .discover-list li::before,
+    .discover-list li::after,
+    .discover-list-name::before {
+        --way: color-mix(in oklab, var(--color-ink) 45%, transparent);
+
+        position: absolute;
+        left: calc(var(--dot) / 2 - 1px);
+        width: 2px;
+        background: repeating-linear-gradient(var(--way) 0 5px, transparent 5px 9px);
+        content: '';
+        forced-color-adjust: none;
+    }
+
+    .discover-list li::before {
+        top: 0;
+        bottom: 50%;
+    }
+
+    .discover-list li::after {
+        top: 50%;
+        bottom: 0;
+    }
+
+    .discover-list-name::before {
+        top: calc(var(--between) * -1);
+        bottom: 0;
+        left: calc(var(--dot) / -2 - 1rem - 1px);
+    }
+
+    .discover-list li[data-joined]::before,
+    .discover-list li[data-next-joined]::after,
+    .discover-list-name[data-joined]::before {
+        background: var(--color-ink);
+    }
+
+    .discover-list-mood:first-child > .discover-list-name::before,
+    .discover-list-mood:first-child li:first-child::before,
+    .discover-list-mood:last-child li:last-child::after {
+        content: none;
+    }
+
+    .discover-stop {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        width: fit-content;
+        min-height: var(--row);
+        padding-right: 0.75rem;
+        border-radius: var(--radius-toggle);
+        color: var(--color-ink-2);
+        font-size: var(--text-story);
+
+        &[data-current] {
+            color: var(--color-ink);
+            font-weight: 700;
+        }
+    }
+
+    /* A category's spot: empty and dashed, until the reader gets there and its sticker is pressed on. One move, always from how */
+    /* it looks right now, that never fades: it can be cut short, and nothing flashes while the page scrolls by. */
+    .discover-stop-sticker {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: var(--dot);
+        height: var(--dot);
+        border: 2px dashed color-mix(in oklab, var(--color-ink) 62%, transparent);
+        border-radius: 50%;
+        background: var(--color-ground);
+        color: var(--color-ink-2);
+        rotate: var(--tilt);
+        forced-color-adjust: none;
+
+        & > svg {
+            width: 50%;
+            height: 50%;
+        }
+
+        [data-pressed] > & {
+            border: 2px solid var(--discover-edge);
+            background: var(--mood);
+            color: var(--color-on-field);
+        }
+    }
+
+    .discover-stop > .discover-stop-sticker {
+        scale: 0.88;
+        transition:
+            background-color 150ms,
+            scale 420ms var(--spring-press),
+            translate 150ms var(--ease-out),
+            box-shadow 150ms var(--ease-out);
+    }
+
+    .discover-stop[data-pressed] > .discover-stop-sticker {
+        scale: 1;
+    }
+
+    .discover-stop[data-current] > .discover-stop-sticker {
+        z-index: 2;
+        box-shadow: var(--shadow-slab);
+        scale: 1.14;
+    }
+
+    @media (hover: hover) {
+        .discover-stop:hover > .discover-stop-sticker {
+            box-shadow: var(--shadow-slab);
+            translate: -1px -1px;
+        }
+
+        .discover-stop:hover > .discover-stop-name {
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+    }
+
+    .discover-check {
+        position: absolute;
+        right: -0.4375rem;
+        bottom: -0.3125rem;
+        display: grid;
+        place-items: center;
+        width: 1rem;
+        height: 1rem;
+        border: 1.5px solid var(--color-on-field);
+        border-radius: 50%;
+        background: var(--color-field-lemon);
+        color: var(--color-on-field);
+
+        & > svg {
+            width: 80%;
+            height: 80%;
+        }
+    }
+
+    /* Below lg: the app's capsules in a row that stays under the header. */
+    .discover-strip {
+        --dot: 2rem;
+
+        position: sticky;
+        z-index: 12;
+        top: var(--shell-header-h);
+        display: none;
+        gap: 0.5rem;
+        margin: 0.75rem calc(var(--gutter) * -1) 0;
+        padding: 0.5rem var(--gutter);
+        overflow-x: auto;
+        border-bottom: 1px solid var(--color-edge);
+        background: var(--color-workspace);
+        overscroll-behavior-x: contain;
+        scroll-padding-inline: var(--gutter) 4rem;
+        scrollbar-width: none;
+    }
+
+    @media (width < 64rem) {
+        .discover-strip {
+            display: flex;
+        }
+    }
+
+    @media (width < 40rem) {
+        .discover-strip {
+            margin-top: 0.625rem;
+        }
+    }
+
+    .discover-capsule {
+        position: relative;
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+        padding: 0 0.875rem 0 0.3125rem;
+        border: 1.5px solid var(--color-control-edge);
+        border-radius: 999px;
+        background: var(--color-control-fill);
+        font-size: calc(var(--text-story) * 0.875);
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+        transition:
+            background-color 200ms var(--ease-out),
+            border-color 200ms var(--ease-out),
+            scale 150ms var(--ease-out);
+
+        &:active {
+            scale: 0.97;
+        }
+
+        & > .discover-stop-sticker {
+            background: var(--color-workspace);
+            rotate: calc(var(--tilt) * 0.5);
+        }
+
+        &[data-pressed] > .discover-stop-sticker {
+            background: var(--mood);
+        }
+
+        &[aria-current] {
+            border-color: var(--color-on-field);
+            background: var(--mood);
+            color: var(--color-on-field);
+        }
+
+        &[aria-current] > .discover-stop-sticker {
+            border-color: var(--color-on-field);
+            background: var(--color-paper);
+        }
+
+        & .discover-check {
+            right: -0.375rem;
+            bottom: -0.25rem;
+            width: 0.9375rem;
+            height: 0.9375rem;
+        }
+    }
+
+    /* Forced colors take a fill away, so the current one keeps a second sign. */
+    @media (forced-colors: active) {
+        .discover-stop[data-current] {
+            text-decoration: underline;
+        }
+
+        .discover-capsule[aria-current] {
+            outline: 3px solid Highlight;
+        }
+    }
+
+    /* A mood. */
+    .discover-mood {
+        padding-bottom: 1rem;
+    }
+
+    .discover-mood + .discover-mood {
+        margin-top: 2rem;
+        border-top: 1.5px solid var(--color-rule);
+    }
+
+    .discover-opener {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 1rem;
+        padding: 1.75rem 0 1rem;
+    }
+
+    .discover-mood-name {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.625rem;
+        overflow-wrap: anywhere;
+        font-family: var(--font-display);
+        font-size: calc(var(--text-story) * 1.5);
+        font-weight: 700;
+        line-height: 1.15;
+        letter-spacing: -0.015em;
+    }
+
+    .discover-mood-sticker,
+    .discover-end-sticker {
+        display: grid;
+        flex: none;
+        place-items: center;
+        border: 2px solid var(--discover-edge);
+        border-radius: 50%;
+        color: var(--color-on-field);
+        forced-color-adjust: none;
+    }
+
+    .discover-mood-sticker {
+        width: 2.25rem;
+        height: 2.25rem;
+        rotate: -4deg;
+    }
+
+    .discover-end-sticker {
+        width: 3.25rem;
+        height: 3.25rem;
+        rotate: -2.7deg;
+    }
+
+    .discover-end-sticker:nth-child(3n + 1) {
+        rotate: 3.6deg;
+    }
+
+    .discover-end-sticker + .discover-end-sticker {
+        margin-left: -0.625rem;
+    }
+
+    :is(.discover-mood-sticker, .discover-end-sticker, .discover-sticker) svg {
+        width: 50%;
+        height: 50%;
+    }
+
+    @media (width < 40rem) {
+        .discover-mood:first-of-type > .discover-opener {
+            padding-top: 0.875rem;
+        }
+    }
+
+    @media (width < 22.5rem) {
+        .discover-mood-name {
+            gap: 0.5rem;
+            font-size: calc(var(--text-story) * 1.375);
+        }
+    }
+
+    .discover-end {
+        display: grid;
+        justify-items: center;
+        gap: 0.875rem;
+        margin-top: 0.75rem;
+        padding: 3rem 0 2rem;
+        border-top: 1.5px solid var(--color-rule);
+        text-align: center;
+    }
+
+    /* A category: a panel with its sticker over the corner. */
+    .discover-panel {
+        position: relative;
+        margin-top: 2.25rem;
+        padding: 0.75rem 1.125rem 1.125rem;
+        border: 1px solid var(--color-edge);
+        border-radius: 18px;
+        background: var(--color-ground);
+    }
+
+    .discover-panel:first-child {
+        margin-top: 0.5rem;
+    }
+
+    /* Where a long name leaves no room for the button (a narrow phone, large text), the button takes the next line. */
+    .discover-panel-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 0.75rem;
+        min-height: 2.75rem;
+        padding-left: 3.375rem;
+    }
+
+    .discover-sticker {
+        position: absolute;
+        top: -0.75rem;
+        left: -0.5rem;
+        display: grid;
+        place-items: center;
+        width: 3.5rem;
+        height: 3.5rem;
+        border: 2.5px solid var(--discover-edge);
+        border-radius: 50%;
+        background: var(--color-paper);
+        color: var(--color-on-field);
+        box-shadow: var(--shadow-slab);
+        rotate: -7deg;
+        transition: background-color 220ms;
+        forced-color-adjust: none;
+    }
+
+    /* In its mood's color while the category is being read. */
+    .discover-panel[data-current] .discover-sticker {
+        background: var(--mood);
+    }
+
+    .discover-panel-name {
+        /* Its longest word keeps the button off its line where they don't both fit; alone on a line, a word may break. */
+        flex: 1 1 min-content;
+        min-width: 0;
+        max-width: 100%;
+        font-family: var(--font-display);
+        font-size: calc(var(--text-story) * 1.375);
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+        overflow-wrap: break-word;
+    }
+
+    .discover-panel-name:focus-visible > span {
+        border-radius: 4px;
+        outline: 2.5px solid var(--color-ink);
+        outline-offset: 4px;
+    }
+
+    .discover-unfold,
+    .discover-count {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 0.375rem;
+        min-height: 2.75rem;
+        margin-left: auto;
+        font-size: var(--text-meta);
+    }
+
+    .discover-unfold {
+        font-weight: 600;
+    }
+
+    .discover-unfold svg {
+        transition: rotate 180ms var(--ease-out);
+    }
+
+    .discover-unfold[aria-expanded='true'] svg {
+        rotate: 180deg;
+    }
+
+    .discover-count {
+        color: var(--color-ink-2);
+    }
+
+    /* One of the two shows: the button while something is folded away, else the number. */
+    .discover-unfold + .discover-count {
+        display: none;
+    }
+
+    .discover-first {
+        /* What a screen reader alone hears is placed absolutely: held here, it can't widen the page from a row that slides. */
+        position: relative;
+        display: grid;
+        gap: 0.75rem;
+        margin-top: 0.75rem;
+    }
+
+    .discover-more {
+        display: none;
+        gap: 0.75rem;
+        margin-top: 0.75rem;
+    }
+
+    .discover-panel[data-open] .discover-more {
+        display: grid;
+        animation: discover-unfold 200ms var(--ease-out);
+    }
+
+    /* A feed: its card, whatever its size. */
+    .discover-lead,
+    .discover-card,
+    .discover-line {
+        min-width: 0;
+        padding: 0.75rem;
+        border: 1px solid var(--color-edge);
+        border-radius: var(--radius-panel);
+        background: var(--color-workspace);
+    }
+
+    .discover-note {
+        display: flex;
+        flex-direction: column;
+        gap: 0.625rem;
+        min-width: 0;
+    }
+
+    .discover-feed {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        min-width: 0;
+    }
+
+    .discover-feed > h4 {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        font-size: var(--text-ui);
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .discover-square {
+        --square: 2.125rem;
+
+        display: grid;
+        flex: none;
+        place-items: center;
+        overflow: hidden;
+        width: var(--square);
+        height: var(--square);
+        border: 1.5px solid var(--color-on-field);
+        border-radius: 22%;
+        background: var(--color-paper);
+        color: var(--color-on-field);
+        font-family: var(--font-display);
+        font-size: calc(var(--square) * 0.46);
+        font-weight: 700;
+        line-height: 1;
+        rotate: -1.8deg;
+        forced-color-adjust: none;
+    }
+
+    .discover-lead:not([data-photo]) .discover-square {
+        --square: 2.75rem;
+    }
+
+    .discover-card .discover-square {
+        --square: 1.625rem;
+    }
+
+    .discover-story {
+        display: grid;
+        align-content: start;
+        gap: 0.375rem;
+    }
+
+    .discover-title {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        font-family: var(--font-display);
+        font-size: calc(var(--text-story) * 1.0625);
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+        overflow-wrap: anywhere;
+        text-decoration: underline transparent 1.5px;
+        text-underline-offset: 3px;
+        transition: text-decoration-color 150ms;
+    }
+
+    /* It waits a moment, so titles sliding under a resting pointer stay quiet. */
+    @media (hover: hover) {
+        :is(.discover-story:hover, .discover-photo:hover ~ .discover-note > .discover-story) > .discover-title {
+            text-decoration-color: currentcolor;
+            transition-delay: 150ms;
+        }
+    }
+
+    .discover-summary {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 4;
+        font-size: var(--text-ui);
+        line-height: 1.45;
+    }
+
+    .discover-photo {
+        position: relative;
+        display: block;
+        overflow: hidden;
+        min-width: 0;
+        border-radius: var(--radius-toggle);
+    }
+
+    /* The picture lies in the photo's place, which is as high without it: nothing moves when it arrives. Over its own box's */
+    /* utilities (quiet-picture.tsx). */
+    .discover-photo > .item-picture {
+        position: absolute !important;
+        inset: 0;
+        aspect-ratio: auto !important;
+        border-radius: 0 !important;
+    }
+
+    .discover-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-top: auto;
+    }
+
+    /* Where the time and Follow don't fit side by side, Follow takes the next line. Once followed, the category shares the time's */
+    /* spot and one line of it, as wide as the time asks for plus what the button leaves: nothing moves. */
+    .discover-time {
+        display: grid;
+        flex: 1 0 auto;
+        align-items: center;
+        color: var(--color-meta);
+        font-size: var(--text-meta);
+        white-space: nowrap;
+
+        & > * {
+            grid-area: 1 / 1;
+        }
+
+        &:has(> .discover-filed:not([data-out])) > .discover-when {
+            visibility: hidden;
+            opacity: 0;
+            transition: none;
+        }
+    }
+
+    .discover-when {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: opacity 150ms var(--ease-out);
+    }
+
+    .discover-filed {
+        display: flex;
+        align-items: center;
+        gap: 0.4375rem;
+        overflow: hidden;
+        color: var(--color-ink);
+        font-size: var(--text-meta);
+        font-weight: 500;
+        line-height: 1.25;
+        white-space: nowrap;
+        animation: fade-in 150ms var(--ease-out) backwards !important;
+
+        &[data-out] {
+            visibility: hidden;
+        }
+    }
+
+    .discover-time > .discover-filed {
+        contain: inline-size;
+    }
+
+    /* One line high: the category stands behind the name where both fit, else it wraps out of sight. */
+    .discover-line-name {
+        display: flex;
+        flex-wrap: wrap;
+        overflow: hidden;
+        height: 1lh;
+        color: var(--color-ink-2);
+        font-size: var(--text-meta);
+
+        & > h4 {
+            overflow: hidden;
+            max-width: 100%;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        & > .discover-filed {
+            gap: 0.3125rem;
+            margin-left: 0.375rem;
+            line-height: inherit;
+        }
+    }
+
+    .discover-just-in {
+        padding: 0.0625rem 0.5rem;
+        border: 1.5px solid var(--color-control-edge);
+        border-radius: 999px;
+        background: var(--color-paper);
+        color: var(--color-on-field);
+        font-family: var(--font-display);
+        font-size: calc(var(--text-story) * 0.875);
+        font-weight: 700;
+        line-height: 1.35;
+        rotate: -3deg;
+    }
+
+    .discover-follow {
+        /* Paler at rest, so a page of Follow buttons stays calm; under the pointer it is the button's own. */
+        --color-control-edge: color-mix(in oklab, var(--color-ink) 38%, transparent);
+
+        display: grid;
+        flex: none;
+        min-width: min(100%, calc(var(--text-ui) * 8.1));
+        max-width: 100%;
+        min-height: 2.25rem;
+
+        /* The button's own 8.1em, unless large text leaves less. */
+        & > button {
+            min-width: 0 !important;
+        }
+    }
+
+    @media (pointer: coarse) {
+        .discover-follow {
+            min-height: 2.75rem;
+        }
+    }
+
+    /* High contrast keeps every control's edge firm. */
+    :root[data-contrast='more'] .discover-follow {
+        --color-control-edge: var(--color-ink);
+    }
+
+    @media (prefers-contrast: more) {
+        :root:not([data-contrast='standard']) .discover-follow {
+            --color-control-edge: var(--color-ink);
+        }
+    }
+
+    /* The lead: from the top down on a phone, beside its photo from 48rem. */
+    .discover-lead {
+        display: flex;
+        flex-direction: column;
+        gap: 0.625rem;
+    }
+
+    .discover-lead > .discover-photo {
+        border: 2px solid var(--discover-edge);
+        border-radius: var(--radius-control);
+    }
+
+    /* 16 by 9 at least, as a spacer, so it can only make the photo higher and never wider than its place. */
+    .discover-lead > .discover-photo::before {
+        display: block;
+        padding-top: 56.25%;
+        content: '';
+    }
+
+    .discover-lead .discover-title {
+        font-size: calc(var(--text-story) * 1.1875);
+    }
+
+    .discover-lead:not([data-photo]) {
+        padding: 1rem 1.125rem;
+    }
+
+    .discover-lead:not([data-photo]) > .discover-note {
+        flex: 1;
+        gap: 0.75rem;
+    }
+
+    .discover-lead:not([data-photo]) .discover-title {
+        font-size: calc(var(--text-story) * 1.3125);
+        line-height: 1.15;
+    }
+
+    .discover-lead:not([data-photo]) .discover-story {
+        max-width: 44rem;
+    }
+
+    /* Its feed's other new stories: only a wide page has the room. */
+    .discover-newest {
+        display: none;
+        align-content: start;
+        gap: 0.375rem;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--color-rule-soft);
+    }
+
+    .discover-newest ul {
+        display: grid;
+        gap: 0.375rem;
+    }
+
+    @media (hover: hover) {
+        .discover-newest a:hover {
+            text-decoration-line: underline;
+        }
+    }
+
+    /* A smaller feed as a card. */
+    .discover-card {
+        display: flex;
+        gap: 0.875rem;
+    }
+
+    .discover-card > .discover-photo {
+        flex: none;
+        width: 8.5rem;
+        min-height: 6rem;
+    }
+
+    .discover-card > .discover-note {
+        flex: 1;
+        gap: 0.375rem;
+    }
+
+    .discover-card:not([data-photo]) .discover-title {
+        font-size: calc(var(--text-story) * 1.125);
+    }
+
+    /* A smaller feed as one line. */
+    .discover-line {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        padding-block: 0.625rem;
+    }
+
+    .discover-line .discover-title {
+        font-size: var(--text-story);
+    }
+
+    /* A thumb's height for a title, and 8px at least between it and Follow. */
+    @media (width < 64rem), (pointer: coarse) {
+        :is(.discover-card, .discover-lead) .discover-story {
+            align-content: center;
+            min-height: 2.75rem;
+        }
+
+        .discover-card .discover-foot {
+            margin-top: 0.5rem;
+        }
+
+        .discover-line .discover-story::after {
+            position: absolute;
+            inset: -0.375rem 0;
+            content: '';
+        }
+    }
+
+    @media (width < 48rem) {
+        .discover-panel {
+            margin-inline: -0.5rem;
+            padding: 0.75rem 0.75rem 0.875rem;
+        }
+
+        .discover-panel-head {
+            padding-left: 2.75rem;
+        }
+
+        .discover-sticker {
+            left: -0.25rem;
+            width: 3rem;
+            height: 3rem;
+        }
+
+        .discover-end {
+            padding-bottom: 6rem;
+        }
+
+        .discover-more {
+            gap: 0.625rem;
+            margin-top: 0.625rem;
+        }
+
+        /* A row to swipe: the lead, then the others in pairs. */
+        .discover-panel:not([data-shape='half'], [data-open]) .discover-first {
+            grid-template-rows: 1fr 1fr;
+            grid-auto-columns: 84%;
+            grid-auto-flow: column;
+            margin-inline: -0.75rem;
+            padding-inline: 0.75rem;
+            overflow-x: auto;
+            scroll-padding-inline: 0.75rem;
+            scroll-snap-type: x proximity;
+            scrollbar-width: none;
+
+            & > * {
+                scroll-snap-align: start;
+            }
+
+            & > .discover-lead {
+                grid-row: 1 / 3;
+            }
+        }
+
+        .discover-panel:not([data-shape='half']) .discover-first {
+            gap: 0.625rem;
+        }
+
+        /* The name above the photo, the words under it. */
+        .discover-lead[data-photo] > .discover-note {
+            display: contents;
+        }
+
+        .discover-lead[data-photo] .discover-feed {
+            order: -1;
+        }
+
+        .discover-lead[data-photo] {
+            gap: 0.5rem;
+        }
+
+        .discover-lead[data-photo] .discover-story {
+            margin-top: 0.125rem;
+        }
+
+        .discover-panel[data-shape='cover'] .discover-lead > .discover-photo {
+            aspect-ratio: 16 / 9;
+        }
+
+        .discover-lead .discover-summary {
+            font-size: var(--text-meta);
+            -webkit-line-clamp: 3;
+        }
+
+        .discover-panel[data-shape='half'] .discover-lead .discover-summary {
+            display: none;
+        }
+
+        .discover-card > .discover-photo {
+            width: 6.5rem;
+        }
+
+        .discover-card .discover-title {
+            -webkit-line-clamp: 2;
+        }
+    }
+
+    /* A cover has a height of its own. */
+    @media (width < 80rem) {
+        .discover-panel[data-shape='cover'] .discover-lead > .discover-photo::before {
+            content: none;
+        }
+    }
+
+    /* The narrowest phones, and large text on any: the words need the photo's room. */
+    @container discover (width < 21.85em) {
+        .discover-card > .discover-photo {
+            display: none;
+        }
+    }
+
+    @container discover (width < 15em) {
+        .discover-panel:not([data-shape='half'], [data-open]) .discover-first {
+            grid-auto-columns: 100%;
+        }
+
+        .discover-follow > button {
+            padding-inline: 0.25rem !important;
+        }
+
+        .discover-lead:not([data-photo]) {
+            padding: 0.75rem;
+        }
+
+        .discover-line {
+            flex-wrap: wrap;
+        }
+
+        .discover-line > :nth-child(2) {
+            flex-basis: 60%;
+        }
+    }
+
+    @media (48rem <= width < 80rem) {
+        .discover-panel:not([data-shape='half']) .discover-first,
+        .discover-more {
+            gap: 0.875rem;
+        }
+
+        .discover-more {
+            margin-top: 0.875rem;
+        }
+
+        .discover-lead[data-photo] {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 1.1fr;
+            gap: 1rem;
+        }
+
+        .discover-lead > .discover-photo {
+            min-height: 12rem;
+        }
+
+        .discover-lead[data-photo] > .discover-note {
+            gap: 0.5rem;
+        }
+
+        .discover-lead .discover-summary {
+            font-size: var(--text-meta);
+            -webkit-line-clamp: 3;
+        }
+
+        .discover-card > .discover-photo {
+            width: 8rem;
+        }
+
+        .discover-card:not([data-photo]) .discover-title {
+            -webkit-line-clamp: 4;
+        }
+    }
+
+    @media (width >= 80rem) {
+        .discover-panel:not([data-shape='half']) :is(.discover-first, .discover-more) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem;
+        }
+
+        .discover-panel:not([data-shape='half']) .discover-more {
+            margin-top: 1rem;
+        }
+
+        .discover-panel:not([data-shape='half']) .discover-lead {
+            grid-column: 1 / -1;
+        }
+
+        /* An odd one out takes the whole row instead of leaving a hole. */
+        @container discover (width < 79em) {
+            .discover-panel:not([data-shape='half']) .discover-more > :last-child:nth-child(odd) {
+                grid-column: 1 / -1;
+            }
+        }
+
+        .discover-card .discover-title {
+            -webkit-line-clamp: 2;
+        }
+
+        .discover-lead .discover-title {
+            font-size: calc(var(--text-story) * 1.375);
+            line-height: 1.15;
+            letter-spacing: -0.015em;
+            -webkit-line-clamp: 4;
+        }
+
+        .discover-lead:not([data-photo]) .discover-title {
+            font-size: calc(var(--text-story) * 1.625);
+            line-height: 1.12;
+            letter-spacing: -0.02em;
+            text-wrap: balance;
+        }
+
+        .discover-panel[data-shape='half'] .discover-lead .discover-title {
+            font-size: calc(var(--text-story) * 1.1875);
+        }
+
+        .discover-panel[data-shape='half'] .discover-lead:not([data-photo]) .discover-title {
+            font-size: calc(var(--text-story) * 1.3125);
+        }
+
+        .discover-panel[data-shape='half'] .discover-lead .discover-summary {
+            font-size: var(--text-meta);
+            -webkit-line-clamp: 2;
+        }
+
+        .discover-lead[data-photo] {
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) 1fr;
+            gap: 1.25rem;
+        }
+
+        .discover-lead > .discover-photo {
+            min-height: 11rem;
+        }
+
+        /* A cover: the words on a paper note stuck over the photo's edge. */
+        .discover-panel:not([data-shape='half']) .discover-lead[data-photo] {
+            grid-template-rows: 1.25rem 1fr 1.25rem;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 0;
+            padding: 0;
+            border: 0;
+            background: none;
+
+            & > .discover-photo {
+                grid-area: 1 / 1 / 4 / 9;
+                min-height: 17.5rem;
+            }
+
+            & > .discover-photo::before {
+                content: none;
+            }
+
+            /* Clear of the note, which covers the pattern's own corner for it. */
+            & > .discover-photo [data-picture-sticker] {
+                right: auto;
+                left: 0.75rem;
+            }
+
+            & > .discover-note {
+                position: relative;
+                z-index: 1;
+                grid-area: 2 / 8 / 3 / 13;
+                padding: 1rem 1.25rem;
+            }
+
+            & > .discover-note::before {
+                position: absolute;
+                z-index: -1;
+                border: 2px solid var(--discover-edge);
+                border-radius: var(--radius-control);
+                background: var(--color-workspace);
+                box-shadow: var(--shadow-slab);
+                rotate: 1deg;
+                content: '';
+                inset: 0;
+            }
+
+            & .discover-feed {
+                margin-bottom: -0.125rem;
+            }
+        }
+
+        /* :where, so the wide shape below still wins. */
+        .discover-panel:where([data-flipped]):not([data-shape='half']) .discover-lead[data-photo] {
+            & > .discover-photo {
+                grid-column: 5 / 13;
+            }
+
+            & > .discover-photo [data-picture-sticker] {
+                right: 0.75rem;
+                left: auto;
+            }
+
+            & > .discover-note {
+                grid-column: 1 / 6;
+            }
+
+            & > .discover-note::before {
+                rotate: -1deg;
+            }
+        }
+
+        .discover-panel[data-shape='cover'] .discover-lead:not([data-photo]) {
+            padding: 1.25rem 1.5rem;
+            border: 2px solid var(--discover-edge);
+            border-radius: var(--radius-control);
+            box-shadow: var(--shadow-slab);
+        }
+    }
+
+    /* Two categories share the page where each half holds a story and its photo. */
+    @media (width >= 80rem) {
+        @container discover (width >= 55em) {
+            .discover-categories[data-halves] {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0 1.5rem;
+            }
+
+            .discover-categories[data-halves] > :first-child {
+                grid-column: 1 / -1;
+            }
+
+            /* The one that stays shut keeps its own height. */
+            .discover-categories[data-halves]:has(> [data-shape='half'][data-open]) {
+                align-items: start;
+            }
+        }
+
+        /* Beside a list of categories, a small computer has too little room for a lead with a column next to it. */
+        @container discover (width >= 62.1em) {
+            .discover-panel[data-shape='wide'] .discover-first {
+                grid-template-rows: 1fr 1fr;
+                grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+            }
+
+            .discover-panel[data-shape='wide'] .discover-lead {
+                grid-row: 1 / 3;
+                grid-column: auto;
+            }
+
+            .discover-panel[data-shape='wide'] .discover-lead[data-photo] {
+                grid-template-rows: none;
+                grid-template-columns: minmax(0, 1.55fr) 1fr;
+                gap: 1.25rem;
+                padding: 0.75rem;
+                border: 1px solid var(--color-edge);
+                background: var(--color-workspace);
+
+                & > .discover-photo {
+                    grid-area: auto;
+                    min-height: 13.5rem;
+                }
+
+                & > .discover-photo::before {
+                    content: '';
+                }
+
+                & > .discover-photo [data-picture-sticker] {
+                    right: 0.75rem;
+                    left: auto;
+                }
+
+                & > .discover-note {
+                    grid-area: auto;
+                    order: 1;
+                    padding: 0;
+                }
+
+                & > .discover-note::before {
+                    content: none;
+                }
+
+                & .discover-feed {
+                    margin-bottom: 0;
+                }
+            }
+        }
+    }
+
+    /* A wide page: the lead keeps its size, and one more feed stands beside it from the start. */
+    @container discover (width >= 79em) {
+        .discover-panel:not([data-shape='half']) {
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 1rem;
+
+            & > .discover-panel-head {
+                grid-column: 1 / -1;
+                margin-bottom: -0.25rem;
+            }
+
+            & > :is(.discover-first, .discover-more) {
+                display: contents;
+            }
+
+            & .discover-lead {
+                grid-row: 2 / span var(--rows);
+                grid-column: 1 / span 8;
+            }
+
+            /* No photo to fill a tall lead: it lies across the top, and the others stand under it. */
+            & .discover-lead:not([data-photo]) {
+                grid-row: 2;
+                grid-column: 1 / -1;
+            }
+
+            & .discover-card {
+                grid-column: span 4;
+            }
+
+            &:not([data-open]) .discover-more > :nth-child(n + 2) {
+                display: none;
+            }
+        }
+
+        .discover-newest {
+            display: grid;
+        }
+
+        /* Beside a photoless lead's words rather than under them. */
+        .discover-panel[data-shape='cover'] .discover-lead:not([data-photo]) > .discover-note:has(.discover-newest) {
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 0.75rem 2rem;
+
+            & > * {
+                grid-column: 1;
+            }
+
+            & > .discover-newest {
+                grid-area: 1 / 2 / 4 / 3;
+                padding: 0 0 0 2rem;
+                border-top: 0;
+                border-left: 1px solid var(--color-rule-soft);
+            }
+
+            & > .discover-newest li + li {
+                padding-top: 0.5rem;
+                border-top: 1px solid var(--color-rule-soft);
+            }
+        }
+
+        .discover-panel:not([data-shape='half'])[data-feeds='4'] {
+            & .discover-unfold {
+                display: none;
+            }
+
+            & .discover-unfold + .discover-count {
+                display: inline-flex;
+            }
+        }
+    }
+
+    /* From about 2560px nothing is folded away. */
+    @container discover (width >= 101.6em) {
+        .discover-unfold {
+            display: none;
+        }
+
+        .discover-unfold + .discover-count {
+            display: inline-flex;
+        }
+
+        .discover-panel:not([data-shape='half']) {
+            & .discover-lead[data-photo] {
+                grid-row: 2 / span var(--rows-in-pairs);
+                grid-column: 1 / span 6;
+            }
+
+            & .discover-card {
+                grid-column: span 3;
+            }
+
+            & [data-last-odd] {
+                grid-column: span 6;
+            }
+
+            &:not([data-open]) .discover-more > :nth-child(n + 2) {
+                display: flex;
+            }
+        }
+
+        .discover-panel[data-shape='half'] {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-content: start;
+            gap: 0.75rem;
+
+            & > :is(.discover-first, .discover-more) {
+                display: contents;
+            }
+
+            & :is(.discover-lead, [data-last-odd]),
+            & > .discover-panel-head {
+                grid-column: 1 / -1;
+            }
+        }
+    }
+}
+
+@keyframes discover-unfold {
+    from {
+        opacity: 0;
+        translate: 0 -0.5rem;
+    }
+}

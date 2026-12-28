@@ -37,7 +37,7 @@ export function QuietFill({ seed, color, sticker, ratio, stickerSize = 'byline' 
     return (
         <>
             <QuietPattern seed={seed} height={PATTERN_HEIGHT[ratio]} isInk={color === null} />
-            <span className="absolute right-3 bottom-3 flex">
+            <span data-picture-sticker className="absolute right-3 bottom-3 flex">
                 <FeedSticker feedId={sticker.feedId} title={sticker.title} iconUrl={sticker.iconUrl} size={stickerSize} seed={seed} />
             </span>
         </>

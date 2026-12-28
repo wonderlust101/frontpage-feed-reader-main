@@ -11,6 +11,7 @@ export interface FollowActions {
     // The feed's requests are done: the reader's list speaks for it again.
     settle: (feedId: string) => void;
     followed: (answer: FollowCatalogueResponse) => void;
+    seeNews: () => void;
 }
 
 export interface FollowStoreState {
@@ -21,6 +22,8 @@ export interface FollowStoreState {
     // This visit's follows by subscription id (a feed followed again elsewhere has a new one), with the category each went to.
     filedIn: Readonly<Record<string, string | null>>;
     madeCategoryIds: readonly string[];
+    // The feeds asked for since the front page was last open, undone ones included.
+    news: readonly string[];
     actions: FollowActions;
 }
 
@@ -32,8 +35,12 @@ export function createFollowStore(client: QueryClient) {
         wishes: {},
         filedIn: {},
         madeCategoryIds: [],
+        news: [],
         actions: {
-            wish: (feedId, isWanted) => set((state) => ({ wishes: { ...state.wishes, [feedId]: isWanted } })),
+            wish: (feedId, isWanted) => set((state) => ({
+                wishes: { ...state.wishes, [feedId]: isWanted },
+                news: isWanted && !state.news.includes(feedId) ? [...state.news, feedId] : state.news,
+            })),
             settle: (feedId) => set((state) => ({ wishes: Object.fromEntries(Object.entries(state.wishes).filter(([id]) => id !== feedId)) })),
             followed: ({ subscriptions, newCategoryIds, newSubscriptionIds }) => set((state) => {
                 const added = subscriptions.filter((subscription) => newSubscriptionIds.includes(subscription.id));
@@ -43,6 +50,7 @@ export function createFollowStore(client: QueryClient) {
                     madeCategoryIds: [...state.madeCategoryIds, ...newCategoryIds],
                 };
             }),
+            seeNews: () => set({ news: [] }),
         },
     }));
 }

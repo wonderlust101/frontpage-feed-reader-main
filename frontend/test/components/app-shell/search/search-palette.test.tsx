@@ -4,11 +4,12 @@
 
 import { navigations, trackNavigations } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import type { ShellCategory, ShellView } from '../../../../src/components/app-shell/nav-entries';
 import { SearchPalette } from '../../../../src/components/app-shell/search/search-palette';
+import type { DiscoverSearch } from '../../../../src/components/app-shell/search/search-results';
 import { readerCategoryHref, readerFeedHref, READER_HOME, SUBSCRIPTIONS_PAGE } from '../../../../src/lib/routes';
 
 withDom();
@@ -299,5 +300,82 @@ describe('SearchPalette', () => {
 
         fireEvent.keyDown(input(), { key: 'Tab', shiftKey: true });
         expect(document.activeElement).toBe(cancel);
+    });
+});
+
+describe('SearchPalette with Discover', () => {
+    const found = { isLoading: false, feeds: [{ href: '/discover?feed=nasa' as const, name: 'NASA', detail: 'Science' }] };
+
+    function renderWithDiscover(find: DiscoverSearch['find'], want = () => {}) {
+        render(<SearchPalette commands={[{ label: 'Add Feed', icon: 'add-feed', run: () => {} }]} views={VIEWS} categories={CATEGORIES} currentCategoryHref={null} discover={{ want, find }} />);
+        openWithShortcut();
+    }
+
+    function type(value: string) {
+        fireEvent.change(input(), { target: { value } });
+    }
+
+    test('it says it wants the feeds only once something is typed, and the field names topics', () => {
+        const want = mock();
+
+        renderWithDiscover(() => found, want);
+        expect(input().getAttribute('placeholder')).toBe('Views, categories, feeds, topics');
+        type('  ');
+        expect(want).not.toHaveBeenCalled();
+        type('na');
+        expect(want).toHaveBeenCalled();
+        expect(resultTitles()).toEqual(['NASA']);
+        fireEvent.keyDown(input(), { key: 'Enter' });
+        expect(navigations.at(-1)).toBe('/discover?feed=nasa');
+    });
+
+    test('an address’s command is the first result of all', () => {
+        const run = mock();
+
+        renderWithDiscover((query) => ({ ...found, address: { label: 'Add Feed from nasa.gov', icon: 'add-feed', keywords: [query], run } }));
+        type('NASA.gov');
+        expect(resultTitles()).toEqual(['Add Feed from nasa.gov', 'NASA']);
+        fireEvent.keyDown(input(), { key: 'Enter' });
+        expect(run).toHaveBeenCalled();
+    });
+
+    test('a search in one category leaves Discover’s feeds out', () => {
+        renderWithDiscover(() => found);
+        type('na');
+        fireEvent.change(screen.getByRole('combobox', { name: 'Search in' }), { target: { value: readerCategoryHref('film') } });
+        expect(screen.queryByRole('group', { name: 'On Discover' })).toBeNull();
+    });
+
+    test('Tab reaches Browse Discover, and wraps from it', () => {
+        renderWithDiscover(() => ({ isLoading: false, feeds: [] }));
+        type('zzz');
+
+        const link = screen.getByRole('link', { name: 'Browse Discover' });
+
+        act(() => input().focus());
+        fireEvent.keyDown(input(), { key: 'Tab', shiftKey: true });
+        expect(document.activeElement).toBe(link);
+        fireEvent.keyDown(link, { key: 'Tab' });
+        expect(document.activeElement).toBe(input());
+    });
+
+    test('a search in one category doesn’t wait for Discover’s feeds', () => {
+        renderWithDiscover(() => ({ isLoading: true, feeds: [] }));
+        type('zzz');
+        fireEvent.change(screen.getByRole('combobox', { name: 'Search in' }), { target: { value: readerCategoryHref('film') } });
+        expect(screen.getByRole('status').textContent).toContain('zzz');
+    });
+
+    test('nothing found leads to Discover, and waits for the feeds before saying so', () => {
+        renderWithDiscover(() => ({ isLoading: true, feeds: [] }));
+        type('zzz');
+        expect(screen.queryByRole('status')).toBeNull();
+        cleanup();
+
+        renderWithDiscover(() => ({ isLoading: false, feeds: [] }));
+        type('zzz');
+        expect(screen.getByRole('status').textContent).toContain('Try fewer letters, or see what’s on Discover.');
+        fireEvent.click(screen.getByRole('link', { name: 'Browse Discover' }));
+        expect(dialog().open).toBe(false);
     });
 });

@@ -155,6 +155,53 @@ describe('unsubscribe', () => {
     });
 });
 
+// Undo on Add Feed's card, while Follow may be pressed on the same feed in its topics (useFollow).
+describe('takeBack', () => {
+    test('waits for the feed’s turn, and takes the row out again if a read of the list brought it back', async () => {
+        api.answer('POST', '/api/subscriptions/delete', { body: { undo: null } });
+
+        const { result, client } = renderReaderLibrary();
+        let free = () => {};
+        let failure: unknown = 'none yet';
+        const listed = () => client.getQueryData<SubscriptionListResponse>(SUBSCRIPTIONS_KEY)?.subscriptions.map((entry) => entry.id);
+
+        void inTurn(feedTurn('f-css'), () => new Promise<void>((resolve) => free = resolve));
+        await act(async () => void result.current.subscriptions.takeBack(feed(result.current, 's-css')).then((answer) => failure = answer));
+        // Out of the list at once all the same.
+        expect(listed()).toEqual(['s-ux', 's-misc']);
+        expect(api.requests.filter((request) => request.method === 'POST')).toHaveLength(0);
+
+        act(() => void client.setQueryData(SUBSCRIPTIONS_KEY, SUBSCRIPTION_LIST));
+        await act(async () => free());
+        await waitFor(() => expect(failure).toBeNull());
+
+        expect(api.requests.find((request) => request.method === 'POST')?.body).toEqual({ ids: ['s-css'] });
+        expect(listed()).toEqual(['s-ux', 's-misc']);
+    });
+
+    test('holds the turn until a refusal has put the feed back', async () => {
+        api.answer('POST', '/api/subscriptions/delete', { held: true, ...SERVER_ERROR });
+
+        const { result, client } = renderReaderLibrary();
+        let listed: number | undefined;
+
+        await act(async () => void result.current.subscriptions.takeBack(feed(result.current, 's-css')));
+
+        const next = inTurn(feedTurn('f-css'), async () => {
+            listed = client.getQueryData<SubscriptionListResponse>(SUBSCRIPTIONS_KEY)?.subscriptions.length;
+        });
+
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+        expect(listed).toBeUndefined();
+
+        await act(async () => {
+            api.release();
+            await next;
+        });
+        expect(listed).toBe(3);
+    });
+});
+
 describe('focus', () => {
     test('Undo after an unsubscribe sends focus to the feeds that came back', async () => {
         api.answer('POST', '/api/subscriptions/delete', { body: { undo: UNDO } });

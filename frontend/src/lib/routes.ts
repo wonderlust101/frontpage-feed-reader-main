@@ -9,8 +9,7 @@ type ItemScope = { kind: 'all' } | { kind: 'category' | 'feed'; slug: string };
 
 export const READER_HOME = '/all';
 
-// shortcut: cast until the page itself is here (FRR-37); then typedRoutes checks it.
-export const DISCOVER_PAGE = '/discover' as Route;
+export const DISCOVER_PAGE = '/discover';
 
 export const SETTINGS_HOME = '/settings';
 
@@ -63,6 +62,16 @@ export function readerListHref(scope: ItemScope): Route {
 // One article, read inside its list (the neighbours come from the scope in the address), named by its short id.
 export function readerArticleHref(scope: ItemScope, shortId: string): Route {
     return `${readerListHref(scope)}/${shortId}` as Route;
+}
+
+// Discover at one category, taking the focus there even when the reader is on Discover already (a # alone wouldn't).
+export function discoverCategoryHref(id: string): Route {
+    return `${DISCOVER_PAGE}?category=${id}` as Route;
+}
+
+// Discover at one feed's card, its Follow focused (arrive-at.tsx reads it, then cleans the address).
+export function discoverFeedHref(slug: string): Route {
+    return `${DISCOVER_PAGE}?feed=${slug}` as Route;
 }
 
 // A catalogue feed's article, read on Discover: the reader may not follow the feed yet.

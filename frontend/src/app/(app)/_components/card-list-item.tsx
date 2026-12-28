@@ -7,7 +7,7 @@ import { FeedSticker } from '@/components/ui/feed-sticker';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { ArticleCard } from '@/features/items/components/article-card';
 import { FEED_NAME, LINK, NAME } from '@/features/items/components/byline';
-import { ItemPicture } from '@/features/items/components/item-picture';
+import { ItemPicture } from '@/components/ui/item-picture';
 import { ReadDot } from '@/features/items/components/read-dot';
 import { readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { useArticleRowActions } from '../_hooks/use-article-row-actions';

@@ -1,7 +1,7 @@
 // quietShapes: the picture fallback's shapes, stable for an article.
 
 import { describe, expect, test } from 'bun:test';
-import { quietShapes } from '../../../src/features/items/quiet-pattern';
+import { quietShapes } from '../../src/lib/quiet-pattern';
 
 describe('quietShapes', () => {
     test('the same seed draws the same shapes', () => {

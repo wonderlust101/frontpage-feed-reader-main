@@ -1,7 +1,7 @@
 // The stickers themselves, in the order of DESK. Out of sight until sticker-story.ts has found each a place.
 
 import { Icon } from '@/components/ui/icon';
-import { QuietPicture } from '@/features/items/components/quiet-picture';
+import { QuietPicture } from '@/components/ui/quiet-picture';
 import { DESK, type DeskSticker } from '../_data/desk';
 import { SAMPLE_FIELDS, sampleArticles } from '../_data/sample-front-page';
 import { FeedTab } from './feed-tab';

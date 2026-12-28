@@ -1,10 +1,10 @@
 // The picture of an article without one: its pattern and its feed's sticker, in the box a loaded picture would have.
 
-import { withDom } from '../../../helpers/dom';
+import { withDom } from '../../helpers/dom';
 import { render } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
-import { ItemPicture } from '../../../../src/features/items/components/item-picture';
-import { QuietPicture } from '../../../../src/features/items/components/quiet-picture';
+import { ItemPicture } from '../../../src/components/ui/item-picture';
+import { QuietPicture } from '../../../src/components/ui/quiet-picture';
 
 withDom();
 

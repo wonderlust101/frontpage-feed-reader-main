@@ -10,7 +10,7 @@ import { ArticleRow } from '@/features/items/components/article-row';
 import { FEED_NAME, LINK, NAME } from '@/features/items/components/byline';
 import { DateHeading } from '@/features/items/components/date-heading';
 import { MediaRow } from '@/features/items/components/media-row';
-import { QuietPicture } from '@/features/items/components/quiet-picture';
+import { QuietPicture } from '@/components/ui/quiet-picture';
 import { ReadDot } from '@/features/items/components/read-dot';
 import { READER_HOME } from '@/lib/routes';
 import { SAMPLE_FIELDS, sampleRowTime, toSummary, type SampleArticle } from '../../_data/sample-front-page';

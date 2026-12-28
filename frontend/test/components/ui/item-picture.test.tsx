@@ -1,12 +1,12 @@
 // ItemPicture: an article's picture in its own box, a flat tint while it loads, and the quiet pattern only with no picture or after an error.
 // Given sizes, a proxied thumbnail also offers its 320px copy.
 
-import { withDom } from '../../../helpers/dom';
+import { withDom } from '../../helpers/dom';
 import { fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'bun:test';
 import type { ComponentProps } from 'react';
-import { FeedSticker } from '../../../../src/components/ui/feed-sticker';
-import { ItemPicture } from '../../../../src/features/items/components/item-picture';
+import { FeedSticker } from '../../../src/components/ui/feed-sticker';
+import { ItemPicture } from '../../../src/components/ui/item-picture';
 
 withDom();
 

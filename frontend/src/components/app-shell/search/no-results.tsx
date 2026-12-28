@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import { Icon } from '@/components/ui/icon';
+import { DISCOVER_PAGE } from '@/lib/routes';
 
 interface NoResultsProps {
     query: string;
@@ -7,10 +9,12 @@ interface NoResultsProps {
     // What of the reader's own didn't load, as the row above says ("feeds"): the match may be in there.
     notSearched?: string;
     onSearchEverywhere: () => void;
+    // Given to a reader, who has Discover to go to.
+    onBrowseDiscover?: () => void;
 }
 
 // Says what to type before a query, or why nothing matched, with a way to widen a scoped search.
-export function NoResults({ query, scopeHref, canSearchArticles, notSearched, onSearchEverywhere }: NoResultsProps) {
+export function NoResults({ query, scopeHref, canSearchArticles, notSearched, onSearchEverywhere, onBrowseDiscover }: NoResultsProps) {
     let title: string;
     let hint: string;
 
@@ -21,7 +25,13 @@ export function NoResults({ query, scopeHref, canSearchArticles, notSearched, on
             : 'Type a view, a category or a feed.';
     } else {
         title = `Nothing Matches “${query}”${notSearched ? ' So Far' : ''}`;
-        hint = notSearched ? `It could be one of your ${notSearched}, which didn’t load.` : scopeHref ? 'Try every category, or fewer letters.' : 'Try fewer letters, or another word.';
+
+        if (notSearched)
+            hint = `It could be one of your ${notSearched}, which didn’t load.`;
+        else if (scopeHref)
+            hint = 'Try every category, or fewer letters.';
+        else
+            hint = onBrowseDiscover ? 'Try fewer letters, or see what’s on Discover.' : 'Try fewer letters, or another word.';
     }
 
     return (
@@ -33,6 +43,11 @@ export function NoResults({ query, scopeHref, canSearchArticles, notSearched, on
                 <button type="button" onClick={onSearchEverywhere} className="tool-button mt-2">
                     Search Every Category
                 </button>
+            )}
+            {query && !scopeHref && !notSearched && onBrowseDiscover && (
+                <Link href={DISCOVER_PAGE} onClick={onBrowseDiscover} className="tool-button mt-2">
+                    Browse Discover
+                </Link>
             )}
         </div>
     );

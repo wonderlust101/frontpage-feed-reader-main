@@ -1,0 +1,99 @@
+// The signed-in shell around Discover: two tabs, no sidebar there, and Settings' way back to it.
+
+import { navigations, path } from '../../../helpers/navigation';
+import '../../../helpers/popover';
+import { withDom } from '../../../helpers/dom';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { ReaderShell } from '../../../../src/app/(app)/_components/reader-shell';
+import { stubApi, type ApiStub } from '../../../helpers/api';
+import { CATEGORY_LIST, PREFERENCES, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+
+withDom();
+
+let api: ApiStub;
+
+beforeEach(() => {
+    api = stubApi();
+    api.answer('GET', /^\/api\//, ...Array.from({ length: 5 }, () => ({ held: true })));
+});
+
+afterEach(() => {
+    path.name = '/all';
+    api.restore();
+});
+
+const LISTS = Promise.resolve({ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES, sidebarSort: 'yours' as const, readerKey: 'r1' });
+
+// Answers a way to open another page in the same shell.
+async function openShell(pathname: string) {
+    const shell = () => (
+        <ReaderShell lists={LISTS} account={null}>
+            <h1>Page</h1>
+        </ReaderShell>
+    );
+
+    path.name = pathname;
+
+    const { rerender } = await act(async () => render(shell()));
+
+    return (next: string) => {
+        path.name = next;
+        act(() => rerender(shell()));
+    };
+}
+
+function sidebar() {
+    return screen.queryByRole('complementary', { name: 'Sidebar' });
+}
+
+describe('ReaderShell on Discover', () => {
+    test('has both tabs, and no sidebar until the front page is open', async () => {
+        const open = await openShell('/discover');
+        const tabs = within(screen.getByRole('navigation', { name: 'Sections' }));
+
+        expect(tabs.getAllByRole('link').map((tab) => tab.textContent)).toEqual(['Front Page', 'Discover']);
+        expect(tabs.getByRole('link', { name: 'Discover' }).getAttribute('aria-current')).toBe('true');
+        expect(sidebar()).toBeNull();
+
+        open('/all');
+
+        expect(tabs.getByRole('link', { name: 'Front Page' }).getAttribute('aria-current')).toBe('true');
+        expect(sidebar()).not.toBeNull();
+    });
+
+    test('Settings opened from it leads back to it', async () => {
+        const open = await openShell('/discover');
+
+        open('/settings');
+
+        expect(within(sidebar()!).getAllByRole('link', { name: 'Back to Discover' })[0]?.getAttribute('href')).toBe('/discover');
+    });
+});
+
+describe('ReaderShell’s search', () => {
+    test('a Discover feed chosen there goes to its card, follows nothing, and leaves the focus to Discover', async () => {
+        api.restore();
+        api = stubApi();
+        api.answer('GET', '/api/guest/feeds', { body: { feeds: [{ id: 'f-nasa', title: 'NASA', slug: 'nasa', categoryId: 'science', siteUrl: null, iconUrl: null, description: '', isFailing: false }] } });
+        api.answer('GET', /^\/api\/(?!guest)/, ...Array.from({ length: 5 }, () => ({ held: true })));
+        await openShell('/all');
+
+        const frames = spyOn(window, 'requestAnimationFrame');
+
+        act(() => void fireEvent.keyDown(window, { key: 'k', ctrlKey: true }));
+
+        const field = screen.getByRole('combobox', { name: 'Search and Jump' });
+
+        await act(async () => void fireEvent.change(field, { target: { value: 'nasa' } }));
+        await screen.findByRole('group', { name: 'On Discover' });
+        frames.mockClear();
+        fireEvent.keyDown(field, { key: 'Enter' });
+
+        expect(navigations.at(-1)).toBe('/discover?feed=nasa');
+        // No wait for a heading: it would take the focus from the card's Follow.
+        expect(frames).not.toHaveBeenCalled();
+        expect(api.requests.filter((request) => request.method !== 'GET')).toEqual([]);
+        frames.mockRestore();
+    });
+});

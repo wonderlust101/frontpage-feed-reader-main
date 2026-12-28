@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import type { ReactElement } from 'react';
 import type { ListPageProps } from '../../../../../src/app/(app)/_components/list-frame';
+import { SectionSwitch } from '../../../../../src/components/app-shell/section-switch';
 import { stubApi, type ApiStub } from '../../../../helpers/api';
 import '../../../../helpers/navigation';
 import { renderPageBody } from '../../../../helpers/page-body';
@@ -30,6 +31,10 @@ afterEach(() => {
 async function open(slug: string) {
     return (await renderPageBody(FeedPage({ params: Promise.resolve({ slug }) } as never) as never)) as ReactElement<ListPageProps>;
 }
+
+test('has the section tabs first, outside what waits for the visitor', () => {
+    expect(FeedPage({ params: Promise.resolve({ slug: 'nasa' }) } as never).props.children[0].type).toBe(SectionSwitch);
+});
 
 describe('feed page, for a guest', () => {
     let api: ApiStub;
