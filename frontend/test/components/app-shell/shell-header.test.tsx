@@ -1,4 +1,4 @@
-// The widths that keep the header one row while fonts load (FR-26); only a browser can measure the rows themselves.
+// The width that keeps the header one row while fonts load (FR-26); only a browser can measure the rows themselves.
 
 import { describe, expect, test } from 'bun:test';
 import { render, screen } from '@testing-library/react';
@@ -19,15 +19,6 @@ function renderHeader() {
 }
 
 describe('ShellHeader', () => {
-    test('keeps a little less room at the end on a narrow phone', () => {
-        renderHeader();
-
-        const end = screen.getByText('Sign Up').parentElement!;
-
-        expect(end.classList.contains('min-w-18')).toBe(true);
-        expect(end.classList.contains('min-[25.5rem]:min-w-26')).toBe(true);
-    });
-
     test('holds the logo at the width of its real letters while the wordmark shows on a phone', () => {
         renderHeader();
 

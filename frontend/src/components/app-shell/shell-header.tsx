@@ -99,7 +99,7 @@ export function ShellHeader({ sources, searchNotice, places = [], commands, draw
             </div>
             {/* The end keeps a guest's room (Sign up; Sign in and Create account from lg) for every visitor and for the loading
                 shell, which can't know who it is drawing: search is centred in what's left, so no one's arrival moves it. */}
-            <div className="ml-auto flex min-w-18 justify-end min-[25.5rem]:min-w-26 lg:min-w-62">{end}</div>
+            <div className="ml-auto flex min-w-22 justify-end min-[25.5rem]:min-w-26 lg:min-w-62">{end}</div>
         </header>
     );
 }
