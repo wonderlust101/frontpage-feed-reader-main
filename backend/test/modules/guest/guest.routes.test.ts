@@ -256,6 +256,18 @@ describe('/api/guest/feeds', () => {
         expect(body.feeds.map((feed) => feed.description)).toEqual(CATALOGUE.flatMap((category) => category.feeds.map((feed) => feed.description)));
     });
 
+    test('a feed that moved to a new URL (a permanent redirect) keeps its description', async () => {
+        const moved = CATALOGUE.at(-1)!.feeds.at(-1)!;
+        const id = await feedIdByUrl(server.db, moved.feedUrl);
+
+        await server.db.update(feeds).set({ url: 'https://moved.example/feed' }).where(eq(feeds.id, id));
+
+        const body = (await (await feedsRes()).json()) as GuestFeedListResponse;
+
+        expect(moved.description).not.toBe('');
+        expect(body.feeds.find((feed) => feed.id === id)?.description).toBe(moved.description);
+    });
+
     test('a feed is failing after 5 failed checks in a row, not 4', async () => {
         const id = await feedIdByUrl(server.db, CATALOGUE[0]!.feeds[0]!.feedUrl);
         const isFailingAfter = async (consecutiveFailures: number) => {

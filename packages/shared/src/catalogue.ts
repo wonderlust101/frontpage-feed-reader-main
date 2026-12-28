@@ -34,5 +34,9 @@ export interface GuestCategory {
     feeds: GuestFeed[];
 }
 
-// The JSON's strings are typed as plain strings; test/catalogue.test.ts proves every mood is a real one.
-export const CATALOGUE = data.categories as readonly GuestCategory[];
+interface StoredCategory extends Omit<GuestCategory, 'mood'> { mood: string }
+
+// Typed before the cast, so a missing field fails the typecheck; only `mood` is left to test/catalogue.test.ts.
+const storedCategories: readonly StoredCategory[] = data.categories;
+
+export const CATALOGUE = storedCategories as readonly GuestCategory[];
