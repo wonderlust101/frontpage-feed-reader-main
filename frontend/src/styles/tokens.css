@@ -131,6 +131,8 @@
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     /* Gentler, for a short move: --ease-out covers two-thirds of the way in its first frames, which hides it. */
     --ease-arrive: cubic-bezier(0.33, 1, 0.68, 1);
+    /* Something carried from one place to another: off at once, then a long slowing down. */
+    --ease-carry: cubic-bezier(0.32, 0.72, 0, 1);
     /* Play only (DESIGN.md › Motion): overshoot for a sticker or pill landing. */
     --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     /* A sticker pressed on: a real damped spring (ζ 0.5, ω 12) drawn as points, so it rebounds once and settles. */

@@ -26,7 +26,6 @@ export type MoodPlaces = Map<string, Place>;
 
 // How much of the way is flight; the rest is pressing down.
 const PRESSED_AT = 0.78;
-const CARRIED = 'cubic-bezier(0.32, 0.72, 0, 1)';
 // Out, each at a moment of its own.
 const OUT_DELAYS = [0, 20, 35, 60, 75, 100];
 const HOME_DELAY = 12;
@@ -55,6 +54,7 @@ export function flyMoods(from: MoodPlaces, page: HTMLElement, isOut: boolean) {
         return start ? [{ real, start, end: placeOf(real), border: getComputedStyle(real).border }] : [];
     });
     const soft = tokenEasing('out');
+    const carried = tokenEasing('carry');
 
     goals.forEach(({ real, start, end, border }, index) => {
         const copy = real.cloneNode(true) as HTMLElement;
@@ -62,7 +62,7 @@ export function flyMoods(from: MoodPlaces, page: HTMLElement, isOut: boolean) {
         const flight: Flight = { copy, real, check };
         const dx = start.x - end.x;
         const dy = Math.min(innerHeight + PAST_EDGE, Math.max(-PAST_EDGE, start.y)) - end.y;
-        const takeOff = { transform: `translate(${dx}px, ${dy}px) rotate(${start.tilt - end.tilt}deg) scale(${start.size / end.size})`, easing: CARRIED };
+        const takeOff = { transform: `translate(${dx}px, ${dy}px) rotate(${start.tilt - end.tilt}deg) scale(${start.size / end.size})`, easing: carried };
         const duration = Math.min(480, 320 + Math.hypot(dx, dy) * 0.2) * (isOut ? 1 : 0.7);
         const delay = isOut ? (OUT_DELAYS[index] ?? 0) : index * HOME_DELAY;
 

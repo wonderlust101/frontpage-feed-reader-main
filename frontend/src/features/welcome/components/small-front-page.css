@@ -199,13 +199,13 @@
 ::view-transition-group(front-page) {
     z-index: 1;
     animation-duration: 520ms;
-    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    animation-timing-function: var(--ease-carry);
 }
 
 ::view-transition-image-pair(front-page) {
     overflow: clip;
     background: var(--color-ground);
-    animation: small-page-grows 520ms cubic-bezier(0.32, 0.72, 0, 1) both;
+    animation: small-page-grows 520ms var(--ease-carry) both;
 }
 
 ::view-transition-old(front-page),
