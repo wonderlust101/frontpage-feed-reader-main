@@ -7,7 +7,7 @@ import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
 import type { Route } from 'next';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useDeferredValue, useEffect, useEffectEvent, useRef } from 'react';
+import { use, useDeferredValue, useEffect, useEffectEvent, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { needsAttention } from '@/app/(app)/_lib/feed-status';
 import { focusHeadingIfLost } from '@/app/(app)/_lib/focus-page-heading';
@@ -35,7 +35,7 @@ import {
     type ManagerView,
 } from '../_lib/manager-view';
 import { categoryKey, feedKey, focusLibraryRow } from '../_lib/focus-library-row';
-import { layoutSources, resolveLayout } from '../../../_lib/resolve-layout';
+import { layoutSources, resolveLayout, StartLayoutContext } from '../../../_lib/resolve-layout';
 import { useScreenLibrary } from '../../../_lib/shared-library';
 import { plural } from '../../_lib/plural';
 import { SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
@@ -79,6 +79,7 @@ function Manager() {
     const { categories, subscriptions } = library;
     const router = useRouter();
     const { data: preferences } = useQuery(preferencesQuery);
+    const startLayout = use(StartLayoutContext);
     const query = parseManagerQuery(useSearchParams());
     const settings = useSettingsStore();
     const { actions } = settings.getState();
@@ -156,7 +157,7 @@ function Manager() {
 
     // Each feed's unread count and every row's layout, read once from the lists the cache holds.
     const unread = unreadByFeed(categories.state);
-    const sources = layoutSources({ categories: categories.state, subscriptions: subscriptions.state, preferences });
+    const sources = layoutSources({ categories: categories.state, subscriptions: subscriptions.state, preferences }, startLayout);
     const layoutOf = (scope: ScopeIds) => resolveLayout(scope, sources);
     const kit: RowKit = { renameForm, categoryMenu, feedMenu, fieldColor, categoryName, unreadOf: (feedId) => unread.get(feedId) ?? 0, layoutOf, destinations };
 

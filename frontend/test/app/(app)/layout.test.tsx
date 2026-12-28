@@ -18,6 +18,9 @@ process.env.API_URL = 'http://api.test';
 
 const { default: AppLayout, metadata } = await import('../../../src/app/(app)/layout');
 const { GuestShell } = await import('../../../src/app/(app)/_components/guest-shell');
+const { layoutSources, resolveLayout } = await import('../../../src/app/(app)/_lib/resolve-layout');
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1';
 
 const FEED = { id: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', title: 'BBC News', slug: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', categoryId: 'world-news', siteUrl: 'https://bbc.co.uk', iconUrl: null, description: '', isFailing: false };
 
@@ -29,6 +32,7 @@ beforeEach(() => {
 
 afterEach(() => {
     request.cookie = '';
+    request.userAgent = '';
     api.restore();
 });
 
@@ -85,6 +89,18 @@ describe('app layout', () => {
         expect(lists.preferences.preferences.layout).toBe('list');
     });
 
+    test('a guest on a phone still starts with the list', async () => {
+        request.userAgent = IPHONE;
+        api.answer('GET', '/api/guest/feeds', { body: { feeds: [FEED] } });
+
+        const { preferences, categories, subscriptions } = await (await guestShell()).props.lists;
+        const sources = layoutSources({ preferences, categories: categories!, subscriptions: subscriptions! }, 'media');
+
+        expect(resolveLayout({ kind: 'all' }, sources).layout).toBe('list');
+        expect(resolveLayout({ kind: 'category', id: FEED.categoryId }, sources).layout).toBe('list');
+        expect(resolveLayout({ kind: 'feed', id: FEED.id }, sources).layout).toBe('list');
+    });
+
     test('draws the reader shell with one', async () => {
         request.cookie = 'better-auth.session_token=abc';
 
@@ -92,5 +108,23 @@ describe('app layout', () => {
 
         expect(shell.type === GuestShell).toBe(false);
         expect((shell.type as { name: string }).name).toBe('Reader');
+    });
+
+    test.each([
+        ['an iPhone', IPHONE, 'media'],
+        ['an Android phone', 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36', 'media'],
+        ['an iPad', 'Mozilla/5.0 (iPad; CPU OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1', 'list'],
+        ['an Android tablet', 'Mozilla/5.0 (Linux; Android 13; SM-X906C) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', 'list'],
+        ['a computer', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', 'list'],
+        ['a browser that says nothing', '', 'list'],
+    ])('a reader on %s starts with the layout for it', async (_device, userAgent, startLayout) => {
+        request.cookie = 'better-auth.session_token=abc';
+        request.userAgent = userAgent;
+        api.answer('GET', /^\/api\//, {}, {}, {}, {});
+
+        const reader = await shellFor();
+        const shell = (await reader.type(reader.props)) as ReactElement<{ lists: Promise<{ startLayout: string }> }>;
+
+        expect((await shell.props.lists).startLayout).toBe(startLayout);
     });
 });

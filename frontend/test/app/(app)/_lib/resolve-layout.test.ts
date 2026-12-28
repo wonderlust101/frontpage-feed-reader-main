@@ -1,10 +1,14 @@
 // resolveLayout: which layout a page shows, and what its "Same as …" option points to, for every page in the chain.
 
+import type { PageLayout, Preferences } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
 import { layoutSources, possessive, resolveLayout, type LayoutSources } from '../../../../src/app/(app)/_lib/resolve-layout';
+import type { ScopeIds } from '../../../../src/features/items/items-query';
+import { CATEGORY_LIST, subscription, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
 const SOURCES: LayoutSources = {
     allItems: 'cards',
+    isAllItemsPicked: true,
     uncategorized: null,
     categories: [
         { id: 'photos', name: 'Photos', layout: 'media' },
@@ -69,13 +73,59 @@ describe('layoutSources', () => {
             preferences: { preferences: { layout: odd, uncategorizedLayout: odd, isLayoutPicked: true, seen: [] } },
             categories: { categories: [{ id: 'photos', name: 'Photos', layout: odd, color: null, unreadCount: 0 }] } as never,
             subscriptions: { subscriptions: [{ feedId: 'f1', title: 'One', categoryId: 'photos', layout: odd }] } as never,
-        });
+        }, 'media');
 
         expect(sources.allItems).toBe('list');
         expect(sources.uncategorized).toBeNull();
         expect(sources.categories[0]?.layout).toBeNull();
         expect(sources.feeds[0]?.layout).toBeNull();
         expect(resolveLayout({ kind: 'feed', id: 'f1' }, sources).layout).toBe('list');
+    });
+});
+
+describe('a new reader, who has picked no layout for Front Page', () => {
+    const LISTS = {
+        categories: { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.map((category) => (category.id === 'film' ? { ...category, layout: 'cards' as const } : category)) },
+        subscriptions: { subscriptions: [...SUBSCRIPTION_LIST.subscriptions, subscription('s-film', 'f-film', 'Film Feed', 'film')] },
+    };
+    const NOTHING_PICKED = { layout: 'list', uncategorizedLayout: null, isLayoutPicked: false, seen: [] } as Preferences;
+
+    function shown(scope: ScopeIds, startLayout: PageLayout, preferences: Preferences | null = NOTHING_PICKED) {
+        return resolveLayout(scope, layoutSources({ ...LISTS, preferences: preferences ? { preferences } : undefined }, startLayout));
+    }
+
+    test.each<PageLayout>(['media', 'list'])('Front Page and all that follows it start with %s', (start) => {
+        const parent = { name: 'Front Page', layout: start };
+
+        expect(shown({ kind: 'all' }, start)).toEqual({ layout: start, own: null, parent: null });
+        expect(shown({ kind: 'category', id: 'uncategorized' }, start)).toEqual({ layout: start, own: null, parent });
+        expect(shown({ kind: 'category', id: 'design' }, start)).toEqual({ layout: start, own: null, parent });
+        expect(shown({ kind: 'feed', id: 'f-css' }, start)).toEqual({ layout: start, own: null, parent: { name: 'Design', layout: start } });
+        expect(shown({ kind: 'feed', id: 'f-misc' }, start)).toEqual({ layout: start, own: null, parent: { name: 'Uncategorized', layout: start } });
+    });
+
+    test('a category\'s own layout still comes first, for its feeds too', () => {
+        expect(shown({ kind: 'category', id: 'film' }, 'media').layout).toBe('cards');
+        expect(shown({ kind: 'feed', id: 'f-film' }, 'media').layout).toBe('cards');
+    });
+
+    test('a layout they picked for Uncategorized stays, and Front Page still starts with pictures', () => {
+        const preferences: Preferences = { ...NOTHING_PICKED, uncategorizedLayout: 'cards' };
+
+        expect(shown({ kind: 'category', id: 'uncategorized' }, 'media', preferences).layout).toBe('cards');
+        expect(shown({ kind: 'all' }, 'media', preferences).layout).toBe('media');
+    });
+
+    test.each<PageLayout>(['list', 'cards'])('%s, once picked, holds on every device', (layout) => {
+        const picked: Preferences = { ...NOTHING_PICKED, layout, isLayoutPicked: true };
+
+        expect(shown({ kind: 'all' }, 'media', picked).layout).toBe(layout);
+        expect(shown({ kind: 'all' }, 'list', picked).layout).toBe(layout);
+    });
+
+    test('preferences that couldn\'t be read, or an older backend\'s, keep the list', () => {
+        expect(shown({ kind: 'all' }, 'media', null).layout).toBe('list');
+        expect(shown({ kind: 'all' }, 'media', { layout: 'list', uncategorizedLayout: null } as Preferences).layout).toBe('list');
     });
 });
 

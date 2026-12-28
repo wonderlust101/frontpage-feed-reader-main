@@ -5,11 +5,11 @@
 
 import type { PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useId, useRef, useState } from 'react';
+import { use, useId, useRef, useState } from 'react';
 import { LayoutSegments } from '@/features/items/components/layout-segments';
 import type { ItemScope } from '@/features/items/items-query';
 import { usePageLayout } from '../_hooks/use-page-layout';
-import { possessive, readLayoutSources, resolveLayout } from '../_lib/resolve-layout';
+import { possessive, readLayoutSources, resolveLayout, StartLayoutContext } from '../_lib/resolve-layout';
 import { useLayoutActions } from '../_lib/shared-library';
 import { layoutName } from '@/features/items/page-layouts';
 
@@ -21,6 +21,7 @@ interface LayoutSwitcherProps {
 export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
     const client = useQueryClient();
     const { setPageLayout } = useLayoutActions();
+    const startLayout = use(StartLayoutContext);
     const { layout, own, parent, pageName } = usePageLayout(scope);
     const following = own === null ? parent : null;
     const descriptionId = useId();
@@ -32,18 +33,18 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
 
     // Undo calls this before the layout it brings back is drawn; the cache has it already, so its radio is found from there.
     function refocus() {
-        const shown = resolveLayout(scope, readLayoutSources(client)).layout;
+        const shown = resolveLayout(scope, readLayoutSources(client, startLayout)).layout;
 
         groupRef.current?.querySelector<HTMLElement>(`[data-layout="${shown}"]`)?.focus();
     }
 
     // The checked layout pressed again changes nothing on a page that already owns it; on one using its parent's, it keeps
-    // that layout as the page's own (R16), which drops the "from" line.
+    // that layout as the page's own (R16), which drops the "from" line. On a new reader's Front Page, it picks the layout.
     function choose(next: PageLayout) {
-        if (next === layout && !following)
+        if (next === layout && own !== null)
             return;
 
-        setKeptFor(next === layout ? (pageName ?? null) : null);
+        setKeptFor(next === layout && following ? (pageName ?? null) : null);
         void setPageLayout(scope, next, refocus);
     }
 

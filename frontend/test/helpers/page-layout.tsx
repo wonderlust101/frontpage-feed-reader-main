@@ -9,28 +9,32 @@ import type { ReactNode } from 'react';
 import { ReaderSession } from '../../src/app/(app)/_components/reader-session';
 import { useReaderLibrary } from '../../src/app/(app)/_hooks/use-reader-library';
 import { ReaderNavStoreProvider, useReaderNavStore } from '../../src/app/(app)/_lib/reader-nav-store';
+import { StartLayoutContext } from '../../src/app/(app)/_lib/resolve-layout';
 import { FeedbackProvider, useFeedbackStore } from '../../src/components/feedback/feedback-store';
 import type { ItemScope } from '../../src/features/items/items-query';
 import { CATEGORIES_KEY } from '../../src/lib/query/keys';
 import { CATEGORY_LIST, recordingFocus, SUBSCRIPTION_LIST } from './reader';
 
-interface Layouts { photos?: PageLayout | null; allItems?: PageLayout; uncategorized?: PageLayout | null }
+// `startsWith`: a new reader who has picked nothing, on a device whose front page starts with it.
+interface Layouts { photos?: PageLayout | null; allItems?: PageLayout; uncategorized?: PageLayout | null; startsWith?: PageLayout }
 
 // The fixtures plus a Photos category, with the layouts a test starts from.
-export function render({ photos = null, allItems = 'list', uncategorized = null }: Layouts = {}) {
+export function render({ photos = null, allItems = 'list', uncategorized = null, startsWith }: Layouts = {}) {
     const categories: CategoryListResponse = {
         ...CATEGORY_LIST,
         categories: [...CATEGORY_LIST.categories, { id: 'photos', slug: 'photos', name: 'Photos', color: null, position: 2, pinPosition: null, layout: photos, unread: 0 }],
     };
 
-    const preferences = { preferences: { layout: allItems, uncategorizedLayout: uncategorized, isLayoutPicked: true, seen: [] } };
+    const preferences = { preferences: { layout: allItems, uncategorizedLayout: uncategorized, isLayoutPicked: !startsWith, seen: [] } };
 
     function Session({ children }: { children: ReactNode }) {
         return (
             <ReaderSession lists={{ categories, subscriptions: SUBSCRIPTION_LIST, preferences }}>
-                <FeedbackProvider>
-                    <ReaderNavStoreProvider>{children}</ReaderNavStoreProvider>
-                </FeedbackProvider>
+                <StartLayoutContext value={startsWith ?? 'list'}>
+                    <FeedbackProvider>
+                        <ReaderNavStoreProvider>{children}</ReaderNavStoreProvider>
+                    </FeedbackProvider>
+                </StartLayoutContext>
             </ReaderSession>
         );
     }

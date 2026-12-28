@@ -7,6 +7,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { useEffect } from 'react';
 import { LayoutSwitcher } from '../../../../src/app/(app)/_components/layout-switcher';
+import { StartLayoutContext } from '../../../../src/app/(app)/_lib/resolve-layout';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { stubApi, type ApiStub } from '../../../helpers/api';
@@ -27,7 +28,8 @@ const PHOTOS: ItemScope = { kind: 'category', id: 'photos', slug: 'photos' };
 
 const LONG_NAME = 'A Very Long Independent Photography Newsletter Name';
 
-interface Layouts { photos?: PageLayout | null; allItems?: PageLayout; name?: string }
+// `startsWith`: a new reader who has picked nothing, on a device whose front page starts with it.
+interface Layouts { photos?: PageLayout | null; allItems?: PageLayout; name?: string; startsWith?: PageLayout; scope?: ItemScope }
 
 function Probe() {
     const store = useFeedbackStore();
@@ -40,21 +42,23 @@ function Probe() {
 }
 
 // The fixtures plus a Photos category, with the layouts a test starts from.
-function show({ photos = null, allItems = 'list', name = 'Photos' }: Layouts = {}) {
+function show({ photos = null, allItems = 'list', name = 'Photos', startsWith, scope = PHOTOS }: Layouts = {}) {
     const categories: CategoryListResponse = {
         ...CATEGORY_LIST,
         categories: [...CATEGORY_LIST.categories, { id: 'photos', slug: 'photos', name, color: null, position: 2, pinPosition: null, layout: photos, unread: 0 }],
     };
-    const preferences = { preferences: { layout: allItems, uncategorizedLayout: null, isLayoutPicked: true, seen: [] } };
+    const preferences = { preferences: { layout: allItems, uncategorizedLayout: null, isLayoutPicked: !startsWith, seen: [] } };
 
     return render(
         <ReaderSourceSession lists={{ categories, subscriptions: SUBSCRIPTION_LIST, preferences }}>
-            <FeedbackProvider>
-                <SharedLibrary>
-                    <Probe />
-                    <LayoutSwitcher scope={PHOTOS} />
-                </SharedLibrary>
-            </FeedbackProvider>
+            <StartLayoutContext value={startsWith ?? 'list'}>
+                <FeedbackProvider>
+                    <SharedLibrary>
+                        <Probe />
+                        <LayoutSwitcher scope={scope} />
+                    </SharedLibrary>
+                </FeedbackProvider>
+            </StartLayoutContext>
         </ReaderSourceSession>,
     );
 }
@@ -156,6 +160,31 @@ describe('LayoutSwitcher', () => {
 
         expect(patches()).toEqual([]);
         expect(feedback?.getState().queue.shown ?? null).toBeNull();
+    });
+
+    test('a new reader on a phone: a category follows Front Page\'s Media', () => {
+        show({ startsWith: 'media' });
+
+        expect(checked()).toEqual(['Media']);
+        expect(screen.getByRole('radiogroup', { name: 'Layout', description: 'Uses Front Page’s layout (Media)' })).toBeTruthy();
+    });
+
+    // Until then it is only where they start, and their phone starts elsewhere.
+    test('a new reader pressing the List that Front Page starts with picks it', async () => {
+        api.answer('PATCH', '/api/preferences', {});
+        show({ startsWith: 'list', scope: { kind: 'all' } });
+        await pressing(() => fireEvent.click(radio('List')));
+
+        expect(patches()).toEqual([{ path: '/api/preferences', body: { layout: 'list' } }]);
+        expect(checked()).toEqual(['List']);
+        expect(screen.queryByText('Kept for this page')).toBeNull();
+    });
+
+    test('once Front Page has a picked layout, pressing it again does nothing', async () => {
+        show({ allItems: 'list', scope: { kind: 'all' } });
+        await pressing(() => fireEvent.click(radio('List')));
+
+        expect(patches()).toEqual([]);
     });
 
     test('a long page name is described in full', () => {

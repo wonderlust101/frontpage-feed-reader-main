@@ -3,7 +3,7 @@
 // The signed-in shell: it unwraps the reader's lists streamed from the layout and owns the sidebar's edits (create,
 // rename, recolor, pin, arrange, delete with Undo); the README's "The sidebar" section describes each.
 
-import { UNCATEGORIZED, type CategoryColor } from '@frontpage/shared';
+import { UNCATEGORIZED, type CategoryColor, type PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { startTransition, use, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -53,6 +53,7 @@ import { usePageLayout } from '../_hooks/use-page-layout';
 import { useReaderLibrary } from '../_hooks/use-reader-library';
 import { LibrarySourceContext } from '../_lib/library-source';
 import { READER_SOURCE } from '../_lib/reader-source';
+import { StartLayoutContext } from '../_lib/resolve-layout';
 import { useSidebarRename } from '../_hooks/use-sidebar-rename';
 import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
 import { usePathScope } from '../_hooks/use-reader-list';
@@ -62,6 +63,7 @@ import { SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sideb
 interface ReaderShellLists extends ReaderLists {
     sidebarSort: SidebarSort;
     readerKey: string;
+    startLayout: PageLayout;
 }
 
 interface ReaderShellProps {
@@ -87,17 +89,19 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     return (
         <ReaderSession key={initial.readerKey} lists={initial}>
             <LibrarySourceContext value={READER_SOURCE}>
-                <FeedbackProvider>
-                    <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
-                        <ReaderNavStoreProvider>
-                            <ShellToastHost>
-                                <ReaderShellContent account={account} readerKey={initial.readerKey}>
-                                    {children}
-                                </ReaderShellContent>
-                            </ShellToastHost>
-                        </ReaderNavStoreProvider>
-                    </SidebarStoreProvider>
-                </FeedbackProvider>
+                <StartLayoutContext value={initial.startLayout}>
+                    <FeedbackProvider>
+                        <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
+                            <ReaderNavStoreProvider>
+                                <ShellToastHost>
+                                    <ReaderShellContent account={account} readerKey={initial.readerKey}>
+                                        {children}
+                                    </ReaderShellContent>
+                                </ShellToastHost>
+                            </ReaderNavStoreProvider>
+                        </SidebarStoreProvider>
+                    </FeedbackProvider>
+                </StartLayoutContext>
             </LibrarySourceContext>
         </ReaderSession>
     );
