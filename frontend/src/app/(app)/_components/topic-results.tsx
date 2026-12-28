@@ -39,7 +39,7 @@ const UNSEEN_FEED: GuestFeedSummary = { id: '', title: '-', slug: '', categoryId
 
 // Where most rows' category and pace fit on one line, the others' do too, a long category cut: every row stays as high as
 // the next. Elsewhere they wrap to two.
-const ONE_LINE = 'block gap-[0.25em] @min-[15em]:flex @min-[19.25em]:block @min-[25.5em]:flex';
+const ONE_LINE = 'flex flex-wrap @min-[15em]:flex-nowrap @min-[19.25em]:flex-wrap @min-[25.5em]:flex-nowrap';
 
 // `onLeave`: the reader goes on to Discover, in this tab.
 export function TopicResults({ text, onLeave }: { text: string; onLeave: () => void }) {
@@ -158,11 +158,17 @@ function TopicRow({ feed, place, lastWeek, isUnseen }: TopicRowProps) {
                 <strong title={feed.title} className="block truncate font-semibold">
                     {feed.title}
                 </strong>
-                <span className={`${ONE_LINE} text-meta text-muted`}>
-                    <span title={category} className="inline-block max-w-full min-w-0 truncate align-bottom">
-                        {category}
-                    </span>{' '}
-                    <span className={`flex-none whitespace-nowrap ${paceSeen}`}>· {lastWeek === undefined ? USUAL_PACE : paceOf(lastWeek, { isShort: true })}</span>
+                {/* Each half has its dot's room on its left, and what stands first in a line loses it to the clip: no dot there. */}
+                <span className="block overflow-x-clip text-meta text-muted">
+                    <span className={`-ml-[0.9em] ${ONE_LINE}`}>
+                        <span title={category} className="max-w-full min-w-0 truncate pl-[0.9em]">
+                            {category}
+                        </span>{' '}
+                        <span className={`relative flex-none pl-[0.9em] whitespace-nowrap ${paceSeen}`}>
+                            <span aria-hidden="true" className="absolute left-[0.32em]">· </span>
+                            {lastWeek === undefined ? USUAL_PACE : paceOf(lastWeek, { isShort: true })}
+                        </span>
+                    </span>
                 </span>
             </div>
             <span className="ms-auto flex-none">
