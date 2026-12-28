@@ -10,7 +10,6 @@ import { GuestRow } from '@/features/auth/components/guest-row';
 import { ACCOUNT_FEATURE_VIEWS } from '@/features/auth/account-features';
 import { readVisitor } from '@/features/auth/read-visitor';
 import { currentUser } from '@/features/auth/require-user';
-import type { ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchSource } from '@/components/app-shell/search/search-results';
 import { readCategories } from '@/features/categories/categories-server';
 import { GUEST_LAYOUTS_COOKIE, parseGuestLayouts } from '@/features/guest/guest-layouts';
@@ -20,17 +19,15 @@ import { GUEST_CATEGORIES } from '@/features/categories/guest-categories';
 import { parseSidebarSort, SIDEBAR_SORT_COOKIE } from '@/features/categories/sidebar-sort';
 import { readPreferences } from '@/features/preferences/preferences-server';
 import { readSubscriptions } from '@/features/subscriptions/subscriptions-server';
-import { HOME_KEYWORDS, HOME_NAME } from '@/lib/home-name';
-import { READER_HOME, readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
+import { readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
 import { GuestShell } from './_components/guest-shell';
 import { ReaderAccountMenu } from './_components/reader-account-menu';
 import { ReaderShell } from './_components/reader-shell';
 import { ShellFallback } from './_components/shell-fallback';
+import { GUEST_SECTIONS } from './_lib/shell-sections';
 
 // Neither visitor's pages are for search engines.
 export const metadata: Metadata = { robots: { index: false, follow: false } };
-
-const GUEST_SECTIONS = [{ href: READER_HOME, label: HOME_NAME, icon: 'all-items', keywords: HOME_KEYWORDS }] satisfies ShellView[];
 
 const GUEST_SOURCES = GUEST_CATEGORIES.flatMap((category) => {
     const href = readerCategoryHref(category.id);

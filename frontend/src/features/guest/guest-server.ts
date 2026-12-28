@@ -4,10 +4,9 @@
 import 'server-only';
 import { SHORT_ID_PATTERN, type GuestFeedListResponse, type GuestFeedSummary, type ItemCountsResponse, type ItemListResponse, type ItemResponse } from '@frontpage/shared';
 import { cacheLife } from 'next/cache';
+import { guestGet } from '@/lib/api/guest';
 import type { ScopeIds } from '@/lib/query/keys';
 import { guestItemListPath, guestItemPath, isGuestScope } from './guest-scope';
-
-const REQUEST_TIMEOUT_MS = 5000;
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -93,13 +92,6 @@ async function cachedGet<T>(path: string): Promise<T | null> {
         throw new Error(`Guest read failed with status ${res.status}`);
 
     return (await res.json()) as T;
-}
-
-// With the server's key, the guest API skips its per-IP limit: every visitor's uncached read comes from this one address.
-function guestGet(path: string): Promise<Response> {
-    const key = process.env.GUEST_SERVER_KEY;
-
-    return fetch(`${process.env.API_URL}${path}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), ...(key && { headers: { 'X-Guest-Server-Key': key } }) });
 }
 
 async function isApiNotFound(res: Response): Promise<boolean> {

@@ -6,15 +6,11 @@
 import { usePathname } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import { ShellFrame } from '@/components/app-shell/app-shell';
-import type { ShellView } from '@/components/app-shell/nav-entries';
 import { SettingsNav } from '@/components/app-shell/sidebar/settings-nav';
-import { HOME_KEYWORDS, HOME_NAME } from '@/lib/home-name';
-import { isSettingsPath, READER_HOME, SETTINGS_HOME } from '@/lib/routes';
+import { isDiscoverPath, isSettingsPath, READER_HOME, SETTINGS_HOME } from '@/lib/routes';
 import { backTarget } from '../_lib/settings-back';
 import { SETTINGS_SECTIONS } from '../_lib/settings-sections';
-
-// Kept here rather than in the layout: a server file can't read values exported from a client file.
-export const SHELL_SECTIONS = [{ href: READER_HOME, label: HOME_NAME, icon: 'all-items', keywords: HOME_KEYWORDS }] satisfies ShellView[];
+import { GUEST_SECTIONS, READER_SECTIONS } from '../_lib/shell-sections';
 
 // No current entry, since reading the URL would suspend on /category/[slug]. Settings is a reader's alone, so its
 // sidebar shows at once there.
@@ -22,7 +18,9 @@ export function ShellFallback() {
     return (
         <ShellFrame
             homeHref={READER_HOME}
-            sections={SHELL_SECTIONS}
+            sections={GUEST_SECTIONS}
+            tabRoom={READER_SECTIONS}
+            placeSidebar={(sidebar) => <SidebarOffDiscover>{sidebar}</SidebarOffDiscover>}
             account={null}
             headerEnd={null}
             nav={<ForPath settings={SETTINGS_NAV} />}
@@ -42,6 +40,23 @@ function ForPath({ settings }: { settings: ReactNode }) {
             <PathChoice settings={settings} />
         </Suspense>
     );
+}
+
+// Discover has no sidebar, from its first HTML on. A mark before the sidebar hides it, rather than an answer around it: React
+// sends a part as large as the sidebar apart from its place, so the sidebar would show first.
+function SidebarOffDiscover({ children }: { children: ReactNode }) {
+    return (
+        <>
+            <Suspense fallback={null}>
+                <DiscoverMark />
+            </Suspense>
+            <div className="contents [[data-on-discover]~&]:hidden">{children}</div>
+        </>
+    );
+}
+
+function DiscoverMark() {
+    return isDiscoverPath(usePathname()) ? <span data-on-discover hidden /> : null;
 }
 
 function PathChoice({ settings }: { settings: ReactNode }) {

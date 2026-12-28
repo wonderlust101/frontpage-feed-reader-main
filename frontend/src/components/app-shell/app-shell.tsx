@@ -17,6 +17,10 @@ import { ShellToastHost } from './shell-toast';
 interface AppShellProps {
     homeHref: Route;
     sections: ShellView[];
+    // The tabs whose room the header keeps for a visitor without them (see ShellHeader).
+    tabRoom?: ShellView[];
+    // Draws the sidebar in its place, or nothing on a page with a list of its own there (Discover). The drawer keeps it.
+    placeSidebar?: (sidebar: ReactNode) => ReactNode;
     previews?: ShellPreview[];
     categories?: ShellCategory[];
     // Pinned categories and feeds, above the categories in the sidebar and the drawer (see CategoryList).
@@ -49,6 +53,8 @@ const SIDEBAR_ID = 'shell-sidebar';
 export function ShellFrame({
     homeHref,
     sections,
+    tabRoom,
+    placeSidebar = (sidebar) => sidebar,
     previews = [],
     categories = [],
     pinned = [],
@@ -81,6 +87,7 @@ export function ShellFrame({
                 commands={commands}
                 onJump={onJump}
                 end={headerEnd}
+                tabRoom={tabRoom}
                 drawer={
                     <ShellDrawer>
                         <ShellNav account={account} />
@@ -88,7 +95,7 @@ export function ShellFrame({
                 }
             />
             <div className="flex flex-1">
-                <ShellSidebar id={SIDEBAR_ID} action={sidebarAction} className="sticky top-16 hidden h-[calc(100dvh-var(--spacing)*16)] lg:flex" />
+                {placeSidebar(<ShellSidebar id={SIDEBAR_ID} action={sidebarAction} className="sticky top-16 hidden h-[calc(100dvh-var(--spacing)*16)] lg:flex" />)}
                 <div className="flex min-w-0 flex-1 flex-col">
                     <main id="main" tabIndex={-1} className="min-w-0 flex-1">
                         {children}

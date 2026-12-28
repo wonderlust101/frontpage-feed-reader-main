@@ -266,7 +266,7 @@ docker compose run --rm migrate     # re-sync the Drizzle schema after editing *
 
 ## Design system
 
-The living reference is **`/design-system`** (`frontend/src/app/design-system/`): every token and component, working, in both themes. Tokens are in `frontend/src/styles/tokens.css`, component CSS in `components.css` (the landing page's own in `app/(marketing)/landing.css`, so no other page waits for it), and Tailwind's theme mapping plus the type-role, `rule-t`/`rule-b` and focus rules in `src/app/globals.css`.
+The living reference is **`/design-system`** (`frontend/src/app/design-system/`): every token and component, working, in both themes. Tokens are in `frontend/src/styles/tokens.css`, component CSS in `components.css` (the landing page's own in `app/(marketing)/landing.css` and Discover's in `app/(app)/discover/discover.css`, so no other page waits for them), and Tailwind's theme mapping plus the type-role, `rule-t`/`rule-b` and focus rules in `src/app/globals.css`.
 
 Decisions worth knowing before changing it:
 
@@ -331,6 +331,7 @@ Accounts use [Better Auth](https://www.better-auth.com) on the backend (`backend
 | `/settings/account`              | Signed in: the name, email and whether it is verified, changing the password, the reader's devices (sign out one or all), deleting the account                                        |
 | `/`                              | The landing page, with the three ways in (sign in, sign up, guest)                                                                                                                    |
 | `/all`, `/category/…`, `/feed/…` | Readers and guests share these addresses (and `…/<article>`) inside the app shell; a guest, with no session cookie, gets the 97-feed catalogue (see Guest mode)                       |
+| `/discover`                      | Signed in: the catalogue's feeds by mood (see Discover)                                                                                                                               |
 | `/signed-out`                    | Where an invalid session goes (`?next=` says where): it ends the session through the API's sign-out, then loads `next` as a guest; a second visit within 10 s goes to sign-in instead |
 
 Decisions worth knowing:
@@ -448,6 +449,14 @@ The feeds a signed-out visitor can try live in one file, `packages/shared/data/f
 - **Seed after every edit.** `bun run seed:guest` prints the database host and what would change (new feeds, starter rows to write, rows to remove) and writes nothing; `bun run seed:guest --apply` prints the same, then writes it in one transaction. Run it on local, staging and production whenever the JSON changes. It never deletes a feed or its articles, only starter rows.
 - **Icons.** The icon pass finds a feed's icon on its site. A feed whose site refuses the reader, or whose icon is tiny or hard to recognize, gets an `iconUrl` in the JSON instead (its official profile picture, say); the pass tries that first and stores its own copy.
 - **Final URLs only.** Feeds match by exact URL, and a refresh moves a feed that permanently redirects (301/308) to its new address, so a catalogue URL that redirects would be planned as a new feed on every run. Put the address it ends at in the JSON; `bun run test:live` fails on one that permanently redirects.
+
+## Discover
+
+`/discover` shows readers the catalogue's feeds, grouped by mood, so they can see what a feed writes before they follow it. It is the second section: the header has a tab for it from lg, the drawer a row below that, and the page itself both, side by side.
+
+- **The page needs an account, its data doesn't.** The page awaits `requireUser` first, then reads the public `GET /api/guest/discover` through Next's cache (`features/discover/discover-server.ts`), the same answer for every reader for a minute.
+- **Nothing in the header moves.** Guests have one section and no tabs, but their header and the loading shell keep the tabs' room (`tabRoom` in `shell-header.tsx`), as the header's end keeps a guest's, so search stays where it is when a reader's shell arrives.
+- **No sidebar.** Its place, at its width, is for the list of categories, so Discover's feeds line up with the front page's list. The drawer keeps the reader's own list.
 
 ## Guest mode
 

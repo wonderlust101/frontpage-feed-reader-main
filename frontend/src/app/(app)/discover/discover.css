@@ -1,0 +1,71 @@
+/* Discover (app/(app)/discover). Its layout goes by the room its moods have (the `discover` container), not only by the window: */
+/* from lg the list of categories stands beside it. A wide page shows more feeds; words and pictures stay as big. */
+@layer components {
+    .discover {
+        /* Pictures and stickers are edged in ink on light and in paper on dark, as Settings' sheet is. */
+        --discover-edge: light-dark(var(--color-on-field), var(--color-paper));
+    }
+
+    .discover-moods {
+        container: discover / inline-size;
+    }
+
+    .discover-mood {
+        padding-bottom: 1rem;
+    }
+
+    .discover-mood + .discover-mood {
+        margin-top: 2rem;
+        border-top: 1.5px solid var(--color-rule);
+    }
+
+    .discover-opener {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 1rem;
+        padding: 1.75rem 0 1rem;
+    }
+
+    .discover-mood-name {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.625rem;
+        font-family: var(--font-display);
+        font-size: calc(var(--text-story) * 1.5);
+        font-weight: 700;
+        line-height: 1.15;
+        letter-spacing: -0.015em;
+    }
+
+    .discover-mood-sticker {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 2.25rem;
+        height: 2.25rem;
+        border: 2px solid var(--discover-edge);
+        border-radius: 50%;
+        background: var(--mood);
+        color: var(--color-on-field);
+        rotate: -4deg;
+        forced-color-adjust: none;
+    }
+
+    .discover-mood-sticker svg {
+        width: 1.125rem;
+        height: 1.125rem;
+    }
+
+    @media (width < 40rem) {
+        .discover-mood:first-of-type > .discover-opener {
+            padding-top: 0.875rem;
+        }
+    }
+
+    @media (width < 22.5rem) {
+        .discover-mood-name {
+            font-size: calc(var(--text-story) * 1.375);
+        }
+    }
+}

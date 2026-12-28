@@ -9,8 +9,7 @@ type ItemScope = { kind: 'all' } | { kind: 'category' | 'feed'; slug: string };
 
 export const READER_HOME = '/all';
 
-// shortcut: cast until the page itself is here (FRR-37); then typedRoutes checks it.
-export const DISCOVER_PAGE = '/discover' as Route;
+export const DISCOVER_PAGE = '/discover';
 
 export const SETTINGS_HOME = '/settings';
 

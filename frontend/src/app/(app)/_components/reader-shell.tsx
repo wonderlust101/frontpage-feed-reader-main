@@ -25,13 +25,12 @@ import { leastUsedField } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, type SidebarSort } from '@/features/categories/sidebar-sort';
 import type { ItemScope } from '@/features/items/items-query';
 import { SortMenu } from '@/features/categories/components/sort-menu';
-import { CHANGE_PASSWORD_HREF, DELETE_ACCOUNT_HREF, isSettingsPath, READER_HOME, readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
+import { CHANGE_PASSWORD_HREF, DELETE_ACCOUNT_HREF, isDiscoverPath, isSettingsPath, READER_HOME, readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
 import { addFeedCommand, AddFeedButton, AddFeedContext, AddFeedDialog, type AddFeedOptions, type OpenAddFeed } from './add-feed';
 import type { AddedFeed } from './add-feed-dialog';
 import { ArrangeTip } from './arrange-tip';
 import { ReaderProviders } from './reader-providers';
 import { ReaderSession, type ReaderLists } from './reader-session';
-import { SHELL_SECTIONS } from './shell-fallback';
 import { ShellFeedback } from './shell-feedback';
 import { CategoriesLoadError, FeedsLoadError, notSearched } from './shell-load-errors';
 import { SidebarDialogs } from './sidebar-dialogs';
@@ -43,6 +42,7 @@ import { replaceFeed, type FeedReplace } from '../_lib/replace-feed';
 import { backTarget, SettingsBackContext } from '../_lib/settings-back';
 import { SETTINGS_PLACES, SETTINGS_RAIL } from '../_lib/settings-places';
 import { SETTINGS_SECTIONS, settingsSectionAt } from '../_lib/settings-sections';
+import { READER_SECTIONS } from '../_lib/shell-sections';
 import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
 import { useKeepsUncategorized } from '../_hooks/use-keeps-uncategorized';
 import { useOpenFresh } from '../_hooks/use-open-fresh';
@@ -311,7 +311,8 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                         <div className="contents" onClick={onLinkClick}>
                             <AppShell
                                 homeHref={READER_HOME}
-                                sections={SHELL_SECTIONS}
+                                sections={READER_SECTIONS}
+                                placeSidebar={(sidebar) => !isDiscoverPath(pathname) && sidebar}
                                 categories={shellCategories}
                                 pinned={shellPinned}
                                 account={account}

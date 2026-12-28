@@ -19,11 +19,15 @@ interface ShellHeaderProps {
     commands?: ShellCommand[];
     drawer: ReactNode;
     end: ReactNode;
+    // Every tab the header can have: without tabs of their own, a visitor's header keeps their room.
+    tabRoom?: ShellView[];
     search?: SearchFn;
     onJump?: (href: string) => void;
 }
 
-export function ShellHeader({ sources, searchNotice, places = [], commands, drawer, end, search, onJump }: ShellHeaderProps) {
+const TAB = 'flex min-h-10 items-center rounded-toggle px-3 text-ui';
+
+export function ShellHeader({ sources, searchNotice, places = [], commands, drawer, end, tabRoom, search, onJump }: ShellHeaderProps) {
     const { homeHref, sections, previews, categories, place } = useShell();
     const currentCategoryHref = place.category !== homeHref ? place.category : null;
     const hasSectionTabs = showsSectionTabs(sections);
@@ -72,6 +76,17 @@ export function ShellHeader({ sources, searchNotice, places = [], commands, draw
             <Link href={homeHref} className="flex min-h-11 flex-none items-center rounded-control min-[22.75rem]:max-[25.5rem]:w-36.5 lg:ml-1">
                 <Logo size="md" className="[&>span]:max-[22.75rem]:sr-only" />
             </Link>
+            {/* A guest and the loading shell, which can't know who it is drawing, keep the tabs' room, so search stays where it is
+                when a reader's arrive. */}
+            {!hasSectionTabs && tabRoom && (
+                <div aria-hidden="true" data-tab-room className="invisible ml-6 flex gap-1 max-lg:hidden">
+                    {tabRoom.map((section) => (
+                        <span key={section.label} className={TAB}>
+                            <TabLabel label={section.label} />
+                        </span>
+                    ))}
+                </div>
+            )}
             {hasSectionTabs && (
                 <nav aria-label="Sections" className="ml-6 max-lg:hidden">
                     <ul className="flex items-center gap-1">
@@ -113,9 +128,18 @@ function SectionTab({ section, isCurrent }: { section: ShellView; isCurrent: boo
         <Link
             href={section.href}
             aria-current={isCurrent ? 'true' : undefined}
-            className={`flex min-h-10 items-center rounded-toggle px-3 text-ui transition-colors duration-150 ${stateClasses}`}
+            className={`${TAB} transition-colors duration-150 ${stateClasses}`}
         >
-            {section.label}
+            <TabLabel label={section.label} />
         </Link>
+    );
+}
+
+// As wide as its bold letters, current or not, so neither the other tab nor search moves from page to page.
+function TabLabel({ label }: { label: string }) {
+    return (
+        <span data-label={label} className="flex flex-col items-center after:invisible after:h-0 after:overflow-hidden after:font-bold after:content-[attr(data-label)]">
+            {label}
+        </span>
     );
 }

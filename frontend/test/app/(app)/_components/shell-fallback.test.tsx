@@ -26,6 +26,39 @@ describe('ShellFallback', () => {
         expect(screen.queryAllByRole('link', { name: /sign in|create account|settings/i, hidden: true }).length).toBe(0);
     });
 
+    test('keeps the section tabs\' room, unseen and out of reach', () => {
+        render(<ShellFallback />);
+
+        const room = document.querySelector('[data-tab-room]') as HTMLElement;
+
+        expect([...room.children].map((tab) => tab.textContent)).toEqual(['Front Page', 'Discover']);
+        expect(room.classList.contains('invisible')).toBe(true);
+        expect(room.getAttribute('aria-hidden')).toBe('true');
+        expect(room.querySelectorAll('a, button').length).toBe(0);
+        expect(screen.queryByRole('navigation', { name: 'Sections' })).toBeNull();
+    });
+
+    // The class hides it (a style sheet, which happy-dom doesn't load) once the mark stands before it.
+    test('on Discover alone the sidebar is hidden from the start', () => {
+        const isHidden = () => {
+            const place = screen.getByRole('complementary', { name: 'Sidebar' }).parentElement!;
+
+            return place.classList.contains('[[data-on-discover]~&]:hidden') && place.matches('[data-on-discover] ~ *');
+        };
+
+        path.name = '/discover';
+
+        const { unmount } = render(<ShellFallback />);
+
+        expect(isHidden()).toBe(true);
+        unmount();
+
+        path.name = '/all';
+        render(<ShellFallback />);
+
+        expect(isHidden()).toBe(false);
+    });
+
     test('on a Settings page the sidebar is already Settings\' with its way back to All Items', () => {
         path.name = '/settings/subscriptions';
         render(<ShellFallback />);
