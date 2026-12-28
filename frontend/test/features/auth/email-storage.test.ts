@@ -4,10 +4,13 @@
 import { CODE_LIFETIME_MINUTES, RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import {
+    forgetEmailChange,
     forgetPendingEmail,
+    readEmailChange,
     readLinkedEmail,
     readPendingEmail,
     readSignInEmail,
+    rememberEmailChange,
     rememberPendingEmail,
     rememberSignInEmail,
     takeSignInEmail,
@@ -52,6 +55,46 @@ describe('pending email', () => {
         setGlobal('sessionStorage', blockedStorage());
         expect(() => rememberPendingEmail('ada@example.com')).not.toThrow();
         expect(readPendingEmail()).toBeNull();
+    });
+});
+
+describe('email change', () => {
+    test('is read back by the same reader only, until it is forgotten', () => {
+        rememberEmailChange('reader-a', 'ada@example.com');
+        expect(readEmailChange('reader-a')).toBe('ada@example.com');
+        expect(readEmailChange('reader-b')).toBeNull();
+        forgetEmailChange();
+        expect(readEmailChange('reader-a')).toBeNull();
+    });
+
+    test('is kept apart from the pending email', () => {
+        rememberEmailChange('reader-a', 'ada@example.com');
+        expect(readPendingEmail()).toBeNull();
+        rememberPendingEmail('grace@example.com');
+        forgetPendingEmail();
+        expect(readEmailChange('reader-a')).toBe('ada@example.com');
+    });
+
+    test('lapses once its code has expired', () => {
+        rememberEmailChange('reader-a', 'ada@example.com');
+        Date.now = () => realNow() + CODE_LIFETIME_MS - 1000;
+        expect(readEmailChange('reader-a')).toBe('ada@example.com');
+        Date.now = () => realNow() + CODE_LIFETIME_MS + 1;
+        expect(readEmailChange('reader-a')).toBeNull();
+    });
+
+    test('is null for broken or unexpected saved values', () => {
+        for (const saved of ['not json', 'null', '{"email":"ada@example.com","savedAt":1e15}', '{"readerId":"reader-a","email":42,"savedAt":1e15}']) {
+            sessionStorage.setItem('frontpage-email-change', saved);
+            expect(readEmailChange('reader-a')).toBeNull();
+        }
+    });
+
+    test('is null, without throwing, when storage is blocked', () => {
+        setGlobal('sessionStorage', blockedStorage());
+        expect(() => rememberEmailChange('reader-a', 'ada@example.com')).not.toThrow();
+        expect(() => forgetEmailChange()).not.toThrow();
+        expect(readEmailChange('reader-a')).toBeNull();
     });
 });
 

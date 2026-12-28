@@ -8,6 +8,8 @@ const PENDING_KEY = 'frontpage-pending-email';
 
 const SIGN_IN_KEY = 'frontpage-sign-in-email';
 
+const CHANGE_KEY = 'frontpage-email-change';
+
 const PENDING_MAX_AGE_MS = CODE_LIFETIME_MINUTES * 60 * 1000;
 
 const SIGN_IN_MAX_AGE_MS = RESET_TOKEN_MINUTES * 60 * 1000;
@@ -23,6 +25,20 @@ export function readPendingEmail(): string | null {
 
 export function forgetPendingEmail(): void {
     tryStorage(() => sessionStorage.removeItem(PENDING_KEY), undefined);
+}
+
+// The address a signed-in reader is moving to, while its code lasts.
+export function rememberEmailChange(readerId: string, email: string): void {
+    tryStorage(() => sessionStorage.setItem(CHANGE_KEY, JSON.stringify({ readerId, email, savedAt: Date.now() })), undefined);
+}
+
+// null too for anyone but the reader who saved it.
+export function readEmailChange(readerId: string): string | null {
+    return tryStorage(() => readFreshEmail(sessionStorage.getItem(CHANGE_KEY), PENDING_MAX_AGE_MS, readerId), null);
+}
+
+export function forgetEmailChange(): void {
+    tryStorage(() => sessionStorage.removeItem(CHANGE_KEY), undefined);
 }
 
 export function rememberSignInEmail(email: string): void {
@@ -59,13 +75,16 @@ function tryStorage<T>(action: () => T, fallback: T): T {
 }
 
 // Throws on invalid JSON; tryStorage turns that into null.
-function readFreshEmail(saved: string | null, maxAgeMs: number): string | null {
+function readFreshEmail(saved: string | null, maxAgeMs: number, readerId?: string): string | null {
     if (!saved)
         return null;
 
     const parsed: unknown = JSON.parse(saved);
 
     if (typeof parsed !== 'object' || parsed === null || !('email' in parsed) || !('savedAt' in parsed))
+        return null;
+
+    if (readerId !== undefined && (!('readerId' in parsed) || parsed.readerId !== readerId))
         return null;
 
     const { email, savedAt } = parsed;

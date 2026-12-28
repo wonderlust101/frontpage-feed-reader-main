@@ -1,6 +1,6 @@
 'use client';
 
-// An open row's form and its two buttons: its first field takes the focus and Escape closes it. While it saves, nothing on
+// An open row's form and its two buttons: its first field takes the focus and Escape closes it. While it is busy, nothing on
 // the page can close it or send it twice, so a failure has its form to show in.
 
 import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type SubmitEvent } from 'react';
@@ -11,6 +11,7 @@ import { BusyLabel } from './busy-label';
 interface LedgerFormProps {
     isBusy: boolean;
     submitLabel: string;
+    busyLabel?: string;
     closeLabel: string;
     // After the buttons: how the form stands.
     note?: ReactNode;
@@ -20,7 +21,7 @@ interface LedgerFormProps {
     children: ReactNode;
 }
 
-export function LedgerForm({ isBusy, submitLabel, closeLabel, note, className, onSubmit, onClose, children }: LedgerFormProps) {
+export function LedgerForm({ isBusy, submitLabel, busyLabel = 'Saving…', closeLabel, note, className, onSubmit, onClose, children }: LedgerFormProps) {
     const form = useRef<HTMLFormElement>(null);
 
     // Not the form library's setFocus: it waits a tick, and useFocusWhenClosed would take the focus in between.
@@ -31,7 +32,7 @@ export function LedgerForm({ isBusy, submitLabel, closeLabel, note, className, o
         field?.select();
     }, []);
 
-    useSaySlow(isBusy, 'Saving…');
+    useSaySlow(isBusy, busyLabel);
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         if (isBusy)
@@ -56,7 +57,7 @@ export function LedgerForm({ isBusy, submitLabel, closeLabel, note, className, o
             {children}
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 <Button type="submit" size="grow" aria-busy={isBusy || undefined}>
-                    <BusyLabel isBusy={isBusy} label={submitLabel} busyLabel="Saving…" />
+                    <BusyLabel isBusy={isBusy} label={submitLabel} busyLabel={busyLabel} />
                 </Button>
                 <Button variant="quiet" aria-disabled={isBusy || undefined} onClick={close}>
                     {closeLabel}

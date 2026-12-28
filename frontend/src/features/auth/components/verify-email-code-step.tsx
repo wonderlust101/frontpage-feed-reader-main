@@ -3,7 +3,6 @@
 // While a code is being resent the button stays (busy), so focus doesn't drop.
 
 import type { Route } from 'next';
-import { CODE_LENGTH } from '@frontpage/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -12,7 +11,6 @@ import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { FormNotice } from '@/components/ui/form-notice';
 import { SubmitButton } from '@/components/ui/submit-button';
-import { TextField } from '@/components/ui/text-field';
 import { loadPage } from '@/lib/full-page-load';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { authRequest } from '../auth-request';
@@ -22,12 +20,11 @@ import { codeStepHeading } from '../headings';
 import { useAuthDescriptionId, useAuthHeading } from '../hooks/use-auth-step';
 import { useFormErrors } from '../hooks/use-form-errors';
 import { codeSchema } from '../schemas';
+import { CodeField } from './code-field';
 
 type CodeValues = z.input<typeof codeSchema>;
 
 type CheckedCode = z.output<typeof codeSchema>;
-
-interface CodeInputEvent { target: { value: string }; nativeEvent?: { inputType?: string } }
 
 interface VerifyEmailCodeStepProps {
     email: string;
@@ -132,8 +129,8 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
         setCooldown(RESEND_COOLDOWN_SECONDS);
     }
 
-    function handleCodeInput(event: CodeInputEvent) {
-        if (isWholeCodeInserted(event) && !isSubmitting && !leaving)
+    function sendWholeCode() {
+        if (!isSubmitting && !leaving)
             void handleSubmit(verify)();
     }
 
@@ -141,18 +138,12 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
         <form noValidate method="post" onSubmit={handleSubmit(verify)} className="flex flex-col gap-6">
             <CodeStepNotice error={errors.root?.message} attempt={attempt + failedResends} resentCount={resentCount} accountReady={accountReady} />
 
-            <TextField
-                aria-required
+            <CodeField
                 id="code"
-                label="Code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoCapitalize="none"
-                spellCheck={false}
-                className="[&_input]:font-semibold [&_input]:tracking-[0.35em] [&_input]:tabular-nums [&_input]:text-title"
                 error={errors.code?.message}
-                {...register('code', { onChange: handleCodeInput })}
+                {...register('code')}
                 describedBy={descriptionId}
+                onWholeCode={sendWholeCode}
             />
 
             <SubmitButton pending={isSubmitting || leaving} pendingLabel="Checking…">
@@ -170,15 +161,6 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
             </div>
         </form>
     );
-}
-
-// A paste or autofill drops the whole code in at once (it isn't typed text), so it can be confirmed straight away.
-function isWholeCodeInserted(event: CodeInputEvent): boolean {
-    const inputType = event.nativeEvent?.inputType;
-    const isTyped = inputType?.startsWith('insertText') || inputType?.startsWith('delete');
-    const digits = event.target.value.replace(/\s/g, '');
-
-    return !isTyped && digits.length === CODE_LENGTH && /^\d+$/.test(digits);
 }
 
 // One message at a time: an error first, then a resent code, then the welcome straight after sign-up.

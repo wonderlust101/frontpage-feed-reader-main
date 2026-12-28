@@ -10,7 +10,7 @@ interface FetchOptions { onError: (context: { response: Response }) => void; que
 
 type Answer = AuthAnswer | (() => Promise<AuthAnswer>);
 
-type ChangeRoute = 'updateUser' | 'changePassword' | 'deleteUser';
+type ChangeRoute = 'updateUser' | 'changePassword' | 'deleteUser' | 'verifyEmail' | 'requestEmailChange' | 'changeEmail';
 
 // What the auth server answers the next request (a function holds it, or fails it); each test sets it.
 export const authServer: { answer: Answer } = { answer: { data: null, error: null } };
@@ -33,6 +33,11 @@ mock.module('../../src/features/auth/auth-client', () => ({
         updateUser: (body: unknown, options: FetchOptions) => change('updateUser', body, options),
         changePassword: (body: unknown, options: FetchOptions) => change('changePassword', body, options),
         deleteUser: (body: unknown, options: FetchOptions) => change('deleteUser', body, options),
+        emailOtp: {
+            verifyEmail: (body: unknown, options: FetchOptions) => change('verifyEmail', body, options),
+            requestEmailChange: (body: unknown, options: FetchOptions) => change('requestEmailChange', body, options),
+            changeEmail: (body: unknown, options: FetchOptions) => change('changeEmail', body, options),
+        },
     },
     sendVerificationCode: async () => ({ data: null, failure: null }),
 }));

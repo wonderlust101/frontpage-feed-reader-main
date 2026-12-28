@@ -26,6 +26,13 @@ describe('authErrorMessage', () => {
         expect(authErrorMessage({ code, status: 400 })).toContain(expected);
     });
 
+    test.each([
+        ['EMAIL_IN_USE', 409, 'That email’s already in use. Try another.'],
+        ['EMAIL_UNCHANGED', 400, 'That’s already your email.'],
+    ])('says %s in full', (code, status, message) => {
+        expect(authErrorMessage({ code, status })).toBe(message);
+    });
+
     test('says how long to wait when rate-limited', () => {
         expect(authErrorMessage({ status: 429, retryAfterSeconds: 8 })).toBe('That’s a lot of tries in a row. Try again in 8 seconds.');
         expect(authErrorMessage({ status: 429, retryAfterSeconds: 1 })).toBe('That’s a lot of tries in a row. Try again in 1 second.');
