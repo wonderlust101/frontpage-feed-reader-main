@@ -90,8 +90,10 @@ describe('the code box', () => {
     test('a wrong code shows why under the box, and the focus goes back there', async () => {
         authServer.answer = { data: null, error: { status: 400, code: 'INVALID_OTP' } };
         renderStep();
-        paste('123456');
+        // Past the first focus, so only the answer can bring it back.
+        await waitFor(() => expect(document.activeElement === box()).toBe(true));
         box().blur();
+        paste('123456');
 
         await screen.findByText('That’s not the code we sent. Check the email and try again.');
         expect(box().getAttribute('aria-invalid')).toBe('true');
