@@ -196,6 +196,13 @@
         }
     }
 
+    /* A low one: the feeds themselves take the drawings' place. */
+    @media (width >= 41.5rem) and (height < 26rem) {
+        .how-it-works {
+            display: none;
+        }
+    }
+
     /* Large text: under each other, each drawing beside its words. */
     @container feeds (width < 17em) {
         .how-it-works {

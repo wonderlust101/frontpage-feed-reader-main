@@ -7,6 +7,7 @@ import type { Hint } from '@frontpage/shared';
 import { act, render, screen } from '@testing-library/react';
 import type { MouseEvent, ReactNode } from 'react';
 import { FollowButton } from '../../src/app/(app)/_components/follow-button';
+import { ReaderVerifyNotice } from '../../src/app/(app)/_components/reader-verify-notice';
 import { TourNote } from '../../src/app/(app)/_components/tour-note';
 import { DEVICE_REDUCES_MOTION } from '../../src/lib/preferences/reduced-motion';
 import type { ApiStub } from './api';
@@ -47,10 +48,12 @@ function Layer({ name }: { name: string }) {
     return <div popover="auto" data-testid={name} />;
 }
 
-function FrontPage({ isLoading, hasStories = true }: FakePage) {
+function FrontPage({ isLoading, hasStories = true, verifyFor }: FakePage) {
+    const note = <TourNote page="front-page" />;
+
     return (
         <>
-            <TourNote page="front-page" />
+            {verifyFor ? <ReaderVerifyNotice user={{ id: verifyFor, name: 'Ada', email: 'ada@example.com', emailVerified: false, image: null }} next={note} /> : note}
             <h1 tabIndex={-1}>Front Page</h1>
             {isLoading && <p data-skeleton>Loading</p>}
             <div data-layout="list">
@@ -102,7 +105,7 @@ function Subscriptions() {
             <h1 tabIndex={-1}>Subscriptions</h1>
             <button type="button" data-tour="select-feeds">Select</button>
             <input type="checkbox" data-tour="feed-checkbox" aria-label="Select A Feed" />
-            <span data-tour="selection-bar"><button type="button">Move To</button></span>
+            <span data-tour="move-to"><button type="button">Move To</button></span>
         </>
     );
 }
@@ -217,6 +220,7 @@ export const bubble = () => document.querySelector<HTMLElement>('.hint-bubble');
 export const bubbleSays = () => bubble()?.closest('[popover]')?.previousElementSibling?.textContent ?? null;
 export const bubbleTitle = () => bubble()?.querySelector('strong')?.textContent ?? null;
 export const note = () => screen.queryByRole('region', { name: 'Tour' });
+export const emailNotice = () => screen.queryByRole('region', { name: 'Email verification' });
 
 // What was sent to the account, as each hint was saved.
 export const saved = (api: ApiStub) => api.requests.filter(({ path: at }) => at === '/api/preferences').map(({ body }) => (body as { seen: Hint[] }).seen).flat();

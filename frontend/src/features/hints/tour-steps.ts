@@ -92,7 +92,7 @@ export const TOUR_STEPS: Record<TourStop, readonly PageStep[]> = {
     subscriptions: [
         { target: SELECT, title: 'Change Several at Once', text: byPointer('Select.') },
         { target: 'feed-checkbox', title: 'Pick a Few Feeds', text: always('Tick the ones you want to change.'), needs: SELECT, isAtStart: true },
-        { target: 'selection-bar', title: 'Choose What Happens', text: always('Move them to a category, or unsubscribe.'), needs: SELECT, button: 'Finish' },
+        { target: 'move-to', title: 'Choose What Happens', text: always('Move them to another category, for example.'), needs: SELECT, button: 'Finish' },
     ],
 };
 
@@ -108,15 +108,14 @@ export function pagesSeenLabel(seen: number, all: number): string {
     return `${seen} of ${all} pages seen`;
 }
 
-// The note on top the first time a page opens. `steps`: how many of its steps are there.
-export function offerMessage(page: TourPage, steps: number): TourMessage {
-    const count = steps === 1 ? 'one quick step' : `${steps} quick steps`;
-
+// The note on top the first time a page opens. `steps`: how many of its steps are there. `pages`: how many the tour has from
+// here on, this one included.
+export function offerMessage(page: TourPage, { steps, pages }: { steps: number; pages: number }): TourMessage {
     switch (page) {
         case 'front-page':
-            return { title: 'Your front page is ready.', text: `See how it works in ${count}.`, yes: 'Show Me Around', no: 'No Thanks' };
+            return { title: 'Your front page is ready.', text: `A short tour of ${pages === 1 ? 'this page' : `${pages} pages`}. Stop whenever you like.`, yes: 'Show Me Around', no: 'No Thanks' };
         case 'article':
-            return { title: 'First article?', text: `See how to make reading comfortable in ${count}.`, yes: 'Show Me Around', no: 'No Thanks' };
+            return { title: 'First article?', text: `See how to make reading comfortable in ${steps === 1 ? 'one quick step' : `${steps} quick steps`}.`, yes: 'Show Me Around', no: 'No Thanks' };
         case 'subscriptions':
             return { title: 'Lots of feeds?', text: 'See how to change several at once.', yes: 'Show Me How', no: 'No Thanks' };
     }

@@ -17,9 +17,9 @@ import { WatchedMoods } from './watched-moods';
 export async function Moods() {
     await requireUser(DISCOVER_PAGE);
 
-    const { categories } = await readDiscover();
+    const { categories, readAt } = await readDiscover();
     const moods = moodsOf(categories);
-    const now = new Date();
+    const now = new Date(readAt);
 
     // No catalogue in the database: the app's error card, rather than a page of nothing.
     if (moods.length === 0)

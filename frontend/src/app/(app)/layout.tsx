@@ -20,6 +20,7 @@ import { guestLists } from '@/features/guest/guest-library';
 import { readGuestFeeds } from '@/features/guest/guest-server';
 import { GUEST_CATEGORIES } from '@/features/categories/guest-categories';
 import { parseSidebarSort, SIDEBAR_SORT_COOKIE } from '@/features/categories/sidebar-sort';
+import { DAY_OPTIONS_COOKIE, parseDayOptions } from '@/features/items/day-options';
 import { readPreferences } from '@/features/preferences/preferences-server';
 import { readSubscriptions } from '@/features/subscriptions/subscriptions-server';
 import { readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
@@ -88,6 +89,8 @@ function Reader({ account, children }: { account: ReactNode; children: ReactNode
             preferences,
             sidebarSort: parseSidebarSort(jar.get(SIDEBAR_SORT_COOKIE)?.value),
             startLayout: startLayoutFor(requestHeaders),
+            // What the lists' days are drawn by, once a visit has told the reader's zone.
+            days: parseDayOptions(jar.get(DAY_OPTIONS_COOKIE)?.value),
             // Without an id (the session check failed), a key of its own: two such renders must never share a cache.
             readerKey: reader?.id ?? `unknown:${crypto.randomUUID()}`,
             // As the front page decides whether to show "Verify your email".

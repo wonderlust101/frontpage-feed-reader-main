@@ -1,4 +1,4 @@
-// ArticleList: the skeleton in server HTML, then the folders of rows; Load more and auto-load, their announcement and
+// ArticleList: the rows in server HTML once the reader's zone is known, else the skeleton; the folders of rows; Load more and auto-load, their announcement and
 // focus; bylines, times and health from the cache and clock; the cached list first; a failed first page read again.
 
 import '../../../helpers/popover';
@@ -9,11 +9,14 @@ import { type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, jest, setSystemTime, spyOn, test, type Mock } from 'bun:test';
 import { Activity, Suspense, useEffect, type ReactNode } from 'react';
+import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { ArticleList } from '../../../../src/app/(app)/_components/article-list';
 import { seedReaderCache } from '../../../../src/app/(app)/_components/reader-session';
 import { usePageLayout } from '../../../../src/app/(app)/_hooks/use-page-layout';
 import { ReaderNavStoreProvider, useReaderNavStore } from '../../../../src/app/(app)/_lib/reader-nav-store';
+import { ServerDaysContext } from '../../../../src/app/(app)/_lib/server-clock';
+import type { DayOptions } from '../../../../src/features/items/day-groups';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { itemCountsQuery, itemsKey, type ItemScope } from '../../../../src/features/items/items-query';
 import { preferencesQuery } from '../../../../src/features/preferences/preferences-query';
@@ -145,11 +148,56 @@ function renderList(scope: ItemScope, firstPage: Promise<ItemListResponse | null
 }
 
 describe('ArticleList', () => {
-    test('renders the skeleton in server HTML', () => {
+    test('renders the skeleton in server HTML while the reader’s zone is unknown', () => {
         const html = renderToString(<Session>{list(ALL, settled(page(articles(1, 30), 'c1')))}</Session>);
 
         expect(html).toContain('Loading articles');
         expect(html).not.toContain('Article 1');
+    });
+
+    describe('with the reader’s zone', () => {
+        const BERLIN: DayOptions = { timeZone: 'Europe/Berlin', locale: 'en-GB', weekStart: 1 };
+        const READ_AT = '2026-12-10T12:00:00Z';
+        const LATE = { ...item(1), sortAt: '2026-12-10T11:30:00Z' };
+        const LAST_NIGHT = { ...item(2), sortAt: '2026-12-09T20:15:00Z' };
+
+        function served(days: DayOptions) {
+            return (
+                <ServerDaysContext value={days}>
+                    <Session>{list(ALL, settled({ ...page([LATE, LAST_NIGHT]), asOf: READ_AT }))}</Session>
+                </ServerDaysContext>
+            );
+        }
+
+        test('the server draws the rows in their days, at the reader’s own times', () => {
+            const host = document.createElement('div');
+
+            host.innerHTML = renderToString(served(BERLIN));
+
+            expect(host.querySelector('[data-skeleton]')).toBeNull();
+            expect([...host.querySelectorAll('h2')].map((heading) => heading.firstChild?.textContent)).toEqual(['Today', 'Yesterday']);
+            expect([...host.querySelectorAll('article time')].map((time) => time.textContent)).toEqual(['30 min ago', '21:15']);
+        });
+
+        test('the browser takes those rows over as they are, then its own clock counts', async () => {
+            const host = document.createElement('div');
+            const mismatches: unknown[] = [];
+
+            // The page was five minutes on its way.
+            setSystemTime(new Date('2026-12-10T12:05:00Z'));
+            document.body.append(host);
+            host.innerHTML = renderToString(served(BERLIN));
+
+            const [row] = host.querySelectorAll('article');
+            const root = await act(async () => hydrateRoot(host, served(BERLIN), { onRecoverableError: (error) => mismatches.push(error) }));
+
+            expect(mismatches).toEqual([]);
+            expect(host.querySelector('article')).toBe(row!);
+            expect(host.querySelector('article time')?.textContent).toBe('35 min ago');
+
+            await act(async () => root.unmount());
+            host.remove();
+        });
     });
 
     // Its byline line holds only the time a mid-width row shows there; All Items' has the feed's sticker bar too.

@@ -70,8 +70,8 @@ describe('the steps', () => {
     });
 
     test('Subscriptions teaches one job in three short lines', () => {
-        expect(TOUR_STEPS.subscriptions.map((step) => step.text.mouse)).toEqual(['Press Select.', 'Tick the ones you want to change.', 'Move them to a category, or unsubscribe.']);
-        expect(TOUR_STEPS.subscriptions.map((step) => step.text.touch)).toEqual(['Tap Select.', 'Tick the ones you want to change.', 'Move them to a category, or unsubscribe.']);
+        expect(TOUR_STEPS.subscriptions.map((step) => step.text.mouse)).toEqual(['Press Select.', 'Tick the ones you want to change.', 'Move them to another category, for example.']);
+        expect(TOUR_STEPS.subscriptions.map((step) => step.text.touch)).toEqual(['Tap Select.', 'Tick the ones you want to change.', 'Move them to another category, for example.']);
     });
 
     test('Tap on touch screens, Press otherwise', () => {
@@ -87,25 +87,25 @@ describe('the steps', () => {
 });
 
 describe('the offers', () => {
-    test("each page has its row's words, with the number of steps", () => {
-        const offer = (page: TourPage, steps: number) => {
-            const { title, text } = offerMessage(page, steps);
+    const offer = (page: TourPage, { steps = 3, pages = 4 } = {}) => {
+        const { title, text } = offerMessage(page, { steps, pages });
 
-            return `${title} ${text}`;
-        };
+        return `${title} ${text}`;
+    };
 
-        expect(offer('front-page', 3)).toBe('Your front page is ready. See how it works in 3 quick steps.');
-        expect(offer('article', 2)).toBe('First article? See how to make reading comfortable in 2 quick steps.');
-        expect(offer('subscriptions', 3)).toBe('Lots of feeds? See how to change several at once.');
+    test('the front page’s says how many pages its tour goes on to', () => {
+        expect(offer('front-page')).toBe('Your front page is ready. A short tour of 4 pages. Stop whenever you like.');
+        expect(offer('front-page', { pages: 1 })).toBe('Your front page is ready. A short tour of this page. Stop whenever you like.');
     });
 
-    test('says how many steps are really there', () => {
-        expect(offerMessage('front-page', 2).text).toBe('See how it works in 2 quick steps.');
-        expect(offerMessage('front-page', 1).text).toBe('See how it works in one quick step.');
+    test('an article’s says how many steps are really there, and Subscriptions’ what they are for', () => {
+        expect(offer('article', { steps: 2 })).toBe('First article? See how to make reading comfortable in 2 quick steps.');
+        expect(offer('article', { steps: 1 })).toBe('First article? See how to make reading comfortable in one quick step.');
+        expect(offer('subscriptions')).toBe('Lots of feeds? See how to change several at once.');
     });
 
     test('the answers', () => {
-        expect([offerMessage('front-page', 3), offerMessage('subscriptions', 3)].map(({ yes, no }) => [yes, no])).toEqual([['Show Me Around', 'No Thanks'], ['Show Me How', 'No Thanks']]);
+        expect([offerMessage('front-page', { steps: 3, pages: 4 }), offerMessage('subscriptions', { steps: 3, pages: 1 })].map(({ yes, no }) => [yes, no])).toEqual([['Show Me Around', 'No Thanks'], ['Show Me How', 'No Thanks']]);
     });
 });
 

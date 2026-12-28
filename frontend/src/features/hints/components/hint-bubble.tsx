@@ -24,6 +24,8 @@ interface HintBubbleProps {
     keepClear?: (control: HTMLElement) => Element | null | undefined;
     // Above its control, starting where that does.
     isAtStart?: boolean;
+    // Left of its control and level with it, where that covers none of these.
+    leftClearOf?: () => Box[];
     // For a tour's step: as it starts, its control is brought into sight and the bubble takes the focus. Without it, page and
     // focus stay as they are, and the words are read out politely.
     takesFocus?: boolean;
@@ -50,6 +52,7 @@ interface PlaceOf {
     // With the focus in it the bubble stays: hiding would lose the reader's place.
     isFocusInside: boolean;
     isAtStart?: boolean;
+    leftClearOf?: () => Box[];
 }
 
 // `source` isn't in the DOM types yet.
@@ -83,7 +86,7 @@ const OPERABLE = 'a[href], button, input, select, textarea';
 
 const FOCUSABLE = `:is(${OPERABLE}, [tabindex]):not([tabindex="-1"], :disabled)`;
 
-export function HintBubble({ id, target, keepClear, isAtStart, takesFocus = false, icon = 'tour', title, text, isTextHeard = false, onEscape, children }: HintBubbleProps) {
+export function HintBubble({ id, target, keepClear, isAtStart, leftClearOf, takesFocus = false, icon = 'tour', title, text, isTextHeard = false, onEscape, children }: HintBubbleProps) {
     const titleId = useId();
     const textId = useId();
     const bubbleRef = useRef<HTMLDivElement>(null);
@@ -162,7 +165,7 @@ export function HintBubble({ id, target, keepClear, isAtStart, takesFocus = fals
             focusedRef.current = document.activeElement?.matches(':focus-visible') ? document.activeElement : null;
 
         const about = control && keepClear?.(control);
-        const place = sight === 'clear' ? findPlace(bubble, layer, { before, control, about, focused: focusBox(focusedRef.current), isFocusInside, isAtStart }) : null;
+        const place = sight === 'clear' ? findPlace(bubble, layer, { before, control, about, focused: focusBox(focusedRef.current), isFocusInside, isAtStart, leftClearOf }) : null;
 
         layer.toggleAttribute('data-away', !place);
         setIsShown(place !== null);
@@ -300,7 +303,7 @@ function HintText({ text }: { text: string }) {
 
 // Beside the control. Without one, where it stood before, moved up only if it is too tall for that now. Null also while it
 // could only stand over what the keyboard is on.
-function findPlace(bubble: HTMLElement, layer: HTMLElement, { before, control, about, focused, isFocusInside, isAtStart }: PlaceOf): Place | null {
+function findPlace(bubble: HTMLElement, layer: HTMLElement, { before, control, about, focused, isFocusInside, isAtStart, leftClearOf }: PlaceOf): Place | null {
     const { width, height: layerHeight } = layer.getBoundingClientRect();
     const view = { left: 0, top: 0, right: width, bottom: Math.min(layerHeight, keyboardTop()) };
     const size = { width: bubble.offsetWidth, height: bubble.offsetHeight };
@@ -331,6 +334,7 @@ function findPlace(bubble: HTMLElement, layer: HTMLElement, { before, control, a
             bubble: size,
             view: isOnTop ? view : { ...view, top: header },
             isAtStart,
+            leftClearOf: leftClearOf?.(),
         });
     }
 }

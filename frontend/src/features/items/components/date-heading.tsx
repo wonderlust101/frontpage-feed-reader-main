@@ -33,13 +33,13 @@ export function DateHeading({ group, stripe, unread, spokenCount }: DateHeadingP
             className={`@container sticky ${HEADING_STICKY_TOP} z-15 flex min-h-(--date-heading-h) flex-wrap content-end items-baseline gap-x-2.5 border-b-[3px] bg-workspace px-1 pb-2 text-ink`}
             style={{ borderBottomColor: stripe }}
         >
-            <span className="font-display text-title font-bold whitespace-nowrap">{group.label}</span>
+            <span suppressHydrationWarning className="font-display text-title font-bold whitespace-nowrap">{group.label}</span>
             {/* Its basis is 0 and its least width room for a count, kept at 0 unread too: it wraps only where a count
                 couldn't sit beside the day, never because one came or went. */}
             <span className="flex min-w-[7em] grow basis-0 text-meta">
-                {group.range && <span className="w-0 max-w-fit grow truncate text-muted">{group.range}</span>}
+                {group.range && <span suppressHydrationWarning className="w-0 max-w-fit grow truncate text-muted">{group.range}</span>}
                 {unread > 0 && (
-                    <span aria-hidden="true" className="flex-none font-bold whitespace-pre">
+                    <span suppressHydrationWarning aria-hidden="true" className="flex-none font-bold whitespace-pre">
                         {group.range ? ' · ' : ''}
                         {unread.toLocaleString()} unread
                     </span>

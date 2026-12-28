@@ -85,17 +85,14 @@ export function followIds(picks: Picks, discover: WelcomeDiscover): string[] {
     return feedsOfMoods(picks, discover, picks.moods).map((feed) => feed.id);
 }
 
-// The small front page: the newest story of all, as on the real one, then the last pick's, so every pick shows, then the next newest.
+// The small front page: the last pick's story leads, so every pick shows, then the pick's before it and so on, then the newest.
+// No feed has two while another has one to show.
 export function previewStories(picks: Picks, discover: WelcomeDiscover): WelcomeStory[] {
-    const newest = newestFirst(feedsOfMoods(picks, discover, picks.moods));
-    const first = [newest[0], lastPickStory(picks, discover)].filter((story) => story != null);
+    const feeds = feedsOfMoods(picks, discover, picks.moods);
+    const ofPicks = picks.moods.toReversed().flatMap((mood) => moodStory(picks, discover, mood) ?? []);
+    const ofFeeds = newestFirst(feeds.flatMap((feed) => newestFirst(feed.newest).slice(0, 1)));
 
-    return [...new Set([...first, ...newest])].slice(0, PREVIEW_STORIES);
-}
-
-// The newest story of the last picked mood that has one.
-export function lastPickStory(picks: Picks, discover: WelcomeDiscover): WelcomeStory | null {
-    return picks.moods.flatMap((mood) => newestFirst(feedsOfMoods(picks, discover, [mood])).slice(0, 1)).at(-1) ?? null;
+    return [...new Set([...ofPicks, ...ofFeeds, ...newestFirst(feeds.flatMap((feed) => feed.newest))])].slice(0, PREVIEW_STORIES);
 }
 
 function startsOn(category: WelcomeCategory, feed: WelcomeFeed): boolean {
@@ -106,9 +103,17 @@ function feedsOfMoods(picks: Picks, discover: WelcomeDiscover, moods: MoodId[]):
     return discover.categories.filter((category) => moods.includes(category.mood)).flatMap((category) => feedsOn(picks, category));
 }
 
-// The front page's own order: by time, then by id, so its top story is the one that led here.
-function newestFirst(feeds: WelcomeFeed[]): WelcomeStory[] {
-    return feeds.flatMap((feed) => feed.newest).sort((a, b) => ((a.sortAt === b.sortAt ? a.id < b.id : a.sortAt < b.sortAt) ? 1 : -1));
+// The newest of the mood's first category that has one: Feed Me leads with food, not with the latest on health.
+function moodStory(picks: Picks, discover: WelcomeDiscover, mood: MoodId): WelcomeStory | undefined {
+    return discover.categories
+        .filter((category) => category.mood === mood)
+        .map((category) => newestFirst(feedsOn(picks, category).flatMap((feed) => feed.newest))[0])
+        .find((story) => story !== undefined);
+}
+
+// The front page's own order: by time, then by id.
+function newestFirst(stories: WelcomeStory[]): WelcomeStory[] {
+    return stories.toSorted((a, b) => ((a.sortAt === b.sortAt ? a.id < b.id : a.sortAt < b.sortAt) ? 1 : -1));
 }
 
 // Today's too: the design system's sample feeds aren't in the catalogue.

@@ -892,6 +892,44 @@
         }
     }
 
+    /* A narrow page: the headline goes under its feed's name and Follow, over the whole width, and has its thumb's height itself. */
+    @container discover (width < 30em) {
+        .discover-line {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            row-gap: 0.5rem;
+        }
+
+        .discover-line-words {
+            display: contents;
+
+            & > :last-child {
+                grid-row: 2;
+                grid-column: 1 / -1;
+            }
+        }
+
+        .discover-line .discover-story {
+            align-content: center;
+            min-height: 2.75rem;
+
+            &::after {
+                content: none;
+            }
+        }
+    }
+
+    /* Too narrow for a name beside Follow: that goes last. */
+    @container discover (width < 20em) {
+        .discover-line {
+            grid-template-columns: auto minmax(0, 1fr);
+        }
+
+        .discover-line > .discover-follow {
+            grid-column: 1 / -1;
+        }
+    }
+
     @media (width < 48rem) {
         .discover-panel {
             margin-inline: -0.5rem;
@@ -992,16 +1030,6 @@
     @container discover (width < 21.85em) {
         .discover-card > .discover-photo {
             display: none;
-        }
-
-        /* A row's Follow goes under its words, 8px clear of the title's touch area. */
-        .discover-line {
-            flex-wrap: wrap;
-            row-gap: 0.875rem;
-        }
-
-        .discover-line > .discover-line-words {
-            flex-basis: 60%;
         }
     }
 
@@ -1312,7 +1340,8 @@
             grid-template-columns: 1.35fr 1fr;
             gap: 0.75rem 2rem;
 
-            & > * {
+            /* Each part by its name: ending in `*` after a :has(), it restyled the whole page for every element added to it. */
+            & > :is(.discover-feed, .discover-story, .discover-summary, .discover-foot) {
                 grid-column: 1;
             }
 

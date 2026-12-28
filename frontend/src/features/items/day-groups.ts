@@ -30,6 +30,9 @@ export interface RowTime {
 const DAY_MS = 86_400_000;
 const WEEK_STARTS: DayOptions['weekStart'][] = [1, 2, 3, 4, 5, 6, 7];
 
+// A reader's lists need fewer than ten.
+const MAX_FORMATS = 500;
+
 const FORMATS = new Map<string, Intl.DateTimeFormat>();
 
 // Built once per locale, zone and fields: a long list asks for 3 to 5 per row, and building one is slow.
@@ -39,6 +42,10 @@ function dateFormat(locale: string, fields: Intl.DateTimeFormatOptions): Intl.Da
 
     if (known)
         return known;
+
+    // The server formats for every reader's zone and locale.
+    if (FORMATS.size >= MAX_FORMATS)
+        FORMATS.clear();
 
     const format = new Intl.DateTimeFormat(locale, fields);
 

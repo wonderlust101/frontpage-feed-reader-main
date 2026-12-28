@@ -1,16 +1,14 @@
 // The note on top of a page: when it is there, what it says, and what each answer does.
 
-import { bubbleTitle, hideTour, note, openPage, press, saved, settle, showTour, use } from '../../../helpers/tour';
+import { bubbleTitle, emailNotice, hideTour, note, openPage, press, saved, showTour, use } from '../../../helpers/tour';
 import { withDom } from '../../../helpers/dom';
-import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { TourNote } from '../../../../src/app/(app)/_components/tour-note';
-import { VerifyEmailNotice } from '../../../../src/features/auth/components/verify-email-notice';
+import { useTour } from '../../../../src/app/(app)/_hooks/use-tour';
 import { verifyDismissedCookie } from '../../../../src/features/auth/verify-dismissed';
 import { DEVICE_REDUCES_MOTION } from '../../../../src/lib/preferences/reduced-motion';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { resetMedia, setMedia } from '../../../helpers/media';
-import { announced, PREFERENCES, ReaderScreen, shownToast } from '../../../helpers/reader';
+import { announced, PREFERENCES, shownToast } from '../../../helpers/reader';
 
 withDom();
 
@@ -29,20 +27,38 @@ afterEach(() => {
     document.cookie = 'frontpage-verify-dismissed=; max-age=0; path=/';
 });
 
+function TakeTheTour() {
+    const { takeTour } = useTour();
+
+    return <button type="button" onClick={takeTour}>Take the Tour</button>;
+}
+
 const isShown = () => note() !== null && !note()!.classList.contains('invisible');
 
 describe('the offer', () => {
-    test('says what the page has and how many steps there are', async () => {
+    test('says what the page has and how many pages there are to see', async () => {
         await openPage('/all');
 
         expect(isShown()).toBe(true);
-        expect(note()?.textContent).toContain('Your front page is ready. See how it works in 3 quick steps.');
+        expect(note()?.textContent).toContain('Your front page is ready. A short tour of 4 pages. Stop whenever you like.');
     });
 
-    test('counts only the steps whose control is there', async () => {
-        await openPage('/all', { hasStories: false });
+    test.each([
+        ['without a story to open', { hasStories: false }, '3 pages'],
+        ['with one feed, too few for Subscriptions', { feeds: 1 }, '3 pages'],
+        ['for a reader who has seen some of them', { seen: ['tour-article', 'tip-discover'] as const }, '2 pages'],
+        ['for a reader who has seen the others', { seen: ['tour-article', 'tip-discover', 'tour-subscriptions'] as const }, 'this page'],
+    ])('counts only the pages the tour will go on to: %s', async (_why, page, count) => {
+        await openPage('/all', { ...page, seen: 'seen' in page ? [...page.seen] : [] });
 
-        expect(note()?.textContent).toContain('in 2 quick steps.');
+        expect(note()?.textContent).toContain(`A short tour of ${count}. Stop whenever you like.`);
+    });
+
+    test('counts the article once the stories are there', async () => {
+        const page = await openPage('/all', { isLoading: true });
+
+        await page.draw({ isLoading: false });
+        expect(note()?.textContent).toContain('4 pages');
     });
 
     test('on an article it is about reading', async () => {
@@ -69,16 +85,6 @@ describe('the offer', () => {
         expect(note()?.textContent).toContain('in 2 quick steps.');
     });
 
-    test.each(['/all', '/all/x7Kp2mQa'])('waits on %s while “Verify your email” is still open, and comes once that is closed', async (address) => {
-        const page = await openPage(address, { verifyFor: 'reader-a' });
-
-        expect(note()).toBeNull();
-
-        document.cookie = verifyDismissedCookie('reader-a');
-        await page.draw();
-        expect(isShown()).toBe(true);
-    });
-
     test.each([
         ['the reader has seen that tour', '/all', { seen: ['tour-front-page'] as const }],
         ['there is no feed to read yet', '/all', { feeds: 0 }],
@@ -88,22 +94,77 @@ describe('the offer', () => {
 
         expect(note()).toBeNull();
     });
+});
 
-    test('waits for the email notice, and takes its place once that is closed', async () => {
-        render(
-            <ReaderScreen>
-                <main>
-                    <VerifyEmailNotice userId="reader-a" next={<TourNote page="front-page" />} />
-                    <h1 tabIndex={-1}>Front Page</h1>
-                    <span data-tour="search">Search</span>
-                </main>
-            </ReaderScreen>,
-        );
-        await settle();
+describe('beside “Verify your email”', () => {
+    test.each(['No Thanks', 'Show Me Around'])('the front page’s offer goes first; after %s the email notice comes with the next visit, not at once', async (answer) => {
+        const page = await openPage('/all', { verifyFor: 'reader-a' });
+
+        expect(isShown()).toBe(true);
+        expect(emailNotice()).toBeNull();
+
+        await press(answer);
+
+        if (answer === 'Show Me Around')
+            await press('End Tour');
+
+        expect(emailNotice()).toBeNull();
+
+        await page.at('/settings');
+        await page.at('/all');
+        expect(emailNotice()).not.toBeNull();
+        expect(note()).toBeNull();
+    });
+
+    test('an article’s offer doesn’t wait for a notice the reader has never seen, but does once it has been up', async () => {
+        const page = await openPage('/all', { verifyFor: 'reader-a' });
+
+        await press('No Thanks');
+        await page.at('/all/x7Kp2mQa');
+        expect(isShown()).toBe(true);
+
+        await page.at('/all');
+        expect(emailNotice()).not.toBeNull();
+        await page.at('/all/x7Kp2mQa');
+        expect(note()).toBeNull();
+
+        document.cookie = verifyDismissedCookie('reader-a');
+        await page.draw();
+        expect(isShown()).toBe(true);
+    });
+
+    test('nor does it come before one who answered the front page’s offer on an earlier visit has closed the notice', async () => {
+        await openPage('/all/x7Kp2mQa', { verifyFor: 'reader-a', seen: ['tour-front-page'] });
+
+        expect(note()).toBeNull();
+    });
+
+    test('a reader who gets no offer has the notice at once', async () => {
+        await openPage('/all', { verifyFor: 'reader-a', feeds: 0 });
+
+        expect(emailNotice()).not.toBeNull();
+        expect(note()).toBeNull();
+    });
+
+    test('Take the Tour leaves the notice where it is', async () => {
+        await openPage('/all', { verifyFor: 'reader-a', seen: ['tour-front-page'], children: <TakeTheTour /> });
+        await press('Take the Tour');
+
+        expect(bubbleTitle()).toBe('This Dot Means New');
+        expect(emailNotice()).not.toBeNull();
+    });
+
+    test('what is left of a tour takes the notice’s place once that is closed', async () => {
+        const page = await openPage('/all', { verifyFor: 'reader-a' });
+
+        await press('Show Me Around');
+        await page.at('/settings');
+        await page.at('/all');
+        expect(emailNotice()).not.toBeNull();
         expect(note()).toBeNull();
 
         await press('Dismiss email reminder');
-        expect(isShown()).toBe(true);
+        expect(note()?.textContent).toContain('Finish the tour?');
         expect(document.querySelector('main')?.firstElementChild === note()).toBe(true);
     });
 });
@@ -115,7 +176,7 @@ describe('for a screen reader', () => {
         expect(announced()).toBe('');
 
         await page.draw({ isLoading: false });
-        expect(announced()).toBe('Your front page is ready. See how it works in 3 quick steps.');
+        expect(announced()).toBe('Your front page is ready. A short tour of 4 pages. Stop whenever you like.');
 
         await page.at('/all/x7Kp2mQa');
         expect(announced()).toBe('First article? See how to make reading comfortable in 2 quick steps.');
@@ -126,7 +187,7 @@ describe('for a screen reader', () => {
     });
 
     test('nothing is, while the email notice goes first', async () => {
-        await openPage('/all', { verifyFor: 'reader-a' });
+        await openPage('/all', { verifyFor: 'reader-a', seen: ['tour-front-page'] });
 
         expect(announced()).toBe('');
     });

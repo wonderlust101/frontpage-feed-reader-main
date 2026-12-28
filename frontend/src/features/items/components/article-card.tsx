@@ -64,7 +64,7 @@ export function ArticleCard({ item, time, target, hasOriginal, onOpen, variant, 
                     <span data-tour={item.isRead ? undefined : 'story-dot'} className="flex min-w-0 items-center gap-2">
                         {status}
                         <span className="min-w-0">
-                            <time dateTime={time.dateTime} title={time.full} className="text-muted">
+                            <time suppressHydrationWarning dateTime={time.dateTime} title={time.full} className="text-muted">
                                 {time.label}
                             </time>
                             {time.isNew && <NewMark drops="card" />}

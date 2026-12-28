@@ -6,7 +6,7 @@
 import { UNCATEGORIZED, type CategoryColor, type PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
-import { startTransition, use, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { startTransition, use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { FailedMenuRows } from '@/components/feedback/failed-rows';
@@ -24,6 +24,8 @@ import { CategoryRowsSkeleton } from '@/features/categories/components/category-
 import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
 import { leastUsedField } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, type SidebarSort } from '@/features/categories/sidebar-sort';
+import { readerDayOptions, type DayOptions } from '@/features/items/day-groups';
+import { dayOptionsCookie } from '@/features/items/day-options';
 import type { ItemScope } from '@/features/items/items-query';
 import { SortMenu } from '@/features/categories/components/sort-menu';
 import { CHANGE_EMAIL_HREF, CHANGE_PASSWORD_HREF, DELETE_ACCOUNT_HREF, DISCOVER_PAGE, isDiscoverPath, isSettingsPath, READER_HOME, readerCategoryHref, SETTINGS_HOME, WELCOME_PAGE } from '@/lib/routes';
@@ -36,7 +38,7 @@ import { ReaderSession, type ReaderLists } from './reader-session';
 import { ShellFeedback } from './shell-feedback';
 import { CategoriesLoadError, FeedsLoadError, notSearched } from './shell-load-errors';
 import { SidebarDialogs } from './sidebar-dialogs';
-import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_lib/arrange-tip';
+import { markArrangeTipSeen } from '../_lib/arrange-tip';
 import { focusPageHeading } from '../_lib/focus-page-heading';
 import { categoryRowKeys, focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
 import { layoutCommands } from '../_lib/layout-commands';
@@ -46,6 +48,7 @@ import { SETTINGS_PLACES, SETTINGS_RAIL } from '../_lib/settings-places';
 import { SETTINGS_SECTIONS, settingsSectionAt } from '../_lib/settings-sections';
 import { READER_SECTIONS } from '../_lib/shell-sections';
 import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
+import { useArrangeTip } from '../_hooks/use-arrange-tip';
 import { useDiscoverSearch } from '../_hooks/use-discover-search';
 import { useKeepsUncategorized } from '../_hooks/use-keeps-uncategorized';
 import { useOpenFresh } from '../_hooks/use-open-fresh';
@@ -58,6 +61,7 @@ import { useSidebarRename } from '../_hooks/use-sidebar-rename';
 import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
 import { usePathScope } from '../_hooks/use-reader-list';
 import { ReaderNavStoreProvider, useReaderNav } from '../_lib/reader-nav-store';
+import { ServerDaysContext } from '../_lib/server-clock';
 import { SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 
 interface ReaderShellLists extends ReaderLists {
@@ -65,6 +69,7 @@ interface ReaderShellLists extends ReaderLists {
     readerKey: string;
     verifyFor: string | null;
     startLayout: PageLayout;
+    days: DayOptions | null;
 }
 
 interface ReaderShellProps {
@@ -90,19 +95,21 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     return (
         <ReaderSession key={initial.readerKey} lists={initial}>
             <LibrarySourceContext value={READER_SOURCE}>
-                <StartLayoutContext value={initial.startLayout}>
-                    <FeedbackProvider>
-                        <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
-                            <ReaderNavStoreProvider>
-                                <ShellToastHost>
-                                    <ReaderShellContent account={account} readerKey={initial.readerKey} verifyFor={initial.verifyFor}>
-                                        {children}
-                                    </ReaderShellContent>
-                                </ShellToastHost>
-                            </ReaderNavStoreProvider>
-                        </SidebarStoreProvider>
-                    </FeedbackProvider>
-                </StartLayoutContext>
+                <ServerDaysContext value={initial.days}>
+                    <StartLayoutContext value={initial.startLayout}>
+                        <FeedbackProvider>
+                            <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
+                                <ReaderNavStoreProvider>
+                                    <ShellToastHost>
+                                        <ReaderShellContent account={account} readerKey={initial.readerKey} verifyFor={initial.verifyFor}>
+                                            {children}
+                                        </ReaderShellContent>
+                                    </ShellToastHost>
+                                </ReaderNavStoreProvider>
+                            </SidebarStoreProvider>
+                        </FeedbackProvider>
+                    </StartLayoutContext>
+                </ServerDaysContext>
             </LibrarySourceContext>
         </ReaderSession>
     );
@@ -136,8 +143,8 @@ function ReaderShellContent({ account, readerKey, verifyFor, children }: Pick<Re
             saved: state.saved,
         })),
     );
-    // The touch tip on moving a row, until the first move (or its close); never drawn by the server.
-    const isTipDue = useSyncExternalStore(subscribeArrangeTip, isArrangeTipDue, () => false);
+    // The touch tip on moving a row, until the first move (or its close).
+    const isTipDue = useArrangeTip();
     // The add-feed dialog, while open: a new key each time, so it opens fresh.
     const [addFeed, setAddFeed] = useState<AddFeedOpen | null>(null);
     const openAddFeed: OpenAddFeed = (options) => setAddFeed((open) => ({ key: (open?.key ?? 0) + 1, ...options }));
@@ -247,6 +254,11 @@ function ReaderShellContent({ account, readerKey, verifyFor, children }: Pick<Re
     }, [actions, pathname, feeds]);
 
     useEffect(() => actions.dispose, [actions]);
+
+    // The server draws the next page's list in this zone.
+    useEffect(() => {
+        document.cookie = dayOptionsCookie(readerDayOptions());
+    }, []);
 
     // A new page with focus nowhere (the link used went with its rows, as Settings swaps them, or with its menu) gets it on
     // its heading, unless the page takes it first (a list gives it back to the row that was opened).

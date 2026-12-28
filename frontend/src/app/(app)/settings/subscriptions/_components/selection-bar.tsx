@@ -158,7 +158,6 @@ export function SelectionBar(props: SelectionBarProps) {
                 one too narrow for them all (the largest text) wraps rather than run off the bar. */}
             <span
                 ref={actionsRef}
-                data-tour="selection-bar"
                 aria-keyshortcuts="Alt+A"
                 className="flex max-w-full flex-wrap items-center gap-2 max-md:w-full md:ml-auto md:justify-end max-md:[&>button]:flex-1 max-md:[&>button]:justify-center max-md:@max-[17rem]:-my-1 max-md:@max-[17rem]:flex-nowrap max-md:@max-[17rem]:overflow-x-auto max-md:@max-[17rem]:py-1 max-md:@max-[17rem]:pr-8 max-md:@max-[17rem]:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] max-md:@max-[17rem]:[&>button]:flex-none"
             >
@@ -208,19 +207,22 @@ function actions({ summary, destinations, onMove, onMoveToNew, onLayout, onUnsub
 
             return (
                 <>
-                    <RowActions
-                        label={`Move ${plural(summary.feeds.length, 'feed', 'feeds')} to`}
-                        groups={[moves]}
-                        trigger={{
-                            content: (
-                                <>
-                                    Move To
-                                    <Icon name="expand" size="inline" />
-                                </>
-                            ),
-                            className: `${ON_INK_BUTTON} bg-ground text-ink hover:bg-ground-2`,
-                        }}
-                    />
+                    {/* On a phone as wide as the buttons beside it. */}
+                    <span data-tour="move-to" className="flex max-md:flex-1 max-md:@max-[17rem]:flex-none max-md:[&>button]:flex-1 max-md:[&>button]:justify-center">
+                        <RowActions
+                            label={`Move ${plural(summary.feeds.length, 'feed', 'feeds')} to`}
+                            groups={[moves]}
+                            trigger={{
+                                content: (
+                                    <>
+                                        Move To
+                                        <Icon name="expand" size="inline" />
+                                    </>
+                                ),
+                                className: `${ON_INK_BUTTON} bg-ground text-ink hover:bg-ground-2`,
+                            }}
+                        />
+                    </span>
                     <LayoutMenu label={`Layout for ${plural(summary.feeds.length, 'feed', 'feeds')}`} parent="their category" onLayout={onLayout} />
                     <PinButton label={pinLabel} onPin={onPin} className="max-md:hidden" />
                     <button type="button" aria-haspopup="dialog" onClick={onUnsubscribe} className={`${ON_INK_BUTTON} border-[1.5px] border-error-inverse text-error-inverse hover:bg-ground/10`}>

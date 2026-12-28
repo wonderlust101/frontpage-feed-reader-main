@@ -76,10 +76,11 @@ export function MarkAllRead({ scope, name, waiting = 0 }: MarkAllReadProps) {
             >
                 <Icon name="mark-all-read" size="inline" />
                 {/* One run each, so desktop's underline is unbroken. A phone shows "Mark read" in a bordered button (the count is
-                    beside it), and its name starts with those words, as said aloud by voice control (WCAG 2.5.3). */}
-                <span className="max-sm:hidden">Mark {count}as Read</span>
+                    beside it), and its name starts with those words, as said aloud by voice control (WCAG 2.5.3). The server may
+                    write the count in other digits, which must not cost the page the server drew. */}
+                <span suppressHydrationWarning className="max-sm:hidden">Mark {count}as Read</span>
                 <span className="sm:hidden">
-                    Mark Read{!isLost && count && <span className="sr-only">, {count}unread</span>}
+                    Mark Read{!isLost && count && <span suppressHydrationWarning className="sr-only">, {count}unread</span>}
                 </span>
             </button>
             {isLive && scope.kind === 'all' && createPortal(

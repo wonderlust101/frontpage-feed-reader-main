@@ -55,7 +55,7 @@ describe('picking moods', () => {
         expect(onPicksChange.mock.lastCall![0].moods).toEqual([]);
     });
 
-    test('the line shows the last pick, also when another story leads', () => {
+    test('the line shows the last pick', () => {
         open();
         fireEvent.click(mood('Teach Me Something'));
         fireEvent.click(mood('Get Nerdy'));

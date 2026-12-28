@@ -26,8 +26,10 @@ export interface TourStoreState {
     hasMoved: boolean;
     // Add Feed is open, with room for its tip.
     isAddingFeed: boolean;
-    // The reader whose "Verify your email" was still open on the front page as the shell was drawn.
+    // The reader whose "Verify your email" was still to close as the shell was drawn.
     verifyFor: string | null;
+    // Whether the front page has shown it on this visit, or holds it back until the reader opens the page again.
+    verifyNotice: 'up' | 'held' | null;
 }
 
 export const { Provider: TourStoreProvider, useSelect: useTourState, useStoreApi: useTourStore } = createStoreContext(createTourStore, 'useTourState');
@@ -44,5 +46,6 @@ export function createTourStore(verifyFor: string | null) {
         hasMoved: false,
         isAddingFeed: false,
         verifyFor,
+        verifyNotice: null,
     }));
 }

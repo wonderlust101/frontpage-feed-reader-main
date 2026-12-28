@@ -232,17 +232,23 @@ export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, a
             </>
         );
 
+        const line = `${FACTS_LINE} text-ink-2 ${showUpdated ? '@min-[36em]:min-h-[2lh]' : ''} ${published ? '' : 'invisible'}`;
+
+        if (!author)
+            return <p className={line}>{facts}</p>;
+
         return (
-            <p className={`${FACTS_LINE} text-ink-2 ${showUpdated ? '@min-[36em]:min-h-[2lh]' : ''} ${published ? '' : 'invisible'}`}>
-                {author && <span className="@min-[36em]:hidden">By <strong className="font-semibold">{author}</strong> </span>}
-                {/* The times come after hydration. Beside an author they keep the room of their longest form, so the line wraps from the start
-                    if it will. */}
-                {author ? (
-                    <span className={`@max-[36em]:inline-block ${publishedAt ? kept.published : kept.firstSeen}`}>
-                        <span className="@min-[36em]:hidden">· </span>
+            <p className={`${line} overflow-x-clip`}>
+                {/* Each half has the dot's room on its left, and what stands first in a line loses it to the clip: no dot there. */}
+                <span className="block @max-[36em]:-ml-[0.52em]">
+                    <span className="box-decoration-clone pl-[0.52em] @min-[36em]:hidden">By <strong className="font-semibold">{author}</strong> </span>
+                    {/* The times come after hydration. Beside an author they keep the room of their longest form, so the line wraps from the
+                        start if it will. */}
+                    <span className={`@max-[36em]:relative @max-[36em]:inline-block @max-[36em]:pl-[0.52em] ${publishedAt ? kept.published : kept.firstSeen}`}>
+                        <span className="absolute left-0 @min-[36em]:hidden">· </span>
                         {facts}
                     </span>
-                ) : facts}
+                </span>
             </p>
         );
     }

@@ -44,11 +44,13 @@ export function ShellHeader({ sources, searchNotice, places = [], commands, draw
             return;
 
         const measure = () => {
+            // Both read before either is written: a read in between has the whole page restyled twice.
             const isSticky = getComputedStyle(header).position === 'sticky';
+            const height = `${header.offsetHeight}px`;
 
-            root.style.setProperty('--shell-header-h', isSticky ? `${header.offsetHeight}px` : '0px');
+            root.style.setProperty('--shell-header-h', isSticky ? height : '0px');
             // Its height whether it sticks or not: the reader's bar slides from under it where it doesn't.
-            root.style.setProperty('--shell-header-box', `${header.offsetHeight}px`);
+            root.style.setProperty('--shell-header-box', height);
         };
 
         const observer = new ResizeObserver(measure);

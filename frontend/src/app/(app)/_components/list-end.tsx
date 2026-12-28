@@ -7,6 +7,7 @@ import { TiltedLabel } from '@/components/feedback/tilted-label';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { useHeld } from '@/lib/hooks/use-held';
+import { useIsHydrated } from '@/lib/hooks/use-is-hydrated';
 import { useOnline } from '@/lib/hooks/use-online';
 import { busyAtLeast } from '@/lib/min-busy';
 import type { ListEndState } from '../_lib/list-end-state';
@@ -26,7 +27,9 @@ interface ListEndProps {
 
 const HAIRLINE = <span aria-hidden="true" className="flex-1 border-t border-rule-soft" />;
 
-export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToTop, countText }: ListEndProps) {
+export function ListEnd({ state, shown, total: counted, onLoadMore, onAutoLoad, onBackToTop, countText }: ListEndProps) {
+    // The server's HTML is without it, and the counts may be here before the browser has taken that over.
+    const total = useIsHydrated() ? counted : null;
     const buttonRef = useRef<HTMLButtonElement>(null);
     const countId = useId();
     const autoLoad = useEffectEvent(onAutoLoad);
@@ -75,7 +78,7 @@ export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToT
                     {HAIRLINE}
                 </div>
                 {/* One centred line of text and an inline-flex button: flex keeps them on one centre line, not two baselines. */}
-                <p className="flex flex-wrap items-center justify-center gap-x-1 text-meta text-muted">
+                <p suppressHydrationWarning className="flex flex-wrap items-center justify-center gap-x-1 text-meta text-muted">
                     {countText ?? `${count.toLocaleString()} ${count === 1 ? 'article' : 'articles'}`} ·{' '}
                     <button type="button" onClick={onBackToTop} className="inline-flex min-h-6 items-center gap-1 font-semibold text-ink underline decoration-1 underline-offset-4 hover:decoration-2 pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5">
                         Back to Top
@@ -112,7 +115,7 @@ export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToT
                 <p className="type-state-row mt-2 text-balance @min-[19em]:col-span-2 @min-[40em]:col-span-1 @min-[40em]:mt-0 @min-[40em]:self-end">
                     {isFailed ? 'The Next Batch Didn’t Show Up' : isLoading ? 'Getting More Articles' : 'There’s More to Read'}
                 </p>
-                <p id={countId} className="mt-0.5 text-meta text-ink-2 @min-[19em]:col-span-2 @min-[40em]:mt-3">
+                <p suppressHydrationWarning id={countId} className="mt-0.5 text-meta text-ink-2 @min-[19em]:col-span-2 @min-[40em]:mt-3">
                     {total === null ? `Showing ${shown.toLocaleString()}` : `Showing ${shown.toLocaleString()} of ${total.toLocaleString()}`}
                     {isOff && ' · Waiting for your connection'}
                     {isFailed && retriedAt && ` · Still a no-show at ${retriedAt}`}

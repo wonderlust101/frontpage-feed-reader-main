@@ -427,8 +427,8 @@ describe('one at a time', () => {
         expect(bubbleTitle()).not.toBe('Not on Discover?');
     });
 
-    test('the email notice goes first, until it is closed', async () => {
-        const at = await visit('/discover', { verifyFor: 'reader-a' });
+    test('the email notice goes first once the reader has had it, until it is closed', async () => {
+        const at = await visit('/discover', { verifyFor: 'reader-a', seen: ['tour-front-page'] });
 
         expect(bubble()).toBeNull();
 

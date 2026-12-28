@@ -1,7 +1,7 @@
 'use client';
 
 // An article list: date-headed days of rows in the page's layout from the query cache (the server's first page when the cache
-// has none), with Load more at its foot. Dates draw only in the browser, so the server sends the skeleton.
+// has none), with Load more at its foot. The server draws it too once it knows the reader's zone (server-clock); else the skeleton.
 
 import { UNCATEGORIZED, type ItemListResponse, type PageLayout } from '@frontpage/shared';
 import { hashKey, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,11 +11,10 @@ import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
 import { ListEmpty } from '@/features/items/components/list-empty';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { DateHeading, dayStripe } from '@/features/items/components/date-heading';
-import { groupByDay, readerDayOptions, rowTime } from '@/features/items/day-groups';
+import { groupByDay, rowTime } from '@/features/items/day-groups';
 import { totalFor, unreadFor } from '@/features/items/item-counts';
 import type { ItemScope } from '@/features/items/items-query';
 import type { RequestFailure } from '@/lib/api/browser';
-import { useNow } from '@/lib/hooks/use-now';
 import { useFreshOnReturn } from '../_hooks/use-fresh-on-return';
 import { useMissingLists } from '../_hooks/use-missing-lists';
 import { emptyKind, guestEmptyKind } from '../_lib/empty-kind';
@@ -25,6 +24,7 @@ import type { ItemViewProps } from '../_lib/item-view';
 import { listEndState } from '../_lib/list-end-state';
 import { nextUnread } from '../_lib/next-unread';
 import { useReaderNav, useReaderNavStore } from '../_lib/reader-nav-store';
+import { useListClock } from '../_lib/server-clock';
 import { AddFeedButton } from './add-feed';
 import { ArticleListRow } from './article-list-row';
 import { CardListItem } from './card-list-item';
@@ -81,7 +81,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     const counted = isLost || (source.isGuest && !counts) ? undefined : categories;
     const unreadNow = counted && unreadFor(scope, counted);
     const { data: subscriptions } = useQuery(source.subscriptions);
-    const now = useNow();
+    const clock = useListClock(query.dataUpdatedAt);
     const { announce } = useFeedbackActions();
     const readerNav = useReaderNavStore();
     // What Show put in this list since it was read.
@@ -260,7 +260,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
         titleRef.current?.focus({ preventScroll: true });
     }
 
-    if (!now || (query.isPending && !retrying))
+    if (!clock || (query.isPending && !retrying))
         return <ArticleListSkeleton scope={scope.kind} layout={layout} variant={variant} stripe={dayStripe(scope, color)} />;
 
     if (!query.data) {
@@ -309,7 +309,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     const readHere = unreadOnly ? items.filter((item) => item.isRead).length : 0;
     const total = unreadOnly ? (unreadNow === undefined ? null : unreadNow + readHere) : counts ? totalFor(scope, counts) : null;
     const endCount = unreadOnly && unreadNow !== undefined ? (unreadNow > 0 ? `${unreadNow.toLocaleString()} unread` : 'You’re all caught up') : undefined;
-    const options = readerDayOptions();
+    const { now, options } = clock;
     const groups = groupByDay(items, now, options);
     const ItemView = ITEM_VIEW[layout];
     // The list's first picture is the first one seen on arrival: it loads at once, ahead of the rest.

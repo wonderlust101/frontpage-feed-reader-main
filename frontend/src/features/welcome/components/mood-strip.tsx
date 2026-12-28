@@ -57,7 +57,8 @@ export function MoodStrip({ moods, openMood, countOf, onOpen }: MoodStripProps) 
                     >
                         <MoodSticker mood={mood.id} flies />
                         <span className="mood-tab-name">{mood.name}</span>
-                        <span className="sr-only">{feedCount(count)}</span>
+                        <span className="sr-only">{feedCount(count)} picked</span>
+                        <span aria-hidden="true" className="mood-tab-count">{count}</span>
                     </button>
                 );
             })}

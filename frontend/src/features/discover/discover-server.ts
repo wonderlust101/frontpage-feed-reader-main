@@ -6,7 +6,7 @@ import type { DiscoverResponse } from '@frontpage/shared';
 import { cacheLife } from 'next/cache';
 import { guestGet } from '@/lib/api/guest';
 
-export async function readDiscover(): Promise<DiscoverResponse> {
+export async function readDiscover(): Promise<DiscoverResponse & { readAt: number }> {
     'use cache';
 
     cacheLife('guest');
@@ -16,5 +16,6 @@ export async function readDiscover(): Promise<DiscoverResponse> {
     if (!res.ok)
         throw new Error(`Discover read failed with status ${res.status}`);
 
-    return (await res.json()) as DiscoverResponse;
+    // The time belongs to the kept answer: a page that asked for it itself would lose the copy Next keeps.
+    return { ...((await res.json()) as DiscoverResponse), readAt: Date.now() };
 }

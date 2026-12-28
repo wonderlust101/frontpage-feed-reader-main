@@ -51,6 +51,13 @@ const bar = () => document.querySelector<HTMLElement>('[data-bottom-bar]')!;
 const writes = (method: string) => api.requests.filter((request) => request.method === method).map(({ path, body }) => ({ path, body }));
 
 describe('SelectionBar', () => {
+    test('the tour points at Move To alone', () => {
+        open('feeds');
+        selectRows('CSS-Tricks');
+
+        expect(within(bar().querySelector<HTMLElement>('[data-tour="move-to"]')!).getAllByRole('button').map((button) => button.textContent)).toEqual(['Move To']);
+    });
+
     test('Layout sets every picked feed\'s layout at once', async () => {
         open('feeds');
         api.answer('PATCH', '/api/subscriptions/s-css', {});

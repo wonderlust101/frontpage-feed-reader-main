@@ -10,6 +10,7 @@ import { HintBubble, HintButton, HintLink } from '@/features/hints/components/hi
 import { useControlLayer } from '@/features/hints/hooks/use-control-layer';
 import { useControls } from '@/features/hints/hooks/use-controls';
 import { useIsTyping } from '@/features/hints/hooks/use-is-typing';
+import type { Box } from '@/features/hints/place-bubble';
 import { currentStep } from '@/features/hints/tour-state';
 import { END_TOUR, goodbyeMessage, pagesSeenLabel, QUESTIONS, STEP_DONE, stoppedMessage, type NextStop, type TourStop } from '@/features/hints/tour-steps';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
@@ -152,6 +153,7 @@ export function TourGuide({ isFollowing }: { isFollowing: boolean }) {
                     target={(done || isFollowing) && tour.page === 'discover' ? null : current.step.target}
                     keepClear={(control) => control.closest('.article-row, .lib-row, [data-bottom-bar]')}
                     isAtStart={current.step.isAtStart}
+                    leftClearOf={tour.page === 'article' ? articleWords : undefined}
                     takesFocus={!done}
                     icon={done ? 'mark-read' : 'tour'}
                     title={done ? STEP_DONE : current.step.title}
@@ -159,7 +161,7 @@ export function TourGuide({ isFollowing }: { isFollowing: boolean }) {
                     isTextHeard={done !== null}
                     onEscape={end}
                 >
-                    <span className="mr-auto text-meta">{current.number} of {current.total}</span>
+                    {current.total > 1 && <span className="mr-auto text-meta">{current.number} of {current.total}</span>}
                     {current.button !== 'Finish' && <HintLink onClick={end}>{END_TOUR}</HintLink>}
                     <HintButton onClick={() => next(here)}>{current.button}</HintButton>
                 </HintBubble>
@@ -203,6 +205,20 @@ export function TourGuide({ isFollowing }: { isFollowing: boolean }) {
         default:
             return null;
     }
+}
+
+// An article's title and trail, also in its bar: their words, not their boxes, which are as wide as the page. Not those of a
+// page kept for Back.
+function articleWords(): Box[] {
+    const parts = Array.from(document.querySelectorAll('main :is(h1, nav ol, nav [dir="auto"])'));
+
+    return parts.filter((part) => part.checkVisibility({ visibilityProperty: true })).map((part) => {
+        const words = document.createRange();
+
+        words.selectNodeContents(part);
+
+        return words.getBoundingClientRect();
+    });
 }
 
 // The tour's pages as small stickers, pressed on once they are done.

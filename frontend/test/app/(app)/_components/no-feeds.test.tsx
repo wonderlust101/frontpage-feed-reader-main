@@ -15,12 +15,14 @@ test('says what to do, and leads back to the welcome', () => {
     render(<NoFeeds />);
 
     expect(screen.getByRole('heading', { level: 2, name: 'Nothing to Read Yet' })).toBeTruthy();
-    expect(screen.getByText('Pick a few moods, and we’ll fill it for you. Or have a look around.')).toBeTruthy();
+    expect(screen.getByText('Pick a few moods, and we’ll fill it for you.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Pick My Moods' }).getAttribute('href')).toBe('/welcome');
 });
 
 test('each mood names its categories and opens Discover at the first', () => {
     render(<NoFeeds />);
+
+    expect(screen.getByRole('list').previousElementSibling === screen.getByRole('heading', { level: 3, name: 'Or Look Around on Discover' })).toBe(true);
 
     const moods = screen.getAllByRole('listitem').map((item) => item.querySelector('a')!);
 

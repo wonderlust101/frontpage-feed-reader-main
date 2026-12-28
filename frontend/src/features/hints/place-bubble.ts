@@ -18,6 +18,8 @@ interface Moment {
     view: Box;
     // Above all it keeps clear of, if there is room, and starting where the control does rather than with its middle there.
     isAtStart?: boolean;
+    // Left of the control before anywhere else, level with it and also over the header, as long as it covers none of these.
+    leftClearOf?: Box[];
 }
 
 export interface Place { side: Side; x: number; y: number }
@@ -33,10 +35,13 @@ const SCREEN_EDGE = 12;
 // Touching the edge of what is kept clear covers nothing: a story's row has room of its own inside.
 const TOUCH = 2;
 
+// A headline's box starts this far over its letters.
+const OVER_LETTERS = 5;
+
 // The first place that has room and covers nothing. Without one it gives up `keepClear`, then stands at the screen's edge
 // farthest from the control, whatever is there: over `focused` too, for the caller to see. Null only while the control is
 // out of sight.
-export function placeBubble({ target, keepClear, focused, bubble, view, isAtStart = false }: Moment): Place | null {
+export function placeBubble({ target, keepClear, focused, bubble, view, isAtStart = false, leftClearOf }: Moment): Place | null {
     const midX = (target.left + target.right) / 2;
     const midY = (target.top + target.bottom) / 2;
 
@@ -71,9 +76,20 @@ export function placeBubble({ target, keepClear, focused, bubble, view, isAtStar
         ...past,
         far,
     ];
-    const isFree = (place: Place, taken: Box[]) => isInside(boxAt(place, bubble), room) && !taken.some((other) => covers(place, bubble, other));
+    const isFree = (place: Place, taken: Box[], within = room) =>
+        isInside(boxAt(place, bubble), within) && !taken.some((other) => covers(place, bubble, other));
     const always = [grow(target, RING), ...(focused ? [focused] : [])];
     const all = [...always, ...keepClear.map((box) => grow(box, -TOUCH))];
+
+    if (leftClearOf) {
+        // Its middle beside the control's, or as much higher as the words under it ask for.
+        const lowest = Math.min(midY + bubble.height / 2, ...leftClearOf.map(({ top }) => top).filter((top) => top > midY));
+        const left: Place = { side: 'left', x: target.left - GAP.beside - bubble.width, y: Math.max(SCREEN_EDGE, lowest - bubble.height) };
+        const letters = leftClearOf.map((box) => ({ left: box.left, top: box.top + OVER_LETTERS, right: box.right, bottom: box.bottom }));
+
+        if (isFree(left, [...always, ...letters], { ...room, top: SCREEN_EDGE }))
+            return left;
+    }
 
     return places.find((place) => isFree(place, all)) ?? places.find((place) => isFree(place, always)) ?? far;
 }
