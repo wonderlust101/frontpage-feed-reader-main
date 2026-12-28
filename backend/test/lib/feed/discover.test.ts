@@ -73,6 +73,15 @@ describe('findIconLinks', () => {
         expect(performance.now() - started).toBeLessThan(HOSTILE_MAX_MS);
     });
 
+    // 390 deep the nesting limit never stops it, only the time limit: 0.1 seconds, against 6 to 8 without it.
+    test('a page of stray end tags just under the nesting limit is read for a moment only', () => {
+        const html = `<head><link rel="icon" href="/a.png">${'<b>'.repeat(390)}${'</i>'.repeat(10 * 1024 * 1024)}`;
+        const started = performance.now();
+
+        expect(findIconLinks(html, PAGE)).toEqual(['https://site.example/a.png']);
+        expect(performance.now() - started).toBeLessThan(HOSTILE_MAX_MS);
+    });
+
     // One tag, so the page's time limit can't stop it: 128 KB of digits took 9 seconds.
     test("a hostile sizes attribute can't hold up the server", () => {
         const links = `<link rel="icon" sizes="32x32" href="/a.png"><link rel="icon" sizes="${'1'.repeat(128 * 1024)}" href="/b.png">`;

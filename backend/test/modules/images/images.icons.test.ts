@@ -200,6 +200,39 @@ describe('a feed whose icon the catalogue names', () => {
         expect((await feedRow(feedId)).iconHash).toBe(hash);
     });
 
+    test.each([
+        ['has no icons', () => serveHome()],
+        ['only has a 16 px favicon', () => servePng('/favicon.ico', 16, 16, 20)],
+    ])('keeps the stored icon when that icon is refused (403) and the site %s: a refusal is no proof', async (_, serveSite) => {
+        const feedId = await followedFeed({ url: url() });
+        const hash = await hashOf(await servePng('/official.png', 512, 512, 120));
+
+        await refreshDueIcons(testDb.db, { catalogueIcons: catalogueIcons() });
+        await makeDue(feedId);
+        serveHome();
+        await serveSite();
+        serveStatus('/official.png', 403);
+        await refreshDueIcons(testDb.db, { catalogueIcons: catalogueIcons() });
+
+        expect(hits).toContain('/favicon.ico');
+        expect((await feedRow(feedId)).iconHash).toBe(hash);
+        expect(await iconRow(feedId)).toBeDefined();
+    });
+
+    test('removes the stored icon when that icon is gone (404) and the site has none', async () => {
+        const feedId = await followedFeed({ url: url() });
+
+        await servePng('/official.png', 512, 512, 120);
+        await refreshDueIcons(testDb.db, { catalogueIcons: catalogueIcons() });
+        await makeDue(feedId);
+        routes.delete('/official.png');
+        serveHome();
+        await refreshDueIcons(testDb.db, { catalogueIcons: catalogueIcons() });
+
+        expect((await feedRow(feedId)).iconHash).toBeNull();
+        expect(await iconRow(feedId)).toBeUndefined();
+    });
+
     test('searches the site when nothing is stored and that icon answers 503', async () => {
         const feedId = await followedFeed({ url: url() });
 

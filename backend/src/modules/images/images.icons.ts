@@ -150,7 +150,7 @@ async function claimDueFeeds(db: Database, now: Date, limit: number): Promise<Cl
  *
  * @remarks When site_url is a deeper page that declares no icons, the site root is read too (one more request, and
  * only then). When the site can't be reached at all, the feed URL's own host is read instead. A failed read of
- * any page makes the search inconclusive, so a stored icon stays.
+ * any page, or of the catalogue's icon, makes the search inconclusive: a stored icon stays unless a sharp one is found.
  * @param feed - The claimed feed.
  * @param shouldStop - Checked before each page and candidate.
  * @param catalogueIcon - The icon URL the catalogue names for this feed.
@@ -158,6 +158,7 @@ async function claimDueFeeds(db: Database, now: Date, limit: number): Promise<Cl
  */
 async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean, catalogueIcon?: string): Promise<IconSearch> {
     const fetchOptions = { timeoutMs: env.FEED_FETCH_TIMEOUT_MS, allowLoopback: env.FEED_ALLOW_LOOPBACK, userAgent: env.FEED_USER_AGENT };
+    let conclusive = true;
 
     if (catalogueIcon) {
         const named = await sharpestIcon([catalogueIcon], fetchOptions, shouldStop);
@@ -165,10 +166,12 @@ async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean, catalogueI
         // Out of reach for now: a stored icon stays, rather than the site's worse one for a week.
         if (named.icon || (named.isTemporary && feed.iconHash))
             return named;
+
+        // A refusal (403) isn't proof the icon is gone, so the site can't remove a stored one or swap in a tiny one.
+        conclusive = named.conclusive;
     }
 
     const site = feed.siteUrl ?? new URL(feed.url).origin;
-    let conclusive = true;
     let isSiteUnreachable = false;
 
     /**
