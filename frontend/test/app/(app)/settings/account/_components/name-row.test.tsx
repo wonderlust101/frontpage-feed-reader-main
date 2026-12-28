@@ -1,12 +1,14 @@
 // The name row, opened and saved in place: what is sent, what the reader sees and hears, and where focus goes.
 
 import { withDom } from '../../../../../helpers/dom';
+import type { SessionUser } from '@frontpage/shared';
 import { authChanges, authServer, changedFrom } from '../../../../../helpers/auth-client';
 import { renderAccountPage, row, ADA, THIS_DEVICE } from '../../../../../helpers/account-page';
 import { stubApi, type ApiStub } from '../../../../../helpers/api';
 import { fullLoads, trackNavigations } from '../../../../../helpers/navigation';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { sessionUserKey } from '../../../../../../src/lib/query/keys';
 
 withDom();
 
@@ -284,6 +286,21 @@ describe('saving', () => {
         resolve({ data: null, error: { status: 500 } });
 
         await waitFor(() => expect(page.toast.shown).toBe('error: Couldn’t save your name. That’s a hiccup on our side. Try again in a moment.'));
+    });
+
+    test('one that is slow keeps an email changed meanwhile', async () => {
+        const { promise, resolve } = Promise.withResolvers<{ data: unknown; error: null }>();
+        const { client } = renderAccountPage();
+
+        authServer.answer = () => promise;
+        openWith('Ada King');
+        fireEvent.click(saveButton());
+        await waitFor(() => expect(authChanges).toHaveLength(1));
+        act(() => void client.setQueryData<SessionUser>(sessionUserKey(ADA.id), { ...ADA, email: 'new@example.com' }));
+        resolve({ data: { status: true }, error: null });
+
+        await screen.findByText('Saved just now');
+        expect(client.getQueryData<SessionUser>(sessionUserKey(ADA.id))).toEqual({ ...ADA, name: 'Ada King', email: 'new@example.com' });
     });
 
     test('then the row, its sticker and the header show the new name, said once, with focus back on Edit Name', async () => {

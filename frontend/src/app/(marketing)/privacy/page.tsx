@@ -135,7 +135,7 @@ export default function Privacy() {
                 </Part>
                 <Part title="Emails From Us">
                     <p>
-                        We’ll email you a code to confirm your address, a link if you forget your password, a heads-up when your password changes, and
+                        We’ll email you a code to confirm your address, a link if you forget your password, a heads-up when your password or email changes, and
                         a goodbye if you delete your account. Those last two only go to an address you’ve confirmed. There’s no newsletter, which is a
                         little odd for a feed reader.
                     </p>

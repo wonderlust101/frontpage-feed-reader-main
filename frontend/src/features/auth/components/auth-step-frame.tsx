@@ -3,7 +3,7 @@
 // The auth frame's parts that follow the reader's step (heading, panel text, frame links); hooks/use-auth-step.ts
 // is how a form changes them.
 
-import { use, useId, useState, type ReactNode } from 'react';
+import { use, useId, useReducer, useState, type ReactNode } from 'react';
 import { DocumentTitle } from '@/components/ui/document-title';
 import { TextLink } from '@/components/ui/text-link';
 import { READER_HOME } from '@/lib/routes';
@@ -12,6 +12,7 @@ import {
     DescriptionIdContext,
     FrameLinksContext,
     FrameLinksSetterContext,
+    SayContext,
     StepHeadingContext,
     StepHeadingSetterContext,
     type FrameLinks,
@@ -22,13 +23,21 @@ export function AuthStepProvider({ children }: { children: ReactNode }) {
     const [step, setStep] = useState<Heading | null>(null);
     const [links, setLinks] = useState<FrameLinks | null>(null);
     const descriptionId = useId();
+    // A reducer, because its `say` is always the same function: a new one would draw every form again.
+    const [said, say] = useReducer(({ count }, message: string) => ({ message, count: count + 1 }), { message: '', count: 0 });
 
     return (
         <StepHeadingSetterContext value={setStep}>
             <StepHeadingContext value={step}>
                 <FrameLinksSetterContext value={setLinks}>
                     <FrameLinksContext value={links}>
-                        <DescriptionIdContext value={descriptionId}>{children}</DescriptionIdContext>
+                        <DescriptionIdContext value={descriptionId}>
+                            <SayContext value={say}>{children}</SayContext>
+                        </DescriptionIdContext>
+                        {/* A space more every other time, or the same words twice running would be said once. */}
+                        <p role="status" className="sr-only">
+                            {said.message + (said.count % 2 === 1 ? '\u00A0' : '')}
+                        </p>
                     </FrameLinksContext>
                 </FrameLinksSetterContext>
             </StepHeadingContext>

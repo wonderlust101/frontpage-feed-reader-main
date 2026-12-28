@@ -8,7 +8,7 @@ import { stubApi } from '../../../../../helpers/api';
 import { fullLoads, trackNavigations } from '../../../../../helpers/navigation';
 import { act, fireEvent, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { readPendingEmail, readSignInEmail, rememberPendingEmail, rememberSignInEmail } from '../../../../../../src/features/auth/email-storage';
+import { readEmailChange, readPendingEmail, readSignInEmail, rememberEmailChange, rememberPendingEmail, rememberSignInEmail } from '../../../../../../src/features/auth/email-storage';
 import { isVerifyDismissedInBrowser, verifyDismissedCookie } from '../../../../../../src/features/auth/verify-dismissed';
 import { apiQuery } from '../../../../../../src/lib/api/browser';
 import { CATEGORIES_KEY } from '../../../../../../src/lib/query/keys';
@@ -86,11 +86,12 @@ function hold() {
 function leaveTraces() {
     rememberSignInEmail('ada@example.com');
     rememberPendingEmail('ada@example.com');
+    rememberEmailChange('user-1', 'ada@new.example.com');
     document.cookie = verifyDismissedCookie('user-1');
 }
 
 // A cookie that is over still shows in happy-dom until the next millisecond, so a test waits for it to go.
-const traces = () => [readSignInEmail(), readPendingEmail(), isVerifyDismissedInBrowser('user-1')];
+const traces = () => [readSignInEmail(), readPendingEmail(), readEmailChange('user-1'), isVerifyDismissedInBrowser('user-1')];
 
 // What a browser fires for Escape, before it closes the dialog itself. Whether it still would.
 function pressEscape(): boolean {
@@ -321,7 +322,7 @@ describe('failing', () => {
         submit();
         await waitFor(() => expect(alerts()).toEqual([message]));
 
-        expect(traces()).toEqual(['ada@example.com', 'ada@example.com', true]);
+        expect(traces()).toEqual(['ada@example.com', 'ada@example.com', 'ada@new.example.com', true]);
     });
 
     test('an ended session leaves for the guest page', async () => {
@@ -353,7 +354,7 @@ describe('a try with no answer', () => {
         fireEvent.submit(field().form!);
 
         expect(await doneTitle()).toBeTruthy();
-        await waitFor(() => expect(traces()).toEqual([null, null, false]));
+        await waitFor(() => expect(traces()).toEqual([null, null, null, false]));
         expect(fullLoads).toEqual([]);
     });
 
@@ -493,7 +494,7 @@ describe('deleted', () => {
         leaveTraces();
         await deleteIt();
 
-        await waitFor(() => expect(traces()).toEqual([null, null, false]));
+        await waitFor(() => expect(traces()).toEqual([null, null, null, false]));
     });
 
     test('the password goes, and the spinner stops, only once the question is out of sight', async () => {
@@ -627,7 +628,7 @@ describe('the page left while deleting', () => {
         await answer(GONE);
         await waitFor(() => expect(fullLoads).toEqual(['/']));
 
-        await waitFor(() => expect(traces()).toEqual([null, null, false]));
+        await waitFor(() => expect(traces()).toEqual([null, null, null, false]));
     });
 
     test.each([

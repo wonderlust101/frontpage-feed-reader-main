@@ -19,7 +19,7 @@ process.env.API_URL = 'http://api.test';
 
 const { default: AllItemsPage } = await import('../../../../src/app/(app)/all/page');
 const { ReaderListPage } = await import('../../../../src/app/(app)/_components/reader-list-page');
-const { VerifyEmailNotice } = await import('../../../../src/features/auth/components/verify-email-notice');
+const { ReaderVerifyNotice } = await import('../../../../src/app/(app)/_components/reader-verify-notice');
 const { GuestListPage } = await import('../../../../src/app/(app)/_components/guest-list-page');
 
 type ListPage = ReactElement<ListPageProps>;
@@ -92,7 +92,7 @@ describe('feed page, for a reader', () => {
         api.answer('GET', '/api/auth/get-session', { body: { session: {}, user: { id: 'reader-a', name: 'Ada', email: 'ada@example.com', emailVerified } } });
         api.answer('GET', '/api/items', { body: PAGE });
 
-        const page = (await renderPageBody(AllItemsPage())) as ReactElement<{ children: (ReactElement<{ userId?: string }> | false)[] }>;
+        const page = (await renderPageBody(AllItemsPage())) as ReactElement<{ children: (ReactElement<{ user?: { id: string } }> | false)[] }>;
 
         return page.props.children.filter((child) => child !== false);
     }
@@ -100,8 +100,8 @@ describe('feed page, for a reader', () => {
     test('an unverified reader gets the reminder above the list, for their own id', async () => {
         const [notice, list] = await drawn(false);
 
-        expect(notice?.type).toBe(VerifyEmailNotice);
-        expect(notice?.props.userId).toBe('reader-a');
+        expect(notice?.type).toBe(ReaderVerifyNotice);
+        expect(notice?.props.user?.id).toBe('reader-a');
         expect(list?.type).toBe(ReaderListPage);
     });
 
@@ -113,6 +113,6 @@ describe('feed page, for a reader', () => {
     });
 
     test("another reader's dismissal doesn't hide it", async () => {
-        expect((await drawn(false, 'reader-b'))[0]?.type).toBe(VerifyEmailNotice);
+        expect((await drawn(false, 'reader-b'))[0]?.type).toBe(ReaderVerifyNotice);
     });
 });

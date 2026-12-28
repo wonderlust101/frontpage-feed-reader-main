@@ -18,7 +18,7 @@ import { TextLink } from '@/components/ui/text-link';
 import { authClient } from '@/features/auth/auth-client';
 import { authErrorMessage } from '@/features/auth/auth-errors';
 import { authRequest } from '@/features/auth/auth-request';
-import { forgetPendingEmail, takeSignInEmail } from '@/features/auth/email-storage';
+import { forgetEmailChange, forgetPendingEmail, takeSignInEmail } from '@/features/auth/email-storage';
 import { useFormErrors } from '@/features/auth/hooks/use-form-errors';
 import { initialsOf } from '@/features/auth/initials';
 import { deleteAccountSchema } from '@/features/auth/schemas';
@@ -148,6 +148,7 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
             // On a shared computer, the next person would find this reader's email filled in at sign-in.
             takeSignInEmail();
             forgetPendingEmail();
+            forgetEmailChange();
             forgetVerifyDismissed(user.id);
 
             if (hasLeft())

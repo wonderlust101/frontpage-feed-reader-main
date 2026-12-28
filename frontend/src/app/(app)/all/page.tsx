@@ -15,6 +15,7 @@ import { HOME_NAME } from '@/lib/home-name';
 import { READER_HOME } from '@/lib/routes';
 import { GuestListPage } from '../_components/guest-list-page';
 import { ReaderListPage } from '../_components/reader-list-page';
+import { ReaderVerifyNotice } from '../_components/reader-verify-notice';
 
 export const metadata: Metadata = { title: 'Your Front Page' };
 
@@ -45,7 +46,7 @@ async function AllItems() {
 
     return (
         <>
-            {!user.emailVerified && !isDismissed && <VerifyEmailNotice userId={user.id} />}
+            {!user.emailVerified && !isDismissed && <ReaderVerifyNotice user={user} />}
             <ReaderListPage {...ALL_ITEMS} firstPage={firstPage} unreadOnly={unreadOnly} />
         </>
     );

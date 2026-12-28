@@ -20,6 +20,7 @@ import { authErrorMessage } from '../auth-errors';
 import { FORGOT_PASSWORD_HEADINGS } from '../headings';
 import { useAuthFrameLinks, useAuthHeading, type FrameLinks } from '../hooks/use-auth-step';
 import { useFormErrors } from '../hooks/use-form-errors';
+import { useSayInvalid } from '../hooks/use-say-invalid';
 import { emailSchema } from '../schemas';
 import { EmailField } from './email-field';
 
@@ -48,6 +49,7 @@ export function ForgotPasswordForm() {
     } = useForm<EmailValues>({ resolver: zodResolver(emailSchema), defaultValues: { email: '' }, reValidateMode: 'onChange' });
     const { isSubmitting } = formState;
     const { errors, attempt } = useFormErrors(formState);
+    const sayInvalid = useSayInvalid();
 
     useAuthHeading(sentTo ? FORGOT_PASSWORD_HEADINGS.sent : null);
     useAuthFrameLinks(session ? SIGNED_IN_LINKS : null);
@@ -100,7 +102,7 @@ export function ForgotPasswordForm() {
     }
 
     return (
-        <form noValidate method="post" onSubmit={handleSubmit(requestLink)} className="flex flex-col gap-6">
+        <form noValidate method="post" onSubmit={handleSubmit(requestLink, sayInvalid)} className="flex flex-col gap-6">
             {errors.root?.message && <FormAlert lead="Couldn’t send the link." message={errors.root.message} attempt={attempt} />}
 
             <EmailField error={errors.email?.message} {...register('email')} />

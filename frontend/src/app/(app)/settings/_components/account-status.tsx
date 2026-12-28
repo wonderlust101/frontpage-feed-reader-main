@@ -1,10 +1,13 @@
+'use client';
+
 // Account's live line on Settings' home. An unverified email is verified from the Account page, which the tile opens.
 
 import type { SessionUser } from '@frontpage/shared';
 import { Icon } from '@/components/ui/icon';
+import { useSessionUser } from '@/features/auth/hooks/use-session-user';
 
-export function AccountStatus({ emailVerified }: Pick<SessionUser, 'emailVerified'>) {
-    if (emailVerified)
+export function AccountStatus({ user }: { user: SessionUser }) {
+    if (useSessionUser(user).emailVerified)
         return <span>Email verified</span>;
 
     return (

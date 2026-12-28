@@ -22,6 +22,9 @@ export const ACCOUNT_PAGE = '/settings/account';
 // The Account page with its password form open (account-ledger.tsx reads it, then cleans the address).
 export const CHANGE_PASSWORD_HREF = `${ACCOUNT_PAGE}?open=password` as const;
 
+// The Account page with its email form open.
+export const CHANGE_EMAIL_HREF = `${ACCOUNT_PAGE}?open=email` as const;
+
 // The Account page at its last row. It opens nothing: the reader presses the button there.
 export const DELETE_ACCOUNT_HREF = `${ACCOUNT_PAGE}?open=delete` as const;
 

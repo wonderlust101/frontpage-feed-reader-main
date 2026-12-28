@@ -26,7 +26,7 @@ export function AccountSkeleton() {
                                 </p>
                             </div>
                         </LedgerRow>
-                        <LedgerRow label="Email">
+                        <LedgerRow label="Email" action={<ButtonBar label="Change Email" />}>
                             <p className="text-ui">
                                 <span className={`${BAR} w-[11em]`} />
                             </p>

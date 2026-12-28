@@ -1209,6 +1209,16 @@
         grid-row: 1;
     }
 
+    /* An unverified email's two buttons. */
+    .ledger-pair {
+        display: flex;
+        gap: 0.75rem;
+
+        > * {
+            justify-content: center;
+        }
+    }
+
     /* The name's row holds the reader's sticker; open, the label lines up with the field beside it. */
     .ledger-row:has(.name-sticker) {
         padding-block: 1.5rem;
@@ -1240,6 +1250,82 @@
         max-width: 26em;
     }
 
+    /* Changing the email (email-form.tsx): two steps in one place, their buttons at the bottom, so nothing moves from one
+       to the other. Step 2 isn't there yet while step 1 shows, so its height is kept free from the start. In rem, what
+       keeps its size whatever the text's: the gaps, the field, the row of links, the button's padding. In em, the lines:
+       the title, three for the sentence (an address of 28 letters needs the third), the label, two under the field, the
+       button's. Measured in a browser: measure again when step 2's words or spacing change. */
+    .email-steps {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        min-height: calc(11rem + 11.85em);
+    }
+
+    .email-step {
+        display: grid;
+        grid-area: 1 / 1;
+        grid-template-columns: minmax(0, 1fr);
+
+        > form {
+            grid-template-rows: 1fr auto;
+        }
+    }
+
+    /* The swap, as in the delete dialog: step 1 fades where it stands, then step 2 rises into the gap. On the way back
+       step 1 rises too. Seen again at once, never by a transition: it takes the focus in that moment. */
+    .email-step[data-step='ask'] {
+        transition:
+            opacity 180ms var(--ease-out),
+            translate 180ms var(--ease-out);
+    }
+
+    .email-step[data-step='ask'][inert] {
+        opacity: 0;
+        translate: 0 4px;
+        visibility: hidden;
+        transition:
+            opacity 100ms linear,
+            translate 0ms 100ms,
+            visibility 100ms;
+    }
+
+    .email-step[data-step='code']:not([data-resumed]) {
+        animation: line-in 180ms 100ms var(--ease-out) backwards;
+    }
+
+    /* Reduced motion: the same swap, only fading (an !important here beats the global rule). */
+    @media (prefers-reduced-motion: reduce) {
+        .email-step[data-step='ask'] {
+            transition: opacity 100ms linear !important;
+        }
+
+        .email-step[data-step='ask'][inert] {
+            translate: none;
+            transition:
+                opacity 100ms linear,
+                visibility 100ms !important;
+        }
+
+        .email-step[data-step='code']:not([data-resumed]) {
+            animation: fade-in 100ms 100ms linear backwards !important;
+        }
+    }
+
+    :where(:root[data-motion='reduce']) .email-step[data-step='ask'] {
+        transition: opacity 100ms linear !important;
+    }
+
+    :where(:root[data-motion='reduce']) .email-step[data-step='ask'][inert] {
+        translate: none;
+        transition:
+            opacity 100ms linear,
+            visibility 100ms !important;
+    }
+
+    :where(:root[data-motion='reduce']) .email-step[data-step='code']:not([data-resumed]) {
+        animation: fade-in 100ms 100ms linear backwards !important;
+    }
+
     .ledger-list {
         grid-column: 2 / -1;
         min-width: 0;
@@ -1269,6 +1355,15 @@
 
     .device:last-child {
         border-bottom: 0;
+    }
+
+    /* Beside both buttons the address would be squeezed: they take a line of their own, under the hint. */
+    @container (width < 46em) {
+        .ledger-row > .ledger-pair {
+            grid-column: 2 / -1;
+            grid-row: 3;
+            margin-top: 0.375rem;
+        }
     }
 
     @container (width < 34em) {
@@ -1311,6 +1406,15 @@
             grid-row: 2;
         }
 
+        /* Two halves, stacked once a half can't hold its words. */
+        .ledger-row > .ledger-pair {
+            display: grid;
+            grid-column: 1 / -1;
+            grid-row: 4;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25em), 1fr));
+            margin-top: 0.75rem;
+        }
+
         .ledger-row[data-open]:has(.name-sticker) > h2 {
             padding-top: 0;
         }
@@ -1327,7 +1431,7 @@
             grid-area: auto;
         }
 
-        .ledger-row > :last-child:not(.ledger-value, .ledger-list) {
+        .ledger-row > :last-child:not(.ledger-value, .ledger-list, .ledger-pair) {
             justify-self: start;
             margin-top: 0.5em;
         }
@@ -1341,6 +1445,26 @@
             grid-column: 2;
             justify-self: start;
             margin-top: 0.5em;
+        }
+    }
+
+    /* Step 2 of changing the email, as above, plus a second row of links: they stack. */
+    @container (width < 20em) {
+        .email-steps {
+            min-height: calc(13.75rem + 11.85em);
+        }
+    }
+
+    /* 200% text on a phone: its words take about four more lines, then two more again. */
+    @container (width < 14.5em) {
+        .email-steps {
+            min-height: calc(13.75rem + 17.4em);
+        }
+    }
+
+    @container (width < 11.8em) {
+        .email-steps {
+            min-height: calc(13.75rem + 20.7em);
         }
     }
 
@@ -1568,9 +1692,10 @@
         visibility: hidden;
     }
 
-    /* Room under the field for its longest error, on small screens a line or more longer than the hint. Not in the hint:
+    /* Room under a field for its longest error, on small screens a line or more longer than the hint. Not in the hint:
        "Caps Lock is on." takes its place. */
-    .delete-account-ask :has(> #delete-password-hint)::after {
+    .delete-account-ask :has(> #delete-password-hint)::after,
+    .email-step :has(> :is(#new-email-hint, #email-password-hint, #email-change-code-hint))::after {
         content: var(--longest-error);
         grid-area: 1 / 1;
         padding-left: 1.375rem;
