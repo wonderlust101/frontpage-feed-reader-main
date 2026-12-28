@@ -64,11 +64,14 @@ export function useAnchor(bubble: RefObject<HTMLElement | null>, { id, target }:
         sizes.observe(document.body);
         sizes.observe(box);
         // Older browsers open a dialog without a toggle event.
-        attributes.observe(document.body, { subtree: true, attributeFilter: ['open', 'data-tour'] });
+        attributes.observe(document.body, { subtree: true, childList: true, attributeFilter: ['open', 'data-tour'] });
 
         // Captured, as a list's own scroll and a popover's toggle don't bubble. Focus: the keyboard's ring goes round the bubble's.
         for (const type of ['scroll', 'resize', 'toggle', 'focusin', 'focusout'])
             window.addEventListener(type, look, { capture: true, passive: true, signal: listening.signal });
+
+        // The on-screen keyboard resizes this one alone.
+        window.visualViewport?.addEventListener('resize', look, { signal: listening.signal });
 
         look();
 
@@ -84,7 +87,14 @@ export function useAnchor(bubble: RefObject<HTMLElement | null>, { id, target }:
 function findControl(target: string): HTMLElement | null {
     const named = document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`);
 
-    return Array.from(named).find((control) => control.checkVisibility({ visibilityProperty: true })) ?? null;
+    const isSeen = (control: HTMLElement) => control.checkVisibility({ visibilityProperty: true }) && !isForScreenReaders(control);
+
+    return Array.from(named).find(isSeen) ?? null;
+}
+
+// An article's row draws some parts twice, one of them for screen readers only: 1px, or in a box of 1px.
+function isForScreenReaders(control: HTMLElement): boolean {
+    return [control, control.parentElement].some((box) => box !== null && box.offsetWidth === 1);
 }
 
 // A menu, popover or dialog other than the bubble's own and the one its control is in.

@@ -8,6 +8,7 @@ import type { ComponentProps } from 'react';
 import { HintBubble, HintButton, HintLink } from '../../../../src/features/hints/components/hint-bubble';
 import { MORE, SEARCH_KEY } from '../../../../src/features/hints/tour-steps';
 import { DEVICE_REDUCES_MOTION } from '../../../../src/lib/preferences/reduced-motion';
+import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 import { resetMedia, setMedia } from '../../../helpers/media';
 
 withDom();
@@ -20,6 +21,7 @@ let isInSight: boolean;
 let scrolled: string[];
 let played: { on: string; delay: number }[];
 let ended: number;
+let screenWidth: number;
 
 type BubbleProps = ComponentProps<typeof HintBubble>;
 
@@ -46,6 +48,8 @@ const control = () => screen.getByRole('button', { name: 'Follow' });
 const ring = () => layer().querySelector('.hint-ring');
 const spoken = () => screen.getByRole('status').textContent;
 
+const nextFrame = () => act(() => new Promise((done) => requestAnimationFrame(done)));
+
 function setInSight(value: boolean) {
     isInSight = value;
     act(() => void window.dispatchEvent(new Event('scroll')));
@@ -56,11 +60,12 @@ beforeEach(() => {
     scrolled = [];
     played = [];
     ended = 0;
+    screenWidth = 1440;
     setMedia(DEVICE_REDUCES_MOTION, true);
     Object.assign(document, { elementsFromPoint: () => (isInSight ? [document.body] : []) });
     Object.assign(HTMLElement.prototype, {
         getBoundingClientRect(this: HTMLElement) {
-            return this.matches('[popover]') ? new DOMRect(0, 0, 1440, 900) : this.dataset.tour ? CONTROL : new DOMRect();
+            return this.matches('[popover]') ? new DOMRect(0, 0, screenWidth, 900) : this.dataset.tour ? CONTROL : new DOMRect();
         },
         scrollIntoView(this: HTMLElement) {
             scrolled.push(this.dataset.tour ?? '');
@@ -80,6 +85,7 @@ afterEach(() => {
     ['getBoundingClientRect', 'scrollIntoView', 'animate', 'getAnimations'].forEach((name) => Reflect.deleteProperty(HTMLElement.prototype, name));
     offsets.forEach(([name, own]) => (own ? Object.defineProperty(HTMLElement.prototype, name, own) : Reflect.deleteProperty(HTMLElement.prototype, name)));
     resetMedia();
+    restoreGlobals();
 });
 
 describe("a tour's step", () => {
@@ -116,17 +122,50 @@ describe("a tour's step", () => {
         expect(scrolled).toEqual(['follow']);
     });
 
-    test('takes the focus back as it returns, but only from nowhere', () => {
+    test('takes the focus back as it returns, but only from nowhere', async () => {
         render(<Page takesFocus />);
         setInSight(false);
         act(() => bubble().blur());
         setInSight(true);
+        await nextFrame();
         expect(document.activeElement === bubble()).toBe(true);
 
         act(() => screen.getByRole('textbox').focus());
         setInSight(false);
         setInSight(true);
+        await nextFrame();
         expect(document.activeElement === screen.getByRole('textbox')).toBe(true);
+    });
+
+    test('leaves a closing menu the time to give the focus back to its button', async () => {
+        render(<Page takesFocus />);
+        act(() => screen.getByTestId('menu').showPopover());
+        act(() => bubble().blur());
+        act(() => screen.getByTestId('menu').hidePopover());
+
+        expect(document.activeElement === document.body).toBe(true);
+        act(() => screen.getByRole('textbox').focus());
+        await nextFrame();
+        expect(document.activeElement === screen.getByRole('textbox')).toBe(true);
+    });
+
+    test('takes it back from a dialog that has closed: the browser lets go of its field only later', async () => {
+        render(<Page takesFocus />);
+
+        const dialog = screen.getByTestId('dialog');
+
+        act(() => {
+            dialog.setAttribute('open', '');
+            screen.getByRole('button', { name: 'Inside', hidden: true }).focus();
+        });
+        await act(() => Bun.sleep(0));
+        await act(async () => {
+            dialog.removeAttribute('open');
+            await Bun.sleep(0);
+        });
+        await nextFrame();
+
+        expect(document.activeElement === bubble()).toBe(true);
     });
 
     test('lets the focus go while it shows: mid-move, the focus is nowhere for a moment', () => {
@@ -254,6 +293,31 @@ describe('the page around it', () => {
         expect(bubble().style.top).toBe(top);
         expect(isShown()).toBe(true);
         expect(ring()).toBeNull();
+    });
+});
+
+describe('a screen that changes', () => {
+    test('keeps one without a control on it when it gets narrower, as when a tablet turns', () => {
+        const { rerender } = render(<Page takesFocus />);
+
+        rerender(<Page takesFocus id="ask" target={null} />);
+        screenWidth = 390;
+        act(() => void window.dispatchEvent(new Event('resize')));
+
+        expect(bubble().style.left).toBe(`${390 - 12 - 323}px`);
+    });
+
+    test('ends where the on-screen keyboard starts', () => {
+        const keyboard = Object.assign(new EventTarget(), { scale: 1, offsetTop: 0, height: 420 });
+
+        setGlobal('visualViewport', keyboard);
+        render(<Page takesFocus />);
+        // Below the control would end at 506px, under the keyboard.
+        expect(bubble().dataset.side).toBe('top');
+
+        keyboard.height = 900;
+        act(() => void keyboard.dispatchEvent(new Event('resize')));
+        expect(bubble().dataset.side).toBe('bottom');
     });
 });
 

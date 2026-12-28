@@ -3190,11 +3190,10 @@
         --color-focus-halo: var(--color-ink);
 
         position: absolute;
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        gap: 0.25rem 0.75rem;
+        display: flex;
+        container-type: inline-size;
+        max-height: calc(100% - 24px);
         width: min(calc(var(--text-ui) * 19), calc(100% - 1.5rem));
-        padding: 0.875rem 1rem 0.5rem;
         border: 2px solid var(--color-ink);
         border-radius: var(--radius-panel);
         background: var(--color-ink);
@@ -3203,6 +3202,23 @@
         line-height: var(--leading-ui);
         overflow-wrap: anywhere;
         pointer-events: auto;
+    }
+
+    /* Taller than the screen (large text on a small one), its words scroll; the point stays outside. */
+    .hint-scroll {
+        display: grid;
+        flex: 1;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0.25rem 0.75rem;
+        padding: 0.875rem 1rem 0.5rem;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    @media print {
+        .hint-layer {
+            display: none;
+        }
     }
 
     .hint-sticker {
@@ -3220,6 +3236,17 @@
     .hint-sticker > svg {
         width: 55%;
         height: 55%;
+    }
+
+    /* Under 15em of its own text (320px with large text), the sticker's room goes to the words, so a title breaks between them. */
+    @container (width < 15em) {
+        .hint-scroll {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .hint-sticker {
+            display: none;
+        }
     }
 
     .hint-title {

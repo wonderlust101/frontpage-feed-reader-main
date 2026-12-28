@@ -85,8 +85,9 @@ describe('the screen', () => {
     });
 
     // Every place of the first step's dot on a small phone, with the bubble as tall as the text sizes make it.
-    test('never makes it cover the control or the headline, wherever they are at 320px', () => {
+    test('keeps it whole on the screen and off the control, wherever that is at 320px', () => {
         let shown = 0;
+        let clear = 0;
 
         for (const height of [143, 220, 310, 400, 520]) {
             for (let top = -40; top < 600; top += 7) {
@@ -98,8 +99,12 @@ describe('the screen', () => {
                     continue;
 
                 shown += 1;
-                expect(overlaps(spot.box, target)).toBe(false);
-                expect(overlaps(spot.box, headline)).toBe(false);
+
+                // Taller ones can leave no room on either side of the control.
+                if (height <= 220)
+                    expect(overlaps(spot.box, target)).toBe(false);
+
+                clear += overlaps(spot.box, headline) ? 0 : 1;
                 expect(spot.box.left).toBeGreaterThanOrEqual(12);
                 expect(spot.box.right).toBeLessThanOrEqual(308);
                 expect(spot.box.top).toBeGreaterThanOrEqual(12);
@@ -108,6 +113,7 @@ describe('the screen', () => {
         }
 
         expect(shown).toBeGreaterThan(100);
+        expect(clear).toBeGreaterThan(100);
     });
 });
 
@@ -123,10 +129,21 @@ describe('nowhere', () => {
         expect(placeBubble({ ...at, target: box(700, 46, 40, 40) })).not.toBeNull();
         expect(placeBubble({ ...at, target: box(700, 42, 40, 40) })).toBeNull();
     });
+});
 
-    test('rather than over the control or the headline', () => {
-        const at = { target: box(16, 250, 97, 24), keepClear: [box(16, 280, 288, 50)], bubble: { width: 296, height: 400 } };
+describe('without room', () => {
+    test('covers what the step is about before the control', () => {
+        const target = box(16, 250, 97, 24);
+        const spot = placed({ target, keepClear: [box(16, 280, 288, 50)], bubble: { width: 296, height: 240 }, view: SMALL_PHONE });
 
-        expect(placeBubble({ ...at, view: SMALL_PHONE })).toBeNull();
+        expect(spot).toMatchObject({ side: 'bottom', box: { top: 292 } });
+        expect(overlaps(spot!.box, target)).toBe(false);
+    });
+
+    test('stands at the far edge with its foot on the screen, even when it is taller than the screen', () => {
+        const at = { keepClear: [], bubble: { width: 296, height: 600 }, view: { left: 0, top: 64, right: 320, bottom: 568 } };
+
+        for (const top of [90, 480])
+            expect(placed({ ...at, target: box(16, top, 97, 24) })?.box.bottom).toBe(556);
     });
 });

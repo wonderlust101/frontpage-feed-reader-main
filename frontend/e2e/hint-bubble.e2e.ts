@@ -1,5 +1,5 @@
-// A tour's step and a tip on the design system's page: beside their control and never over it, gone and back with it, and
-// ended by Escape. The rest needs no browser: test/features/hints/.
+// A tour's step and a tip on the design system's page: beside their control, gone and back with it, ended by Escape, and
+// still to be pressed with large text on a small screen. The rest needs no browser: test/features/hints/.
 
 import { expect, test, type Page } from '@playwright/test';
 import { DESKTOP, EVERY_BROWSER, openPage } from './landing';
@@ -87,3 +87,18 @@ for (const viewport of [SMALL_PHONE, DESKTOP]) {
         });
     });
 }
+
+test.describe('with 200% text at 320px', EVERY_BROWSER, () => {
+    test.use({ viewport: { width: 320, height: 568 } });
+
+    test('the bubble fits the screen and Next can be pressed', async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('frontpage-text-size', '200'));
+        await start(page, 'Show a Step');
+
+        const box = (await bubble(page).boundingBox())!;
+
+        expect(box.y + box.height).toBeLessThanOrEqual(568);
+        await page.getByRole('button', { name: 'Next' }).click();
+        await expect(bubble(page)).toHaveCount(0);
+    });
+});

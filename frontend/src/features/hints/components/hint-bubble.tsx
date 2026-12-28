@@ -106,9 +106,10 @@ export function HintBubble({ id, target, keepClear, takesFocus = false, icon = '
         if (isNew)
             arrive(bubble, ringRef.current, place, before);
 
-        // Back in sight, it takes the focus only if that went nowhere when it left.
-        if (takesFocus && (isNew || (wasAway && document.activeElement === document.body)))
+        if (takesFocus && isNew)
             bubble.focus({ preventScroll: true });
+        else if (takesFocus && wasAway)
+            focusIfNowhere(bubble);
     }
 
     const endOnEscape = useEffectEvent((event: KeyboardEvent) => {
@@ -159,17 +160,19 @@ export function HintBubble({ id, target, keepClear, takesFocus = false, icon = '
             <div popover="manual" className="hint-layer">
                 {target !== null && <span ref={ringRef} aria-hidden="true" className="hint-ring" />}
                 <div ref={bubbleRef} role="dialog" tabIndex={-1} aria-labelledby={titleId} aria-describedby={textId} className="hint-bubble">
-                    <span aria-hidden="true" className="hint-sticker">
-                        <Icon name={icon} className={icon === 'tour' ? 'stroke-2' : 'stroke-3'} />
-                    </span>
-                    <div>
-                        <strong id={titleId} className="hint-title">
-                            {title}
-                        </strong>
-                        <p id={textId}>{words}</p>
-                    </div>
-                    <div onClickCapture={ignoreDoubleClick} className="hint-actions">
-                        {children}
+                    <div className="hint-scroll">
+                        <span aria-hidden="true" className="hint-sticker">
+                            <Icon name={icon} className={icon === 'tour' ? 'stroke-2' : 'stroke-3'} />
+                        </span>
+                        <div>
+                            <strong id={titleId} className="hint-title">
+                                {title}
+                            </strong>
+                            <p id={textId}>{words}</p>
+                        </div>
+                        <div onClickCapture={ignoreDoubleClick} className="hint-actions">
+                            {children}
+                        </div>
                     </div>
                     {target !== null && <i aria-hidden="true" className="hint-point" />}
                 </div>
@@ -211,13 +214,18 @@ function HintText({ text }: { text: string }) {
 
 // Beside the control. Without one, where it stood before, moved up only if it is too tall for that now.
 function findPlace(bubble: HTMLElement, layer: HTMLElement, before: Place | null, control: HTMLElement | null, about?: Element | null): Place | null {
-    const { width, height } = layer.getBoundingClientRect();
+    const { width, height: layerHeight } = layer.getBoundingClientRect();
+    const height = Math.min(layerHeight, keyboardTop());
     const size = { width: bubble.offsetWidth, height: bubble.offsetHeight };
 
     if (!control) {
         const { side, x, y } = before ?? { side: 'bottom', x: (width - size.width) / 2, y: START_Y };
 
-        return { side, x, y: clamp(y, SCREEN_EDGE, height - SCREEN_EDGE - size.height) };
+        return {
+            side,
+            x: clamp(x, SCREEN_EDGE, width - SCREEN_EDGE - size.width),
+            y: clamp(y, SCREEN_EDGE, height - SCREEN_EDGE - size.height),
+        };
     }
 
     const target = control.getBoundingClientRect();
@@ -231,6 +239,14 @@ function findPlace(bubble: HTMLElement, layer: HTMLElement, before: Place | null
         bubble: size,
         view: { left: 0, top: isOnTop ? 0 : header, right: width, bottom: height },
     });
+}
+
+// Where the on-screen keyboard starts, which lies over the page without making it smaller. Zoomed in, the visual viewport
+// tells nothing about it.
+function keyboardTop(): number {
+    const viewport = window.visualViewport;
+
+    return viewport?.scale === 1 ? viewport.offsetTop + viewport.height : Infinity;
 }
 
 // The app's header measures itself into this, in px. On a page without that header it is still the token's own rem.
@@ -260,8 +276,8 @@ function draw(bubble: HTMLElement, ring: HTMLElement | null, { side, x, y }: Pla
     ring.toggleAttribute('data-focused', control.matches(':focus-visible'));
 }
 
-// It glides over once, so the eye follows it, and the ring lands round the control. While nothing is pressed the ring
-// nudges, twice at most. A new step stops what the one before it still played.
+// It glides over once, so the eye follows it, and the ring lands round the control, then nudges twice. A new step stops
+// what the one before it still played.
 function arrive(bubble: HTMLElement, ring: HTMLElement | null, to: Place, from: Place | null) {
     bubble.parentElement?.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
 
@@ -280,6 +296,17 @@ function arrive(bubble: HTMLElement, ring: HTMLElement | null, to: Place, from: 
 
     for (const delay of NUDGES_MS)
         ring.animate({ scale: [1, 1.08, 1], offset: [0, 0.4, 1] }, { duration: 480, delay, easing });
+}
+
+// Takes the focus back only if it is still nowhere a frame later: a closing menu or dialog gives it back first. A closed
+// dialog's field counts as nowhere: the browser lets go of it only after that frame.
+function focusIfNowhere(bubble: HTMLElement) {
+    requestAnimationFrame(() => {
+        const focused = document.activeElement;
+
+        if (focused === document.body || focused?.closest('dialog:not([open])'))
+            bubble.focus({ preventScroll: true });
+    });
 }
 
 // The control, or, for a group of them, the one Tab would reach first.

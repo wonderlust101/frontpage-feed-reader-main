@@ -100,6 +100,36 @@ describe('the control', () => {
         expect(last()).toEqual({ control: next, sight: 'clear' });
     });
 
+    test('is not one drawn for screen readers only: 1px, or in a box of 1px', () => {
+        const next = document.createElement('div');
+
+        next.innerHTML = '<span><i data-tour="row-dot"></i></span><i data-tour="row-dot"></i><i data-tour="row-dot"></i>';
+        query('main').append(next);
+
+        const [boxed, tiny, seen] = next.querySelectorAll<HTMLElement>('i');
+
+        Object.defineProperty(boxed!.parentElement, 'offsetWidth', { value: 1 });
+        Object.defineProperty(tiny, 'offsetWidth', { value: 1 });
+        under = [seen!];
+        watch('row-dot');
+
+        expect(last()?.control === seen).toBe(true);
+    });
+
+    test('is found when it appears later', async () => {
+        watch('tick-box');
+
+        const next = document.createElement('input');
+
+        next.dataset.tour = 'tick-box';
+        under = [next];
+        query('main').append(next);
+        await Bun.sleep(0);
+
+        // Not toEqual: a failed one prints the whole window.
+        expect(last()?.control === next).toBe(true);
+    });
+
     test('is away when there is none', () => {
         watch('nothing-here');
 
