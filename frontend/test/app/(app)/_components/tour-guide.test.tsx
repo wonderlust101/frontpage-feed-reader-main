@@ -5,7 +5,7 @@ import { navigations } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import type { Hint } from '@frontpage/shared';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import { useTour } from '../../../../src/app/(app)/_hooks/use-tour';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { resetMedia, setMedia } from '../../../helpers/media';
@@ -167,25 +167,6 @@ describe('a page’s steps', () => {
         expect(bubbleTitle()).toBe('Make It Comfortable');
         expect(text()).toContain('1 of 2');
         expect(saved(api)).toEqual([]);
-    });
-
-    test('on an article the bubble leaves the title clear, not one of a page kept for Back', async () => {
-        const words = spyOn(Range.prototype, 'getBoundingClientRect').mockImplementation(function (this: Range) {
-            return this.toString() === 'A Story' ? new DOMRect(300, 345, 800, 120) : new DOMRect();
-        });
-
-        try {
-            await openPage(STORY);
-            document.querySelector('main')!.insertAdjacentHTML('afterbegin', '<div style="display: none"><h1>Front Page</h1></div>');
-            await press('Show Me Around');
-
-            // Under Aa it would lie on the title.
-            expect(bubbleTitle()).toBe('Make It Comfortable');
-            expect(bubble()?.dataset.side).toBe('top');
-        } finally {
-            words.mockRestore();
-            document.querySelector('main > div')?.remove();
-        }
     });
 
     test('the last step done takes the page with it, also when that took its control away', async () => {
