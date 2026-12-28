@@ -27,9 +27,9 @@ test('nothing sticks out past the edge, at the largest text size either', async 
 });
 
 test('the keyboard never stays behind the bar, going down or back up', EVERY_BROWSER, async ({ page }) => {
-    // At the phone size the bar would hide the link to the page's history on the way back up, were it not for
-    // landing.css's scroll padding.
-    for (const size of [{ width: 1024, height: 640 }, { width: 390, height: 430 }]) {
+    // At the phone sizes the bar would hide the link to the page's history on the way back up, were it not for landing.css's
+    // scroll padding: all of its first line, a part of it (which Firefox leaves there), and at the lowest height with a bar.
+    for (const size of [{ width: 1024, height: 640 }, { width: 390, height: 430 }, { width: 390, height: 437 }, { width: 390, height: 416 }]) {
         await page.setViewportSize(size);
         await openPage(page, '/privacy');
 
