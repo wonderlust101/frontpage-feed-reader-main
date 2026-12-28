@@ -30,6 +30,10 @@ export function useTour() {
 
         store.setState({ tour: tourReducer(before.tour, event), done: null, finished: hint ? [...before.finished, hint] : before.finished });
 
+        // An email notice that isn't up there stays away until the reader comes back to the page.
+        if ((event.type === 'start' || event.type === 'decline') && event.page === 'front-page')
+            store.setState(({ verifyNotice }) => ({ verifyNotice: verifyNotice ?? 'held' }));
+
         if (hint)
             remember(hint);
     }
@@ -49,6 +53,12 @@ export function useTour() {
         const isWanted = (stop: NextStop) => store.getState().isWhole || !isSeen(HINT_OF[stop]);
 
         send({ type: 'next', controls, stops: ROUTE.filter((stop) => isWanted(stop) && canReach(stop)) });
+    }
+
+    // How many pages a tour from the front page's offer has, that one included. `controls`: null until the page has settled,
+    // as only then it tells whether there is a story to open.
+    function pagesAhead(controls: readonly string[] | null): number {
+        return 1 + ROUTE.filter((stop) => !isSeen(HINT_OF[stop]) && (!controls || canReach(stop))).length;
     }
 
     // Whether the tour has something to show there.
@@ -71,6 +81,7 @@ export function useTour() {
         isSeen,
         send,
         next,
+        pagesAhead,
         // The control's menu opened (null), or closed again: `controls` as they were before.
         setDone: (controls: readonly string[] | null) => store.setState({ done: controls, story: (firstStory()?.getAttribute('href') ?? null) as Route | null }),
         // A page's own tour, from its offer.
@@ -84,6 +95,9 @@ export function useTour() {
         },
         leave: (page: TourStop | null, hasOpenedStory: boolean) => {
             const pending = store.getState().done;
+
+            if (page === 'front-page')
+                store.setState(({ verifyNotice }) => ({ verifyNotice: verifyNotice === 'held' ? null : verifyNotice }));
 
             // Done, but still saying so: the reader isn't asked to do it again.
             if (pending)

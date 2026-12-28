@@ -25,13 +25,13 @@ export function TourLoader() {
     const pathname = usePathname();
     const { tour, leave, setDone, isSeen, closeTip } = useTour();
     const isAddingFeed = useTourState((state) => state.isAddingFeed);
-    const isVerifyDue = useVerifyDue();
+    const verify = useVerifyDue();
     const follows = useFollowStore();
     const isFollowing = useFollows((state) => Object.values(state.wishes).some(Boolean));
     const shownPath = useRef(pathname);
     const tipPage = isAddingFeed ? 'add-feed' : tipPageAt(pathname);
     const seen = tipPage && isSeen(HINT_OF[tipPage]) ? [HINT_OF[tipPage]] : [];
-    const isTipDue = tipPage !== null && dueHint({ verify: isVerifyDue, tour, seen, page: tipPage, feeds: 0, controls: [] }) === 'tip';
+    const isTipDue = tipPage !== null && dueHint({ verify, tour, seen, page: tipPage, feeds: 0, controls: [] }) === 'tip';
     // While a follow is on its way: done if the server says yes, else the tip comes back.
     const isTipHeld = isFollowing && tipPage === 'discover';
 

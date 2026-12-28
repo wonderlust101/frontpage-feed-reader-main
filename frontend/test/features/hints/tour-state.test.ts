@@ -43,7 +43,7 @@ describe('the steps on the page', () => {
     test('steps that need Select count as there when Select is', () => {
         expect(titles(SUBSCRIPTIONS, 'subscriptions')).toHaveLength(3);
         expect(titles(['search'], 'subscriptions')).toEqual([]);
-        expect(titles(['selection-bar'], 'subscriptions')).toEqual(['Choose What Happens']);
+        expect(titles(['move-to'], 'subscriptions')).toEqual(['Choose What Happens']);
     });
 
     test('says which step of how many it is', () => {

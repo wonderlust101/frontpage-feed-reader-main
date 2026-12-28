@@ -28,7 +28,9 @@ afterEach(() => {
 });
 
 async function open(address: string, { feeds = 3, verifyFor = null, isKnown = true }: { feeds?: number; verifyFor?: string | null; isKnown?: boolean } = {}) {
-    const lists = { categories: CATEGORY_LIST, subscriptions: { subscriptions: SUBSCRIPTION_LIST.subscriptions.slice(0, feeds) }, preferences: PREFERENCES };
+    // The front page's offer is answered, so the reader has had the email notice there since.
+    const preferences = { preferences: { ...PREFERENCES.preferences, seen: ['tour-front-page' as const] } };
+    const lists = { categories: CATEGORY_LIST, subscriptions: { subscriptions: SUBSCRIPTION_LIST.subscriptions.slice(0, feeds) }, preferences };
     const page = (isShown = true) => (
         <ReaderScreen lists={lists} verifyFor={verifyFor}>
             <main>

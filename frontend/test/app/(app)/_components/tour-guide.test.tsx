@@ -5,7 +5,7 @@ import { navigations } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import type { Hint } from '@frontpage/shared';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test';
 import { useTour } from '../../../../src/app/(app)/_hooks/use-tour';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { resetMedia, setMedia } from '../../../helpers/media';
@@ -169,6 +169,28 @@ describe('a page’s steps', () => {
         expect(saved(api)).toEqual([]);
     });
 
+    test('on an article the bubble stands left of its button, or under it where the title is in the way, not one of a page kept for Back', async () => {
+        let title = new DOMRect(300, 400, 200, 120);
+        const words = spyOn(Range.prototype, 'getBoundingClientRect').mockImplementation(function (this: Range) {
+            return this.toString() === 'A Story' ? title : new DOMRect(0, 280, 700, 80);
+        });
+
+        try {
+            await openPage(STORY);
+            document.querySelector('main')!.insertAdjacentHTML('afterbegin', '<div style="display: none"><h1>Front Page</h1></div>');
+            await press('Show Me Around');
+            expect(bubbleTitle()).toBe('Make It Comfortable');
+            expect(bubble()?.dataset.side).toBe('left');
+
+            title = new DOMRect(300, 300, 390, 120);
+            await act(async () => void window.dispatchEvent(new Event('resize')));
+            expect(bubble()?.dataset.side).toBe('bottom');
+        } finally {
+            words.mockRestore();
+            document.querySelector('main > div')?.remove();
+        }
+    });
+
     test('the last step done takes the page with it, also when that took its control away', async () => {
         const page = await openPage(STORY, { seen: ALL_BUT_READING });
 
@@ -239,7 +261,8 @@ describe('from page to page', () => {
 
         await page.at('/discover');
         expect(text()).toContain('Found Something Good?');
-        expect(text()).toContain('1 of 1');
+        // Its only step has no number.
+        expect(text()).not.toContain('1 of 1');
         expect(within(bubble()!).getAllByRole('button').map((button) => button.textContent)).toEqual(['End Tour', 'Next']);
 
         await press('Next');

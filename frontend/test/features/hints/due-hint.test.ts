@@ -1,4 +1,4 @@
-// Who shows: never two at once. A tour under way first, then the email notice, then a tour's note, then a tip.
+// Who shows: never two at once. A tour under way first, then the front page's offer, the email notice, another note, a tip.
 
 import { describe, expect, test } from 'bun:test';
 import { HINTS, type Hint } from '@frontpage/shared';
@@ -17,7 +17,7 @@ const SUBSCRIPTIONS_PAUSED: TourState = { kind: 'paused', page: 'subscriptions',
 
 // A new reader with feeds, on `page`, with nothing going on.
 function due(page: HintPage, more: Partial<Parameters<typeof dueHint>[0]> = {}) {
-    return dueHint({ verify: false, tour: { kind: 'idle' }, seen: [], page, feeds: 15, controls: CONTROLS[page] ?? [], hasJob: false, ...more });
+    return dueHint({ verify: null, tour: { kind: 'idle' }, seen: [], page, feeds: 15, controls: CONTROLS[page] ?? [], hasJob: false, ...more });
 }
 
 describe('one at a time', () => {
@@ -34,13 +34,35 @@ describe('one at a time', () => {
     });
 
     test('a tour that shows goes before Verify your email, so Take the Tour always does something', () => {
-        expect(showing.map((tour) => due('front-page', { verify: true, tour }))).toEqual(['tour', 'tour', 'tour', 'tour']);
+        expect(showing.map((tour) => due('front-page', { verify: 'up', tour }))).toEqual(['tour', 'tour', 'tour', 'tour']);
     });
 
-    test('Verify your email goes before an offer, the note of a tour left halfway, and a tip', () => {
-        expect(due('front-page', { verify: true })).toBe('verify');
-        expect(due('front-page', { verify: true, tour: PAUSED })).toBe('verify');
-        expect(due('category', { verify: true })).toBe('verify');
+    test('once it has been up, Verify your email goes before an offer, the note of a tour left halfway, and a tip', () => {
+        expect((['front-page', 'article', 'subscriptions', 'category'] as const).map((page) => due(page, { verify: 'up' }))).toEqual(['verify', 'verify', 'verify', 'verify']);
+        expect(due('front-page', { verify: 'up', tour: PAUSED })).toBe('verify');
+    });
+});
+
+describe('Verify your email, new to the reader', () => {
+    test('waits for the front page’s offer, and is there at once for a reader who gets none', () => {
+        expect(due('front-page', { verify: 'new' })).toBe('offer');
+        expect(due('front-page', { verify: 'new', seen: ['tour-front-page'] })).toBe('verify');
+        expect(due('front-page', { verify: 'new', feeds: 0 })).toBe('verify');
+        expect(due('front-page', { verify: 'new', controls: [] })).toBe('verify');
+    });
+
+    test('goes before the rest of a tour left halfway', () => {
+        expect(due('front-page', { verify: 'new', tour: PAUSED })).toBe('verify');
+    });
+
+    test('holds nothing back on the other pages, as the reader has never seen it', () => {
+        expect((['article', 'subscriptions', 'category'] as const).map((page) => due(page, { verify: 'new' }))).toEqual(['offer', 'offer', 'tip']);
+    });
+
+    test('doesn’t come up under the reader’s finger as they answer the offer', () => {
+        expect(due('front-page', { verify: 'held' })).toBe('offer');
+        expect(due('front-page', { verify: 'held', seen: ['tour-front-page'] })).toBeNull();
+        expect(due('article', { verify: 'held' })).toBe('offer');
     });
 });
 

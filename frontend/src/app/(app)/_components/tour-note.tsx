@@ -3,22 +3,19 @@
 // On top of a page of the tour, in the place and shape of the email notice: its offer the first time the page opens, or the
 // rest of a tour that was left halfway. It never starts by itself.
 
-import { useQuery } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { dueHint } from '@/features/hints/due-hint';
 import { useControls } from '@/features/hints/hooks/use-controls';
 import { stepsLeft } from '@/features/hints/tour-state';
-import { DECLINED, HINT_OF, offerMessage, resumeMessage, stoppedMessage, TOUR_STEPS, type TourPage } from '@/features/hints/tour-steps';
+import { DECLINED, offerMessage, resumeMessage, stoppedMessage, type TourPage } from '@/features/hints/tour-steps';
 import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { tokenEasing } from '@/lib/token-easing';
+import { EVERY_CONTROL, useDueHint } from '../_hooks/use-due-hint';
 import { useTour } from '../_hooks/use-tour';
-import { useVerifyDue } from '../_hooks/use-verify-due';
 import { focusPageHeading } from '../_lib/focus-page-heading';
-import { useLibrarySource } from '../_lib/library-source';
 import { useTourStore } from '../_lib/tour-store';
 
 interface TourNoteProps {
@@ -27,12 +24,7 @@ interface TourNoteProps {
     hasJob?: boolean;
 }
 
-interface NoteProps extends TourNoteProps { feeds: number }
-
 const DECLINED_MS = 6000;
-
-// What a page is taken to have until it has settled.
-const EVERY_CONTROL = Object.values(TOUR_STEPS).flat().map((step) => step.target);
 
 // Its room to the page around it, beside the gap each page has already.
 const PLACE: Record<TourPage, string> = { 'front-page': 'mb-2', article: 'mt-4', subscriptions: 'mb-5' };
@@ -47,26 +39,24 @@ const SLIM = {
     no: 'max-sm:grid max-sm:size-12 max-sm:place-items-center max-sm:p-0',
 };
 
-export function TourNote({ page, hasJob }: TourNoteProps) {
-    const { subscriptions } = useLibrarySource();
-    const { data } = useQuery(subscriptions);
-    const feeds = data?.subscriptions.length ?? 0;
-    const due = useDueNote({ page, hasJob, feeds }, null);
+export function TourNote(props: TourNoteProps) {
+    const due = useDueHint(props);
 
     // Apart, so a page with nothing to offer watches nothing.
-    return due && <Note page={page} hasJob={hasJob} feeds={feeds} />;
+    return (due === 'offer' || due === 'resume') && <Note {...props} />;
 }
 
-function Note({ page, hasJob, feeds }: NoteProps) {
+function Note({ page, hasJob }: TourNoteProps) {
     const controls = useControls(page, page);
-    const due = useDueNote({ page, hasJob, feeds }, controls);
-    const { tour, start, send } = useTour();
+    const due = useDueHint({ page, hasJob, controls });
+    const { tour, start, send, pagesAhead } = useTour();
     const feedback = useFeedbackActions();
     const store = useTourStore();
     const noteRef = useRef<HTMLElement>(null);
     const isOffer = due === 'offer';
     const isOfferShown = isOffer && controls !== null;
     const steps = stepsLeft(page, tour.kind === 'paused' ? tour.step : 0, controls ?? EVERY_CONTROL).length;
+    const offer = offerMessage(page, { steps, pages: pagesAhead(controls) });
 
     // Once: it stands above the title, where the focus starts, so a screen reader would pass it by.
     const tell = useEffectEvent(() => {
@@ -75,10 +65,8 @@ function Note({ page, hasJob, feeds }: NoteProps) {
         if (told.includes(page))
             return;
 
-        const { title, text } = offerMessage(page, steps);
-
         store.setState({ told: [...told, page] });
-        feedback.announce(`${title} ${text}`);
+        feedback.announce(`${offer.title} ${offer.text}`);
     });
 
     useEffect(() => {
@@ -86,10 +74,10 @@ function Note({ page, hasJob, feeds }: NoteProps) {
             tell();
     }, [isOfferShown]);
 
-    if (!due)
+    if (!isOffer && due !== 'resume')
         return null;
 
-    const { title, text, yes, no } = isOffer ? offerMessage(page, steps) : resumeMessage(steps);
+    const { title, text, yes, no } = isOffer ? offer : resumeMessage(steps);
     const slim = isOffer && page === 'front-page' ? SLIM : null;
 
     function answerYes() {
@@ -135,16 +123,6 @@ function Note({ page, hasJob, feeds }: NoteProps) {
             </div>
         </section>
     );
-}
-
-// Which of the two is due here. Not before "Verify your email" is closed, which only the front page shows.
-function useDueNote({ page, hasJob, feeds }: NoteProps, controls: readonly string[] | null): 'offer' | 'resume' | null {
-    const { tour, isSeen } = useTour();
-    const verify = useVerifyDue();
-    const seen = isSeen(HINT_OF[page]) ? [HINT_OF[page]] : [];
-    const due = dueHint({ verify, tour, seen, page, feeds, controls: controls ?? EVERY_CONTROL, hasJob });
-
-    return due === 'offer' || due === 'resume' ? due : null;
 }
 
 // Its words fade first, then what is under it glides up into its room. The focus goes to the page's title.

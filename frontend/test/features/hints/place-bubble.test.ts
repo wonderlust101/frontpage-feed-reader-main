@@ -102,6 +102,36 @@ describe('the side', () => {
     });
 });
 
+// Aa at the end of an article's row, as measured at 1440px: the trail starts the row, and the title is close under it.
+describe('left of its control', () => {
+    const trail = box(410, 80, 230, 24);
+    const title = box(540, 160, 420, 110);
+    const at = {
+        target: box(1163, 72, 40, 40),
+        keepClear: [],
+        bubble: { width: 317, height: 147 },
+        view: { left: 0, top: 64, right: 1440, bottom: 900 },
+        leftClearOf: [trail, title],
+    };
+
+    test('stands level with it, over the header, and only as far up as the title asks for', () => {
+        expect(placeBubble(at)).toEqual({ side: 'left', x: 1163 - 22 - 317, y: 160 - 147 });
+        expect(placeBubble({ ...at, leftClearOf: [trail, box(540, 200, 420, 110)] })).toEqual({ side: 'left', x: 824, y: 92 - 147 / 2 });
+        // The window's edge leaves no more: it may touch the title's box, whose letters start lower.
+        expect(placeBubble({ ...at, bubble: { width: 317, height: 151 } })).toEqual({ side: 'left', x: 824, y: 12 });
+    });
+
+    test('is under it as ever where the trail or the title would be covered, or a phone has no room', () => {
+        expect(placeBubble({ ...at, leftClearOf: [box(410, 80, 600, 24), title] })?.side).toBe('bottom');
+        expect(placeBubble({ ...at, leftClearOf: [trail, box(540, 130, 420, 110)] })?.side).toBe('bottom');
+        expect(placeBubble({ ...at, target: box(290, 72, 44, 44), view: box(0, 64, 390, 780), leftClearOf: [box(16, 130, 340, 110)] })?.side).toBe('bottom');
+    });
+
+    test('leaves what the keyboard is on alone', () => {
+        expect(placeBubble({ ...at, focused: box(900, 70, 100, 40) })?.side).toBe('bottom');
+    });
+});
+
 describe('what the keyboard is on', () => {
     const at = { target: box(700, 300, 40, 40), keepClear: [], bubble: BUBBLE, view: DESKTOP };
 
