@@ -1,12 +1,28 @@
 // The tours' words: every row of FRR-67's table, the phone's own step, and the bubble's messages between and after pages.
 
+import { Glob } from 'bun';
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { HINTS } from '@frontpage/shared';
 import { goodbyeMessage, HINT_OF, MORE, offerMessage, pagesSeenLabel, QUESTIONS, resumeMessage, SEARCH_KEY, stoppedMessage, TOUR_STEPS, type TourPage, type TourStop } from '../../../src/features/hints/tour-steps';
 
 const STOPS = Object.keys(TOUR_STEPS) as TourStop[];
 
 const ALL_STEPS = STOPS.flatMap((page) => TOUR_STEPS[page].flatMap((step) => (step.phone ? [step, step.phone] : [step])));
+
+const SRC = join(import.meta.dir, '../../../src');
+
+// Drawn by no page yet: Discover's tip and the Subscriptions tour add them.
+const NOT_YET = ['follow', 'select-feeds', 'feed-checkbox', 'selection-bar'];
+
+// The names the app's own controls carry: data-tour="search", or data-tour={isUnread ? 'story-dot' : undefined}.
+function controlsInSource(): Set<string> {
+    const files = [...new Glob('**/*.tsx').scanSync(SRC)].filter((file) => !file.startsWith('app/design-system/'));
+    const attributes = files.flatMap((file) => [...readFileSync(join(SRC, file), 'utf8').matchAll(/data-tour=(?:"([^"]+)"|\{[^}]*?'([^']+)'[^}]*\})/g)]);
+
+    return new Set(attributes.map(([, plain, conditional]) => plain ?? conditional ?? ''));
+}
 
 const titles = (page: TourStop) => TOUR_STEPS[page].map((step) => step.title);
 
@@ -21,6 +37,14 @@ describe('the steps', () => {
         const targets = ALL_STEPS.map((step) => step.target);
 
         expect(new Set(targets).size).toBe(targets.length);
+    });
+
+    test('each control a step points at is in the app, so moving a button never breaks a tour quietly', () => {
+        const drawn = controlsInSource();
+        const targets = ALL_STEPS.map((step) => step.target);
+
+        expect(targets.filter((target) => !drawn.has(target))).toEqual(NOT_YET);
+        expect([...drawn].filter((name) => !targets.includes(name))).toEqual([]);
     });
 
     test('the first step says what opening the story does', () => {

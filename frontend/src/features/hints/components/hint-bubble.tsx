@@ -29,6 +29,7 @@ interface HintBubbleProps {
     title: string;
     // MORE and SEARCH_KEY in it are drawn as the ⋯ icon and the search shortcut.
     text: string;
+    // A step's also while its control is out of sight; never from under an open menu or dialog.
     onEscape: () => void;
     // Its buttons, and what stands beside them.
     children: ReactNode;
@@ -57,6 +58,7 @@ export function HintBubble({ id, target, keepClear, takesFocus = false, icon = '
     const bubbleRef = useRef<HTMLDivElement>(null);
     const ringRef = useRef<HTMLSpanElement>(null);
     const controlRef = useRef<HTMLElement>(null);
+    const sightRef = useRef<Anchor['sight']>('away');
     const placeRef = useRef<Place>(null);
     // The step whose control was looked for, and the one that has shown: each happens once.
     const soughtRef = useRef<string>(null);
@@ -78,7 +80,14 @@ export function HintBubble({ id, target, keepClear, takesFocus = false, icon = '
         if (!bubble || !layer || host !== dialog)
             return;
 
+        // Marked, so a control that shows only under a pointer (a category's ⋯) shows while the ring is on it.
+        if (control !== controlRef.current) {
+            controlRef.current?.removeAttribute('data-hinted');
+            control?.setAttribute('data-hinted', '');
+        }
+
         controlRef.current = control;
+        sightRef.current = sight;
 
         if (control && sight !== 'aside' && soughtRef.current !== id) {
             soughtRef.current = id;
@@ -113,7 +122,9 @@ export function HintBubble({ id, target, keepClear, takesFocus = false, icon = '
     }
 
     const endOnEscape = useEffectEvent((event: KeyboardEvent) => {
-        if (event.key === 'Escape' && !event.defaultPrevented && isShown && !isTypingTarget(event.target))
+        const isOurs = isShown || (takesFocus && sightRef.current !== 'aside');
+
+        if (event.key === 'Escape' && !event.defaultPrevented && isOurs && !isTypingTarget(event.target))
             onEscape();
     });
 
@@ -144,6 +155,9 @@ export function HintBubble({ id, target, keepClear, takesFocus = false, icon = '
         return () => {
             if (bubble?.contains(document.activeElement))
                 focusOn(controlRef.current);
+
+            controlRef.current?.removeAttribute('data-hinted');
+            controlRef.current = null;
         };
     }, [dialog]);
 

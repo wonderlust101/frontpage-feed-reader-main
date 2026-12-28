@@ -1,6 +1,7 @@
 // Watches the control a bubble points at for as long as the bubble is there: where it is, and whether anything is over it.
 
 import { useEffect, useEffectEvent, type RefObject } from 'react';
+import { findControl, findOpenLayer } from '../controls';
 
 export interface Anchor {
     // The first visible control with that `data-tour` name; null when there is none, or the bubble points at nothing.
@@ -82,26 +83,6 @@ export function useAnchor(bubble: RefObject<HTMLElement | null>, { id, target }:
             moves?.disconnect();
         };
     }, [bubble, id, target]);
-}
-
-function findControl(target: string): HTMLElement | null {
-    const named = document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`);
-
-    const isSeen = (control: HTMLElement) => control.checkVisibility({ visibilityProperty: true }) && !isForScreenReaders(control);
-
-    return Array.from(named).find(isSeen) ?? null;
-}
-
-// An article's row draws some parts twice, one of them for screen readers only: 1px, or in a box of 1px.
-function isForScreenReaders(control: HTMLElement): boolean {
-    return [control, control.parentElement].some((box) => box !== null && box.offsetWidth === 1);
-}
-
-// A menu, popover or dialog other than the bubble's own and the one its control is in.
-function findOpenLayer(own: HTMLElement, control: HTMLElement | null): Element | null {
-    const open = document.querySelectorAll(':popover-open, dialog[open]');
-
-    return Array.from(open).find((other) => !other.contains(own) && !other.contains(control)) ?? null;
 }
 
 // Whether the control itself shows at its middle, rather than a bar or a message over it. A story's link lies over the

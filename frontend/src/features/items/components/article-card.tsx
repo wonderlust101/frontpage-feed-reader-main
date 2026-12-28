@@ -61,12 +61,14 @@ export function ArticleCard({ item, time, target, hasOriginal, onOpen, variant, 
                     </p>
                 )}
                 <div className={CARD_FOOT}>
-                    {status}
-                    <span className="min-w-0">
-                        <time dateTime={time.dateTime} title={time.full} className="text-muted">
-                            {time.label}
-                        </time>
-                        {time.isNew && <NewMark drops="card" />}
+                    <span data-tour={item.isRead ? undefined : 'story-dot'} className="flex min-w-0 items-center gap-2">
+                        {status}
+                        <span className="min-w-0">
+                            <time dateTime={time.dateTime} title={time.full} className="text-muted">
+                                {time.label}
+                            </time>
+                            {time.isNew && <NewMark drops="card" />}
+                        </span>
                     </span>
                     {/* Its glyph, not its box, ends at the card's edge, as the read dot starts at it: the box overhangs into the gap. */}
                     {actions && <span className="relative z-10 ms-auto -me-3 flex lg:-me-1.5 pointer-coarse:-me-3">{actions}</span>}

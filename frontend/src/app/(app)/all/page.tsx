@@ -20,6 +20,7 @@ import { HOME_NAME } from '@/lib/home-name';
 import { READER_HOME } from '@/lib/routes';
 import { GuestListPage } from '../_components/guest-list-page';
 import { ReaderListPage } from '../_components/reader-list-page';
+import { TourNote } from '../_components/tour-note';
 import { firstStop } from '../_lib/first-stop';
 import { WelcomeHold } from './_components/welcome-hold';
 
@@ -63,9 +64,12 @@ async function AllItems() {
 
     const isDismissed = parseVerifyDismissed((await cookies()).get(VERIFY_DISMISSED_COOKIE)?.value, user.id);
 
+    // One note at a time, in one place.
+    const tourNote = <TourNote page="front-page" />;
+
     return (
         <>
-            {!user.emailVerified && !isDismissed && <VerifyEmailNotice userId={user.id} />}
+            {user.emailVerified || isDismissed ? tourNote : <VerifyEmailNotice userId={user.id} next={tourNote} />}
             <ReaderListPage {...ALL_ITEMS} firstPage={firstPage} unreadOnly={unreadOnly} />
         </>
     );

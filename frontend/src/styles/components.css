@@ -3267,6 +3267,44 @@
         gap: 0.5rem;
     }
 
+    /* Between two pages of the tour: each page a small sticker, a dashed spot until it is done. */
+    .hint-pages {
+        display: flex;
+        flex: 1 0 100%;
+        gap: 0.375rem;
+        padding: 0.375rem 0 0.125rem;
+    }
+
+    .hint-pages > span {
+        display: grid;
+        place-items: center;
+        width: 1.875rem;
+        height: 1.875rem;
+        border: 1.5px dashed color-mix(in oklab, currentColor 60%, transparent);
+        border-radius: 50%;
+    }
+
+    .hint-pages > span > svg {
+        width: 1rem;
+        height: 1rem;
+        opacity: 0.8;
+    }
+
+    .hint-pages > [data-done] {
+        border: 1.5px solid var(--color-on-field);
+        background: var(--color-field-lemon);
+        color: var(--color-on-field);
+        rotate: 5deg;
+    }
+
+    .hint-pages > [data-done]:nth-child(odd) {
+        rotate: -6deg;
+    }
+
+    .hint-pages > [data-done] > svg {
+        opacity: 1;
+    }
+
     /* The corner that points at the control: a square on its side, half of it under the bubble's edge. */
     .hint-point {
         position: absolute;
@@ -3980,6 +4018,17 @@
         .read-dot {
             width: 10px;
             margin-inline: -16px 6px;
+        }
+    }
+
+    /* With its time in one box, for the tour's ring: the box hangs out there, or the dot would lie outside it. */
+    @container (width < 34em) {
+        .dot-and-time {
+            margin-inline-start: -16px;
+        }
+
+        .dot-and-time > .read-dot {
+            margin-inline-start: 0;
         }
     }
 

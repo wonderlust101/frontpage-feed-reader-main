@@ -212,6 +212,19 @@ describe('ending', () => {
         expect(ended).toBe(1);
     });
 
+    test('Escape ends a step also while its control is out of sight, but not from under a menu', () => {
+        render(<Page takesFocus />);
+
+        act(() => screen.getByTestId('menu').showPopover());
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        act(() => screen.getByTestId('menu').hidePopover());
+        expect(ended).toBe(0);
+
+        setInSight(false);
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        expect(ended).toBe(1);
+    });
+
     test('an Escape that belongs to a menu, a field or something else is not for the bubble', () => {
         render(<Page />);
 
@@ -258,6 +271,21 @@ describe('ending', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Next' }), { detail: 2 });
 
         expect(presses).toBe(1);
+    });
+});
+
+describe('its control', () => {
+    test('is marked for as long as the bubble is about it, so one that shows only under a pointer shows', () => {
+        const { rerender } = render(<Page takesFocus />);
+
+        expect(control().hasAttribute('data-hinted')).toBe(true);
+
+        rerender(<Page takesFocus id="ask" target={null} />);
+        expect(control().hasAttribute('data-hinted')).toBe(false);
+
+        rerender(<Page takesFocus />);
+        rerender(<Page hasBubble={false} />);
+        expect(control().hasAttribute('data-hinted')).toBe(false);
     });
 });
 

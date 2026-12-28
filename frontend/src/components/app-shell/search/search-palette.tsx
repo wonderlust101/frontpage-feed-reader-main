@@ -251,6 +251,7 @@ function PaletteTrigger({ shortcut, onOpen }: PaletteTriggerProps) {
         <button
             id="shell-search"
             type="button"
+            data-tour="search"
             aria-haspopup="dialog"
             aria-keyshortcuts="Meta+K Control+K"
             onClick={onOpen}

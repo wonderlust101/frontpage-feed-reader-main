@@ -45,6 +45,8 @@ interface ReaderPageProps {
     // article's end (under Next in …).
     settingsLink?: ReactNode;
     afterEnd?: ReactNode;
+    // Under the Back row, over the title: the tour's offer, for a reader.
+    note?: ReactNode;
     // On Discover: whether the reader follows the article's feed. Only then can it be marked read or unread. No neighbours
     // there; the page brings its own parts instead: under and beside the feed's name in the byline, before Aa and ⋯ in the bar
     // that follows while reading, right after the article's last line, and in the margin under the facts.
@@ -57,7 +59,7 @@ interface ReaderPageProps {
 }
 
 export function ReaderPage(props: ReaderPageProps) {
-    const { scope, shortId, response, settingsLink, afterEnd, isFollowed, underFeed, besideFeed, inBar, afterLastLine, inMargin } = props;
+    const { scope, shortId, response, settingsLink, afterEnd, note, isFollowed, underFeed, besideFeed, inBar, afterLastLine, inMargin } = props;
     const source = useLibrarySource();
     const client = useQueryClient();
 
@@ -193,7 +195,7 @@ export function ReaderPage(props: ReaderPageProps) {
             );
         }
 
-        return <ReaderLoading scope={scope} shortId={shortId} />;
+        return <ReaderLoading scope={scope} shortId={shortId} note={note} />;
     }
 
     const { item, newer, older } = query.data;
@@ -267,9 +269,12 @@ export function ReaderPage(props: ReaderPageProps) {
                 lead={
                     // One article bar at a time: while a bar holds the controls, the row keeps its place but not its
                     // links, so focus never lands on them under the bar that repeats them.
-                    <div inert={bars.active !== 'row'} className={bars.active === 'row' ? '' : 'invisible'}>
-                        <ReaderBackRow scope={scope} shortId={shortId} categoryId={item.feed.categoryId} controls={bars.active === 'row' ? controls : <ReaderControlsPlaceholder />} />
-                    </div>
+                    <>
+                        <div inert={bars.active !== 'row'} className={bars.active === 'row' ? '' : 'invisible'}>
+                            <ReaderBackRow scope={scope} shortId={shortId} categoryId={item.feed.categoryId} controls={bars.active === 'row' ? controls : <ReaderControlsPlaceholder />} />
+                        </div>
+                        {note}
+                    </>
                 }
                 title={item.title}
                 byline={<ArticleViewByline feed={item.feed} feedHref={source.places.feed(item.feed.slug)} itemId={item.id} color={scope.kind === 'all' ? list.color : (category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING))} author={item.author} facts={facts('line')} under={underFeed} beside={besideFeed} />}

@@ -52,6 +52,22 @@ describe('the side', () => {
         expect(spot).toMatchObject({ side: 'bottom', box: { top: 218 } });
     });
 
+    // The first step on a phone, measured: a story's row starts 19px over its dot.
+    const inRow = (rowTop: number) => placed({
+        target: box(21, 330, 63, 20),
+        keepClear: [box(17, rowTop, 356, 455 - rowTop)],
+        bubble: { width: 285, height: 142 },
+        view: box(0, 64, 390, 780),
+    });
+
+    test('is above the first story’s dot, as touching the edge of its row covers nothing', () => {
+        expect(inRow(311)).toMatchObject({ side: 'top', box: { bottom: 330 - 18 } });
+    });
+
+    test('is past the row on its nearer side when that is in the way', () => {
+        expect(inRow(305)).toMatchObject({ side: 'top', box: { bottom: 305 - 18 } });
+    });
+
     test('is the far edge of the screen as a last resort, still over neither', () => {
         const target = box(16, 90, 97, 24);
         const headline = box(16, 120, 288, 120);

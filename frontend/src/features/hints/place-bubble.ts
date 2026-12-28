@@ -26,6 +26,9 @@ const RING = 12;
 
 const SCREEN_EDGE = 12;
 
+// Touching the edge of what is kept clear covers nothing: a story's row has room of its own inside.
+const TOUCH = 2;
+
 // The first place that has room and covers nothing. Without one it gives up `keepClear`, then stands at the screen's edge
 // farthest from the control, whatever is there. Null only while the control is out of sight.
 export function placeBubble({ target, keepClear, bubble, view }: Moment): Place | null {
@@ -41,14 +44,20 @@ export function placeBubble({ target, keepClear, bubble, view }: Moment): Place 
     // Too tall for the room under the header, it lies over the header: its foot, with the buttons, stays on the screen.
     const foot = room.bottom - bubble.height;
     const far: Place = midY < (room.top + room.bottom) / 2 ? { side: 'bottom', x, y: foot } : { side: 'top', x, y: Math.min(room.top, foot) };
+    const clearTop = Math.min(...keepClear.map((box) => box.top), target.top);
+    const clearBottom = Math.max(...keepClear.map((box) => box.bottom), target.bottom);
+    // Past what the step is about, on the nearer side first.
+    const past: Place[] = [{ side: 'bottom', x, y: clearBottom + GAP }, { side: 'top', x, y: clearTop - GAP - bubble.height }];
+
+    if (target.top - clearTop < clearBottom - target.bottom)
+        past.reverse();
+
     const places: Place[] = [
         { side: 'bottom', x, y: target.bottom + GAP },
         { side: 'top', x, y: target.top - GAP - bubble.height },
         { side: 'right', x: target.right + GAP, y: beside(target.bottom + 8 - bubble.height) },
         { side: 'left', x: target.left - GAP - bubble.width, y: beside(midY - bubble.height / 2) },
-        // Past what the step is about.
-        { side: 'bottom', x, y: Math.max(...keepClear.map((box) => box.bottom), target.bottom) + GAP },
-        { side: 'top', x, y: Math.min(...keepClear.map((box) => box.top), target.top) - GAP - bubble.height },
+        ...past,
         far,
     ];
     const isFree = (place: Place, taken: Box[]) => {
@@ -58,7 +67,7 @@ export function placeBubble({ target, keepClear, bubble, view }: Moment): Place 
     };
     const ring = grow(target, RING);
 
-    return places.find((place) => isFree(place, [ring, ...keepClear])) ?? places.find((place) => isFree(place, [ring])) ?? far;
+    return places.find((place) => isFree(place, [ring, ...keepClear.map((box) => grow(box, -TOUCH))])) ?? places.find((place) => isFree(place, [ring])) ?? far;
 }
 
 export function clamp(value: number, min: number, max: number): number {

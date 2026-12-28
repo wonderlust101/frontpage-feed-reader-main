@@ -1,12 +1,15 @@
 // The header's account menu and the Settings home's sticker sheet, after the reader's name is saved elsewhere.
 
+import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import type { SessionUser } from '@frontpage/shared';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen } from '@testing-library/react';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, test } from 'bun:test';
+import type { ReactNode } from 'react';
 import { ReaderAccountMenu } from '../../../../src/app/(app)/_components/reader-account-menu';
 import { ReaderIdentity } from '../../../../src/app/(app)/settings/_components/reader-identity';
+import { TourStoreProvider, useTourState } from '../../../../src/app/(app)/_lib/tour-store';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { sessionUserKey } from '../../../../src/lib/query/keys';
 
@@ -14,24 +17,50 @@ const ADA: SessionUser = { id: 'user-1', name: 'Ada Lovelace', email: 'ada@examp
 
 withDom();
 
-test('the menu leads to Settings alone: the password is changed there', () => {
+function Session({ client = createQueryClient(), children }: { client?: QueryClient; children: ReactNode }) {
+    return (
+        <QueryClientProvider client={client}>
+            <TourStoreProvider>{children}</TourStoreProvider>
+        </QueryClientProvider>
+    );
+}
+
+function ShownTour() {
+    const tour = useTourState((state) => state.tour);
+
+    return <output>{tour.kind === 'running' ? `${tour.page}, step ${tour.step}` : tour.kind}</output>;
+}
+
+test('the menu leads to the tour and to Settings alone: the password is changed there', () => {
+    render(<Session><ReaderAccountMenu user={ADA} settingsHref="/settings" /></Session>);
+
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Take the Tour', 'Settings']);
+});
+
+test('Take the Tour leads to the front page and starts the tour there, whatever page this is', () => {
     render(
-        <QueryClientProvider client={createQueryClient()}>
+        <Session>
             <ReaderAccountMenu user={ADA} settingsHref="/settings" />
-        </QueryClientProvider>,
+            <ShownTour />
+        </Session>,
     );
 
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Settings']);
+    const link = screen.getByRole('link', { name: 'Take the Tour' });
+
+    expect(link.getAttribute('href')).toBe('/all');
+    expect(screen.getByRole('status').textContent).toBe('idle');
+    fireEvent.click(link);
+    expect(screen.getByRole('status').textContent).toBe('front-page, step 0');
 });
 
 test('both show the new name and initials at once', async () => {
     const client = createQueryClient();
 
     render(
-        <QueryClientProvider client={client}>
+        <Session client={client}>
             <ReaderAccountMenu user={ADA} settingsHref="/settings" />
             <section aria-label="Sheet"><ReaderIdentity user={ADA} /></section>
-        </QueryClientProvider>,
+        </Session>,
     );
 
     expect(screen.getByRole('button', { name: /Account menu for Ada Lovelace/ })).toBeTruthy();
