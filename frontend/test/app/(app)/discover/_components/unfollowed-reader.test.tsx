@@ -211,7 +211,7 @@ describe('Follow in three places', () => {
     test('beside the name, in both bars and after the last line, before Next; one press changes all of them', async () => {
         const made = { ...FOLLOWED, createdAt: NOW };
 
-        api.answer('POST', '/api/subscriptions/catalogue', { body: { subscriptions: [made], newCategoryIds: [] } });
+        api.answer('POST', '/api/subscriptions/catalogue', { body: { subscriptions: [made], newCategoryIds: [], newSubscriptionIds: [made.id] } });
         api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
         await show(article());
 

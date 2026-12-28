@@ -54,7 +54,7 @@ describe('WantMore', () => {
     test('a press turns the question into the answer at once, naming the category it goes to', async () => {
         const categories = { ...CATEGORY_LIST, categories: [...CATEGORY_LIST.categories, SCIENCE] };
 
-        api.answer('POST', '/api/subscriptions/catalogue', { held: true, body: { subscriptions: [{ ...subscription('s1', 'f-nasa', 'NASA', 'c-science'), createdAt: new Date().toISOString() }], newCategoryIds: ['c-science'] } });
+        api.answer('POST', '/api/subscriptions/catalogue', { held: true, body: { subscriptions: [{ ...subscription('s1', 'f-nasa', 'NASA', 'c-science'), createdAt: new Date().toISOString() }], newCategoryIds: ['c-science'], newSubscriptionIds: ['s1'] } });
         api.answer('GET', '/api/categories', { body: categories });
         show();
         await act(async () => screen.getByRole('button', { name: /^Follow/ }).click());
