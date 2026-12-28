@@ -4,6 +4,7 @@
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import type { ListPageProps } from '../../../../src/app/(app)/_components/list-frame';
+import { SectionSwitch } from '../../../../src/components/app-shell/section-switch';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import '../../../helpers/navigation';
 import { renderPageBody } from '../../../helpers/page-body';
@@ -27,6 +28,10 @@ const PAGE = { items: [], nextCursor: null, asOf: '2026-12-18T15:00:00.000Z', ha
 
 afterEach(() => {
     request.cookie = '';
+});
+
+test('has the section tabs first, outside what waits for the visitor', () => {
+    expect(AllItemsPage().props.children[0].type).toBe(SectionSwitch);
 });
 
 describe('All Items page, for a guest', () => {

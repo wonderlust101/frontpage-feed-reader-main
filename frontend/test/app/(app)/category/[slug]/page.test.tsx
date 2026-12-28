@@ -4,6 +4,7 @@
 import type { ReactElement } from 'react';
 import type { ListPageProps } from '../../../../../src/app/(app)/_components/list-frame';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { SectionSwitch } from '../../../../../src/components/app-shell/section-switch';
 import { stubApi, type ApiStub } from '../../../../helpers/api';
 import '../../../../helpers/navigation';
 import { renderPageBody } from '../../../../helpers/page-body';
@@ -29,6 +30,10 @@ afterEach(() => {
 async function open(slug: string) {
     return (await renderPageBody(CategoryPage({ params: Promise.resolve({ slug }) } as never) as never)) as ReactElement<ListPageProps>;
 }
+
+test('has the section tabs first, outside what waits for the visitor', () => {
+    expect(CategoryPage({ params: Promise.resolve({ slug: 'design' }) } as never).props.children[0].type).toBe(SectionSwitch);
+});
 
 describe('category page, for a guest', () => {
     const [category] = GUEST_CATEGORIES;

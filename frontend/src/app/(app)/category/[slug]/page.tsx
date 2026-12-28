@@ -4,6 +4,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { SectionSwitch } from '@/components/app-shell/section-switch';
 import { stateTitle } from '@/components/feedback/state-page';
 import { readVisitor } from '@/features/auth/read-visitor';
 import { requireUser } from '@/features/auth/require-user';
@@ -28,6 +29,7 @@ export async function generateMetadata({ params }: PageProps<'/category/[slug]'>
 export default function CategoryPage({ params }: PageProps<'/category/[slug]'>) {
     return (
         <div className="mx-auto flex w-full max-w-page flex-col gap-4 px-gutter py-12">
+            <SectionSwitch className="-mt-9" />
             <Suspense>
                 <CategoryItems params={params} />
             </Suspense>

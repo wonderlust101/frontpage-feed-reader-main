@@ -453,7 +453,7 @@ The feeds a signed-out visitor can try live in one file, `packages/shared/data/f
 
 ## Discover
 
-`/discover` shows readers the catalogue's feeds, grouped by mood, so they can see what a feed writes before they follow it. It is the second section: the header has a tab for it from lg, the drawer a row below that, and the page itself both, side by side.
+`/discover` shows readers the catalogue's feeds, grouped by mood, so they can see what a feed writes before they follow it. It is the second section: the header has a tab for it from lg. Below that the drawer has a row, and Discover and the front page's lists have both sections at their top, side by side.
 
 - **The page needs an account, its data doesn't.** The page awaits `requireUser` first, then reads the public `GET /api/guest/discover` through Next's cache (`features/discover/discover-server.ts`), the same answer for every reader for a minute.
 - **Nothing in the header moves.** Guests have one section and no tabs, but their header and the loading shell keep the tabs' room (`tabRoom` in `shell-header.tsx`), as the header's end keeps a guest's, so search stays where it is when a reader's shell arrives.

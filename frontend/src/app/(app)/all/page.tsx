@@ -4,6 +4,7 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { Suspense } from 'react';
+import { SectionSwitch } from '@/components/app-shell/section-switch';
 import { VerifyEmailNotice } from '@/features/auth/components/verify-email-notice';
 import { readVisitor } from '@/features/auth/read-visitor';
 import { requireUser } from '@/features/auth/require-user';
@@ -22,6 +23,7 @@ const ALL_ITEMS = { scope: { kind: 'all' }, title: HOME_NAME, color: 'var(--colo
 export default function AllItemsPage() {
     return (
         <div className="mx-auto flex w-full max-w-page flex-col gap-4 px-gutter py-12">
+            <SectionSwitch className="-mt-9" />
             <Suspense>
                 <AllItems />
             </Suspense>
