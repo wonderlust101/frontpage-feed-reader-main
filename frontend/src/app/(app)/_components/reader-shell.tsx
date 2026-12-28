@@ -24,6 +24,8 @@ import { CategoryRowsSkeleton } from '@/features/categories/components/category-
 import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
 import { leastUsedField } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, type SidebarSort } from '@/features/categories/sidebar-sort';
+import { readerDayOptions } from '@/features/items/day-groups';
+import { dayOptionsCookie } from '@/features/items/day-options';
 import type { ItemScope } from '@/features/items/items-query';
 import { SortMenu } from '@/features/categories/components/sort-menu';
 import { CHANGE_EMAIL_HREF, CHANGE_PASSWORD_HREF, DELETE_ACCOUNT_HREF, DISCOVER_PAGE, isDiscoverPath, isSettingsPath, READER_HOME, readerCategoryHref, SETTINGS_HOME, WELCOME_PAGE } from '@/lib/routes';
@@ -59,6 +61,7 @@ import { useSidebarRename } from '../_hooks/use-sidebar-rename';
 import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
 import { usePathScope } from '../_hooks/use-reader-list';
 import { ReaderNavStoreProvider, useReaderNav } from '../_lib/reader-nav-store';
+import { ServerClockContext, type ServerClock } from '../_lib/server-clock';
 import { SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 
 interface ReaderShellLists extends ReaderLists {
@@ -66,6 +69,7 @@ interface ReaderShellLists extends ReaderLists {
     readerKey: string;
     verifyFor: string | null;
     startLayout: PageLayout;
+    clock: ServerClock | null;
 }
 
 interface ReaderShellProps {
@@ -91,19 +95,21 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     return (
         <ReaderSession key={initial.readerKey} lists={initial}>
             <LibrarySourceContext value={READER_SOURCE}>
-                <StartLayoutContext value={initial.startLayout}>
-                    <FeedbackProvider>
-                        <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
-                            <ReaderNavStoreProvider>
-                                <ShellToastHost>
-                                    <ReaderShellContent account={account} readerKey={initial.readerKey} verifyFor={initial.verifyFor}>
-                                        {children}
-                                    </ReaderShellContent>
-                                </ShellToastHost>
-                            </ReaderNavStoreProvider>
-                        </SidebarStoreProvider>
-                    </FeedbackProvider>
-                </StartLayoutContext>
+                <ServerClockContext value={initial.clock}>
+                    <StartLayoutContext value={initial.startLayout}>
+                        <FeedbackProvider>
+                            <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
+                                <ReaderNavStoreProvider>
+                                    <ShellToastHost>
+                                        <ReaderShellContent account={account} readerKey={initial.readerKey} verifyFor={initial.verifyFor}>
+                                            {children}
+                                        </ReaderShellContent>
+                                    </ShellToastHost>
+                                </ReaderNavStoreProvider>
+                            </SidebarStoreProvider>
+                        </FeedbackProvider>
+                    </StartLayoutContext>
+                </ServerClockContext>
             </LibrarySourceContext>
         </ReaderSession>
     );
@@ -248,6 +254,11 @@ function ReaderShellContent({ account, readerKey, verifyFor, children }: Pick<Re
     }, [actions, pathname, feeds]);
 
     useEffect(() => actions.dispose, [actions]);
+
+    // The server draws the next page's list in this zone.
+    useEffect(() => {
+        document.cookie = dayOptionsCookie(readerDayOptions());
+    }, []);
 
     // A new page with focus nowhere (the link used went with its rows, as Settings swaps them, or with its menu) gets it on
     // its heading, unless the page takes it first (a list gives it back to the row that was opened).

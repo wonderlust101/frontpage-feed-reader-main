@@ -11,6 +11,8 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { ReaderListPage } from '../../../../src/app/(app)/_components/reader-list-page';
 import { ReaderShell } from '../../../../src/app/(app)/_components/reader-shell';
+import { DAY_OPTIONS_COOKIE, parseDayOptions } from '../../../../src/features/items/day-options';
+import { readerDayOptions } from '../../../../src/features/items/day-groups';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { CATEGORY_LIST, PREFERENCES, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
@@ -28,7 +30,7 @@ afterEach(() => {
     api.restore();
 });
 
-const LISTS = Promise.resolve({ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES, sidebarSort: 'yours' as const, readerKey: 'r1', verifyFor: null, startLayout: 'list' as const });
+const LISTS = Promise.resolve({ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES, sidebarSort: 'yours' as const, readerKey: 'r1', verifyFor: null, startLayout: 'list' as const, clock: null });
 
 // Answers a way to open another page in the same shell.
 async function openShell(pathname: string) {
@@ -114,7 +116,7 @@ function settled<T>(value: T): Promise<T> {
 const FRONT_PAGE = <ReaderListPage scope={{ kind: 'all' }} title="Front Page" color="red" firstPage={settled(null)} unreadOnly={false} />;
 
 function settledShell(startLayout: PageLayout, preferences: Preferences, page = FRONT_PAGE) {
-    const lists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: { preferences }, sidebarSort: 'yours' as const, readerKey: 'r1', verifyFor: null, startLayout };
+    const lists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: { preferences }, sidebarSort: 'yours' as const, readerKey: 'r1', verifyFor: null, startLayout, clock: null };
 
     return (
         <ReaderShell lists={settled(lists)} account={null}>
@@ -130,6 +132,18 @@ function skeletonLayout(host: HTMLElement) {
 function switcherLayout(host: HTMLElement) {
     return host.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.dataset.layout;
 }
+
+describe('ReaderShell’s clock', () => {
+    test('tells the server the reader’s zone for the next page', async () => {
+        document.cookie = `${DAY_OPTIONS_COOKIE}=; max-age=0; path=/`;
+
+        await openShell('/welcome');
+
+        const value = document.cookie.split('; ').find((pair) => pair.startsWith(`${DAY_OPTIONS_COOKIE}=`))?.slice(DAY_OPTIONS_COOKIE.length + 1);
+
+        expect(parseDayOptions(value)).toEqual(readerDayOptions());
+    });
+});
 
 describe('ReaderShell on the welcome', () => {
     test('draws no header, sidebar, search or <main> of its own around it', () => {

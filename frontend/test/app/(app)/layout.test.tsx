@@ -3,6 +3,8 @@
 
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import type { ReactElement } from 'react';
+import type { ServerClock } from '../../../src/app/(app)/_lib/server-clock';
+import type { DayOptions } from '../../../src/features/items/day-groups';
 import type { GuestLists } from '../../../src/features/guest/guest-library';
 import { stubApi, type ApiStub } from '../../helpers/api';
 import '../../helpers/navigation';
@@ -126,6 +128,19 @@ describe('app layout', () => {
         const shell = (await reader.type(reader.props)) as ReactElement<{ lists: Promise<{ startLayout: string }> }>;
 
         expect((await shell.props.lists).startLayout).toBe(startLayout);
+    });
+
+    test.each<[string, string, DayOptions | undefined]>([
+        ['the reader’s own zone once a visit has told it', '; frontpage-days=Europe/Berlin|de|1', { timeZone: 'Europe/Berlin', locale: 'de', weekStart: 1 }],
+        ['no clock before that', '', undefined],
+    ])('gives the lists %s', async (_what, cookie, options) => {
+        request.cookie = `better-auth.session_token=abc${cookie}`;
+        api.answer('GET', /^\/api\//, {}, {}, {}, {});
+
+        const reader = await shellFor();
+        const shell = (await reader.type(reader.props)) as ReactElement<{ lists: Promise<{ clock: ServerClock | null }> }>;
+
+        expect((await shell.props.lists).clock?.options).toEqual(options);
     });
 
     test.each([

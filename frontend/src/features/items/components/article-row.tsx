@@ -94,13 +94,13 @@ export function ArticleRow({ item, time, target, hasOriginal, onOpen, status, ac
 interface DotAndTimeProps { time: RowTime; status?: ReactNode; isUnread?: boolean; className?: string }
 
 // A row's time cell: its read dot (`status`) and time. On a wide row the dot and the time stay on one line; the dot never
-// sits alone above its time.
+// sits alone above its time. suppressHydrationWarning, here and on a day's name: browsers write a date in slightly other ways.
 export function ArticleRowTime({ time, status, isUnread, className = '' }: DotAndTimeProps) {
     return (
         <span className={`${ROW_TIME_CELL} ${ROW_ACTIONS_CLEARANCE} @min-[34em]:whitespace-nowrap ${className}`}>
             <span data-tour={isUnread ? 'story-dot' : undefined} className="dot-and-time">
                 {status}
-                <time dateTime={time.dateTime} title={time.full} className="text-meta whitespace-nowrap text-muted @max-[34em]:whitespace-normal">
+                <time suppressHydrationWarning dateTime={time.dateTime} title={time.full} className="text-meta whitespace-nowrap text-muted @max-[34em]:whitespace-normal">
                     {time.label}
                 </time>
             </span>
@@ -115,7 +115,7 @@ export function BylineTime({ time, status, isUnread, className }: DotAndTimeProp
     return (
         <span data-lead data-tour={isUnread ? 'story-dot' : undefined} aria-hidden="true" title={time.full} className={`${className} items-center gap-2 font-normal whitespace-nowrap`}>
             {status}
-            <span className="text-meta text-muted">
+            <span suppressHydrationWarning className="text-meta text-muted">
                 {time.label}
                 {time.isNew && <NewMark />}
             </span>

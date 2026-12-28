@@ -112,7 +112,7 @@ export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToT
                 <p className="type-state-row mt-2 text-balance @min-[19em]:col-span-2 @min-[40em]:col-span-1 @min-[40em]:mt-0 @min-[40em]:self-end">
                     {isFailed ? 'The Next Batch Didn’t Show Up' : isLoading ? 'Getting More Articles' : 'There’s More to Read'}
                 </p>
-                <p id={countId} className="mt-0.5 text-meta text-ink-2 @min-[19em]:col-span-2 @min-[40em]:mt-3">
+                <p suppressHydrationWarning id={countId} className="mt-0.5 text-meta text-ink-2 @min-[19em]:col-span-2 @min-[40em]:mt-3">
                     {total === null ? `Showing ${shown.toLocaleString()}` : `Showing ${shown.toLocaleString()} of ${total.toLocaleString()}`}
                     {isOff && ' · Waiting for your connection'}
                     {isFailed && retriedAt && ` · Still a no-show at ${retriedAt}`}
