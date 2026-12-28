@@ -465,7 +465,9 @@ The feeds a signed-out visitor can try live in one file, `packages/shared/data/f
 - **No sidebar, a list of categories.** It stands in the sidebar's place, at its width, so Discover's feeds line up with the front page's list; below lg it is a row of capsules under the header (`category-stops.tsx`, `capsule-strip.tsx`). The drawer keeps the reader's own list.
 - **Stickers are pressed on as the reader gets there.** Every category starts as an empty spot. The one in the middle of the screen is being read (`use-current-category.ts`, an `IntersectionObserver`), and its sticker stays on for the visit. A line joins the ones read one after the other. A check marks a category where the reader follows a feed.
 - **A jump holds its goal.** A press in the list, or Surprise Me, brings a category to the middle, puts the focus on its name and keeps it marked until the reader has scrolled 80px. It adds nothing to the browser's history.
-- **The visit is remembered above the page** (`features/discover/discover-store.ts`, in the shell): Next keeps only the last three pages, and Back must still find the same stickers and the same open categories.
+- **The visit is remembered above the page** (`features/discover/discover-store.ts`, in the shell), as Next lets a page go after a few others: Back finds the same stickers and open categories, and the title that was opened gets the focus where it stood, also after reading on through other articles.
+- **An address can lead to a feed or a category.** `/discover?feed=nasa` unfolds the feed's category, brings its card to the middle and puts the focus on Follow; `/discover#science` lands on the category. The address is clean afterwards (`arrive-at.tsx`).
+- **"+1" on the Front Page tab** counts the feeds followed since the front page was last open (`front-page-news.tsx`).
 
 ## Guest mode
 

@@ -128,9 +128,10 @@ function SectionTab({ section, isCurrent }: { section: ShellView; isCurrent: boo
         <Link
             href={section.href}
             aria-current={isCurrent ? 'true' : undefined}
-            className={`${TAB} transition-colors duration-150 ${stateClasses}`}
+            className={`${TAB} relative transition-colors duration-150 ${stateClasses}`}
         >
             <TabLabel label={section.label} />
+            {section.sticker}
         </Link>
     );
 }

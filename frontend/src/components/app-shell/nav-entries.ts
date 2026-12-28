@@ -3,6 +3,7 @@
 
 import type { Route } from 'next';
 import type { HealthMarkState } from '@/components/ui/health-mark';
+import type { ReactNode } from 'react';
 import type { IconName } from '@/components/ui/icon';
 
 export interface ShellView {
@@ -10,6 +11,8 @@ export interface ShellView {
     label: string;
     icon: IconName;
     count?: number | null;
+    // On its tab's corner, placed by itself, so it takes no room.
+    sticker?: ReactNode;
     preview?: string;
     // What the search shows under the label, in place of "View" (what a Settings page holds).
     detail?: string;

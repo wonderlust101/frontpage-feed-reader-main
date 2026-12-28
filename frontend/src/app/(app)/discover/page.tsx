@@ -31,14 +31,15 @@ export default function DiscoverPage() {
             <div className="min-w-0 flex-1">
                 <div className="mx-auto flex w-full max-w-page flex-col px-gutter py-12 max-lg:py-6">
                     <SectionSwitch className="-mt-3 mb-4" />
-                    <header className="flex min-h-14 items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch max-sm:gap-3.5">
-                        <div>
+                    {/* Side by side while the title keeps 12em, which large text may not leave it. */}
+                    <header className="flex min-h-14 items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch max-sm:gap-3.5 sm:flex-wrap">
+                        <div className="sm:flex-[1_1_12em]">
                             <h1 tabIndex={-1} className="type-headline text-balance">
                                 What Are You in the Mood For?
                             </h1>
                             <p className="text-ui text-pretty text-ink-2 max-sm:mt-1">Pick a mood and open any article. If you like the feed, press Follow.</p>
                         </div>
-                        <div className="flex flex-none gap-2.5">
+                        <div className="flex flex-wrap gap-2.5">
                             <AddFeedButton variant="secondary" className={HEADER_BUTTON} />
                             <SurpriseMe className={HEADER_BUTTON} />
                         </div>

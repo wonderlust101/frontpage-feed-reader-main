@@ -8,7 +8,7 @@ import type { MouseEvent } from 'react';
 import { CategoryIcon } from '@/components/ui/catalogue-icons';
 import { CheckMark } from '@/components/ui/check-mark';
 import { useDiscover, useDiscoverStore } from '@/features/discover/discover-store';
-import { useFollowsAny } from '../../_hooks/use-follows-any';
+import { useFollowedCount } from '../../_hooks/use-followed-count';
 import { isPlainClick } from '../../_lib/plain-click';
 import { jumpToCategory } from '../_lib/jump-to-category';
 import type { CategoryStop } from '../_lib/stops';
@@ -30,7 +30,7 @@ export function CategoryLink({ category, mood, index, className }: CategoryLinkP
     const isRead = useDiscover((state) => state.current[0] === id);
     const isCurrent = useDiscover((state) => state.current.includes(id));
     const isPressed = useDiscover((state) => state.pressed.includes(id));
-    const isFollowing = useFollowsAny(feedIds);
+    const isFollowing = useFollowedCount(feedIds) > 0;
 
     // Not the browser's own jump: Back would then go through every category visited.
     function jump(event: MouseEvent) {

@@ -54,6 +54,14 @@ describe('ShellHeader', () => {
         expect(document.querySelector('[data-tab-room]')).toBeNull();
     });
 
+    test('a section\'s sticker is on its tab, and none of its name', () => {
+        renderHeader([{ ...FRONT_PAGE, sticker: <span aria-hidden="true" data-sticker>+1</span> }, DISCOVER]);
+
+        const tab = within(screen.getByRole('navigation', { name: 'Sections' })).getByRole('link', { name: 'Front Page' });
+
+        expect(tab.querySelector('[data-sticker]')?.textContent).toBe('+1');
+    });
+
     test('with one section, the others\' tabs keep their room, unseen and out of reach', () => {
         renderHeader([FRONT_PAGE], [FRONT_PAGE, DISCOVER]);
 

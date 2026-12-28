@@ -16,7 +16,7 @@ export function LeadStory({ feed, color, now, hasPhotos, isFirstScreen, showsNew
     const newest = showsNewest ? feed.newest.filter((story) => story.id !== feed.featured?.id).slice(0, NEWEST_SHOWN) : [];
 
     return (
-        <li className="discover-lead" data-photo={hasPhotos || undefined}>
+        <li data-feed={feed.slug} className="discover-lead" data-photo={hasPhotos || undefined}>
             {hasPhotos && <StoryPhoto feed={feed} color={color} isFirstScreen={isFirstScreen} />}
             <div className="discover-note">
                 <FeedName feed={feed} />

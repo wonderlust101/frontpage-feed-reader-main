@@ -12,11 +12,14 @@ export interface DiscoverState {
     unfolded: readonly string[];
     // The window's scroll after a jump, which keeps its goal marked until the reader scrolls on.
     heldAt: number | null;
+    // The story opened last, and how far down the window its title was.
+    leftFrom: { href: string; top: number } | null;
     actions: {
         read: (ids: readonly string[]) => void;
         hold: (ids: readonly string[], scrollY: number) => void;
         letGo: () => void;
         toggle: (id: string) => void;
+        leave: (from: { href: string; top: number }) => void;
     };
 }
 
@@ -32,11 +35,13 @@ export function createDiscoverStore() {
         pressed: [],
         unfolded: [],
         heldAt: null,
+        leftFrom: null,
         actions: {
             read: (ids) => set((state) => reading(state, ids)),
             hold: (ids, scrollY) => set((state) => ({ ...reading(state, ids), heldAt: scrollY })),
             letGo: () => set({ heldAt: null }),
             toggle: (id) => set(({ unfolded }) => ({ unfolded: unfolded.includes(id) ? unfolded.filter((open) => open !== id) : [...unfolded, id] })),
+            leave: (from) => set({ leftFrom: from }),
         },
     }));
 }

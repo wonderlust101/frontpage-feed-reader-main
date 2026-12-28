@@ -110,6 +110,14 @@ describe('MoodSection', () => {
         expect(screen.getByRole('heading', { level: 4, name: 'travel b' }).textContent).toBe('travel b');
     });
 
+    test('every feed can be found by its slug, the folded ones too', () => {
+        const feeds = [1, 2, 3, 4, 5].map((n) => feed(`Feed ${n}`));
+
+        render(<MoodSection mood={moodOf('teach-me')} now={NOW} categories={[category('science', 'teach-me', feeds)]} />);
+
+        expect([...document.querySelectorAll<HTMLElement>('[data-feed]')].map((card) => card.dataset.feed)).toEqual(feeds.map(({ slug }) => slug));
+    });
+
     test('every feed gets the Follow it is given', () => {
         const feeds = ['One', 'Two', 'Three', 'Four'].map((title) => feed(title));
 

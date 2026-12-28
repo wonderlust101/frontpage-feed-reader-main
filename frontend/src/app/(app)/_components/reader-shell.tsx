@@ -29,6 +29,7 @@ import { CHANGE_PASSWORD_HREF, DELETE_ACCOUNT_HREF, isDiscoverPath, isSettingsPa
 import { addFeedCommand, AddFeedButton, AddFeedContext, AddFeedDialog, type AddFeedOptions, type OpenAddFeed } from './add-feed';
 import type { AddedFeed } from './add-feed-dialog';
 import { ArrangeTip } from './arrange-tip';
+import { FrontPageNews } from './front-page-news';
 import { ReaderProviders } from './reader-providers';
 import { ReaderSession, type ReaderLists } from './reader-session';
 import { ShellFeedback } from './shell-feedback';
@@ -66,6 +67,9 @@ interface ReaderShellProps {
     account: ReactNode;
     children: ReactNode;
 }
+
+// With what was followed on Discover, on the front page's tab.
+const SECTIONS = READER_SECTIONS.map((section) => (section.href === READER_HOME ? { ...section, sticker: <FrontPageNews /> } : section));
 
 // `key`: a new one on each open, so the dialog starts afresh.
 interface AddFeedOpen extends AddFeedOptions {
@@ -311,7 +315,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                         <div className="contents" onClick={onLinkClick}>
                             <AppShell
                                 homeHref={READER_HOME}
-                                sections={READER_SECTIONS}
+                                sections={SECTIONS}
                                 placeSidebar={(sidebar) => !isDiscoverPath(pathname) && sidebar}
                                 categories={shellCategories}
                                 pinned={shellPinned}

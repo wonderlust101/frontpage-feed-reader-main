@@ -12,7 +12,7 @@ export function FeedCard({ feed, color, now, hasPhotos, isFirstScreen, isLastOdd
     const hasPhoto = hasPhotos && Boolean(feed.featured?.imageUrl);
 
     return (
-        <li className="discover-card" data-photo={hasPhoto || undefined} data-last-odd={isLastOdd || undefined}>
+        <li data-feed={feed.slug} className="discover-card" data-photo={hasPhoto || undefined} data-last-odd={isLastOdd || undefined}>
             {hasPhoto && <StoryPhoto feed={feed} color={color} isFirstScreen={isFirstScreen} sizes={PHOTO_SIZES} />}
             <div className="discover-note">
                 <FeedName feed={feed} />
@@ -25,7 +25,7 @@ export function FeedCard({ feed, color, now, hasPhotos, isFirstScreen, isLastOdd
 
 export function FeedLine({ feed, isLastOdd, follow, filed }: { feed: DiscoverFeed; isLastOdd?: boolean; follow?: ReactNode; filed?: ReactNode }) {
     return (
-        <li className="discover-line" data-last-odd={isLastOdd || undefined}>
+        <li data-feed={feed.slug} className="discover-line" data-last-odd={isLastOdd || undefined}>
             <FeedSquare feed={feed} />
             <div className="relative min-w-0 flex-1">
                 <div className="discover-line-name">

@@ -856,6 +856,27 @@
         box-shadow: inset 0 0 0 1px light-dark(var(--color-edge), color-mix(in srgb, var(--color-ink) 32%, transparent));
     }
 
+    /* "+1" on the Front Page tab's corner, over it, so the tabs stay where they are. */
+    .front-page-news {
+        position: absolute;
+        top: -0.5625rem;
+        right: -0.125rem;
+        display: inline-grid;
+        place-items: center;
+        min-width: 2em;
+        height: 1.4615em;
+        padding: 0 0.3125rem;
+        border: 1.5px solid var(--color-on-field);
+        border-radius: 999px;
+        background: var(--color-field-lemon);
+        color: var(--color-on-field);
+        font-family: var(--font-display);
+        font-size: calc(var(--text-story) * 0.8125);
+        font-weight: 700;
+        line-height: 1;
+        rotate: -4deg;
+    }
+
     /* Settings' home sticker sheet (the home's one Play surface): paper with a dot grid in light, ground 2 in dark, edged */
     /* in --sheet-edge (ink on light, paper on dark). A column beside the tiles from xl, a band above them from lg, then */
     /* the phone's short sheet with the account's actions inside it. Decal geometry is fixed: never random in render. */

@@ -9,6 +9,7 @@ import { readDiscover } from '@/features/discover/discover-server';
 import { DISCOVER_PAGE } from '@/lib/routes';
 import { FollowButton } from '../../_components/follow-button';
 import { moodsOf } from '../_lib/stops';
+import { ArriveAt } from './arrive-at';
 import { FiledIn } from './filed-in';
 import { SurpriseMe } from './surprise-me';
 import { WatchedMoods } from './watched-moods';
@@ -33,6 +34,7 @@ export async function Moods() {
                 />
             ))}
             <DiscoverEnd surprise={<SurpriseMe />} />
+            <ArriveAt />
         </WatchedMoods>
     );
 }

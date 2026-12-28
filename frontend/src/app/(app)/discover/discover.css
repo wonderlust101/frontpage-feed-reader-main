@@ -348,6 +348,7 @@
         display: inline-flex;
         align-items: center;
         gap: 0.625rem;
+        overflow-wrap: anywhere;
         font-family: var(--font-display);
         font-size: calc(var(--text-story) * 1.5);
         font-weight: 700;
@@ -462,13 +463,16 @@
     }
 
     .discover-panel-name {
-        flex: 1;
-        min-width: min-content;
+        /* Its longest word keeps the button off its line where they don't both fit; alone on a line, a word may break. */
+        flex: 1 1 min-content;
+        min-width: 0;
+        max-width: 100%;
         font-family: var(--font-display);
         font-size: calc(var(--text-story) * 1.375);
         font-weight: 700;
         line-height: 1.2;
         letter-spacing: -0.02em;
+        overflow-wrap: break-word;
     }
 
     .discover-panel-name:focus-visible > span {
@@ -749,7 +753,13 @@
         display: grid;
         flex: none;
         min-width: min(100%, calc(var(--text-ui) * 8.1));
+        max-width: 100%;
         min-height: 2.25rem;
+
+        /* The button's own 8.1em, unless large text leaves less. */
+        & > button {
+            min-width: 0 !important;
+        }
     }
 
     @media (pointer: coarse) {
@@ -985,6 +995,14 @@
     }
 
     @container discover (width < 15em) {
+        .discover-panel:not([data-shape='half'], [data-open]) .discover-first {
+            grid-auto-columns: 100%;
+        }
+
+        .discover-follow > button {
+            padding-inline: 0.25rem !important;
+        }
+
         .discover-lead:not([data-photo]) {
             padding: 0.75rem;
         }

@@ -15,7 +15,7 @@ export function SectionSwitch({ className = '' }: { className?: string }) {
         return null;
 
     return (
-        <nav aria-label="Sections" className={`flex gap-1 rounded-control border border-edge bg-panel p-1 lg:hidden ${className}`}>
+        <nav aria-label="Sections" className={`flex flex-wrap gap-1 rounded-control border border-edge bg-panel p-1 lg:hidden ${className}`}>
             {sections.map((section) => {
                 const isCurrent = section.href === place.section;
                 const stateClasses = isCurrent
@@ -27,10 +27,11 @@ export function SectionSwitch({ className = '' }: { className?: string }) {
                         key={section.label}
                         href={section.href}
                         aria-current={isCurrent ? 'true' : undefined}
-                        className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-toggle text-ui ${stateClasses}`}
+                        className={`relative flex min-h-11 flex-1 items-center justify-center gap-2 rounded-toggle text-ui ${stateClasses}`}
                     >
                         <Icon name={section.icon} size="inline" />
                         {section.label}
+                        {section.sticker}
                     </Link>
                 );
             })}

@@ -10,7 +10,7 @@ import { READER_HOME } from '@/lib/routes';
 export function DiscoverEnd({ surprise }: { surprise: ReactNode }) {
     return (
         <section className="discover-end">
-            <div aria-hidden="true" className="flex">
+            <div aria-hidden="true" className="flex flex-wrap justify-center">
                 {MOODS.map((mood) => (
                     <span key={mood.id} className="discover-end-sticker" style={{ background: `var(--color-field-${mood.color})` }}>
                         <CategoryIcon id={mood.categories[0]} mood={mood.id} />
