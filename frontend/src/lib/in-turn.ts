@@ -3,21 +3,27 @@
 
 const running = new Map<string, Promise<unknown>>();
 
-export async function inTurn<T>(key: string, task: () => Promise<T>): Promise<T> {
-    const before = running.get(key);
+// Several keys: it waits for the last task of each, and holds them all.
+export async function inTurn<T>(key: string | string[], task: () => Promise<T>): Promise<T> {
+    const keys = [key].flat();
+    const before = keys.map((one) => running.get(one));
     const turn = (async () => {
-        // The task before failing is its caller's to handle; this one runs regardless.
-        await before?.catch(() => undefined);
+        // A task before failing is its caller's to handle; this one runs regardless.
+        for (const one of before)
+            await one?.catch(() => undefined);
 
         return task();
     })();
 
-    running.set(key, turn);
+    for (const one of keys)
+        running.set(one, turn);
 
     try {
         return await turn;
     } finally {
-        if (running.get(key) === turn)
-            running.delete(key);
+        for (const one of keys) {
+            if (running.get(one) === turn)
+                running.delete(one);
+        }
     }
 }

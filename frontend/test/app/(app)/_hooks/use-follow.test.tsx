@@ -4,12 +4,14 @@
 import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import type { CategoryListResponse, Subscription } from '@frontpage/shared';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useFollow } from '../../../../src/app/(app)/_hooks/use-follow';
+import { READER_SOURCE } from '../../../../src/app/(app)/_lib/reader-source';
 import { createQueryClient } from '../../../../src/lib/query/client';
+import { SUBSCRIPTIONS_KEY } from '../../../../src/lib/query/keys';
 import { stubApi, type ApiStub, type StubAnswer } from '../../../helpers/api';
 import { navigations, trackNavigations } from '../../../helpers/navigation';
 import { announced, CATEGORY_LIST, PREFERENCES, ReaderScreen, shownToast, subscription } from '../../../helpers/reader';
@@ -22,6 +24,8 @@ const QUANTA_FEED = { id: 'f-quanta', title: 'Quanta' };
 
 const NASA = followedNow('s-nasa', NASA_FEED);
 const QUANTA = followedNow('s-quanta', QUANTA_FEED);
+
+const LONG_FOLLOWED = { ...NASA, createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString() };
 
 const WITH_SCIENCE: CategoryListResponse = {
     ...CATEGORY_LIST,
@@ -55,6 +59,13 @@ function followed(entry: Subscription, newCategoryIds: string[] = []): StubAnswe
 
 function renderFollows(wrapper: (props: { children: ReactNode }) => ReactNode = ReaderScreen) {
     return renderHook(() => ({ nasa: useFollow(NASA_FEED), quanta: useFollow(QUANTA_FEED) }), { wrapper }).result;
+}
+
+// A second list for a follow to read again.
+function Totals() {
+    useQuery(READER_SOURCE.counts);
+
+    return null;
 }
 
 // The request leaves a tick after the press; the act waits for it.
@@ -126,6 +137,81 @@ describe('a press', () => {
         expect(writes()).toHaveLength(1);
         expect(shownToast()).toBeNull();
         expect(announced()).toBe('');
+    });
+
+    test('finishes when the reader leaves the page first', async () => {
+        api.answer('POST', FOLLOW, { held: true, ...followed(NASA, ['science']) });
+
+        let follow: ReturnType<typeof useFollow> | undefined;
+
+        function Card() {
+            const nasa = useFollow(NASA_FEED);
+
+            useEffect(() => {
+                follow = nasa;
+            });
+
+            return null;
+        }
+
+        const { rerender } = render(<Card />, { wrapper: ReaderScreen });
+
+        await act(async () => follow?.press());
+        rerender(<p>Another page</p>);
+        await act(async () => api.release());
+        await waitFor(() => expect(announced()).toBe('Following NASA, in Science.'));
+
+        rerender(<Card />);
+        expect(follow).toMatchObject({ state: 'followed-now', categoryName: 'Science' });
+    });
+
+    test('is not taken back by a read of the list that began before it', async () => {
+        api.answer('GET', '/api/subscriptions', { held: true, body: { subscriptions: [] } });
+        api.answer('POST', FOLLOW, followed(NASA, ['science']));
+
+        const { result } = renderHook(() => ({ nasa: useFollow(NASA_FEED), client: useQueryClient() }), { wrapper: ReaderScreen });
+
+        act(() => void result.current.client.refetchQueries({ queryKey: SUBSCRIPTIONS_KEY }));
+        await waitFor(() => expect(api.requests).toHaveLength(1));
+        await act(async () => result.current.nasa.press());
+        await waitFor(() => expect(result.current.nasa.categoryName).toBe('Science'));
+        await act(async () => api.release());
+
+        expect(result.current.nasa.state).toBe('followed-now');
+    });
+
+    test('is announced as soon as the category is known, not when every list is in', async () => {
+        api.answer('POST', FOLLOW, followed(NASA, ['science']));
+        api.answer('GET', '/api/items/counts', { body: { total: 1, today: 1 } }, { held: true, body: { total: 2, today: 2 } });
+
+        const result = renderFollows(({ children }) => <ReaderScreen><Totals />{children}</ReaderScreen>);
+
+        await waitFor(() => expect(api.requests).toHaveLength(1));
+        await press(result, 'nasa');
+
+        await waitFor(() => expect(announced()).toBe('Following NASA, in Science.'));
+        await act(async () => api.release());
+    });
+
+    test('is no longer announced once the reader has pressed again', async () => {
+        // This time the categories take a while.
+        api.restore();
+        api = stubApi();
+        api.answer('GET', '/api/categories', { held: true, body: WITH_SCIENCE }, { body: WITH_SCIENCE });
+        api.answer('POST', FOLLOW, followed(NASA, ['science']));
+        api.answer('POST', UNDO, { held: true, body: { undo: null } });
+
+        const result = renderFollows();
+
+        await press(result, 'nasa');
+        await waitFor(() => expect(api.requests).toHaveLength(2));
+        await press(result, 'nasa');
+        await act(async () => api.release('/api/categories'));
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+        expect(announced()).toBe('');
+
+        await act(async () => api.release());
+        await waitFor(() => expect(announced()).toBe('Unfollowed NASA.'));
     });
 
     test('works from a page with a cache of its own, as an unfollowed article has', async () => {
@@ -219,6 +305,54 @@ describe('pressing again before the answer', () => {
         expect(shownToast()).toBeNull();
     });
 
+    // The page's list is old: the feed was followed last week, on another device or before this list could be read.
+    test('never takes away a feed that turns out to be followed since last week', async () => {
+        api.answer('POST', FOLLOW, { held: true, ...followed(LONG_FOLLOWED) });
+
+        const result = renderFollows();
+
+        await press(result, 'nasa');
+        await press(result, 'nasa');
+        await act(async () => api.release());
+
+        await waitFor(() => expect(result.current.nasa.state).toBe('followed-before'));
+        expect(writes()).toHaveLength(1);
+        await waitFor(() => expect(announced()).toBe('Following NASA, in Science.'));
+    });
+
+    test('nor when its list could not be read', async () => {
+        api.answer('POST', FOLLOW, { held: true, ...followed(LONG_FOLLOWED) });
+        api.answer('GET', '/api/subscriptions', { held: true }, { body: { subscriptions: [LONG_FOLLOWED] } });
+
+        const lists = { categories: WITH_SCIENCE, subscriptions: null, preferences: PREFERENCES };
+        const result = renderFollows(({ children }) => <ReaderScreen lists={lists}>{children}</ReaderScreen>);
+
+        await press(result, 'nasa');
+        await press(result, 'nasa');
+        await act(async () => api.release(FOLLOW));
+
+        await waitFor(() => expect(result.current.nasa.state).toBe('followed-before'));
+        expect(writes()).toHaveLength(1);
+        await act(async () => api.release());
+    });
+
+    test('an undo that fails with a follow waiting leaves it followed, with nothing to say about it', async () => {
+        api.answer('POST', FOLLOW, followed(NASA, ['science']));
+        api.answer('POST', UNDO, { held: true, ...SERVER_ERROR });
+
+        const result = renderFollows();
+
+        await press(result, 'nasa');
+        await waitFor(() => expect(result.current.nasa.categoryName).toBe('Science'));
+        await press(result, 'nasa');
+        await press(result, 'nasa');
+        await act(async () => api.release());
+
+        expect(result.current.nasa.state).toBe('followed-now');
+        expect(writes()).toHaveLength(2);
+        expect(shownToast()).toBeNull();
+    });
+
     test('another feed does not wait', async () => {
         api.answer('POST', FOLLOW, { held: true, ...followed(NASA, ['science']) }, { held: true, ...followed(QUANTA) });
 
@@ -274,9 +408,58 @@ describe('undoing', () => {
     });
 });
 
+describe('an answer that gets lost', () => {
+    test('is no failure when the server did follow', async () => {
+        api.answer('POST', FOLLOW, { networkError: true });
+        api.answer('GET', '/api/subscriptions', { body: { subscriptions: [NASA] } });
+
+        const result = renderFollows();
+
+        await press(result, 'nasa');
+
+        await waitFor(() => expect(result.current.nasa).toMatchObject({ state: 'followed-now', categoryName: 'Science' }));
+        expect(shownToast()).toBeNull();
+    });
+
+    test('still lets the last press win', async () => {
+        api.answer('POST', FOLLOW, { held: true, networkError: true });
+        api.answer('GET', '/api/subscriptions', { body: { subscriptions: [NASA] } });
+        api.answer('POST', UNDO, { body: { undo: null } });
+
+        const result = renderFollows();
+
+        await press(result, 'nasa');
+        await press(result, 'nasa');
+        await act(async () => api.release());
+
+        await waitFor(() => expect(writes().map((write) => write.path)).toEqual([FOLLOW, UNDO]));
+        await waitFor(() => expect(announced()).toBe('Unfollowed NASA.'));
+        expect(result.current.nasa.state).toBe('none');
+        expect(shownToast()).toBeNull();
+    });
+
+    // The app never reads a whole list while a write is on its way, so the lost one has to be asked for on its own.
+    test('is asked about while another feed’s request is still on its way', async () => {
+        api.answer('POST', FOLLOW, { networkError: true }, { held: true, ...followed(QUANTA) });
+        api.answer('GET', '/api/subscriptions', { held: true, body: { subscriptions: [NASA] } });
+
+        const result = renderFollows();
+
+        await press(result, 'nasa');
+        await press(result, 'quanta');
+        await act(async () => api.release('/api/subscriptions'));
+
+        await waitFor(() => expect(result.current.nasa.state).toBe('followed-now'));
+        expect(shownToast()).toBeNull();
+        await act(async () => api.release());
+        await waitFor(() => expect(result.current.nasa.categoryName).toBe('Science'));
+    });
+});
+
 describe('a follow that fails', () => {
     test('turns the button back, says why, and Try Again presses it again', async () => {
         api.answer('POST', FOLLOW, { networkError: true }, followed(NASA, ['science']));
+        api.answer('GET', '/api/subscriptions', { body: { subscriptions: [] } });
 
         const result = renderFollows();
 
@@ -305,6 +488,22 @@ describe('a follow that fails', () => {
         await press(result, 'nasa');
         await waitFor(() => expect(result.current.nasa.categoryName).toBe('Science'));
         expect(shownToast()).toBeNull();
+    });
+
+    test('while another one made a category still gets that one its name', async () => {
+        api.answer('POST', FOLLOW, { held: true, ...followed(NASA, ['science']) }, { ...SERVER_ERROR, held: true });
+
+        const result = renderFollows();
+
+        await press(result, 'nasa');
+        await press(result, 'quanta');
+        await act(async () => api.releaseNext());
+        await waitFor(() => expect(result.current.nasa.state).toBe('followed-now'));
+        expect(result.current.nasa.categoryName).toBeNull();
+
+        await act(async () => api.release());
+        await waitFor(() => expect(shownToast()?.name).toBe('Quanta'));
+        await waitFor(() => expect(result.current.nasa.categoryName).toBe('Science'));
     });
 
     test('a limit is named, with nothing to try again', async () => {

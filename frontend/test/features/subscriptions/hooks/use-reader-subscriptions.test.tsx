@@ -2,11 +2,14 @@
 // failure takes back and what goes to the server.
 
 import { withDom } from '../../../helpers/dom';
-import type { SubscriptionUndo } from '@frontpage/shared';
+import type { SubscriptionListResponse, SubscriptionUndo } from '@frontpage/shared';
 import { act, waitFor } from '@testing-library/react';
 import { focusManager } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { stubApi, type ApiStub } from '../../../helpers/api';
+import { feedTurn } from '../../../../src/features/subscriptions/reader-subscriptions';
+import { inTurn } from '../../../../src/lib/in-turn';
+import { SUBSCRIPTIONS_KEY } from '../../../../src/lib/query/keys';
 import { UNDO_WINDOW_MS } from '../../../../src/components/feedback/toast-queue';
 import { CATEGORY_LIST, found, renderReaderLibrary, shownToast, subscription, SUBSCRIPTION_LIST, type ReaderLibrary } from '../../../helpers/reader';
 
@@ -75,6 +78,52 @@ describe('unsubscribe', () => {
         await act(async () => void (await result.current.subscriptions.unsubscribe([feed(result.current, 's-misc')])));
 
         expect(shownToast()).toMatchObject({ name: 'CSS-Tricks and Misc', windowMs: UNDO_WINDOW_MS });
+    });
+
+    // Settings leaves many at once, and Follow may be pressed on any of them meanwhile (useFollow).
+    test('holds the turn of every feed in it, until a refusal has put them back', async () => {
+        api.answer('POST', '/api/subscriptions/delete', { held: true, ...SERVER_ERROR });
+
+        const { result, client } = renderReaderLibrary();
+        let listed: number | undefined;
+
+        await act(async () => void result.current.subscriptions.unsubscribe([feed(result.current, 's-css'), feed(result.current, 's-ux')]));
+
+        const next = inTurn(feedTurn('f-ux'), async () => {
+            listed = client.getQueryData<SubscriptionListResponse>(SUBSCRIPTIONS_KEY)?.subscriptions.length;
+        });
+
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+        expect(listed).toBeUndefined();
+
+        await act(async () => {
+            api.release();
+            await next;
+        });
+        expect(listed).toBe(3);
+    });
+
+    test('Try Again takes its turn as well', async () => {
+        api.answer('POST', '/api/subscriptions/delete', SERVER_ERROR, { held: true, body: { undo: UNDO } });
+
+        const { result } = renderReaderLibrary();
+        let hasRun = false;
+
+        await act(async () => void (await result.current.subscriptions.unsubscribe([feed(result.current, 's-css')])));
+        await act(async () => shownToast()?.onRetry?.());
+
+        const next = inTurn(feedTurn('f-css'), async () => {
+            hasRun = true;
+        });
+
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+        expect(hasRun).toBeFalse();
+
+        await act(async () => {
+            api.release();
+            await next;
+        });
+        expect(hasRun).toBeTrue();
     });
 
     test('a restore that fails names the feeds', async () => {

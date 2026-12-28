@@ -6,10 +6,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useShallow } from 'zustand/react/shallow';
 import { DeleteCategoriesDialog } from '@/features/categories/components/delete-categories-dialog';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
-import { inTurn } from '@/lib/in-turn';
 import { READER_HOME, readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { focusCategoryRow } from '../_lib/focus-category-row';
-import { followTurn } from '../_lib/follow-store';
 import { useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 import type { ShellRows } from '../_lib/sidebar-rows';
 import type { ReaderLibrary } from '../_hooks/use-reader-library';
@@ -19,7 +17,9 @@ export function SidebarDialogs({ library, rows }: { library: ReaderLibrary; rows
     const pathname = usePathname();
     const store = library.categories;
     const { actions } = useSidebarStore().getState();
-    const { deleting, unsubscribing } = useSidebar(useShallow((state) => ({ deleting: state.deleting, unsubscribing: state.unsubscribing })));
+    const { deleting, unsubscribing, askedFrom } = useSidebar(
+        useShallow((state) => ({ deleting: state.deleting, unsubscribing: state.unsubscribing, askedFrom: state.askedFrom })),
+    );
 
     // Undo brings the page back: the reader returns to it, unless they have moved on since (read when Undo lands).
     function returnTo(href: Route) {
@@ -41,9 +41,20 @@ export function SidebarDialogs({ library, rows }: { library: ReaderLibrary; rows
         if (isOpen)
             router.push(READER_HOME);
 
-        // A Follow pressed on the feed meanwhile waits for this one: the other way round, it would be lost.
-        void inTurn(followTurn(feed.feedId), () => library.subscriptions.unsubscribe([feed], isOpen ? returnTo : undefined));
-        focusCategoryRow(READER_HOME);
+        void library.subscriptions.unsubscribe([feed], isOpen ? returnTo : undefined);
+
+        if (askedFrom?.isConnected)
+            focusOnceClosed(askedFrom);
+        else
+            focusCategoryRow(READER_HOME);
+    }
+
+    // The browser gives the focus back by itself, but only to a button that had it: Safari doesn't focus one that is clicked.
+    function cancelUnsubscribe() {
+        actions.confirmUnsubscribe(null);
+
+        if (askedFrom)
+            focusOnceClosed(askedFrom);
     }
 
     function confirmDelete() {
@@ -83,8 +94,13 @@ export function SidebarDialogs({ library, rows }: { library: ReaderLibrary; rows
             <UnsubscribeDialog
                 titles={unsubscribing ? [unsubscribing.title] : []}
                 onConfirm={confirmUnsubscribe}
-                onCancel={() => actions.confirmUnsubscribe(null)}
+                onCancel={cancelUnsubscribe}
             />
         </>
     );
+}
+
+// Nothing behind an open dialog takes the focus, and it closes with the next render.
+function focusOnceClosed(button: HTMLElement) {
+    requestAnimationFrame(() => button.focus());
 }

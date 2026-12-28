@@ -31,7 +31,7 @@ import { reloadList } from '@/lib/query/client';
 import { SUBSCRIPTIONS_KEY, SUBSCRIPTIONS_ONLY } from '@/lib/query/keys';
 import { readerFeedHref } from '@/lib/routes';
 import { useListWrite } from '@/lib/hooks/use-list-write';
-import { readerSubscriptionsReducer, type FeedFocus, type ReaderSubscriptionsAction, type ReaderSubscriptionsState } from '../reader-subscriptions';
+import { feedTurn, readerSubscriptionsReducer, type FeedFocus, type ReaderSubscriptionsAction, type ReaderSubscriptionsState } from '../reader-subscriptions';
 import { subscriptionsQuery } from '../subscriptions-query';
 import { subscriptionErrorMessage } from '../subscription-errors';
 
@@ -296,15 +296,21 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         const unsubscribe = async (subscriptions: Subscription[], onRestored?: (href: Route) => void): Promise<boolean> => {
             dispatch({ type: 'removed', ids: subscriptions.map((subscription) => subscription.id) });
 
-            const { data, failure } = await send<RemoveSubscriptionsResponse>('POST', '/delete', { ids: subscriptions.map((subscription) => subscription.id) } satisfies RemoveSubscriptionsRequest);
+            // A Follow pressed on one of them meanwhile (useFollow) waits: sent first, it would be lost. It then goes by the list,
+            // so a refusal puts them back within the turn.
+            const { data, failure } = await inTurn(subscriptions.map((subscription) => feedTurn(subscription.feedId)), async () => {
+                const body = { ids: subscriptions.map((subscription) => subscription.id) } satisfies RemoveSubscriptionsRequest;
+                const result = await send<RemoveSubscriptionsResponse>('POST', '/delete', body);
+
+                if (result.failure && result.failure.status !== 404)
+                    dispatch({ type: 'restored', subscriptions });
+
+                return result;
+            });
 
             if (failure) {
                 // A 404: they were already gone (another tab), so their rows don't come back.
                 const isGone = failure.status === 404;
-
-                if (!isGone)
-                    dispatch({ type: 'restored', subscriptions });
-
                 const refocus = isGone ? focus.home : () => focus.feeds(subscriptions);
 
                 showFailure('Couldn’t unsubscribe', feedNames(subscriptions), failure, () => void unsubscribe(subscriptions, onRestored), refocus);

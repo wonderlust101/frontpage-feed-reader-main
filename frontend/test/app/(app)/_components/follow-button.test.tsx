@@ -36,9 +36,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-    api.restore();
     resetMedia();
     HTMLElement.prototype.animate = originalAnimate;
+    // Last: it throws when a request had no answer planned.
+    api.restore();
 });
 
 function nasa(createdAt = new Date().toISOString()): Subscription {
@@ -111,6 +112,22 @@ describe('FollowButton', () => {
         await waitFor(() => expect(shownToast()?.lead).toBe('Unsubscribed'));
     });
 
+    test('gives the focus back to the button after the question, answered or not', async () => {
+        api.answer('POST', UNDO, { body: { undo: null } });
+        show([nasa('2026-11-01T00:00:00.000Z')]);
+
+        // Pressed without taking the focus, as Safari does it.
+        await act(async () => fireEvent.click(button('Following NASA')));
+        await act(async () => screen.getByRole('button', { name: 'Cancel' }).click());
+        await waitFor(() => expect(document.activeElement).toBe(button('Following NASA')));
+
+        await act(async () => fireEvent.click(button('Following NASA')));
+        await act(async () => screen.getByRole('button', { name: 'Unsubscribe' }).click());
+        await waitFor(() => expect(buttons('Follow NASA')).toHaveLength(1));
+        await waitFor(() => expect(document.activeElement).toBe(button('Follow NASA')));
+        await waitFor(() => expect(shownToast()?.lead).toBe('Unsubscribed'));
+    });
+
     test('Follow pressed while the unsubscribe is on its way waits for it', async () => {
         api.answer('POST', UNDO, { held: true, body: { undo: null } });
         api.answer('POST', FOLLOW, { body: { subscriptions: [nasa()], newCategoryIds: [] } });
@@ -132,16 +149,23 @@ describe('FollowButton', () => {
         api.answer('POST', FOLLOW, { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } });
         show();
 
-        button('Follow NASA').focus();
-        await act(async () => button('Follow NASA').click());
+        // Safari doesn't focus a button that is clicked.
+        await act(async () => fireEvent.click(button('Follow NASA')));
         await waitFor(() => expect(shownToast()?.lead).toBe('Couldn’t Follow'));
+        expect(document.activeElement).not.toBe(button('Follow NASA'));
 
-        act(() => {
-            button('Follow NASA').blur();
-            shownToast()?.refocus?.();
-        });
+        act(() => shownToast()?.refocus?.());
 
         expect(document.activeElement).toBe(button('Follow NASA'));
+    });
+
+    // Two words in one cell: the button is as wide as the longer one, whatever the font and spacing.
+    test('holds both words, and a screen reader hears only the one that shows', () => {
+        show();
+
+        const words = [...button('Follow NASA').querySelectorAll('[class*="grid-area"]')];
+
+        expect(words.map((word) => [word.textContent, word.getAttribute('aria-hidden')])).toEqual([['Following', 'true'], ['Follow', null]]);
     });
 
     test('pops when it changes, not when it asks, and never with reduced motion', async () => {

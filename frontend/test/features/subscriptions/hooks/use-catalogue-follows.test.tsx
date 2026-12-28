@@ -72,6 +72,23 @@ describe('useCatalogueFollows', () => {
         expect(listed()).toEqual(['s-misc']);
     });
 
+    test('a lost answer is looked up on the server, for a follow and for an undo', async () => {
+        api.answer('POST', '/api/subscriptions/catalogue', { networkError: true }, { networkError: true });
+        api.answer('POST', '/api/subscriptions/delete', { networkError: true }, { networkError: true });
+        api.answer('GET', '/api/subscriptions', { body: { subscriptions: [NASA] } }, { body: { subscriptions: [NASA, QUANTA] } }, { body: { subscriptions: [NASA, QUANTA] } }, { networkError: true });
+
+        const { follow, undo } = renderFollows();
+
+        // Only one of the two is there, so it didn't go through: a follow is all or none.
+        expect((await act(() => follow(['f-nasa', 'f-quanta']))).failure?.status).toBe(0);
+        expect((await act(() => follow(['f-nasa', 'f-quanta']))).data).toEqual({ subscriptions: [NASA, QUANTA], newCategoryIds: [] });
+        expect(listed()).toEqual(['s-css', 's-ux', 's-misc', 's-nasa', 's-quanta']);
+
+        expect(await act(() => undo('s-css', []))).toBeNull();
+        expect((await act(() => undo('s-nasa', [])))?.status).toBe(0);
+        expect(listed()).toEqual(['s-ux', 's-misc', 's-nasa', 's-quanta']);
+    });
+
     test('a list still on its way is asked for again, so the new feed is in it', async () => {
         client.clear();
         api.answer('GET', '/api/subscriptions', { held: true, body: { subscriptions: [] } }, { body: { subscriptions: [NASA] } });

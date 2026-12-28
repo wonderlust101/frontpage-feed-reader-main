@@ -8,11 +8,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { useCatalogueFollows } from '@/features/subscriptions/hooks/use-catalogue-follows';
+import { feedTurn } from '@/features/subscriptions/reader-subscriptions';
 import { subscriptionErrorMessage } from '@/features/subscriptions/subscription-errors';
 import type { RequestFailure } from '@/lib/api/browser';
 import { inTurn } from '@/lib/in-turn';
 import { reloadCounts } from '@/lib/query/client';
-import { followTurn, madeFor, useFollows, useFollowStore } from '../_lib/follow-store';
+import { focusHeadingIfLost } from '../_lib/focus-page-heading';
+import { madeFor, useFollows, useFollowStore } from '../_lib/follow-store';
 import { READER_SOURCE } from '../_lib/reader-source';
 import { useSidebarStore } from '../_lib/sidebar-store';
 
@@ -25,7 +27,8 @@ export interface Follow {
     state: FollowState;
     // Where a followed feed is filed; null until that is known.
     categoryName: string | null;
-    press: () => void;
+    // `button`: the one pressed, which gets the focus back after a question or a failure.
+    press: (button?: HTMLElement) => void;
 }
 
 export function useFollow(feed: FollowableFeed): Follow {
@@ -53,44 +56,32 @@ export function useFollow(feed: FollowableFeed): Follow {
         return subscriptionTo(feed.id, client.getQueryData(READER_SOURCE.subscriptions.queryKey));
     }
 
-    // Once the lists are read again: only then has a new category its name. Undone by then, it is no longer news.
-    async function announceFollowed(reloaded: Promise<void>) {
+    // How the presses ended, for a screen reader. A new category has its name only once the categories are read again; a press
+    // made by then speaks for itself.
+    async function announce(isWanted: boolean, reloaded: Promise<void>) {
         await reloaded;
 
         const now = listed();
 
-        if (!now || lastWish() === false)
+        if (lastWish() !== undefined)
             return;
 
-        const name = nameOf(client.getQueryData(READER_SOURCE.categories.queryKey), now.categoryId);
+        if (now) {
+            const name = nameOf(client.getQueryData(READER_SOURCE.categories.queryKey), now.categoryId);
 
-        toasts.announce(name ? `Following ${feed.title}, in ${name}.` : `Following ${feed.title}.`);
+            toasts.announce(name ? `Following ${feed.title}, in ${name}.` : `Following ${feed.title}.`);
+        } else if (!isWanted) {
+            toasts.announce(`Unfollowed ${feed.title}.`);
+        }
     }
 
     async function sendFollow(): Promise<RequestFailure | null> {
         const { data, failure } = await follow([feed.id]);
 
-        if (failure)
-            return failure;
+        if (data)
+            store.getState().actions.followed(data);
 
-        store.getState().actions.followed(data);
-        void announceFollowed(reloadCounts(client));
-
-        return null;
-    }
-
-    async function sendUndo(subscriptionId: string): Promise<RequestFailure | null> {
-        const failure = await undo(subscriptionId, madeFor(store.getState(), subscriptionId));
-
-        if (failure)
-            return failure;
-
-        void reloadCounts(client);
-
-        if (!lastWish())
-            toasts.announce(`Unfollowed ${feed.title}.`);
-
-        return null;
+        return failure;
     }
 
     // Sends the last press, then any newer one that came in meanwhile; one that asks for what already is sends nothing.
@@ -101,13 +92,16 @@ export function useFollow(feed: FollowableFeed): Follow {
         if (isWanted === (now !== undefined))
             return null;
 
-        const failure = now ? await sendUndo(now.id) : await sendFollow();
+        // Followed before this visit after all (the list was out of date): only the question may take it away.
+        if (now && !(now.id in store.getState().filedIn))
+            return null;
+
+        const failure = now ? await undo(now.id, madeFor(store.getState(), now.id)) : await sendFollow();
 
         return lastWish() === isWanted ? failure : send();
     };
 
-    // `pressed`: the button, which gets the focus back when a failure's toast closes from under it.
-    const change = async (isWanted: boolean, pressed: Element | null): Promise<void> => {
+    const change = async (isWanted: boolean, button?: HTMLElement): Promise<void> => {
         const isRunning = lastWish() !== undefined;
 
         // This feed's failure from before: the new press is the news.
@@ -120,35 +114,39 @@ export function useFollow(feed: FollowableFeed): Follow {
         if (isRunning)
             return;
 
-        const failure = await inTurn(followTurn(feed.id), send);
+        const failure = await inTurn(feedTurn(feed.id), send);
         const attempted = lastWish() === true;
 
         store.getState().actions.settle(feed.id);
 
-        if (!failure)
+        // The session ended: the reader is on the way to sign in.
+        if (failure?.status === 401)
             return;
 
-        const refocus = () => {
-            if (pressed instanceof HTMLElement)
-                pressed.focus();
-        };
+        // After a failure too: another feed's reload was put off while this request ran, so its new category has no name yet.
+        const reloaded = reloadCounts(client);
+
+        if (!failure)
+            return announce(attempted, reloaded);
+
+        const refocus = () => (button?.isConnected ? button.focus() : focusHeadingIfLost());
 
         toasts.fail(failure, {
             lead: attempted ? 'Couldn’t Follow' : 'Couldn’t Undo',
             name: feed.title,
             reason: subscriptionErrorMessage(failure),
-            retry: () => void change(attempted, pressed),
+            retry: () => void change(attempted, button),
             afterRetry: refocus,
             refocus,
             group: failedGroup,
         });
     };
 
-    function press() {
+    function press(button?: HTMLElement) {
         if (subscription && state === 'followed-before')
-            sidebar.getState().actions.confirmUnsubscribe(subscription);
+            sidebar.getState().actions.confirmUnsubscribe(subscription, button);
         else
-            void change(state === 'none', document.activeElement);
+            void change(state === 'none', button);
     }
 
     return { state, categoryName: isFollowed && subscription ? nameOf(categories, subscription.categoryId) : null, press };

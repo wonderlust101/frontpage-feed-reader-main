@@ -10,16 +10,18 @@ import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { tokenEasing } from '@/lib/token-easing';
 import { useFollow, type FollowableFeed } from '../_hooks/use-follow';
 
-// One size for both words, so nothing beside it moves. The second width (the word, then icon, gap and edges, which don't
-// follow the reader's text size) takes over at 90% text, the height at 200%.
-const ONE_SIZE = 'min-h-[1.6em] min-w-[max(8.1em,calc(4.6em+3.25rem))]';
+// Both words share one cell and both looks the edge's width, so nothing beside it moves, whatever the reader's font and
+// spacing. The height grows with the text from about 130%.
+const ONE_SIZE = 'min-h-[1.6em] min-w-[8.1em] border-2!';
+
+const WORDS = 'flex items-center gap-2 [grid-area:1/1]';
 
 export function FollowButton({ feed }: { feed: FollowableFeed }) {
     const { state, press } = useFollow(feed);
     const isFollowed = state !== 'none';
 
     function pressAndPop(event: MouseEvent<HTMLButtonElement>) {
-        press();
+        press(event.currentTarget);
 
         // Only for a change: a feed followed earlier asks its question first.
         if (state !== 'followed-before' && !isMotionReduced())
@@ -33,12 +35,17 @@ export function FollowButton({ feed }: { feed: FollowableFeed }) {
             className={`${ONE_SIZE} flex-none justify-center whitespace-nowrap pointer-coarse:h-11`}
             onClick={pressAndPop}
         >
-            <Icon name={isFollowed ? 'mark-read' : 'add-feed'} size="inline" />
-            {/* One flex item, so the button's gap doesn't open between the word and the unseen name. */}
-            <span>
-                {isFollowed ? 'Following' : 'Follow'}
-                <span className="sr-only"> {feed.title}</span>
+            <span className="grid justify-items-center">
+                <span aria-hidden={!isFollowed || undefined} className={`${WORDS} ${isFollowed ? '' : 'invisible'}`}>
+                    <Icon name="mark-read" size="inline" />
+                    Following
+                </span>
+                <span aria-hidden={isFollowed || undefined} className={`${WORDS} ${isFollowed ? 'invisible' : ''}`}>
+                    <Icon name="add-feed" size="inline" />
+                    Follow
+                </span>
             </span>
+            <span className="sr-only"> {feed.title}</span>
         </Button>
     );
 }

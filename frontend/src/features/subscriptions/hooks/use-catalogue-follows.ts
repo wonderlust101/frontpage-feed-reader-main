@@ -3,9 +3,16 @@
 // Follows catalogue feeds, one or many in a request, and undoes a follow, keeping the reader's cached list in step. The
 // caller reads the counts again (reloadCounts) and says what happened.
 
-import type { FollowCatalogueRequest, FollowCatalogueResponse, RemoveSubscriptionsRequest, RemoveSubscriptionsResponse } from '@frontpage/shared';
+import type {
+    FollowCatalogueRequest,
+    FollowCatalogueResponse,
+    RemoveSubscriptionsRequest,
+    RemoveSubscriptionsResponse,
+    Subscription,
+    SubscriptionListResponse,
+} from '@frontpage/shared';
 import type { QueryClient } from '@tanstack/react-query';
-import type { RequestFailure, RequestResult } from '@/lib/api/browser';
+import { apiRequest, type RequestFailure, type RequestResult } from '@/lib/api/browser';
 import { useListWrite } from '@/lib/hooks/use-list-write';
 import { SUBSCRIPTIONS_ONLY } from '@/lib/query/keys';
 import { readerSubscriptionsReducer, type ReaderSubscriptionsAction } from '../reader-subscriptions';
@@ -19,9 +26,25 @@ export function useCatalogueFollows(client: QueryClient) {
         client.setQueryData(subscriptionsQuery.queryKey, (list) => list && readerSubscriptionsReducer(list, action));
     }
 
+    // The reader's feeds as the server has them, for a request whose answer got lost (a timeout, a dropped connection): it may
+    // have gone through. Asked for on its own, since the cached list isn't read while another feed's change is on its way.
+    async function askServer(): Promise<Subscription[] | undefined> {
+        const { data } = await apiRequest<SubscriptionListResponse>('GET', '/api/subscriptions');
+
+        return data?.subscriptions;
+    }
+
     // All of them, or none.
     async function follow(feedIds: string[]): Promise<RequestResult<FollowCatalogueResponse>> {
-        const result = await write<FollowCatalogueResponse>('POST', '/api/subscriptions/catalogue', { feedIds } satisfies FollowCatalogueRequest);
+        let result = await write<FollowCatalogueResponse>('POST', '/api/subscriptions/catalogue', { feedIds } satisfies FollowCatalogueRequest);
+
+        if (result.failure?.status === 0) {
+            const subscriptions = (await askServer())?.filter((subscription) => feedIds.includes(subscription.feedId));
+
+            // Which categories it made went with the answer.
+            if (subscriptions?.length === feedIds.length)
+                result = { data: { subscriptions, newCategoryIds: [] }, failure: null };
+        }
 
         if (result.failure)
             return result;
@@ -41,8 +64,12 @@ export function useCatalogueFollows(client: QueryClient) {
         const body = { ids: [subscriptionId], emptyCategoryIds } satisfies RemoveSubscriptionsRequest;
         const { failure } = await write<RemoveSubscriptionsResponse>('POST', '/api/subscriptions/delete', body);
 
-        if (failure && failure.status !== 404)
-            return failure;
+        if (failure && failure.status !== 404) {
+            const subscriptions = failure.status === 0 ? await askServer() : undefined;
+
+            if (!subscriptions || subscriptions.some((subscription) => subscription.id === subscriptionId))
+                return failure;
+        }
 
         dispatch({ type: 'removed', ids: [subscriptionId] });
 

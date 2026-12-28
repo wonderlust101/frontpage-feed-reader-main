@@ -89,6 +89,11 @@ export function readerSubscriptionsReducer(state: SubscriptionListResponse, acti
     }
 }
 
+// Whose turn it is (inTurn) for a feed: following it and leaving it never overlap.
+export function feedTurn(feedId: string): string {
+    return `feed:${feedId}`;
+}
+
 // `change` returns the fields to change on a subscription, or null to leave it as it is.
 function update(state: SubscriptionListResponse, change: (subscription: Subscription) => Partial<Subscription> | null): SubscriptionListResponse {
     return {

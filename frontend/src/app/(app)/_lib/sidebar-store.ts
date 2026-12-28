@@ -48,7 +48,8 @@ export interface SidebarActions {
     // On a feed's page its category opens, once per page, so the reader can still fold it.
     openPage: (pathname: string, categoryId: string | null) => void;
     confirmDelete: (category: ReaderCategory | null) => void;
-    confirmUnsubscribe: (feed: Subscription | null) => void;
+    // `askedFrom`: the button that gets the focus back after the question; without one the sidebar's rows do.
+    confirmUnsubscribe: (feed: Subscription | null, askedFrom?: HTMLElement) => void;
     showOnRow: (flash: SavedFlash) => void;
     // A refused rename's row said "Saved" when its field closed; it wasn't. Another row's flash stays.
     takeBackSaved: (id: string) => void;
@@ -67,6 +68,7 @@ export interface SidebarState {
     openedFor: string | null;
     deleting: ReaderCategory | null;
     unsubscribing: Subscription | null;
+    askedFrom: HTMLElement | undefined;
     saved: SavedFlash | null;
     actions: SidebarActions;
 }
@@ -90,6 +92,7 @@ export function createSidebarStore({ sort, pathname, openCategory }: { sort: Sid
             openedFor: pathname,
             deleting: null,
             unsubscribing: null,
+            askedFrom: undefined,
             saved: null,
             actions: {
                 setSort: (next) => set({ sort: next }),
@@ -113,7 +116,7 @@ export function createSidebarStore({ sort, pathname, openCategory }: { sort: Sid
                         get().actions.expand(categoryId);
                 },
                 confirmDelete: (category) => set({ deleting: category }),
-                confirmUnsubscribe: (feed) => set({ unsubscribing: feed }),
+                confirmUnsubscribe: (feed, askedFrom) => set({ unsubscribing: feed, askedFrom }),
                 showOnRow: (flash) => {
                     clearTimeout(savedTimer);
                     set({ saved: flash });

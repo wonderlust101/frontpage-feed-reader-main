@@ -73,7 +73,11 @@ export async function reloadList(client: QueryClient, key: ListKey): Promise<voi
     ]);
 }
 
-// Feeds were followed, moved or left: each list holds other articles, and the counts and totals are others.
+// Feeds were followed, moved or left: each list holds other articles, and the counts and totals are others. Resolves once
+// the categories are in, whose names a caller may be waiting for.
 export async function reloadCounts(client: QueryClient): Promise<void> {
-    await Promise.all([CATEGORIES_KEY, ITEM_COUNTS_KEY, ITEMS_KEY].map((key) => reloadList(client, key)));
+    void reloadList(client, ITEM_COUNTS_KEY);
+    void reloadList(client, ITEMS_KEY);
+
+    await reloadList(client, CATEGORIES_KEY);
 }

@@ -25,6 +25,8 @@ export interface ApiStub {
     answer: (method: string, path: string | RegExp, ...answers: StubAnswer[]) => void;
     // Lets the held requests answer: all of them, or only those to `path`.
     release: (path?: string) => void;
+    // Lets only the held request that has waited longest answer.
+    releaseNext: () => void;
     // Puts fetch back, and fails the test if anything asked for a request nobody planned (apiRequest would otherwise
     // turn it into a quiet status-0 failure).
     restore: () => void;
@@ -88,6 +90,7 @@ export function stubApi(): ApiStub {
             held = held.filter((entry) => !waiting.includes(entry));
             waiting.forEach((entry) => entry.resolve());
         },
+        releaseNext: () => held.shift()?.resolve(),
         restore: () => {
             globalThis.fetch = original;
 

@@ -50,11 +50,6 @@ export function createFollowStore(client: QueryClient) {
     }));
 }
 
-// Whose turn it is (inTurn) for a feed: its follows and undos, and the sidebar's Unsubscribe.
-export function followTurn(feedId: string): string {
-    return `follow:${feedId}`;
-}
-
 // The category this visit made for a follow, to go with its undo if that leaves it empty. Worked out when asked: of two
 // feeds followed together, the answer that names the category may come second.
 export function madeFor(state: FollowStoreState, subscriptionId: string): string[] {
