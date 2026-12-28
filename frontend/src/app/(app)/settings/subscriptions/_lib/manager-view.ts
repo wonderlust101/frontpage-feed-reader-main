@@ -251,14 +251,14 @@ export function shownRowKeys(
     }
 }
 
-// Why a search found a feed when nothing its row shows (`shown`: its name, site and tag) matches: its original title,
+// Why a search found a feed when nothing its row shows (`shown`: its name, site and tag) matches: the feed's own title,
 // or its address. A row then says so, so a bulk action never catches a row by surprise.
 export function feedSearchNote(feed: Subscription, search: string, shown: string[]): string | null {
     if (search.trim() === '' || shown.some((text) => matches(text, search)))
         return null;
 
     if (matches(feed.feedTitle, search))
-        return `Matches its original title, “${feed.feedTitle}”`;
+        return `Matches the feed’s own title, “${feed.feedTitle}”`;
 
     return matches(feed.url, search) ? 'Matches its address' : null;
 }
