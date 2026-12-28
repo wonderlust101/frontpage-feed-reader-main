@@ -349,15 +349,76 @@
         margin-top: auto;
     }
 
-    /* Where the time and Follow don't fit side by side, Follow takes the next line. */
+    /* Where the time and Follow don't fit side by side, Follow takes the next line. Once followed, the category shares the time's */
+    /* spot and one line of it, as wide as the time asks for plus what the button leaves: nothing moves. */
     .discover-time {
-        display: inline-flex;
+        display: grid;
         flex: 1 0 auto;
         align-items: center;
-        gap: 0.5rem;
         color: var(--color-meta);
         font-size: var(--text-meta);
         white-space: nowrap;
+
+        & > * {
+            grid-area: 1 / 1;
+        }
+
+        &:has(> .discover-filed:not([data-out])) > .discover-when {
+            visibility: hidden;
+            opacity: 0;
+            transition: none;
+        }
+    }
+
+    .discover-when {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: opacity 150ms var(--ease-out);
+    }
+
+    .discover-filed {
+        display: flex;
+        align-items: center;
+        gap: 0.4375rem;
+        overflow: hidden;
+        color: var(--color-ink);
+        font-size: var(--text-meta);
+        font-weight: 500;
+        line-height: 1.25;
+        white-space: nowrap;
+        animation: fade-in 150ms var(--ease-out) backwards !important;
+
+        &[data-out] {
+            visibility: hidden;
+        }
+    }
+
+    .discover-time > .discover-filed {
+        contain: inline-size;
+    }
+
+    /* One line high: the category stands behind the name where both fit, else it wraps out of sight. */
+    .discover-line-name {
+        display: flex;
+        flex-wrap: wrap;
+        overflow: hidden;
+        height: 1lh;
+        color: var(--color-ink-2);
+        font-size: var(--text-meta);
+
+        & > h4 {
+            overflow: hidden;
+            max-width: 100%;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        & > .discover-filed {
+            gap: 0.3125rem;
+            margin-left: 0.375rem;
+            line-height: inherit;
+        }
     }
 
     .discover-just-in {
@@ -374,6 +435,9 @@
     }
 
     .discover-follow {
+        /* Paler at rest, so a page of Follow buttons stays calm; under the pointer it is the button's own. */
+        --color-control-edge: color-mix(in oklab, var(--color-ink) 38%, transparent);
+
         display: grid;
         flex: none;
         min-width: min(100%, calc(var(--text-ui) * 8.1));
@@ -383,6 +447,17 @@
     @media (pointer: coarse) {
         .discover-follow {
             min-height: 2.75rem;
+        }
+    }
+
+    /* High contrast keeps every control's edge firm. */
+    :root[data-contrast='more'] .discover-follow {
+        --color-control-edge: var(--color-ink);
+    }
+
+    @media (prefers-contrast: more) {
+        :root:not([data-contrast='standard']) .discover-follow {
+            --color-control-edge: var(--color-ink);
         }
     }
 

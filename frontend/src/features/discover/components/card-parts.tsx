@@ -22,6 +22,8 @@ export interface CardProps {
     // In the first screen: its photo is fetched at once.
     isFirstScreen?: boolean;
     follow?: ReactNode;
+    // Where the feed went once followed, in the time's place.
+    filed?: ReactNode;
 }
 
 interface StoryPhotoProps extends Pick<CardProps, 'feed' | 'color' | 'isFirstScreen'> {
@@ -115,15 +117,18 @@ export function StoryPhoto({ feed, color, isFirstScreen, sizes }: StoryPhotoProp
     );
 }
 
-export function CardFoot({ feed, now, follow }: Pick<CardProps, 'feed' | 'now' | 'follow'>) {
+export function CardFoot({ feed, now, follow, filed }: Pick<CardProps, 'feed' | 'now' | 'follow' | 'filed'>) {
     const sortAt = feed.featured?.sortAt;
     const time = sortAt ? storyTime(sortAt, now) : null;
 
     return (
         <div className="discover-foot">
             <span className="discover-time">
-                {time?.isJustIn && <span className="discover-just-in">Just In</span>}
-                {time && <time dateTime={sortAt}>{time.label}</time>}
+                <span className="discover-when">
+                    {time?.isJustIn && <span className="discover-just-in">Just In</span>}
+                    {time && <time dateTime={sortAt}>{time.label}</time>}
+                </span>
+                {filed}
             </span>
             <FollowPlace>{follow}</FollowPlace>
         </div>

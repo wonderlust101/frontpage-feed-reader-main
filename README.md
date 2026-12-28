@@ -461,6 +461,7 @@ The feeds a signed-out visitor can try live in one file, `packages/shared/data/f
 - **A wide page shows more feeds, never bigger ones.** How many show at first is CSS (container queries in `discover.css`, in `em`, so large text gets fewer side by side): three, four from 79em, all of them from about 2560px, where a number takes the button's place. Every feed is in the HTML; the button only shows the rest.
 - **Cards are drawn on the server.** Only the unfolding, the pictures and the links run in the browser. Times ("2 d ago") are the server's too, so nothing pops in; a date older than a week is the UTC day.
 - **A story opens in Frontpage** (`/discover/<feed>/<article>`), or on its own site in a new tab when there is nothing to read. Follow is never inside a story's link.
+- **Following changes the card and nothing else.** The button turns to Following, and "In Science" takes the time's place where it fits. Nothing moves, and there is no toast.
 - **No sidebar.** Its place, at its width, is for the list of categories, so Discover's feeds line up with the front page's list. The drawer keeps the reader's own list.
 
 ## Guest mode

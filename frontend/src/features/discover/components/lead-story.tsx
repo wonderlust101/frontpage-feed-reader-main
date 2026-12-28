@@ -11,7 +11,7 @@ interface LeadStoryProps extends CardProps {
     showsNewest: boolean;
 }
 
-export function LeadStory({ feed, color, now, hasPhotos, isFirstScreen, showsNewest, follow }: LeadStoryProps) {
+export function LeadStory({ feed, color, now, hasPhotos, isFirstScreen, showsNewest, follow, filed }: LeadStoryProps) {
     const summary = feed.featured && storySummary(feed.featured);
     const newest = showsNewest ? feed.newest.filter((story) => story.id !== feed.featured?.id).slice(0, NEWEST_SHOWN) : [];
 
@@ -41,7 +41,7 @@ export function LeadStory({ feed, color, now, hasPhotos, isFirstScreen, showsNew
                         </ul>
                     </div>
                 )}
-                <CardFoot feed={feed} now={now} follow={follow} />
+                <CardFoot feed={feed} now={now} follow={follow} filed={filed} />
             </div>
         </li>
     );

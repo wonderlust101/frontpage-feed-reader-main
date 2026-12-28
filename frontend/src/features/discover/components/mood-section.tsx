@@ -19,6 +19,8 @@ interface MoodSectionProps {
     isFirst?: boolean;
     // A feed's Follow button.
     follow?: (feed: DiscoverFeed) => ReactNode;
+    // Where a feed went once followed.
+    filed?: (feed: DiscoverFeed, category: DiscoverCategory) => ReactNode;
 }
 
 interface PanelProps extends Omit<MoodSectionProps, 'mood' | 'categories'> {
@@ -93,18 +95,20 @@ function shapeAt(index: number, count: number): PanelShape {
     return count === 2 ? 'wide' : 'half';
 }
 
-function Panel({ category, color, shape, now, isFirst = false, follow }: PanelProps) {
+function Panel({ category, color, shape, now, isFirst = false, follow, filed }: PanelProps) {
     const lead = category.feeds.find((feed) => feed.featured) ?? category.feeds[0];
     const others = category.feeds.filter((feed) => feed !== lead);
     const card = { color, now, hasPhotos: !WITHOUT_PHOTOS.has(category.id) };
+
+    const partsOf = (feed: DiscoverFeed) => ({ feed, follow: follow?.(feed), filed: filed?.(feed, category) });
 
     function small(feed: DiscoverFeed, isFirstScreen = false) {
         const isLastOdd = others.length % 2 === 1 && feed === others.at(-1);
 
         if (shape === 'half')
-            return <FeedLine key={feed.id} feed={feed} isLastOdd={isLastOdd} follow={follow?.(feed)} />;
+            return <FeedLine key={feed.id} {...partsOf(feed)} isLastOdd={isLastOdd} />;
 
-        return <FeedCard key={feed.id} feed={feed} isFirstScreen={isFirstScreen} isLastOdd={isLastOdd} follow={follow?.(feed)} {...card} />;
+        return <FeedCard key={feed.id} {...partsOf(feed)} {...card} isFirstScreen={isFirstScreen} isLastOdd={isLastOdd} />;
     }
 
     if (!lead)
@@ -124,7 +128,7 @@ function Panel({ category, color, shape, now, isFirst = false, follow }: PanelPr
             }
             more={others.length > FIRST_SMALL && others.slice(FIRST_SMALL).map((feed) => small(feed))}
         >
-            <LeadStory feed={lead} isFirstScreen={isFirst} showsNewest={shape !== 'half'} follow={follow?.(lead)} {...card} />
+            <LeadStory {...partsOf(lead)} {...card} isFirstScreen={isFirst} showsNewest={shape !== 'half'} />
             {others.slice(0, FIRST_SMALL).map((feed) => small(feed, isFirst))}
         </CategoryPanel>
     );

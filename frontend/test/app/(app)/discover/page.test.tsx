@@ -7,6 +7,8 @@ import { READER_SECTIONS } from '../../../../src/app/(app)/_lib/shell-sections';
 import { ShellPathname, ShellProvider } from '../../../../src/components/app-shell/shell-context';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { path } from '../../../helpers/navigation';
+import '../../../helpers/popover';
+import { ReaderScreen } from '../../../helpers/reader';
 import { request } from '../../../helpers/request-headers';
 import { renderPage } from '../../../helpers/server-page';
 
@@ -93,10 +95,11 @@ describe('Discover page', () => {
             ],
         });
 
-        const page = await renderPage(await Moods());
+        const page = await renderPage(<ReaderScreen>{await Moods()}</ReaderScreen>);
 
-        expect([...page.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual(['Teach Me Something', 'You’ve Reached the End']);
+        expect([...page.querySelectorAll('.discover-moods h2')].map((heading) => heading.textContent)).toEqual(['Teach Me Something', 'You’ve Reached the End']);
         expect(page.textContent).toContain('End the day a little smarter.');
+        expect(page.querySelector('.discover-follow button')?.textContent).toContain('NASA');
     });
 
     test('a failed read throws, for the app\'s error card', async () => {

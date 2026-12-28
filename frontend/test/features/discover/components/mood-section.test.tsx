@@ -89,6 +89,20 @@ describe('MoodSection', () => {
         expect([...html.querySelectorAll('.discover-photo img')].map((image) => image.getAttribute('loading'))).toEqual(['eager', 'eager', 'eager', 'lazy', 'lazy']);
     });
 
+    test('every feed gets the note it is given: in the time\'s place, or behind the name in a line', () => {
+        const mood = moodOf('pretty-things');
+        const categories = ['design', 'travel', 'environment'].map((id) => category(id, 'pretty-things', [feed(`${id} a`), feed(`${id} b`)]));
+
+        render(<MoodSection mood={mood} now={NOW} categories={categories} filed={({ title }) => <span data-note>{title}</span>} />);
+
+        const placeOf = (title: string) => [...document.querySelectorAll('[data-note]')].find((note) => note.textContent === title)?.parentElement?.className;
+
+        expect(document.querySelectorAll('[data-note]').length).toBe(6);
+        expect([placeOf('design a'), placeOf('design b'), placeOf('travel b')]).toEqual(['discover-time', 'discover-time', 'discover-line-name']);
+        // The heading stays the feed's name alone.
+        expect(screen.getByRole('heading', { level: 4, name: 'travel b' }).textContent).toBe('travel b');
+    });
+
     test('every feed gets the Follow it is given', () => {
         const feeds = ['One', 'Two', 'Three', 'Four'].map((title) => feed(title));
 

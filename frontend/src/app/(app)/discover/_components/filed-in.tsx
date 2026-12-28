@@ -1,0 +1,41 @@
+'use client';
+
+// Where a feed followed here just went, "In Science", for its card on Discover (discover.css puts it in the time's place). It
+// stays out where it doesn't fit; the button says enough.
+
+import { useState } from 'react';
+import { useFollow, type FollowableFeed } from '../../_hooks/use-follow';
+
+interface FiledInProps {
+    feed: FollowableFeed;
+    // Until the answer names the category: a follow goes into the reader's one of the topic's name.
+    topic: { name: string; color: string };
+}
+
+export function FiledIn({ feed, topic }: FiledInProps) {
+    const { state, categoryName, categoryColor } = useFollow(feed);
+    const [isOut, setOut] = useState(false);
+
+    if (state !== 'followed-now')
+        return null;
+
+    function watchFit(text: HTMLSpanElement) {
+        const measure = () => setOut(text.scrollWidth > text.clientWidth);
+        const observer = new ResizeObserver(measure);
+
+        observer.observe(text);
+        measure();
+
+        return () => observer.disconnect();
+    }
+
+    const name = categoryName ?? topic.name;
+
+    return (
+        // Another name is another width, so it is measured anew.
+        <span key={name} ref={watchFit} data-out={isOut || undefined} className="discover-filed">
+            <span aria-hidden="true" className="field-dot fill-edge size-2.5 flex-none rounded-full" style={{ background: categoryColor ?? topic.color }} />
+            In {name}
+        </span>
+    );
+}
