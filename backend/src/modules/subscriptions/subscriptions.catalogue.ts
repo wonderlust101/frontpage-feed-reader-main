@@ -27,8 +27,9 @@ const SEVERAL_FEEDS_UNREAD = 3;
 const FEED_UNIQUE_KEY = 'subscriptions_user_id_feed_id_unique';
 
 /**
- * Follows catalogue feeds, all or none, each in the reader's category named after its topic (made if they have none).
- * Safe to repeat: a feed they follow already is answered as it is.
+ * Follows catalogue feeds, all or none, each in the reader's category named after its topic (made if they have none) and
+ * under the catalogue's title: a feed that calls itself something else gets it as the reader's custom title. Safe to
+ * repeat: a feed they follow already is answered as it is.
  *
  * @remarks One reader's follows take turns (the library lock), so a double press finds what the first one added. A
  * subscribe, or a category made or renamed meanwhile, doesn't take the lock: a clash with one runs the follow again.
@@ -68,7 +69,7 @@ async function followMissing(tx: Transaction, userId: string, feedIds: string[])
     // Before any read, so what the reader's other follows added is seen.
     await takeLibraryLock(tx, userId);
 
-    const topicOf = await findTopics(tx, feedIds);
+    const entryOf = await findCatalogueEntries(tx, feedIds);
     const followed = await tx
         .select({ id: subscriptions.id, feedId: subscriptions.feedId })
         .from(subscriptions)
@@ -79,7 +80,7 @@ async function followMissing(tx: Transaction, userId: string, feedIds: string[])
     if (missing.length === 0)
         return { subscriptionIds: followed.map((subscription) => subscription.id), newCategoryIds: [], newSubscriptionIds: [] };
 
-    const topics = [...new Set(missing.flatMap((feedId) => topicOf.get(feedId) ?? []))];
+    const topics = [...new Set(missing.flatMap((feedId) => entryOf.get(feedId)?.topic ?? []))];
     // Every preset is a category color: packages/shared/test/catalogue.test.ts checks it.
     const ensured = await ensureCategories(tx, userId, topics.map(({ name, preset }) => ({ name, color: preset as CategoryColor })));
     const categoryIds = new Map(topics.map((topic, index) => [topic, ensured[index]?.id]));
@@ -92,12 +93,12 @@ async function followMissing(tx: Transaction, userId: string, feedIds: string[])
 
     const taken = await takenSlugs(tx, userId);
     const rows = liveFeeds.map((feed) => {
-        const topic = topicOf.get(feed.id);
-        const slug = pickFreeSlug(slugify(feed.title, 'feed'), taken);
+        const { topic, title } = entryOf.get(feed.id)!;
+        const slug = pickFreeSlug(slugify(title, 'feed'), taken);
 
         taken.add(slug);
 
-        return { userId, feedId: feed.id, categoryId: topic && categoryIds.get(topic), slug, readCutoff: sql`now()` };
+        return { userId, feedId: feed.id, customTitle: title === feed.title ? null : title, categoryId: categoryIds.get(topic), slug, readCutoff: sql`now()` };
     });
     const added = await tx.insert(subscriptions).values(rows).returning({ id: subscriptions.id });
 
@@ -115,29 +116,29 @@ async function followMissing(tx: Transaction, userId: string, feedIds: string[])
 }
 
 /**
- * The catalogue category of each feed.
+ * The catalogue category and title of each feed.
  *
  * @param tx - Transaction to read in.
  * @param feedIds - The feeds' ids, each once.
- * @returns The category by feed id.
+ * @returns The category and title by feed id.
  * @throws {NotFoundError} `feed_not_found` (404) unless every feed is in the catalogue.
  */
-async function findTopics(tx: Transaction, feedIds: string[]) {
+async function findCatalogueEntries(tx: Transaction, feedIds: string[]) {
     const starters = await tx
-        .select({ feedId: starterFeeds.feedId, categoryId: starterFeeds.categoryId })
+        .select({ feedId: starterFeeds.feedId, categoryId: starterFeeds.categoryId, title: starterFeeds.title })
         .from(starterFeeds)
         .where(inArray(starterFeeds.feedId, feedIds));
     // A starter row left in a category the catalogue dropped is not in the catalogue, as the guest lists have it.
-    const topics = starters.flatMap(({ feedId, categoryId }) => {
+    const entries = starters.flatMap(({ feedId, categoryId, title }) => {
         const topic = CATALOGUE.find((category) => category.id === categoryId);
 
-        return topic ? [[feedId, topic] as const] : [];
+        return topic ? [[feedId, { topic, title }] as const] : [];
     });
 
-    if (topics.length !== feedIds.length)
+    if (entries.length !== feedIds.length)
         throw feedNotFoundError();
 
-    return new Map(topics);
+    return new Map(entries);
 }
 
 /**

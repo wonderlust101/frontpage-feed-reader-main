@@ -3,12 +3,14 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { and, asc, desc, eq, not, sql } from 'drizzle-orm';
-import { MAX_CATEGORIES, MAX_SUBSCRIPTIONS } from '@frontpage/shared';
+import { MAX_CATEGORIES, MAX_SUBSCRIPTIONS, slugify } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
+import { subscriptionUndoBody } from '@frontpage/shared/requests';
 import type { Database } from '../../../src/db';
 import { categories, feeds, itemReadStates, items, starterFeeds, subscriptions } from '../../../src/db/schema';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
 import { IS_READ, readStateJoin } from '../../../src/modules/items/items.queries';
+import { removeSubscriptions, restoreSubscriptions } from '../../../src/modules/subscriptions/subscriptions.batch';
 import { followCatalogueFeeds } from '../../../src/modules/subscriptions/subscriptions.catalogue';
 import { httpErrorFrom } from '../../helpers/errors';
 import { SAMPLE_UUID, followManyFeeds, newCategory, newFeed, newUser, uniqueSlug } from '../../helpers/factories';
@@ -201,10 +203,67 @@ describe('followCatalogueFeeds', () => {
         const feedIds = await feedsOf('science', 2);
 
         await testDb.db.update(feeds).set({ title: 'Blog' });
+        await testDb.db.update(starterFeeds).set({ title: 'Blog' });
 
         const { subscriptions: followed } = await followCatalogueFeeds(testDb.db, reader, { feedIds });
 
         expect(followed.map((subscription) => subscription.slug).sort()).toEqual(['blog', 'blog-2']);
+    });
+
+    describe('keeps the name the catalogue shows', () => {
+        // A feed that calls itself something else than the catalogue does, as The New Yorker's "Everything".
+        async function feedCallingItself(title: string) {
+            const [feedId] = await feedsOf('science', 1);
+            const catalogueTitle = CATALOGUE.find((category) => category.id === 'science')!.feeds[0]!.title;
+
+            await testDb.db.update(feeds).set({ title }).where(eq(feeds.id, feedId!));
+
+            return { feedId: feedId!, named: { title: catalogueTitle, customTitle: catalogueTitle, slug: slugify(catalogueTitle, 'feed'), feedTitle: title } };
+        }
+
+        test("for a feed with another title of its own: as the reader's title, and in its address", async () => {
+            const reader = await newUser(testDb.db);
+            const { feedId, named } = await feedCallingItself('Everything');
+
+            expect((await followCatalogueFeeds(testDb.db, reader, { feedIds: [feedId] })).subscriptions).toMatchObject([named]);
+        });
+
+        test('followed twice at once: once, with that name', async () => {
+            const reader = await newUser(testDb.db);
+            const { feedId, named } = await feedCallingItself('Everything');
+            const [first, second] = await Promise.all([
+                followCatalogueFeeds(testDb.db, reader, { feedIds: [feedId] }, NOW),
+                followCatalogueFeeds(testDb.db, reader, { feedIds: [feedId] }, NOW),
+            ]);
+
+            expect(first.subscriptions).toMatchObject([named]);
+            expect(second.subscriptions).toEqual(first.subscriptions);
+            expect(await subscriptionCount(reader)).toBe(1);
+        });
+
+        test('after an unfollow: undone, and followed again', async () => {
+            const reader = await newUser(testDb.db);
+            const { feedId, named } = await feedCallingItself('Everything');
+            const follow = async () => (await followCatalogueFeeds(testDb.db, reader, { feedIds: [feedId] }, NOW)).subscriptions;
+            const [first] = await follow();
+            const { undo } = await removeSubscriptions(testDb.db, reader, [first!.id]);
+
+            // As the browser sends it back: the request's own checks have to accept the catalogue's title.
+            expect(await restoreSubscriptions(testDb.db, reader, subscriptionUndoBody.parse(undo), NOW)).toMatchObject({ subscriptions: [first!], failed: [] });
+
+            await removeSubscriptions(testDb.db, reader, [first!.id]);
+
+            expect(await follow()).toMatchObject([named]);
+        });
+
+        test('but a feed followed already keeps the name it has', async () => {
+            const reader = await newUser(testDb.db);
+            const { feedId } = await feedCallingItself('Everything');
+
+            await testDb.db.insert(subscriptions).values({ userId: reader, feedId, slug: 'everything' });
+
+            expect((await followCatalogueFeeds(testDb.db, reader, { feedIds: [feedId] })).subscriptions).toMatchObject([{ title: 'Everything', customTitle: null, slug: 'everything' }]);
+        });
     });
 });
 

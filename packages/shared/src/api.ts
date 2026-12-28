@@ -171,6 +171,7 @@ export interface Subscription {
     url: string;
     // The reader's custom title, else the feed's own.
     title: string;
+    // The reader's rename, or the catalogue's title when a feed followed there calls itself something else.
     customTitle: string | null;
     // Its address part (/feed/the-verge): from `title`, follows the reader's renames, never the feed's own.
     slug: string;
