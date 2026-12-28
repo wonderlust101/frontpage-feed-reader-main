@@ -68,7 +68,8 @@ export function ShellHeader({ sources, searchNotice, places = [], commands, draw
             {/* Below 22.75rem (364px at the default text size) the wordmark can't fit beside a guest's Sign up, so only the
                 tile shows; the wordmark stays the link's name. From lg the tile's centre lines up with the sidebar's icons below
                 it (the toggle, All Items). */}
-            <Link href={homeHref} className="flex min-h-11 flex-none items-center rounded-control lg:ml-1">
+            {/* Its width is fixed to the real letters' while narrow: the wider stand-ins spill into the gap, not onto a second row. */}
+            <Link href={homeHref} className="flex min-h-11 flex-none items-center rounded-control min-[22.75rem]:max-[25.5rem]:w-36.5 lg:ml-1">
                 <Logo size="md" className="[&>span]:max-[22.75rem]:sr-only" />
             </Link>
             {hasSectionTabs && (
@@ -98,7 +99,7 @@ export function ShellHeader({ sources, searchNotice, places = [], commands, draw
             </div>
             {/* The end keeps a guest's room (Sign up; Sign in and Create account from lg) for every visitor and for the loading
                 shell, which can't know who it is drawing: search is centred in what's left, so no one's arrival moves it. */}
-            <div className="ml-auto flex min-w-22 justify-end min-[25.5rem]:min-w-26 lg:min-w-62">{end}</div>
+            <div className="ml-auto flex min-w-18 justify-end min-[25.5rem]:min-w-26 lg:min-w-62">{end}</div>
         </header>
     );
 }
