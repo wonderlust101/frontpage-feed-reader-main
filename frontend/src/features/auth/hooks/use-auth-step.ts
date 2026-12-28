@@ -1,4 +1,4 @@
-// What a form can change in the auth frame while the reader moves through its steps: the heading and the frame links.
+// What a form can change in the auth frame as the reader moves through its steps (heading, frame links, what is said aloud).
 // The page renders the defaults on the server; a form swaps in its own and the defaults return when it unmounts.
 
 import type { Route } from 'next';
@@ -19,6 +19,8 @@ export const FrameLinksSetterContext = createContext<Dispatch<SetStateAction<Fra
 export const FrameLinksContext = createContext<FrameLinks | null>(null);
 
 export const DescriptionIdContext = createContext<string | undefined>(undefined);
+
+export const SayContext = createContext<((message: string) => void) | null>(null);
 
 // Pass a module constant or a memoized value (null keeps the page's default): a new object every render re-runs the effect.
 export function useAuthHeading(heading: Heading | null) {

@@ -20,7 +20,7 @@ process.env.API_URL = 'http://api.test';
 
 const { default: AllItemsPage } = await import('../../../../src/app/(app)/all/page');
 const { ReaderListPage } = await import('../../../../src/app/(app)/_components/reader-list-page');
-const { VerifyEmailNotice } = await import('../../../../src/features/auth/components/verify-email-notice');
+const { ReaderVerifyNotice } = await import('../../../../src/app/(app)/_components/reader-verify-notice');
 const { TourNote } = await import('../../../../src/app/(app)/_components/tour-note');
 const { GuestListPage } = await import('../../../../src/app/(app)/_components/guest-list-page');
 
@@ -100,7 +100,7 @@ describe('feed page, for a reader', () => {
         api.answer('GET', '/api/preferences', { body: PREFERENCES });
         api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
 
-        const page = (await renderPageBody(AllItemsPage())) as ReactElement<{ children: ReactElement<{ userId?: string; next?: ReactElement }>[] }>;
+        const page = (await renderPageBody(AllItemsPage())) as ReactElement<{ children: ReactElement<{ user?: { id: string }; next?: ReactElement }>[] }>;
 
         return page.props.children;
     }
@@ -108,8 +108,8 @@ describe('feed page, for a reader', () => {
     test('an unverified reader gets the reminder above the list, for their own id, and the tour’s note after it', async () => {
         const [notice, list] = await drawn(false);
 
-        expect(notice?.type).toBe(VerifyEmailNotice);
-        expect(notice?.props.userId).toBe('reader-a');
+        expect(notice?.type).toBe(ReaderVerifyNotice);
+        expect(notice?.props.user?.id).toBe('reader-a');
         expect(notice?.props.next?.type).toBe(TourNote);
         expect(list?.type).toBe(ReaderListPage);
     });
@@ -169,6 +169,6 @@ describe('feed page, for a reader', () => {
     });
 
     test("another reader's dismissal doesn't hide it", async () => {
-        expect((await drawn(false, 'reader-b'))[0]?.type).toBe(VerifyEmailNotice);
+        expect((await drawn(false, 'reader-b'))[0]?.type).toBe(ReaderVerifyNotice);
     });
 });

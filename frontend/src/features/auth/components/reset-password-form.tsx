@@ -18,6 +18,7 @@ import { authErrorMessage } from '../auth-errors';
 import { RESET_PASSWORD_HEADINGS } from '../headings';
 import { useAuthHeading } from '../hooks/use-auth-step';
 import { useFormErrors } from '../hooks/use-form-errors';
+import { useSayInvalid } from '../hooks/use-say-invalid';
 import { resetPasswordSchema, NEW_PASSWORD_HINT } from '../schemas';
 
 interface ResetPasswordFormProps {
@@ -39,6 +40,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
     } = useForm<ResetValues>({ resolver: zodResolver(resetPasswordSchema), defaultValues: { password: '' }, reValidateMode: 'onChange' });
     const { isSubmitting } = formState;
     const { errors, attempt } = useFormErrors(formState);
+    const sayInvalid = useSayInvalid();
 
     useAuthHeading(linkExpired ? RESET_PASSWORD_HEADINGS.expired : null);
 
@@ -61,7 +63,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
     }
 
     return (
-        <form noValidate method="post" onSubmit={handleSubmit(resetPassword)} className="flex flex-col gap-6">
+        <form noValidate method="post" onSubmit={handleSubmit(resetPassword, sayInvalid)} className="flex flex-col gap-6">
             {errors.root?.message && (
                 <FormAlert
                     lead="Couldn’t change your password."

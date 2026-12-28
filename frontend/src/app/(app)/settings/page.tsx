@@ -39,7 +39,7 @@ async function SheetIdentity() {
 }
 
 async function EmailStatus() {
-    const { emailVerified } = await requireUser(SETTINGS_HOME);
+    const user = await requireUser(SETTINGS_HOME);
 
-    return <AccountStatus emailVerified={emailVerified} />;
+    return <AccountStatus user={user} />;
 }

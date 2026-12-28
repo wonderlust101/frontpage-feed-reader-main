@@ -1,24 +1,26 @@
 'use client';
 
 // The code step shows only when a code is known to be on its way (sent from this tab, or the code email's link names the
-// address); otherwise the reader first gives an address.
+// address). Otherwise a signed-in reader has one sent to their account's address, and anybody else first gives one.
 
 import type { Route } from 'next';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod/mini';
+import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { FormSkeleton } from '@/components/ui/form-skeleton';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { loadPage } from '@/lib/full-page-load';
-import { ACCOUNT_PAGE, READER_HOME, WELCOME_PAGE } from '@/lib/routes';
+import { ACCOUNT_PAGE, CHANGE_EMAIL_HREF, READER_HOME, WELCOME_PAGE } from '@/lib/routes';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { forgetPendingEmail, readLinkedEmail, readPendingEmail, rememberPendingEmail } from '../email-storage';
 import { authErrorMessage } from '../auth-errors';
-import { VERIFY_EMAIL_HEADINGS } from '../headings';
+import { sendCodeHeading, VERIFY_EMAIL_HEADINGS } from '../headings';
 import { useAuthFrameLinks, useAuthHeading, type FrameLinks } from '../hooks/use-auth-step';
 import { useFormErrors } from '../hooks/use-form-errors';
+import { useSayInvalid } from '../hooks/use-say-invalid';
 import { emailSchema } from '../schemas';
 import { EmailField } from './email-field';
 import { VerifyEmailCodeStep } from './verify-email-code-step';
@@ -31,6 +33,8 @@ interface EmailStepProps {
     defaultEmail: string;
     focusEmail: boolean;
     onSent: (email: string) => void;
+    // For a signed-in reader, whose own address is the only one a code is sent to: it is shown, not asked for.
+    onChangeAccountEmail?: () => void;
 }
 
 // Where a signed-in reader goes on to, with the right code or by the link that puts it off: a new one to the welcome.
@@ -71,6 +75,19 @@ export function VerifyEmailForm() {
         setChangingEmail(false);
     }
 
+    // Signed in, another address is a change to the account, made in Settings. A full load: Next may hold pages fetched while
+    // signed out.
+    function changeEmail() {
+        if (!signedIn) {
+            setChangingEmail(true);
+
+            return;
+        }
+
+        forgetPendingEmail();
+        loadPage(CHANGE_EMAIL_HREF);
+    }
+
     if (!mounted || isPending)
         return <FormSkeleton fields={1} />;
 
@@ -82,11 +99,19 @@ export function VerifyEmailForm() {
                 email={codeSentTo}
                 accountReady={signedIn && sentTo === null}
                 doneHref={href}
-                onChangeEmail={() => setChangingEmail(true)}
+                onChangeEmail={changeEmail}
             />
         );
 
-    return <EmailStep defaultEmail={session?.user.email ?? ''} focusEmail={changingEmail} onSent={handleSent} />;
+    return (
+        <EmailStep
+            key={session?.user.email}
+            defaultEmail={session?.user.email ?? ''}
+            focusEmail={changingEmail}
+            onSent={handleSent}
+            onChangeAccountEmail={signedIn ? changeEmail : undefined}
+        />
+    );
 }
 
 // By where the page was opened from.
@@ -120,7 +145,7 @@ function subscribeToNothing(): () => void {
     return () => {};
 }
 
-function EmailStep({ defaultEmail, focusEmail, onSent }: EmailStepProps) {
+function EmailStep({ defaultEmail, focusEmail, onSent, onChangeAccountEmail }: EmailStepProps) {
     const {
         register,
         handleSubmit,
@@ -130,8 +155,9 @@ function EmailStep({ defaultEmail, focusEmail, onSent }: EmailStepProps) {
     } = useForm<EmailValues>({ resolver: zodResolver(emailSchema), defaultValues: { email: defaultEmail }, reValidateMode: 'onChange' });
     const { isSubmitting } = formState;
     const { errors, attempt } = useFormErrors(formState);
+    const sayInvalid = useSayInvalid();
 
-    useAuthHeading(VERIFY_EMAIL_HEADINGS.emailStep);
+    useAuthHeading(onChangeAccountEmail ? sendCodeHeading(defaultEmail) : VERIFY_EMAIL_HEADINGS.emailStep);
 
     useEffect(() => {
         if (focusEmail)
@@ -151,12 +177,19 @@ function EmailStep({ defaultEmail, focusEmail, onSent }: EmailStepProps) {
     }
 
     return (
-        <form noValidate method="post" onSubmit={handleSubmit(sendCode)} className="flex flex-col gap-6">
+        <form noValidate method="post" onSubmit={handleSubmit(sendCode, sayInvalid)} className="flex flex-col gap-6">
             {errors.root?.message && <FormAlert lead="Couldn’t send a code." message={errors.root.message} attempt={attempt} />}
-            <EmailField error={errors.email?.message} {...register('email')} />
+            {!onChangeAccountEmail && <EmailField error={errors.email?.message} {...register('email')} />}
             <SubmitButton pending={isSubmitting} pendingLabel="Sending…">
                 Send Code
             </SubmitButton>
+            {onChangeAccountEmail && (
+                <div>
+                    <Button variant="quiet" onClick={onChangeAccountEmail}>
+                        Use a Different Email
+                    </Button>
+                </div>
+            )}
         </form>
     );
 }

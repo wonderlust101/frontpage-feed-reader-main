@@ -7,7 +7,6 @@ import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense, ViewTransition } from 'react';
 import { SectionSwitch } from '@/components/app-shell/section-switch';
-import { VerifyEmailNotice } from '@/features/auth/components/verify-email-notice';
 import { readVisitor } from '@/features/auth/read-visitor';
 import { requireUser } from '@/features/auth/require-user';
 import { parseVerifyDismissed, VERIFY_DISMISSED_COOKIE } from '@/features/auth/verify-dismissed';
@@ -20,6 +19,7 @@ import { HOME_NAME } from '@/lib/home-name';
 import { READER_HOME } from '@/lib/routes';
 import { GuestListPage } from '../_components/guest-list-page';
 import { ReaderListPage } from '../_components/reader-list-page';
+import { ReaderVerifyNotice } from '../_components/reader-verify-notice';
 import { TourNote } from '../_components/tour-note';
 import { firstStop } from '../_lib/first-stop';
 import { WelcomeHold } from './_components/welcome-hold';
@@ -69,7 +69,7 @@ async function AllItems() {
 
     return (
         <>
-            {user.emailVerified || isDismissed ? tourNote : <VerifyEmailNotice userId={user.id} next={tourNote} />}
+            {user.emailVerified || isDismissed ? tourNote : <ReaderVerifyNotice user={user} next={tourNote} />}
             <ReaderListPage {...ALL_ITEMS} firstPage={firstPage} unreadOnly={unreadOnly} />
         </>
     );

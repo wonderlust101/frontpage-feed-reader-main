@@ -7,6 +7,7 @@ import type { Device, SessionUser } from '@frontpage/shared';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { Activity } from 'react';
+import { renderToString } from 'react-dom/server';
 import { ReaderAccountMenu } from '../../src/app/(app)/_components/reader-account-menu';
 import { TourStoreProvider } from '../../src/app/(app)/_lib/tour-store';
 import { FeedbackProvider, useFeedback } from '../../src/components/feedback/feedback-store';
@@ -20,8 +21,15 @@ export const ADA: SessionUser = { id: 'user-1', name: 'Ada Lovelace', email: 'ad
 
 export const THIS_DEVICE: Device = { id: 'here', name: 'Firefox on Linux', kind: 'computer', ipAddress: '203.0.113.7', lastActiveAt: '2026-12-25T09:00:00.000Z', isCurrent: true };
 
-// `devices`: what the list already holds; null reads it from the API, which the test then stubs.
-export function renderAccountPage({ devices = [THIS_DEVICE] }: { devices?: Device[] | null } = {}) {
+interface AccountPageOptions {
+    // What the list already holds; null reads it from the API, which the test then stubs.
+    devices?: Device[] | null;
+    user?: SessionUser;
+    // The page as a reload brings it: the server's HTML first (`html`), then the browser takes over.
+    isReloaded?: boolean;
+}
+
+export function renderAccountPage({ devices = [THIS_DEVICE], user = ADA, isReloaded = false }: AccountPageOptions = {}) {
     const client = createQueryClient();
 
     if (devices)
@@ -47,20 +55,25 @@ export function renderAccountPage({ devices = [THIS_DEVICE] }: { devices?: Devic
             <QueryClientProvider client={client}>
                 <FeedbackProvider>
                     <TourStoreProvider>
-                        <ReaderAccountMenu user={ADA} settingsHref="/settings" />
+                        <ReaderAccountMenu user={user} settingsHref="/settings" />
                     </TourStoreProvider>
                     <Said />
                     <Activity mode={isShown ? 'visible' : 'hidden'}>
-                        <AccountLedger user={ADA} />
+                        <AccountLedger user={user} />
                     </Activity>
                 </FeedbackProvider>
             </QueryClientProvider>
         );
     }
 
-    const view = render(page(true));
+    const container = document.body.appendChild(document.createElement('div'));
+    const html = isReloaded ? renderToString(page(true)) : '';
 
-    return { client, said, toast, unmount: view.unmount, leave: () => view.rerender(page(false)), comeBack: () => view.rerender(page(true)) };
+    container.innerHTML = html;
+
+    const view = render(page(true), { container, hydrate: isReloaded });
+
+    return { client, said, toast, html, unmount: view.unmount, leave: () => view.rerender(page(false)), comeBack: () => view.rerender(page(true)) };
 }
 
 export function row(name: string) {

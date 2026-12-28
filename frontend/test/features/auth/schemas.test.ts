@@ -3,6 +3,7 @@
 import { MAX_NAME_LENGTH, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
 import {
+    changeEmailSchema,
     changePasswordSchema,
     codeSchema,
     emailSchema,
@@ -78,5 +79,19 @@ describe('change password', () => {
 
     test('accepts a different new password', () => {
         expect(changePasswordSchema.safeParse({ currentPassword: 'old-password', newPassword: 'new-password', revokeOtherSessions: false }).success).toBe(true);
+    });
+});
+
+describe('change email', () => {
+    test('needs an email address and a password', () => {
+        expect(changeEmailSchema.safeParse({ newEmail: 'ada@example.com', password: 'x' }).success).toBe(true);
+
+        const result = changeEmailSchema.safeParse({ newEmail: 'ada', password: '' });
+
+        expect(result.error?.issues.map((issue) => issue.path[0])).toEqual(['newEmail', 'password']);
+    });
+
+    test('asks for the new address when empty', () => {
+        expect(changeEmailSchema.safeParse({ newEmail: '', password: 'x' }).error?.issues[0]?.message).toBe('Enter your new email address.');
     });
 });
