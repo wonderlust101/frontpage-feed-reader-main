@@ -40,16 +40,21 @@ export function perUserRateLimit({ limit, windowMs, message, isFree }: PerUserRa
     if (!isFree)
         return limiter;
 
-    return (req, res, next) => {
-        // Not the library's skipFailedRequests: it also gives the try back to a reader who leaves before the answer, when
-        // the work (an email, a feed fetched) was still done.
-        res.on('finish', () => {
-            if (isFree(res))
-                void store.decrement(currentUser(res).id);
-        });
+    // Not the library's skipFailedRequests: it also gives the try back to a reader who leaves before the answer, when the
+    // work (an email, a feed fetched) was still done.
+    return (req, res, next) =>
+        limiter(req, res, (err?: unknown) => {
+            // Read here, not at the end: another limiter on the route would write its own over it.
+            const windowEnd = req.rateLimit?.resetTime;
 
-        return limiter(req, res, next);
-    };
+            res.on('finish', () => {
+                // An answer that comes after the window that counted it must not free a try in the next one.
+                if (windowEnd && new Date() < windowEnd && isFree(res))
+                    void store.decrement(currentUser(res).id);
+            });
+
+            next(err);
+        });
 }
 
 /**

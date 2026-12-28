@@ -2,8 +2,8 @@
 // the limit, the 429 body and its Retry-After / X-Retry-After, separate counters per user, the window resetting, and
 // which answers are free.
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import express from 'express';
+import { afterAll, afterEach, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
+import express, { type Response as ServerResponse } from 'express';
 import { errorHandler } from '../../src/middleware/error-handler';
 import { perIpRateLimit, perUserRateLimit } from '../../src/middleware/rate-limit';
 import type { AuthSession } from '../../src/modules/auth/auth.types';
@@ -11,11 +11,11 @@ import { startTestServer } from '../helpers/test-server';
 
 const LIMIT = 2;
 const WINDOW_MS = 300;
+const LONG_WINDOW_MS = 60_000;
 
 let server: Awaited<ReturnType<typeof startTestServer>>;
-// Told when a request to /leave arrives, and when its connection is gone.
-let onArrival = () => {};
-let onLeft = () => {};
+// Given the response of a request to /held when it arrives: the route itself never answers.
+let onArrival: (res: ServerResponse) => void = () => {};
 
 beforeAll(async () => {
     const app = express();
@@ -28,21 +28,22 @@ beforeAll(async () => {
         res.sendStatus(204);
     });
 
-    const refundable = perUserRateLimit({ limit: LIMIT, windowMs: 60_000, message: 'Slow down', isFree: (res) => res.statusCode === 409 });
+    const refundable = perUserRateLimit({ limit: LIMIT, windowMs: LONG_WINDOW_MS, message: 'Slow down', isFree: (res) => res.statusCode === 409 });
 
     app.get('/answer/:status', refundable, (req, res) => {
         res.sendStatus(Number(req.params.status));
     });
-    app.get('/leave', refundable, (_req, res) => {
-        res.on('close', () => onLeft());
-        onArrival();
-    });
+    app.get('/held', refundable, (_req, res) => onArrival(res));
     app.get('/per-ip', perIpRateLimit({ limit: LIMIT, windowMs: 60_000, message: 'Too many images' }), (_req, res) => {
         res.sendStatus(204);
     });
     app.use(errorHandler);
 
     server = await startTestServer(app);
+});
+
+afterEach(() => {
+    setSystemTime();
 });
 
 afterAll(async () => {
@@ -108,15 +109,32 @@ describe('perUserRateLimit with free answers', () => {
     test('leaving before the answer still counts: the work may have been done', async () => {
         for (let i = 0; i < LIMIT; i++) {
             const leave = new AbortController();
-            const left = new Promise<void>((resolve) => (onLeft = resolve));
+            const left = new Promise<void>((resolve) => {
+                onArrival = (res) => {
+                    res.on('close', resolve);
+                    leave.abort();
+                };
+            });
 
-            onArrival = () => leave.abort();
-
-            await expect(fetch(`${server.url}/leave`, { headers: { 'X-User': 'niklaus' }, signal: leave.signal })).rejects.toThrow();
+            await expect(fetch(`${server.url}/held`, { headers: { 'X-User': 'niklaus' }, signal: leave.signal })).rejects.toThrow();
             await left;
         }
 
         expect(await answer('niklaus', 204)).toBe(429);
+    });
+
+    test('a request counted in one window and refused in the next gives no try back in the new one', async () => {
+        const arrived = new Promise<ServerResponse>((resolve) => (onArrival = resolve));
+        const held = fetch(`${server.url}/held`, { headers: { 'X-User': 'tony' } });
+        const res = await arrived;
+
+        setSystemTime(new Date(Date.now() + LONG_WINDOW_MS + 1));
+        expect(await answer('tony', 204)).toBe(204);
+
+        res.sendStatus(409);
+        expect((await held).status).toBe(409);
+
+        expect([await answer('tony', 204), await answer('tony', 204)]).toEqual([204, 429]);
     });
 });
 

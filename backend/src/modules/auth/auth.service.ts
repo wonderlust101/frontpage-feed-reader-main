@@ -139,7 +139,8 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
             user: {
                 create: { before: async (user) => checkUser(user) },
                 update: {
-                    // Before the switch: if this fails, the email stays, rather than leaving links that the old inbox can use.
+                    // For a signed-in reader changing their own email: a write without a session cancels nothing. Before the
+                    // switch: if this fails, the email stays, rather than leaving links that the old inbox can use.
                     before: async (changes, ctx) => {
                         const reader = ctx?.context.session?.user;
 
@@ -188,9 +189,19 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                     if (isAPIError(returned) && returned.body?.message === 'Email already in use')
                         throw new APIError('BAD_REQUEST', EMAIL_IN_USE);
 
-                    // The session was read before the change, so this is the old address, and whether it was verified.
-                    if (!isAPIError(returned) && session?.user.emailVerified)
-                        notify(() => emailChangedEmail(session.user, siteUrl, new Date()));
+                    if (!isAPIError(returned) && session) {
+                        // Again, for a link asked for between the first cancel and the switch: it would still set the password.
+                        // The email has changed by now, so a failure here must not say otherwise.
+                        try {
+                            await cancelResetLinks(database, session.user.id);
+                        } catch (err) {
+                            logger.error({ error: describeError(err) }, 'Reset links not cancelled');
+                        }
+
+                        // The session was read before the change, so this is the old address, and whether it was verified.
+                        if (session.user.emailVerified)
+                            notify(() => emailChangedEmail(session.user, siteUrl, new Date()));
+                    }
                 }
 
                 // Better Auth has no callback for an in-app password change. A wrong current password must not send "your

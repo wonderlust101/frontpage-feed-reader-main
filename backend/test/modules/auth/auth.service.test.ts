@@ -796,6 +796,37 @@ describe('changing the email', () => {
         return auth.api.requestPasswordReset({ body: { email, redirectTo: 'http://localhost:3000/reset-password' } });
     }
 
+    // Runs `run` with the database refusing to delete a reset link.
+    async function whileLinksCannotGo<T>(run: () => Promise<T>) {
+        await testDb.db.execute(sql`create function refuse() returns trigger language plpgsql as $$ begin raise exception 'refused'; end $$`);
+        await testDb.db.execute(sql`create trigger refuse_links before delete on verifications for each row when (old.identifier like 'reset-password:%') execute function refuse()`);
+
+        try {
+            return await run();
+        } finally {
+            await testDb.db.execute(sql`drop function refuse cascade`);
+        }
+    }
+
+    // Runs `run` with a reset link stored, token "during-<reader id>", just as an email is written: where one asked for
+    // between the cancel and the switch lands.
+    async function withLinkStoredDuringSwitch<T>(run: () => Promise<T>) {
+        await testDb.db.execute(sql`
+            create function store_link() returns trigger language plpgsql as $$ begin
+                insert into verifications (id, identifier, value, expires_at)
+                values ('during-' || old.id, 'reset-password:during-' || old.id, old.id, '2100-01-01');
+                return new;
+            end $$
+        `);
+        await testDb.db.execute(sql`create trigger store_link before update on users for each row when (new.email <> old.email) execute function store_link()`);
+
+        try {
+            return await run();
+        } finally {
+            await testDb.db.execute(sql`drop function store_link cascade`);
+        }
+    }
+
     function noticesTo(to: string) {
         return sentEmails.filter((email) => email.to === to && email.subject === NOTICE).length;
     }
@@ -837,16 +868,41 @@ describe('changing the email', () => {
 
         const otp = await askForCode(cookie, 'links-stuck-new@example.com');
 
-        await testDb.db.execute(sql`create function refuse() returns trigger language plpgsql as $$ begin raise exception 'refused'; end $$`);
-        await testDb.db.execute(sql`create trigger refuse_links before delete on verifications for each row when (old.identifier like 'reset-password:%') execute function refuse()`);
-
-        try {
-            await expect(post('change-email', cookie, { newEmail: 'links-stuck-new@example.com', otp })).rejects.toBeInstanceOf(DrizzleQueryError);
-        } finally {
-            await testDb.db.execute(sql`drop function refuse cascade`);
-        }
+        await expect(whileLinksCannotGo(() => post('change-email', cookie, { newEmail: 'links-stuck-new@example.com', otp }))).rejects.toBeInstanceOf(DrizzleQueryError);
 
         expect(await readUser(cookie)).toEqual(before);
+    });
+
+    test.each([
+        ['a verified', signUpVerified],
+        ['an unverified', signUp],
+    ])('a reset link stored during the switch no longer works, for %s reader', async (_, signUpReader) => {
+        const id = crypto.randomUUID();
+        const cookie = await signUpReader(`${id}@example.com`);
+        const newEmail = `${id}-new@example.com`;
+        const token = `during-${(await readUser(cookie)).id}`;
+        const otp = await askForCode(cookie, newEmail);
+
+        expect((await withLinkStoredDuringSwitch(() => post('change-email', cookie, { newEmail, otp }))).status).toBe(200);
+        await expect(auth.api.resetPassword({ body: { token, newPassword: NEW_PASSWORD } })).rejects.toMatchObject({ body: { code: 'INVALID_TOKEN' } });
+    });
+
+    test('when that link can’t be cancelled, the change still answers success and the old address still hears', async () => {
+        const cookie = await signUpVerified('link-stays@example.com');
+        const newEmail = 'link-stays-new@example.com';
+        const otp = await askForCode(cookie, newEmail);
+        const logged = spyOn(logger, 'error');
+
+        try {
+            const answer = await whileLinksCannotGo(() => withLinkStoredDuringSwitch(() => post('change-email', cookie, { newEmail, otp })));
+
+            expect(answer).toEqual({ status: 200, code: undefined });
+            expect(noticesTo('link-stays@example.com')).toBe(1);
+            expect(logged).toHaveBeenCalledWith({ error: expect.stringContaining('PostgresError') }, 'Reset links not cancelled');
+            expect(JSON.stringify(logged.mock.calls)).not.toContain('link-stays');
+        } finally {
+            logged.mockRestore();
+        }
     });
 
     test('the old address hears about it, once, only if it was verified', async () => {
