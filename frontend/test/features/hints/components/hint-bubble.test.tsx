@@ -14,7 +14,6 @@ withDom();
 
 const CONTROL = new DOMRect(700, 300, 40, 40);
 
-const { getBoundingClientRect, scrollIntoView, animate } = HTMLElement.prototype;
 const offsets = ['offsetWidth', 'offsetHeight'].map((name) => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)] as const);
 
 let isInSight: boolean;
@@ -77,7 +76,8 @@ beforeEach(() => {
 
 afterEach(() => {
     Reflect.deleteProperty(document, 'elementsFromPoint');
-    Object.assign(HTMLElement.prototype, { getBoundingClientRect, scrollIntoView, animate });
+    // The real ones sit further up the chain: putting them back here would hide what another test sets there.
+    ['getBoundingClientRect', 'scrollIntoView', 'animate', 'getAnimations'].forEach((name) => Reflect.deleteProperty(HTMLElement.prototype, name));
     offsets.forEach(([name, own]) => (own ? Object.defineProperty(HTMLElement.prototype, name, own) : Reflect.deleteProperty(HTMLElement.prototype, name)));
     resetMedia();
 });
