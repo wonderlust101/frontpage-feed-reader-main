@@ -122,7 +122,7 @@ describe('the counts a picture shows', () => {
         const toolbars = [...container.querySelectorAll('.landing-toolbar')].map((toolbar) => toolbar.textContent.match(/Mark (\d+) as Read/)?.[1]);
 
         expect(inSidebar).toEqual([
-            ['All Items', 7],
+            ['Front Page', 7],
             ['News', 3], ['Nearby Ledger', 3],
             ['Cooking', 2], ['Sunday Skillet', 1], ['Cranky Loaf', 1],
             ['Football', 2], ['Half Time', 1], ['Tap-In and Tea', 1],

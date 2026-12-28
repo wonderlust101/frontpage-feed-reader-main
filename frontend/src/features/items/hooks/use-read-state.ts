@@ -9,6 +9,7 @@ import { useRef } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import type { Method, RequestFailure, RequestResult } from '@/lib/api/browser';
 import { failureMessage } from '@/lib/failure-message';
+import { inList } from '@/lib/home-name';
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_ONLY, ITEMS_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/hooks/use-list-write';
@@ -126,7 +127,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         if (failure) {
             // Which rows were unread before isn't kept: the lists are read again.
             void reloadList(client, ITEMS_KEY);
-            showFailure('Couldn’t mark as read', `Everything in ${name}`, failure, () => void markAllRead(scope, name, refocus, marking));
+            showFailure('Couldn’t mark as read', `Everything ${inList(name)}`, failure, () => void markAllRead(scope, name, refocus, marking));
 
             return false;
         }

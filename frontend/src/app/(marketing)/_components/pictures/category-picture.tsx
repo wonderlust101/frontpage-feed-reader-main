@@ -6,6 +6,7 @@ import { FieldDot, NavRow } from '@/components/app-shell/nav-row';
 import { CategorySticker } from '@/components/ui/category-sticker';
 import { FeedTile, feedInitial } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
+import { HOME_NAME } from '@/lib/home-name';
 import { READER_HOME } from '@/lib/routes';
 import { ALL_UNREAD, SAMPLE_CATEGORY_ROWS, SAMPLE_FIELDS, sampleArticles, UNREAD, type SampleArticleId, type SampleCategory } from '../../_data/sample-front-page';
 import { useScene } from '../../_hooks/use-scene';
@@ -66,14 +67,14 @@ export function CategoryPicture() {
 }
 
 // The sidebar's counts at a step: a feed's articles count once it has landed (the step after the start's is the first's).
-export function unreadAt(step: number | null): Record<SampleCategory | 'All Items', number> {
+export function unreadAt(step: number | null): Record<SampleCategory | typeof HOME_NAME, number> {
     if (step === null)
-        return { 'All Items': ALL_UNREAD, ...UNREAD };
+        return { [HOME_NAME]: ALL_UNREAD, ...UNREAD };
 
     const landed = LOOSE_FEEDS.slice(0, Math.max(0, step - 1));
     const inCategory = (category: SampleCategory) => sum(landed.filter((feed) => feed.category === category));
 
-    return { 'All Items': sum(landed), News: inCategory('News'), Cooking: inCategory('Cooking'), Football: inCategory('Football') };
+    return { [HOME_NAME]: sum(landed), News: inCategory('News'), Cooking: inCategory('Cooking'), Football: inCategory('Football') };
 }
 
 function sum(feeds: LooseFeed[]): number {
@@ -102,12 +103,12 @@ function CategoryRows({ step, isOpen }: { step: number | null; isOpen: boolean }
                     <NavRow
                         href={READER_HOME}
                         label={row.name}
-                        lead={row.name === 'All Items' ? <Icon name="all-items" /> : <FieldDot color={row.field} />}
+                        lead={row.name === HOME_NAME ? <Icon name="all-items" /> : <FieldDot color={row.field} />}
                         color={row.field}
                         isCurrent={isOpen && row.name === 'Cooking'}
                         count={unread[row.name]}
                     />
-                    {row.name !== 'All Items' && <FeedRows feeds={LOOSE_FEEDS.filter((feed) => feed.category === row.name)} color={row.field} />}
+                    {row.name !== HOME_NAME && <FeedRows feeds={LOOSE_FEEDS.filter((feed) => feed.category === row.name)} color={row.field} />}
                 </li>
             ))}
         </ul>

@@ -3,6 +3,7 @@
 
 import type { Route } from 'next';
 import Link from 'next/link';
+import { HOME_NAME } from '@/lib/home-name';
 import { FeedSticker } from './feed-sticker';
 import { Icon, type IconName } from './icon';
 
@@ -49,7 +50,7 @@ export function Trail({ home, category, feed, landmark = true, parentOnlyOnPhone
     );
 
     // The page one step up: a feed's category, or All Items.
-    const parent = feed && category?.href ? { href: category.href, lead: dot, name: category.name } : { href: home, lead: <Icon name="all-items" size="inline" />, name: 'All Items' };
+    const parent = feed && category?.href ? { href: category.href, lead: dot, name: category.name } : { href: home, lead: <Icon name="all-items" size="inline" />, name: HOME_NAME };
 
     return (
         <Wrapper aria-label={landmark ? 'Breadcrumb' : undefined} className="min-w-0 text-ui">
@@ -64,7 +65,7 @@ export function Trail({ home, category, feed, landmark = true, parentOnlyOnPhone
                 <li>
                     <Link href={home} className={LINK}>
                         <Icon name="all-items" size="inline" />
-                        All Items
+                        {HOME_NAME}
                     </Link>
                 </li>
                 {category && (

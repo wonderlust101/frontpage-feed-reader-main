@@ -63,8 +63,8 @@ describe('MissingPage', () => {
         expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('This Feed Isn’t Here');
         expect(screen.getByText('Missing')).toBeTruthy();
         expect(screen.getByText('The link may be old, or a typo snuck in.')).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'Go to All Items' }).getAttribute('href')).toBe('/all');
-        expect(await screen.findByText('Newest in All Items')).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Go to Front Page' }).getAttribute('href')).toBe('/all');
+        expect(await screen.findByText('Newest on Front Page')).toBeTruthy();
         expect(screen.getByRole('link', { name: /Newest one/ }).getAttribute('href')).toBe('/all/n1');
         // The outline and its stickers are decoration.
         expect(container.querySelector('svg')?.closest('[aria-hidden="true"]')).toBeTruthy();

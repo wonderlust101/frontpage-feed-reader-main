@@ -105,7 +105,7 @@ describe('GuestListPage', () => {
         const timers = spyOn(globalThis, 'setInterval');
 
         answerCounts();
-        await show(guestPage({ scope: { kind: 'all' }, title: 'All Items' }));
+        await show(guestPage({ scope: { kind: 'all' }, title: 'Front Page' }));
 
         expect(timers.mock.calls.filter(([, ms]) => ms === ARTICLE_CHECK_MS)).toHaveLength(0);
         timers.mockRestore();
@@ -113,7 +113,7 @@ describe('GuestListPage', () => {
 
     // The server's HTML is the list's skeleton (day headings need the visitor's clock), already in the cookie's layout.
     test('the server draws the page in its layout from the cookie', () => {
-        const html = renderToString(guestPage({ scope: { kind: 'all' }, title: 'All Items' }, 'all:c'));
+        const html = renderToString(guestPage({ scope: { kind: 'all' }, title: 'Front Page' }, 'all:c'));
 
         expect(html).toContain('data-layout="cards"');
     });
@@ -146,7 +146,7 @@ describe('GuestListPage', () => {
         answerCounts();
         await show(guestPage({ scope: WORLD_NEWS }));
 
-        expect(menuItems('World News')).toEqual(['Change Color', 'Listfrom All Items', 'Media', 'Cards', 'Create an Account']);
+        expect(menuItems('World News')).toEqual(['Change Color', 'Listfrom Front Page', 'Media', 'Cards', 'Create an Account']);
     });
 
     // A menu item, so the arrows reach it; the note describes it, and its width is the menu's own (it never widens it).

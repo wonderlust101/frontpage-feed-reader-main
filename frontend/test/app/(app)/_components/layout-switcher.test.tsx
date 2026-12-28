@@ -102,11 +102,11 @@ describe('LayoutSwitcher', () => {
     test('a layout the page takes from its parent names the parent', () => {
         show({ allItems: 'cards' });
 
-        const group = screen.getByRole('radiogroup', { name: 'Layout', description: 'Uses All Items’ layout (Cards)' });
+        const group = screen.getByRole('radiogroup', { name: 'Layout', description: 'Uses Front Page’s layout (Cards)' });
 
-        expect(group.getAttribute('title')).toBe('Uses All Items’ layout (Cards)');
+        expect(group.getAttribute('title')).toBe('Uses Front Page’s layout (Cards)');
         expect(checked()).toEqual(['Cards']);
-        expect(screen.getByText('from All Items').getAttribute('aria-hidden')).toBe('true');
+        expect(screen.getByText('from Front Page').getAttribute('aria-hidden')).toBe('true');
     });
 
     test('a page with its own layout names no parent beside the switcher', () => {
@@ -146,7 +146,7 @@ describe('LayoutSwitcher', () => {
         expect(checked()).toEqual(['Cards']);
         expect(screen.getByRole('radiogroup', { name: 'Layout' }).getAttribute('title')).toBe('Photos layout: Cards');
         // The line beside the group says what happened, in place of "from All Items".
-        expect(screen.queryByText('from All Items')).toBeNull();
+        expect(screen.queryByText('from Front Page')).toBeNull();
         expect(screen.getByText('Kept for this page').getAttribute('aria-hidden')).toBe('true');
     });
 

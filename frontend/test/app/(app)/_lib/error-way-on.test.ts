@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'bun:test';
 import { errorKind, errorWayOn, type ErrorWayOn } from '../../../../src/app/(app)/_lib/error-way-on';
 
-const ALL_ITEMS = { kind: 'page', href: '/all', label: 'Go to All Items' } satisfies ErrorWayOn;
+const ALL_ITEMS = { kind: 'page', href: '/all', label: 'Go to Front Page' } satisfies ErrorWayOn;
 
 describe('errorWayOn', () => {
     test('All Items has no way on: Try again stands alone', () => {

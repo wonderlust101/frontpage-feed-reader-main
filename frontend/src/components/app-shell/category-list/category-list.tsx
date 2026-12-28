@@ -6,6 +6,7 @@
 import type { Route } from 'next';
 import { Fragment, use, useId, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
+import { HOME_NAME } from '@/lib/home-name';
 import { useRowMotion } from '@/lib/hooks/use-row-motion';
 import { ArrangeKitContext, rowKey, type Arrange, type RowGroup } from '../arrange/arrange-kit';
 import { BuiltInRow, EmptyPinned, GROUP_LABEL, GroupRow, Zone, type RowContext } from './category-list-rows';
@@ -164,7 +165,7 @@ export function CategoryList(props: CategoryListProps) {
                     <li>
                         <NavRow
                             href={homeHref}
-                            label="All Items"
+                            label={HOME_NAME}
                             lead={<Icon name="all-items" size="text" className="-mx-px" />}
                             count={homeCount}
                             isCountLost={isCountLost}

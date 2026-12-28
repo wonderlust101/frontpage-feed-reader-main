@@ -1,6 +1,7 @@
 // "Marked as read" after marking everything in a list, with Undo: one wording for the reader and the guest.
 
 import type { NewToast } from '@/components/feedback/toast-queue';
+import { inList } from '@/lib/home-name';
 
 // Withdrawn as one when Undo runs.
 export const MARKED_GROUP = 'marked-read';
@@ -9,9 +10,9 @@ export const MARKED_GROUP = 'marked-read';
 // many the button said, where it did; the counts can't tell, as more may have arrived since they were read.
 export function whatWasMarked(name: string, left: number, marking?: number | null): string {
     if (left === 0)
-        return `Everything in ${name}`;
+        return `Everything ${inList(name)}`;
 
-    return marking ? `${marking.toLocaleString()} ${marking === 1 ? 'article' : 'articles'} in ${name}` : `Articles shown in ${name}`;
+    return marking ? `${marking.toLocaleString()} ${marking === 1 ? 'article' : 'articles'} ${inList(name)}` : `Articles shown ${inList(name)}`;
 }
 
 // `what`: what was marked. `onUndo`: null when the change was too big to undo.

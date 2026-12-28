@@ -20,6 +20,7 @@ import { GUEST_CATEGORIES } from '@/features/categories/guest-categories';
 import { parseSidebarSort, SIDEBAR_SORT_COOKIE } from '@/features/categories/sidebar-sort';
 import { readPreferences } from '@/features/preferences/preferences-server';
 import { readSubscriptions } from '@/features/subscriptions/subscriptions-server';
+import { HOME_KEYWORDS, HOME_NAME } from '@/lib/home-name';
 import { READER_HOME, readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
 import { GuestShell } from './_components/guest-shell';
 import { ReaderAccountMenu } from './_components/reader-account-menu';
@@ -29,7 +30,7 @@ import { ShellFallback } from './_components/shell-fallback';
 // Neither visitor's pages are for search engines.
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-const GUEST_SECTIONS = [{ href: READER_HOME, label: 'Feed', icon: 'all-items' }] satisfies ShellView[];
+const GUEST_SECTIONS = [{ href: READER_HOME, label: HOME_NAME, icon: 'all-items', keywords: HOME_KEYWORDS }] satisfies ShellView[];
 
 const GUEST_SOURCES = GUEST_CATEGORIES.flatMap((category) => {
     const href = readerCategoryHref(category.id);
