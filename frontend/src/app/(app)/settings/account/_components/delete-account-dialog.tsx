@@ -29,6 +29,7 @@ import { EmailText } from '../../_components/email-text';
 import { InitialsDecal } from '../../_components/initials-decal';
 import { useHasLeft } from '../_hooks/use-has-left';
 import { BusyLabel } from './busy-label';
+import { FarewellCard, FarewellHand } from './farewell';
 
 type DeleteAccountValues = z.infer<typeof deleteAccountSchema>;
 
@@ -42,12 +43,19 @@ interface DeleteAccountDialogProps {
 
 const NOTHING_DELETED = 'Nothing was deleted.';
 const WRONG_PASSWORD = 'That’s not your password. Try again.';
+const UNHEARD = 'We didn’t hear back';
+
+// Go to Homepage lands where Delete Account was: a press this soon after was meant for that one, and would skip the goodbye.
+const EARLY_PRESS_MS = 600;
 
 export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const cancelRef = useRef<HTMLButtonElement>(null);
     const askRef = useRef<HTMLFormElement>(null);
     const doneRef = useRef<HTMLHeadingElement>(null);
+    const doneAtRef = useRef(0);
+    // The hold of a try that got no answer: the account may be gone, and the next try finds out.
+    const unheardRef = useRef<(() => void) | null>(null);
     const askId = useId();
     const whyId = useId();
     const doneId = useId();
@@ -76,6 +84,10 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
         dialog?.showModal();
         cancelRef.current?.focus();
 
+        // Focus scrolls a dialog taller than the screen (large text, a small phone) down past its title.
+        if (dialog)
+            dialog.scrollTop = 0;
+
         return () => dialog?.close();
     }, []);
 
@@ -95,6 +107,7 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
             return;
 
         doneRef.current?.focus();
+        doneAtRef.current = performance.now();
 
         if (askRef.current)
             void clearQuestion(askRef.current);
@@ -103,11 +116,16 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
     }, [isDeleted]);
 
     async function deleteAccount(values: DeleteAccountValues) {
+        const wasUnheard = unheardRef.current !== null;
         // From here, not from the answer: the account can be gone, and the lists signed out, before that arrives.
-        const letSessionEnd = holdEndingSession(client);
+        const letSessionEnd = unheardRef.current ?? holdEndingSession(client);
+
+        unheardRef.current = null;
+
         const { failure } = await authRequest((fetchOptions) => authClient.deleteUser(values, fetchOptions), user.id);
 
-        if (!failure) {
+        // Signed out after a try that got no answer: that one deleted the account.
+        if (!failure || (wasUnheard && failure.status === 401)) {
             // On a shared computer, the next person would find this reader's email filled in at sign-in.
             takeSignInEmail();
             forgetPendingEmail();
@@ -121,7 +139,13 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
             return;
         }
 
-        letSessionEnd();
+        // With no answer, or a proxy's 502 or 504 in its place, the account may be gone, so nothing is promised.
+        const isUnheard = [0, 502, 504].includes(failure.status);
+
+        if (isUnheard && !hasLeft())
+            unheardRef.current = letSessionEnd;
+        else
+            letSessionEnd();
 
         if (failure.status === 401) {
             endSession();
@@ -129,19 +153,36 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
             return;
         }
 
+        if (isUnheard) {
+            tellUnheard(failure.offline ? authErrorMessage(failure) : null);
+
+            return;
+        }
+
         const isWrongPassword = failure.code === 'INVALID_PASSWORD' || failure.code === 'PASSWORD_TOO_LONG';
         const message = isWrongPassword ? WRONG_PASSWORD : authErrorMessage(failure);
-        // With no answer, or a proxy's 502 or 504 in its place, the account may be gone, so nothing is promised.
-        const isKept = !isWrongPassword && ![0, 502, 504].includes(failure.status);
 
         if (hasLeft()) {
-            show({ tone: 'error', lead: 'Couldn’t delete your account', message: isKept ? `${NOTHING_DELETED} ${message}` : message });
+            show({ tone: 'error', lead: 'Couldn’t delete your account', message: isWrongPassword ? message : `${NOTHING_DELETED} ${message}` });
         } else if (isWrongPassword) {
             resetField('password');
             setError('password', { message }, { shouldFocus: true });
         } else {
-            setError('root', { type: isKept ? 'kept' : 'unknown', message });
+            setError('root', { type: 'kept', message });
         }
+    }
+
+    // `offline`: the line for a browser that knows why.
+    function tellUnheard(offline: string | null) {
+        if (hasLeft())
+            show({ tone: 'error', lead: UNHEARD, message: offline ?? 'Your account may already be deleted. Try again to check.' });
+        else
+            setError('root', { type: 'unheard', message: offline ?? `${UNHEARD}, so your account may already be deleted. Try again to check.` });
+    }
+
+    function goHome() {
+        if (performance.now() - doneAtRef.current >= EARLY_PRESS_MS)
+            loadPage('/');
     }
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -157,14 +198,20 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
             event.preventDefault();
 
         if (phase === 'deleted')
-            loadPage('/');
+            goHome();
     }
 
     async function finishClosing(dialog: HTMLDialogElement) {
         await motionEnd(dialog);
 
         // Open: React's development mode closes and reopens it as it mounts. Off the page: the row opened a new one.
-        if (!dialog.open && dialog.isConnected)
+        if (dialog.open)
+            return;
+
+        unheardRef.current?.();
+        unheardRef.current = null;
+
+        if (dialog.isConnected)
             onClosed();
     }
 
@@ -195,6 +242,7 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
                                 <InitialsDecal initials={initials} />
                             </span>
                         </span>
+                        {isDeleted && <FarewellHand />}
                     </span>
                     <div inert={isDeleted} className="delete-account-name">
                         <p className="type-title font-bold">{user.name}</p>
@@ -211,12 +259,15 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
                         </h2>
                         <div className="mt-3 grid grid-cols-[minmax(0,1fr)] text-ui">
                             <p id={whyId} className="delete-account-why col-start-1 row-start-1 text-ink-2">
-                                We’ll delete your name, email, feeds and categories, and forget what you’ve read. <span className="inline-block">You can’t undo this.</span>
+                                We’ll delete your name, email, feeds and categories, and forget what you’ve read. <span className="inline-block font-semibold">You can’t undo this.</span>
                             </p>
                             {/* Keyed by its try: the same words twice running are read out again. */}
                             {errors.root && (
                                 <p key={attempt} role="alert" className="delete-account-failed col-start-1 row-start-1 flex items-start gap-[0.4rem] text-error">
-                                    <Icon name="error" size="inline" className="mt-[0.2em]" />
+                                    {/* Grows with large text, beside the first line. */}
+                                    <span className="flex h-lh items-center">
+                                        <Icon name="error" size="inline" className="size-[max(1rem,0.94em)]!" />
+                                    </span>
                                     <span>
                                         {errors.root.type === 'kept' && <strong>{NOTHING_DELETED} </strong>}
                                         {errors.root.message}
@@ -269,10 +320,11 @@ export function DeleteAccountDialog({ user, onClosed }: DeleteAccountDialogProps
                                 Your Account Was Deleted
                             </h2>
                             <p className="mt-3 text-ui text-ink-2">
-                                Your feeds and categories are gone too, and we’ve forgotten what you read. Thanks for reading with us.
+                                Your feeds and categories are gone too, and we’ve forgotten what you read.
                             </p>
+                            <FarewellCard />
                             <div className={`mt-auto ${ACTION_ROW}`}>
-                                <Button className={ACTION_BUTTON} onClick={() => loadPage('/')}>
+                                <Button className={ACTION_BUTTON} onClick={goHome}>
                                     Go to Homepage
                                 </Button>
                             </div>

@@ -7,7 +7,7 @@ import { renderAccountPage, row } from '../../../../../helpers/account-page';
 import { stubApi } from '../../../../../helpers/api';
 import { fullLoads, trackNavigations } from '../../../../../helpers/navigation';
 import { act, fireEvent, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { readPendingEmail, readSignInEmail, rememberPendingEmail, rememberSignInEmail } from '../../../../../../src/features/auth/email-storage';
 import { isVerifyDismissedInBrowser, verifyDismissedCookie } from '../../../../../../src/features/auth/verify-dismissed';
 import { apiQuery } from '../../../../../../src/lib/api/browser';
@@ -28,10 +28,10 @@ const noAnswer = () => Promise.reject(new TypeError('Failed to fetch'));
 
 const TYPED = 'analytical-engine';
 const HICCUP = 'Nothing was deleted. That’s a hiccup on our side. Try again in a moment.';
-// After a 502 or 504 nobody knows.
-const HICCUP_ONLY = 'That’s a hiccup on our side. Try again in a moment.';
 const NOT_YOURS = 'That’s not your password. Try again.';
-const UNREACHABLE = 'Frontpage isn’t answering right now. Try again in a few minutes.';
+// No answer, or a proxy's 502 or 504 in its place: nobody knows.
+const UNHEARD = 'We didn’t hear back, so your account may already be deleted. Try again to check.';
+const SIGNED_OUT: Answer = { data: null, error: { status: 401 } };
 
 const originalGetAnimations = HTMLElement.prototype.getAnimations;
 
@@ -241,9 +241,9 @@ describe('failing', () => {
     test.each<[string, Answer | typeof noAnswer, string]>([
         ['too many tries', { data: null, error: { status: 429 }, wait: 240 }, 'Nothing was deleted. That’s a lot of tries in a row. Try again in 4 minutes.'],
         ['a server error', BROKEN, HICCUP],
-        ['a proxy’s 502', { data: null, error: { status: 502 } }, HICCUP_ONLY],
-        ['a proxy’s 504', { data: null, error: { status: 504 } }, HICCUP_ONLY],
-        ['no answer', noAnswer, UNREACHABLE],
+        ['a proxy’s 502', { data: null, error: { status: 502 } }, UNHEARD],
+        ['a proxy’s 504', { data: null, error: { status: 504 } }, UNHEARD],
+        ['no answer', noAnswer, UNHEARD],
     ])('%s says so in the sentence’s place, and the password stays', async (_, answer, message) => {
         authServer.answer = answer;
         openDialog();
@@ -296,10 +296,9 @@ describe('failing', () => {
         expect(dialog().dataset.failed).toBeUndefined();
     });
 
-    test.each<[string, Answer | typeof noAnswer, string]>([
+    test.each([
         ['a wrong password', WRONG, NOT_YOURS],
         ['a server error', BROKEN, HICCUP],
-        ['no answer', noAnswer, UNREACHABLE],
     ])('after %s, a list that answers 401 leaves the page again', async (_, answer, message) => {
         authServer.answer = answer;
 
@@ -326,7 +325,7 @@ describe('failing', () => {
     });
 
     test('an ended session leaves for the guest page', async () => {
-        authServer.answer = { data: null, error: { status: 401 } };
+        authServer.answer = SIGNED_OUT;
         openDialog();
         submit();
 
@@ -335,7 +334,75 @@ describe('failing', () => {
     });
 });
 
+describe('a try with no answer', () => {
+    async function tryUnheard() {
+        authServer.answer = noAnswer;
+
+        const page = openDialog();
+
+        submit();
+        await waitFor(() => expect(alerts()).toEqual([UNHEARD]));
+
+        return page;
+    }
+
+    test('signed out on the next try, the account is gone: it says so, and leaves no trace of the reader', async () => {
+        leaveTraces();
+        await tryUnheard();
+        authServer.answer = SIGNED_OUT;
+        fireEvent.submit(field().form!);
+
+        expect(await doneTitle()).toBeTruthy();
+        await waitFor(() => expect(traces()).toEqual([null, null, false]));
+        expect(fullLoads).toEqual([]);
+    });
+
+    test('a list that answers 401 meanwhile doesn’t take the page away before that try', async () => {
+        const page = await tryUnheard();
+
+        await readSignedOut(page);
+
+        expect(fullLoads).toEqual([]);
+        expect(alerts()).toEqual([UNHEARD]);
+    });
+
+    test('once cancelled, a list that answers 401 leaves the page again', async () => {
+        const page = await tryUnheard();
+
+        fireEvent.click(cancelButton());
+        await waitFor(() => expect(document.querySelectorAll('dialog.delete-account')).toHaveLength(0));
+        await readSignedOut(page);
+
+        expect(fullLoads).toEqual(['/signed-out?next=%2Fall']);
+    });
+
+    test('an answer in between settles it: signed out after a wrong password is only signed out', async () => {
+        await tryUnheard();
+        authServer.answer = WRONG;
+        fireEvent.submit(field().form!);
+        await waitFor(() => expect(alerts()).toEqual([NOT_YOURS]));
+        authServer.answer = SIGNED_OUT;
+        submit();
+
+        await waitFor(() => expect(fullLoads).toEqual(['/signed-out?next=%2Fall']));
+        expect(dialog().dataset.phase).not.toBe('deleted');
+    });
+});
+
 describe('deleted', () => {
+    // The clock the dialog reads: a press in the first moment doesn't count.
+    let now = 0;
+    let clock: ReturnType<typeof spyOn>;
+
+    beforeEach(() => {
+        now = 5_000;
+        clock = spyOn(performance, 'now').mockImplementation(() => now);
+    });
+
+    afterEach(() => clock.mockRestore());
+
+    const homeButton = () => inside().getByRole('button', { name: 'Go to Homepage' });
+
     async function deleteIt() {
         const page = openDialog();
 
@@ -355,8 +422,9 @@ describe('deleted', () => {
         expect(dialog().dataset.phase).toBe('deleted');
         expect(document.getElementById(dialog().getAttribute('aria-labelledby')!)?.textContent).toBe('Your Account Was Deleted');
         expect(inside().getByText(/^Your feeds and categories/).textContent).toBe(
-            'Your feeds and categories are gone too, and we’ve forgotten what you read. Thanks for reading with us.',
+            'Your feeds and categories are gone too, and we’ve forgotten what you read.',
         );
+        expect(dialog().querySelector('.farewell-card')?.textContent).toBe('Happy Reading, Wherever You GoThanks for reading with us.');
         expect(field().value).toBe('');
         expect(field().closest('[inert]') !== null).toBe(true);
         expect(inside().getByText('Ada Lovelace').closest('[inert]') !== null).toBe(true);
@@ -383,15 +451,38 @@ describe('deleted', () => {
         expect([field().value, stopped]).toEqual(['', 1]);
     });
 
+    test('its drawings say nothing to a screen reader', async () => {
+        await deleteIt();
+
+        const drawings = [...dialog().querySelectorAll('svg')].filter((drawing) => drawing.closest('.farewell-hand, .farewell-signed'));
+
+        expect(drawings).toHaveLength(4);
+        expect(drawings.every((drawing) => drawing.closest('[aria-hidden="true"]') !== null)).toBe(true);
+    });
+
+    test('a press meant for Delete Account, which stood there, doesn’t skip it', async () => {
+        await deleteIt();
+        now += 599;
+        fireEvent.click(homeButton());
+        expect(pressEscape()).toBe(false);
+        expect(fullLoads).toEqual([]);
+
+        now += 1;
+        fireEvent.click(homeButton());
+        expect(fullLoads).toEqual(['/']);
+    });
+
     test('Go to Homepage loads the homepage afresh', async () => {
         await deleteIt();
-        fireEvent.click(inside().getByRole('button', { name: 'Go to Homepage' }));
+        now += 600;
+        fireEvent.click(homeButton());
 
         expect(fullLoads).toEqual(['/']);
     });
 
     test('Escape does too, and the dialog stays until it has', async () => {
         await deleteIt();
+        now += 600;
 
         expect(pressEscape()).toBe(false);
         expect(dialog().open).toBe(true);
@@ -453,15 +544,15 @@ describe('the page left while deleting', () => {
     });
 
     test.each([
-        ['a server error', BROKEN, HICCUP],
-        ['a wrong password', WRONG, NOT_YOURS],
-        ['no answer', { data: null, error: { status: 0 } }, UNREACHABLE],
-    ])('%s is told in a toast', async (_, failure, message) => {
+        ['a server error', BROKEN, `Couldn’t delete your account. ${HICCUP}`],
+        ['a wrong password', WRONG, `Couldn’t delete your account. ${NOT_YOURS}`],
+        ['no answer', { data: null, error: { status: 0 } }, 'We didn’t hear back. Your account may already be deleted. Try again to check.'],
+    ])('%s is told in a toast', async (_, failure, told) => {
         const { page, answer } = await leaveWhileDeleting();
 
         await answer(failure);
 
-        await waitFor(() => expect(page.toast.shown).toBe(`error: Couldn’t delete your account. ${message}`));
+        await waitFor(() => expect(page.toast.shown).toBe(`error: ${told}`));
         expect(fullLoads).toEqual([]);
     });
 });
