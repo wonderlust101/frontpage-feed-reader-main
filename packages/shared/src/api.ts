@@ -1,6 +1,7 @@
 // API response shapes and limits: the contract between backend and frontend, imported from "@frontpage/shared". Request
 // bodies are Zod schemas in requests.ts. Dates are ISO 8601 UTC strings (or null); only `contentHtml` is HTML.
 
+import type { MoodId } from './catalogue';
 import type { CategoriesUndo, ReadUndo, SubscriptionUndo } from './requests';
 
 export type DbStatus = 'connected' | 'error';
@@ -442,4 +443,39 @@ export interface GuestFeedSummary {
 
 export interface GuestFeedListResponse {
     feeds: GuestFeedSummary[];
+}
+
+// A catalogue feed's article as Discover and the welcome show it; an ItemSummary with less.
+export interface DiscoverStory {
+    shortId: string;
+    title: string;
+    summary: string;
+    // Our signed thumbnail link, or null.
+    imageUrl: string | null;
+    url: string | null;
+    sortAt: string;
+    // Nothing to read here: it opens `url`.
+    isLinkOnly: boolean;
+}
+
+export interface DiscoverFeed extends GuestFeedSummary {
+    // Over 100 articles a day, averaged over 7 days.
+    isBusy: boolean;
+    // The one a card shows, from its newest 6: with a photo and a summary, else with a summary, else the newest.
+    featured: DiscoverStory | null;
+    // The newest 3, newest first, with an empty `summary`.
+    newest: DiscoverStory[];
+}
+
+// `feeds` go by rank, the best first; a failing feed is left out, so `isFailing` is always false here.
+export interface DiscoverCategory {
+    id: string;
+    mood: MoodId;
+    name: string;
+    color: CategoryColor;
+    feeds: DiscoverFeed[];
+}
+
+export interface DiscoverResponse {
+    categories: DiscoverCategory[];
 }

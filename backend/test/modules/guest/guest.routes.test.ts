@@ -1,8 +1,8 @@
 // /api/guest over HTTP: public, same answer signed in or out, and its cache and robots headers.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
-import { slugify, type GuestFeedListResponse, type ItemCountsResponse, type ItemListResponse, type ItemResponse } from '@frontpage/shared';
+import { eq, sql } from 'drizzle-orm';
+import { slugify, type DiscoverResponse, type GuestFeedListResponse, type ItemCountsResponse, type ItemListResponse, type ItemResponse } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
 import { feedIdByUrl, newGuestItem } from '../../helpers/guest-seed';
@@ -120,6 +120,7 @@ describe('the guest rate limit', () => {
         expect(last.status).toBe(429);
         expect(last.headers.get('x-robots-tag')).toBe('noindex');
         expect(last.headers.get('cache-control')).toBe('no-store');
+        expect((await fetch(`${limited.url}/api/guest/discover`)).status).toBe(429);
     });
 });
 
@@ -316,5 +317,37 @@ describe('/api/guest/feeds', () => {
         const body = (await (await feedsRes()).json()) as GuestFeedListResponse;
 
         expect(body.feeds.map((feed) => feed.id)).not.toContain(other[0]!.id);
+    });
+});
+
+describe('/api/guest/discover', () => {
+    test('sends every category with public cache and noindex, same signed in or out', async () => {
+        const res = await fetch(`${server.url}/api/guest/discover`);
+        const body = (await res.json()) as DiscoverResponse;
+        const signedIn = await (await signUp(server.url)).get('/api/guest/discover');
+
+        expect(res.status).toBe(200);
+        expect(res.headers.get('cache-control')).toBe('public, s-maxage=300, stale-while-revalidate=600');
+        expect(res.headers.get('x-robots-tag')).toBe('noindex');
+        expect(res.headers.get('set-cookie')).toBeNull();
+        expect(body.categories.map((category) => category.id)).toEqual(CATALOGUE.map((category) => category.id));
+        expect(signedIn.status).toBe(200);
+        expect(signedIn.headers.get('set-cookie')).toBeNull();
+        expect(await signedIn.json()).toEqual(body);
+    });
+
+    test('an error is never cached', async () => {
+        const broken = await startTestApp();
+
+        try {
+            await broken.db.execute(sql`alter table starter_feeds rename to gone`);
+
+            const res = await fetch(`${broken.url}/api/guest/discover`);
+
+            expect(res.status).toBe(500);
+            expect(res.headers.get('cache-control')).toBe('no-store');
+        } finally {
+            await broken.close();
+        }
     });
 });
