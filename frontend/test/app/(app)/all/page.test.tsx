@@ -26,7 +26,8 @@ const { GuestListPage } = await import('../../../../src/app/(app)/_components/gu
 type ListPage = ReactElement<ListPageProps>;
 
 // Inside the <ViewTransition> that the small front page grows into.
-const renderPageBody = (page: ReactElement) => renderBody((page as ReactElement<{ children: ReactElement }>).props.children);
+const frameOf = (page: ReactElement) => (page as ReactElement<{ children: ReactElement<{ children: ReactElement[] }> }>).props.children;
+const renderPageBody = (page: ReactElement) => renderBody(frameOf(page));
 
 const PAGE = { items: [], nextCursor: null, asOf: '2026-12-18T15:00:00.000Z', hasPictures: null };
 
@@ -35,7 +36,7 @@ afterEach(() => {
 });
 
 test('has the section tabs first, outside what waits for the visitor', () => {
-    expect(AllItemsPage().props.children[0].type).toBe(SectionSwitch);
+    expect(frameOf(AllItemsPage()).props.children[0]?.type).toBe(SectionSwitch);
 });
 
 describe('All Items page, for a guest', () => {
