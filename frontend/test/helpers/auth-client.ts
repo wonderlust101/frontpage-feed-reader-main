@@ -6,7 +6,7 @@ import { mock } from 'bun:test';
 // `wait`: the seconds a 429 asks for, in the header the API sends.
 interface AuthAnswer { data: unknown; error: { status: number; code?: string } | null; wait?: number }
 
-interface FetchOptions { onError: (context: { response: Response }) => void; query?: { reader: string } }
+interface FetchOptions { onError: (context: { response: Response }) => void; signal: AbortSignal; query?: { reader: string } }
 
 type Answer = AuthAnswer | (() => Promise<AuthAnswer>);
 
@@ -15,8 +15,8 @@ type ChangeRoute = 'updateUser' | 'changePassword' | 'deleteUser' | 'verifyEmail
 // What the auth server answers the next request (a function holds it, or fails it); each test sets it.
 export const authServer: { answer: Answer } = { answer: { data: null, error: null } };
 
-// What getSession answers (a live session or none); a test sets it.
-export const authSession: { answer: AuthAnswer } = { answer: { data: null, error: null } };
+// What getSession answers (a live session or none); a test sets it. `limit`: the time limit the last one was asked with.
+export const authSession: { answer: AuthAnswer; limit?: AbortSignal } = { answer: { data: null, error: null } };
 
 // The account changes sent, in order; a test that reads them empties it first.
 export const authChanges: { route: ChangeRoute; body: unknown }[] = [];
@@ -28,7 +28,11 @@ mock.module('../../src/features/auth/auth-client', () => ({
     authClient: {
         signIn: { email: answer },
         signOut: answer,
-        getSession: async () => authSession.answer,
+        getSession: async (_: unknown, options?: FetchOptions) => {
+            authSession.limit = options?.signal;
+
+            return authSession.answer;
+        },
         useSession: () => ({ data: authSession.answer.data, isPending: false }),
         updateUser: (body: unknown, options: FetchOptions) => change('updateUser', body, options),
         changePassword: (body: unknown, options: FetchOptions) => change('changePassword', body, options),

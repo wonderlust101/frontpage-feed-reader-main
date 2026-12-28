@@ -1,0 +1,157 @@
+'use client';
+
+// Step 2 of changing the email: the code sent to the new address. An answer that got lost is checked before it counts as a
+// failure: the email may have changed.
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import type { SessionUser } from '@frontpage/shared';
+import { useQueryClient } from '@tanstack/react-query';
+import { useId } from 'react';
+import { useForm } from 'react-hook-form';
+import type { z } from 'zod/mini';
+import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { Button } from '@/components/ui/button';
+import { FormAlert } from '@/components/ui/form-alert';
+import { authClient } from '@/features/auth/auth-client';
+import { authErrorMessage, CODE_ERRORS } from '@/features/auth/auth-errors';
+import { authRequest } from '@/features/auth/auth-request';
+import { CodeField } from '@/features/auth/components/code-field';
+import { forgetEmailChange, forgetPendingEmail } from '@/features/auth/email-storage';
+import { codeStepHeading } from '@/features/auth/headings';
+import { useFormErrors } from '@/features/auth/hooks/use-form-errors';
+import { codeSchema } from '@/features/auth/schemas';
+import { endSession } from '@/lib/full-page-load';
+import { sessionUserKey } from '@/lib/query/keys';
+import { useHasLeft } from '../_hooks/use-has-left';
+import { useSayError } from '../_hooks/use-say-error';
+import { LedgerForm } from './ledger-form';
+import type { OpenableRowProps } from './ledger-row';
+
+type CodeValues = z.input<typeof codeSchema>;
+
+type CheckedCode = z.output<typeof codeSchema>;
+
+interface EmailCodeFormProps extends Pick<OpenableRowProps, 'onClose' | 'onSaving'> {
+    user: SessionUser;
+    // The new address, in small letters.
+    email: string;
+    onChanged: (email: string) => void;
+    // Back to step 1, to the field that needs the reader; `error` is what was wrong with the address.
+    onAskAgain: (focus: 'newEmail' | 'password', error?: string) => void;
+}
+
+export function EmailCodeForm({ user, email, onChanged, onAskAgain, onClose, onSaving }: EmailCodeFormProps) {
+    const descriptionId = useId();
+    const client = useQueryClient();
+    const { show } = useFeedbackActions();
+    const hasLeft = useHasLeft();
+    const sayError = useSayError();
+    const { register, handleSubmit, setError, formState } = useForm<CodeValues, unknown, CheckedCode>({
+        resolver: zodResolver(codeSchema),
+        defaultValues: { code: '' },
+        reValidateMode: 'onChange',
+    });
+    const { isSubmitting } = formState;
+    const { errors, attempt } = useFormErrors(formState);
+
+    async function isAlreadyChanged(): Promise<boolean> {
+        const { data } = await authRequest((fetchOptions) => authClient.getSession(undefined, fetchOptions));
+
+        return data?.user.id === user.id && data.user.email === email;
+    }
+
+    async function change({ code }: CheckedCode) {
+        onSaving(true);
+
+        const { failure } = await authRequest((fetchOptions) => authClient.emailOtp.changeEmail({ newEmail: email, otp: code }, fetchOptions), user.id);
+
+        if (failure?.status === 401) {
+            onSaving(false);
+            endSession();
+
+            return;
+        }
+
+        // No code of its own: no answer, a server error, or a second try refused because the address is already theirs.
+        const hasChanged = !failure || (!failure.code && (await isAlreadyChanged()));
+
+        onSaving(false);
+
+        if (!hasChanged) {
+            const message = authErrorMessage(failure);
+
+            if (hasLeft()) {
+                show({ tone: 'error', lead: 'Couldn’t change your email', message });
+
+                return;
+            }
+
+            if (failure.code === 'EMAIL_IN_USE') {
+                onAskAgain('newEmail', message);
+
+                return;
+            }
+
+            const field = failure.code && CODE_ERRORS.includes(failure.code) ? 'code' : 'root';
+
+            sayError(field, message);
+            setError(field, { message }, { shouldFocus: true });
+
+            return;
+        }
+
+        client.setQueryData<SessionUser>(sessionUserKey(user.id), (saved = user) => ({ ...saved, email, emailVerified: true }));
+        forgetEmailChange();
+        // An unfinished verification of the old address.
+        forgetPendingEmail();
+        onChanged(email);
+    }
+
+    const submit = handleSubmit(change, (invalid) => sayError('code', invalid.code?.message));
+
+    function sendWholeCode() {
+        if (!isSubmitting)
+            void submit();
+    }
+
+    return (
+        <LedgerForm
+            isBusy={isSubmitting}
+            submitLabel="Change Email"
+            busyLabel="Checking…"
+            closeLabel="Cancel"
+            className="gap-5"
+            onSubmit={submit}
+            onClose={onClose}
+        >
+            <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-1">
+                    <h3 className="text-title leading-tight font-bold">Confirm Your New Email</h3>
+                    <p id={descriptionId} className="text-ui [overflow-wrap:anywhere] text-ink-2">
+                        {codeStepHeading(email).description}
+                    </p>
+                </div>
+                {errors.root?.message && <FormAlert lead="Couldn’t change your email." message={errors.root.message} attempt={attempt} />}
+                <div className="flex flex-col gap-1">
+                    <CodeField
+                        id="email-change-code"
+                        hint="Didn’t get it? Check your spam folder."
+                        error={errors.code?.message}
+                        {...register('code')}
+                        describedBy={descriptionId}
+                        readOnly={isSubmitting}
+                        onWholeCode={sendWholeCode}
+                    />
+                    <div className="flex flex-wrap items-center gap-x-6">
+                        <Button variant="quiet" aria-disabled={isSubmitting || undefined} onClick={isSubmitting ? undefined : () => onAskAgain('password')}>
+                            Send a New Code
+                        </Button>
+                        <Button variant="quiet" aria-disabled={isSubmitting || undefined} onClick={isSubmitting ? undefined : () => onAskAgain('newEmail')}>
+                            Use a Different Email
+                        </Button>
+                    </div>
+                </div>
+            </div>
+        </LedgerForm>
+    );
+}

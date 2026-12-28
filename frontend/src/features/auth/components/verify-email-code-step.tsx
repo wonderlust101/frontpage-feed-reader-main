@@ -15,7 +15,7 @@ import { loadPage } from '@/lib/full-page-load';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { authRequest } from '../auth-request';
 import { forgetPendingEmail, rememberPendingEmail } from '../email-storage';
-import { authErrorMessage } from '../auth-errors';
+import { authErrorMessage, CODE_ERRORS } from '../auth-errors';
 import { codeStepHeading } from '../headings';
 import { useAuthDescriptionId, useAuthHeading } from '../hooks/use-auth-step';
 import { useFormErrors } from '../hooks/use-form-errors';
@@ -49,8 +49,6 @@ interface ResendCodeProps {
 
 // The "new code sent" notice says "in a minute"; change the two together.
 const RESEND_COOLDOWN_SECONDS = 60;
-
-const CODE_FIELD_CODES = ['INVALID_OTP', 'OTP_EXPIRED', 'TOO_MANY_ATTEMPTS'];
 
 export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEmail }: VerifyEmailCodeStepProps) {
     const descriptionId = useAuthDescriptionId();
@@ -96,7 +94,7 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
         const { failure } = await authRequest((fetchOptions) => authClient.emailOtp.verifyEmail({ email, otp: code }, fetchOptions));
 
         if (failure) {
-            const isCodeError = failure.code !== undefined && CODE_FIELD_CODES.includes(failure.code);
+            const isCodeError = failure.code !== undefined && CODE_ERRORS.includes(failure.code);
 
             setError(isCodeError ? 'code' : 'root', { message: authErrorMessage(failure) }, { shouldFocus: true });
 

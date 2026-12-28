@@ -25,6 +25,9 @@ const MESSAGES: Record<string, string> = {
     TOO_MANY_ATTEMPTS: 'That’s a few too many wrong codes. Send a new one.',
 };
 
+// The answers about the code itself, said under its box.
+export const CODE_ERRORS = ['INVALID_OTP', 'OTP_EXPIRED', 'TOO_MANY_ATTEMPTS'];
+
 const TOO_MANY_TRIES = 'That’s a lot of tries in a row.';
 
 const TOO_MANY_REQUESTS_MESSAGE = `${TOO_MANY_TRIES} Take a minute, then try again.`;
