@@ -1,0 +1,298 @@
+/* The welcome's frame: one design from a phone to 4K. A smaller screen has less room, not another design, and nothing is */
+/* scaled up to fill a large one. Heights are svh: a phone's bars sliding away move nothing. */
+@layer components {
+    .welcome {
+        /* The edge of its stickers and papers: ink on light, paper on dark. */
+        --welcome-edge: light-dark(var(--color-on-field), var(--color-paper));
+
+        position: relative;
+        isolation: isolate;
+        overflow-x: clip;
+    }
+
+    /* The page's own ground, also where it runs past the frame. */
+    .welcome::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background: var(--color-workspace);
+    }
+
+    /* As wide as the window with its scroll bar, so one that comes with a longer page 2 pushes nothing aside. */
+    .welcome-frame {
+        display: flex;
+        flex-direction: column;
+        width: 100vw;
+        min-height: 100svh;
+    }
+
+    .welcome-top {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        max-width: var(--page-max);
+        margin-inline: auto;
+        padding: 1rem var(--gutter);
+    }
+
+    .welcome-main {
+        position: relative;
+        width: 100%;
+        max-width: var(--page-max);
+        padding: 2.5rem var(--gutter) 3rem;
+    }
+
+    /* The tiles go by this width in the reader's own text size, so larger text gets fewer beside each other. */
+    .welcome-moods {
+        container: moods / inline-size;
+        font-size: calc(1rem * var(--text-scale));
+    }
+
+    .welcome-title {
+        font: 700 calc(2.25rem * var(--text-scale)) / 1.1 var(--font-display);
+        letter-spacing: -0.02em;
+        overflow-wrap: anywhere;
+    }
+
+    .welcome-line {
+        margin-top: 0.375rem;
+        color: var(--color-ink-2);
+        font-size: calc(1.125rem * var(--text-scale));
+    }
+
+    /* It covers a picked tile's lemon edge, which stands out past the column, as it passes. */
+    .welcome-bar {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        display: grid;
+        gap: 0.75rem;
+        padding-block: 0.75rem;
+        background: var(--color-workspace);
+        box-shadow:
+            0.5rem 0 0 var(--color-workspace),
+            -0.25rem 0 0 var(--color-workspace);
+    }
+
+    .welcome-buttons {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .welcome-where {
+        padding-left: 0.25rem;
+    }
+
+    .welcome-need {
+        padding-left: 0.25rem;
+        line-height: 1.2;
+    }
+
+    .welcome-problem {
+        position: fixed;
+        bottom: 1.25rem;
+        left: 50%;
+        width: min(40rem, 100vw - 2rem);
+        translate: -50%;
+    }
+
+    /* From here the small front page stands beside the moods, and the page stands in the middle of the screen. Its place comes */
+    /* from page 1 alone, so the title and the small front page stay put on page 2, which grows downward past the frame. */
+    @media (width >= 60rem) {
+        .welcome-frame {
+            height: 100svh;
+        }
+
+        .welcome-main {
+            display: grid;
+            flex: none;
+            grid-template-columns: minmax(0, 1fr) calc(var(--text-ui) * 23);
+            align-items: start;
+            column-gap: clamp(3rem, 4vw, 6rem);
+            margin: auto;
+        }
+
+        /* Below the page as much as the header takes above it, as long as there is that much to give. */
+        .welcome-frame::after {
+            content: '';
+            flex: 0 1 4.25rem;
+        }
+
+        .welcome-moods {
+            grid-area: 1 / 1;
+            /* The bar's own place: it lies in the same cell, so it sticks to the screen's edge along the whole page. */
+            padding-bottom: 5.75rem;
+        }
+
+        .welcome-bar {
+            grid-area: 1 / 1;
+            align-self: end;
+        }
+
+        .welcome-buttons:has(.welcome-need) .welcome-where {
+            display: none;
+        }
+    }
+
+    @media (60rem <= width < 100rem) {
+        .welcome-main {
+            grid-template-columns: minmax(0, 1fr) clamp(17rem, 21.7vw, 23rem);
+            column-gap: clamp(1.75rem, 3vw, 3.5rem);
+        }
+    }
+
+    /* Until here the message would lie on the buttons. */
+    @media (60rem <= width < 85rem) {
+        .welcome-problem {
+            bottom: 5.5rem;
+        }
+    }
+
+    /* A low window. A computer's has no bar that slides away. */
+    @media (width >= 60rem) and (height < 47rem) {
+        .welcome-top {
+            padding-block: 0.5rem;
+        }
+
+        .welcome-main {
+            padding-top: 0.75rem;
+        }
+
+        .welcome-frame::after {
+            flex-basis: 1.5rem;
+        }
+    }
+
+    /* Below it one column, with the buttons at the bottom of the screen on both pages. */
+    @media (width < 60rem) {
+        .welcome-top {
+            padding-block: 0.5rem;
+        }
+
+        .welcome-main {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            max-width: 56rem;
+            margin-inline: auto;
+            padding-block: 1rem 0;
+        }
+
+        .welcome-moods {
+            padding-bottom: 1rem;
+        }
+
+        .welcome-bar {
+            margin-top: auto;
+            border-top: 1px solid var(--color-edge);
+        }
+
+        .welcome-go {
+            flex: 1;
+            min-width: 0;
+        }
+
+        /* Exactly over the line it takes the place of. */
+        .welcome-need {
+            position: absolute;
+            inset: 0.75rem 0 auto;
+            display: flex;
+            align-items: center;
+            min-height: 2.75rem;
+            padding: 0;
+            background: var(--color-workspace);
+        }
+
+        .welcome-problem {
+            position: absolute;
+            bottom: calc(100% + 0.75rem);
+        }
+    }
+
+    @media (width < 40rem) {
+        .welcome {
+            /* What a low phone has none to give of: --low is 0 up to 42rem high (an iPhone with its browser's bars), --air less */
+            /* than that on the lowest. */
+            --low: clamp(0rem, (100svh - 42rem) * 0.16, 1rem);
+            --air: clamp(-0.1875rem, (100svh - 36rem) * 0.16, 0.5625rem);
+        }
+
+        .welcome-top {
+            flex-wrap: wrap;
+            padding-block: calc(0.25rem + var(--low) * 0.25);
+        }
+
+        .welcome-main {
+            padding-top: calc(0.125rem + var(--low) * 0.875);
+        }
+
+        /* 17vw: "Welcome," stays whole on the smallest phone with the largest text. */
+        .welcome-title {
+            font-size: min(calc(1.875rem * var(--text-scale)), 17vw);
+        }
+
+        .welcome-bar {
+            padding-block: 0.5rem;
+        }
+
+        /* Large text: what stood beside each other may stand under each other. */
+        .welcome-buttons {
+            flex-wrap: wrap;
+        }
+
+        .welcome-go {
+            flex: 1 1 auto;
+        }
+
+        .welcome-where {
+            flex: none;
+            padding-left: 0;
+        }
+
+        .welcome-need {
+            top: 0.5rem;
+        }
+
+        .welcome-problem {
+            bottom: calc(100% + 1.25rem);
+        }
+    }
+
+    @media (width < 23.4375rem) {
+        .welcome-where {
+            display: none;
+        }
+    }
+
+    /* A phone on its side: the story and the button share a line, so the tiles keep the screen. */
+    @media (30rem <= width < 60rem) and (height < 32rem) {
+        .welcome-top {
+            padding-block: 0.125rem;
+        }
+
+        .welcome-main {
+            padding-top: 0;
+        }
+
+        .welcome-bar {
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            padding-block: 0.5rem;
+        }
+
+        .welcome-need {
+            inset: 0.5rem auto auto 0;
+            width: calc(100% - 15rem);
+        }
+    }
+    /* The largest text on a low screen: the bar would leave nothing to see above it. */
+    @media (height < 20rem) {
+        .welcome-bar {
+            position: relative;
+        }
+    }
+}

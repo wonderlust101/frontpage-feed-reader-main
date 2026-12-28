@@ -44,6 +44,7 @@ import {
     FileDown,
     FileUp,
     Flame,
+    FlaskConical,
     FolderInput,
     FolderPlus,
     Hand,
@@ -74,11 +75,13 @@ import {
     Palette,
     PanelLeftClose,
     PanelLeftOpen,
+    PartyPopper,
     Pencil,
     Pin,
     PinOff,
     Plus,
     RefreshCw,
+    Rocket,
     Rows3,
     Rss,
     Search,
@@ -263,6 +266,15 @@ export const ICONS = {
     'empty-inbox': Inbox,
     'folder-plus': FolderPlus,
     'caught-up': Coffee,
+
+    // A new reader's moods, by their id in the catalogue (MOODS), and a category the empty small front page shows.
+    'mood-feed-me': Coffee,
+    'mood-teach-me': Lightbulb,
+    'mood-pretty-things': Sparkles,
+    'mood-have-fun': PartyPopper,
+    'mood-catch-me-up': Newspaper,
+    'mood-get-nerdy': Rocket,
+    science: FlaskConical,
 
     // The landing page's sample categories, and what its accessibility rows name.
     food: Utensils,

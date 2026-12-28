@@ -2,6 +2,7 @@
 // (window.location.assign is replaced). Call trackNavigations() after the DOM is registered, before each test.
 
 import { mock } from 'bun:test';
+import { useSyncExternalStore } from 'react';
 
 export const navigations: string[] = [];
 
@@ -20,6 +21,8 @@ export const search = { params: new URLSearchParams() };
 // What usePathname() answers. A test that sets path.name resets it in its own afterEach (this module is shared across files).
 export const path = { name: '/all' };
 
+const searchReaders = new Set<() => void>();
+
 // The rest stays real (notFound, redirect), for the server pages' tests.
 const real = await import('next/navigation');
 
@@ -27,7 +30,7 @@ mock.module('next/navigation', () => ({
     ...real,
     useRouter: () => ({ push: record, replace: record, refresh: () => void (refreshes.count += 1), back: () => void (backs.count += 1) }),
     usePathname: () => path.name,
-    useSearchParams: () => search.params,
+    useSearchParams: () => useSyncExternalStore(readSearch, () => search.params, () => search.params),
 }));
 
 export function trackNavigations(): void {
@@ -41,6 +44,39 @@ export function trackNavigations(): void {
         fullLoads.push(String(url));
         record(url);
     };
+}
+
+// From here on useSearchParams() answers what the address says, through pushState, replaceState and Back, as Next's does.
+// Gives back a function that ends it.
+export function followAddress(): () => void {
+    const { pushState, replaceState } = history;
+
+    function read() {
+        search.params = new URLSearchParams(window.location.search);
+        searchReaders.forEach((draw) => draw());
+    }
+
+    history.pushState = (...entry) => {
+        pushState.apply(history, entry);
+        read();
+    };
+    history.replaceState = (...entry) => {
+        replaceState.apply(history, entry);
+        read();
+    };
+    window.addEventListener('popstate', read);
+    read();
+
+    return () => {
+        Object.assign(history, { pushState, replaceState });
+        window.removeEventListener('popstate', read);
+    };
+}
+
+function readSearch(draw: () => void): () => void {
+    searchReaders.add(draw);
+
+    return () => searchReaders.delete(draw);
 }
 
 function record(url: string | URL): void {

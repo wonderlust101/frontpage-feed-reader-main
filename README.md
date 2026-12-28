@@ -481,6 +481,37 @@ Signed-out visitors open `/all` and read the guest catalogue (97 feeds in 16 cat
 - **What an account adds.** Following any site with RSS, your own categories (rename, pin, reorder), and read marks and layouts that follow you to every device.
 - **If a session ends.** An invalid session goes through `/signed-out` back to the same address as a guest, with a toast offering Sign in.
 
+## The welcome
+
+A new reader picks moods on page 1, meets their feeds on page 2, and follows them all with one press, beside a small front page that fills up with real stories (`frontend/src/features/welcome/`; `/design-system/welcome` shows it on made-up feeds, without an account).
+
+- **It follows and saves nothing itself.** `Welcome` takes the Discover answer, the reader's name and their earlier picks, and tells its caller about every change, Follow and Skip. The caller answers with what went wrong, or leaves the page.
+- **One design on every screen.** Less room gives fewer tiles beside each other, never smaller text. Its styles sit beside its components, so no other page waits for them.
+- **The page's place is plain CSS.** From 960px the page stands in the middle of the screen, measured on page 1, and page 2 grows downward from the same spot. No script moves it, so nothing jumps while the page loads.
+
+### Photo credits
+
+The tiles show 16 photos, one for each category, the same every day (`frontend/public/welcome/`, with 480px copies for phones in `small/`). All are free to use; every license was checked at its source on 2026-12-26. Two are cropped: the laptop, to leave out a logo, and the consoles, to leave out a museum's label.
+
+| Category                | What it shows                                    | By                                                 | Source                                                                                                                                                             | License       |
+| ----------------------- | ------------------------------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
+| Food & Cooking          | Tomatoes, garlic and a pepper on a cutting board | Geo Darwin                                         | [Pasta Sauce Ingredients (Unsplash)](<https://commons.wikimedia.org/wiki/File:Pasta_Sauce_Ingredients_(Unsplash).jpg>)                                             | CC0           |
+| Health & Wellness       | Yoga at sunset, reflected in water               | Farsai C.                                          | [Yoga Uyuni Salt Flat (Unsplash)](<https://commons.wikimedia.org/wiki/File:Yoga_Uyuni_Salt_Flat_(Unsplash).jpg>)                                                   | CC0           |
+| Design                  | A palette full of paint                          | Mike Petrucci                                      | [Mix of paints (Unsplash)](<https://commons.wikimedia.org/wiki/File:Mix_of_paints_(Unsplash).jpg>)                                                                 | CC0           |
+| Travel                  | A hot-air balloon over rocks                     | ellehem                                            | [Hot Air Balloon Ride (Unsplash)](<https://commons.wikimedia.org/wiki/File:Hot_Air_Balloon_Ride_(Unsplash).jpg>)                                                   | CC0           |
+| Environment             | A red-eyed tree frog on a leaf                   | Nosferattus                                        | [Red-eyed tree frog Belize 03](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_Belize_03.jpg)                                                           | CC0           |
+| Gaming                  | Retro handheld consoles in yellow and orange     | A7N8X                                              | [Console portatili](https://commons.wikimedia.org/wiki/File:Console_portatili.jpg)                                                                                 | CC0           |
+| Sports                  | A basketball hoop against a blue sky             | Andy Hu                                            | [Freestanding basketball net (Unsplash)](<https://commons.wikimedia.org/wiki/File:Freestanding_basketball_net_(Unsplash).jpg>)                                     | CC0           |
+| Entertainment           | A stage in colorful lights                       | Maxime Bhm                                         | [Concert à Paris (4Ixxu74o06E)](<https://commons.wikimedia.org/wiki/File:Concert_%C3%A0_Paris_(4Ixxu74o06E).jpg>)                                                  | CC0           |
+| World News              | Someone behind an open newspaper                 | Roman Kraft                                        | [Person reading a newspaper (Unsplash)](<https://commons.wikimedia.org/wiki/File:Person_reading_a_newspaper_(Unsplash).jpg>)                                       | CC0           |
+| Business                | A harbor full of lit-up skyscrapers              | Wilfredo Rodríguez (Wilfredor)                     | [Victoria Harbour skyscrapers](https://commons.wikimedia.org/wiki/File:Victoria_Harbour_skyscrapers.jpg)                                                           | CC0           |
+| Finance                 | A pile of gold bars                              | istara (original picture), modification: Mielon    | [Gold-296115](https://commons.wikimedia.org/wiki/File:Gold-296115.jpg)                                                                                             | CC0           |
+| Programming             | Red and yellow code on a dark screen             | Ilya Pavlov                                        | [Colorful lines of code (Unsplash)](<https://commons.wikimedia.org/wiki/File:Colorful_lines_of_code_(Unsplash).jpg>)                                               | CC0           |
+| Artificial Intelligence | A friendly white robot                           | Alex Knight                                        | [Alex Knight 2017-01-30 (Unsplash)](<https://commons.wikimedia.org/wiki/File:Alex_Knight_2017-01-30_(Unsplash).jpg>)                                               | CC0           |
+| Technology              | A laptop glowing in rainbow colors               | Wesson Wang                                        | [Colorful MacBook keyboard (Unsplash)](<https://commons.wikimedia.org/wiki/File:Colorful_MacBook_keyboard_(Unsplash).jpg>)                                         | CC0           |
+| Science                 | A rocket taking off                              | SpaceX                                             | [Launch of Falcon 9 carrying ORBCOMM OG2-M1 (16581736047)](<https://commons.wikimedia.org/wiki/File:Launch_of_Falcon_9_carrying_ORBCOMM_OG2-M1_(16581736047).jpg>) | CC0           |
+| Culture                 | The Great Wave by Hokusai                        | Katsushika Hokusai, The Metropolitan Museum of Art | [Under the Wave off Kanagawa (The Great Wave)](https://www.metmuseum.org/art/collection/search/45434)                                                              | Public domain |
+
 ## Batch actions
 
 The Settings page moves and removes many feeds, and deletes many categories, in one request each (`POST /api/categories/delete`, `PUT /api/subscriptions/category`, `POST /api/subscriptions/delete`).

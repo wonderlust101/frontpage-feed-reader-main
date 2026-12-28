@@ -1,0 +1,170 @@
+/* The small front page beside the moods, a sheet of paper lying a little askew; and its one line on smaller screens. */
+@layer components {
+    .small-front-page {
+        position: sticky;
+        top: 2rem;
+        display: grid;
+        align-content: start;
+        gap: 1rem;
+        min-height: 24rem;
+        padding: 1.125rem 1.25rem 1.25rem;
+        border: 1.5px solid var(--color-control-edge);
+        border-radius: var(--radius-panel);
+        background: var(--color-ground);
+        box-shadow: var(--shadow-slab);
+        overflow-wrap: anywhere;
+        rotate: 0.6deg;
+    }
+
+    .small-front-page-name {
+        padding-bottom: 0.625rem;
+        border-bottom: 1.5px solid var(--color-rule);
+        font-family: var(--font-display);
+        font-size: calc(1.25rem * var(--text-scale));
+        font-weight: 700;
+        letter-spacing: -0.015em;
+    }
+
+    .small-lead {
+        display: grid;
+        gap: 0.625rem;
+    }
+
+    .small-lead > strong {
+        font: 700 calc(1.25rem * var(--text-scale)) / 1.2 var(--font-display);
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+    }
+
+    .small-lead > small,
+    .small-stories small {
+        display: block;
+        color: var(--color-ink-2);
+        font-size: var(--text-meta);
+    }
+
+    .small-lead > .small-photo {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border: 1.5px solid var(--color-on-field);
+        border-radius: 10px;
+        background: var(--color-ground-2);
+        object-fit: cover;
+    }
+
+    .small-stories {
+        margin-top: 0.875rem;
+    }
+
+    .small-stories > li {
+        padding-block: 0.625rem;
+        border-top: 1px solid var(--color-edge);
+    }
+
+    .small-stories strong {
+        display: -webkit-box;
+        overflow: hidden;
+        font: 600 calc(1rem * var(--text-scale)) / 1.3 var(--font-display);
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 1;
+    }
+
+    .small-waiting {
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        gap: 1rem;
+        min-height: 15rem;
+        margin-top: 1rem;
+        text-align: center;
+        text-wrap: balance;
+    }
+
+    .small-waiting .mood-sticker + .mood-sticker {
+        margin-left: -0.625rem;
+    }
+
+    .small-from {
+        display: flex;
+        align-items: center;
+        min-height: 2.75rem;
+        padding-top: 0.25rem;
+        border-top: 1px solid var(--color-edge);
+        color: var(--color-ink-2);
+        font-size: var(--text-meta);
+    }
+
+    .latest-story {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-width: 0;
+        min-height: 2.75rem;
+    }
+
+    .latest-story > .small-photo,
+    .latest-story-spot {
+        flex: none;
+        width: 3.5rem;
+        height: 2.625rem;
+        border: 1px solid var(--color-on-field);
+        border-radius: 6px;
+        object-fit: cover;
+    }
+
+    .latest-story-spot {
+        border: 1.5px dashed color-mix(in oklab, var(--color-ink) 45%, transparent);
+    }
+
+    @media (width >= 60rem) {
+        .latest-story {
+            display: none;
+        }
+    }
+
+    @media (width >= 60rem) and (height < 47rem) {
+        .small-front-page {
+            top: 1rem;
+            min-height: 0;
+        }
+
+        .small-lead > .small-photo {
+            aspect-ratio: 2 / 1;
+        }
+
+        .small-stories > li:nth-child(n + 2) {
+            display: none;
+        }
+    }
+
+    @media (width < 60rem) {
+        .small-front-page {
+            display: none;
+        }
+    }
+
+    /* The paper is laid down once, as the reader comes in, and its stickers are pressed onto it. */
+    @media (prefers-reduced-motion: no-preference) {
+        :where(:root:not([data-motion='reduce'])) .small-front-page[data-first-look] {
+            animation:
+                fade-in 160ms var(--ease-out) backwards,
+                small-page-land 600ms var(--spring-press) backwards;
+        }
+
+        :where(:root:not([data-motion='reduce'])) .small-waiting[data-untouched] .mood-sticker {
+            animation: small-sticker-press 520ms var(--spring-press) var(--beat) backwards;
+        }
+    }
+
+    @keyframes small-page-land {
+        from {
+            transform: translateY(-18px) scale(1.05) rotate(-3deg);
+        }
+    }
+
+    @keyframes small-sticker-press {
+        from {
+            transform: scale(1.12) rotate(var(--turn));
+        }
+    }
+}

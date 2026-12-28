@@ -1,0 +1,286 @@
+/* Page 1's photo tiles, and the round sticker of a mood wherever it stands. */
+@layer components {
+    /* --mood its color, --lean its tilt, --mark its size. */
+    .mood-sticker {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: var(--mark, 3rem);
+        height: var(--mark, 3rem);
+        border: 2px solid var(--welcome-edge);
+        border-radius: 50%;
+        background: var(--mood);
+        color: var(--color-on-field);
+        rotate: var(--lean);
+    }
+
+    /* The icon's own utilities size it for a line of text; here it fills half its sticker. */
+    .mood-sticker > svg {
+        width: 50% !important;
+        height: 50% !important;
+        stroke-width: 2;
+    }
+
+    .mood-tiles {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.75rem 1.5rem;
+        margin-top: 1.5rem;
+    }
+
+    .mood-tile {
+        --mark: 3.25rem;
+
+        position: relative;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: start;
+        gap: 0 0.75rem;
+        padding-bottom: 0.5rem;
+        border-radius: var(--radius-control);
+        cursor: pointer;
+    }
+
+    .mood-tile:has(:focus-visible) {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+        box-shadow: 0 0 0 5px var(--color-focus-halo);
+    }
+
+    /* See-through and as large as its tile, so scrolling the box into view brings the whole tile, clear of the bar. */
+    .mood-tile-box {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+        scroll-margin-block: 2rem calc(var(--welcome-bar-h, 0px) + 1rem);
+    }
+
+    /* A photo's shape comes from its width. The window's height can only make it lower. */
+    .mood-photos {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template: 1fr 1fr / minmax(0, 2fr) minmax(0, 1fr);
+        gap: 2px;
+        overflow: hidden;
+        width: 100%;
+        max-height: clamp(10rem, 22svh, 26rem);
+        aspect-ratio: 16 / 10;
+        border: 2px solid var(--welcome-edge);
+        border-radius: 14px;
+        background: var(--color-on-field);
+        transition:
+            translate 150ms var(--ease-out),
+            box-shadow 150ms var(--ease-out);
+    }
+
+    /* Its mood's color shows until it is there, and stays when it never comes. */
+    .mood-photo {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        background: var(--mood);
+        object-fit: cover;
+    }
+
+    .mood-photo:first-child,
+    .mood-photo:nth-child(2):last-child {
+        grid-row: 1 / -1;
+    }
+
+    .mood-tile-mark {
+        position: relative;
+        margin: -0.538125rem 0 0 0.75rem;
+    }
+
+    .mood-tile .mood-sticker {
+        transition:
+            scale 150ms var(--ease-out),
+            background-color 150ms;
+    }
+
+    .mood-tile:not(:has(:checked)) .mood-sticker {
+        background: var(--color-paper);
+    }
+
+    .mood-tile-check {
+        position: absolute;
+        right: -0.3125rem;
+        bottom: -0.3125rem;
+        display: none;
+        place-items: center;
+        width: 1.375rem;
+        height: 1.375rem;
+        border: 1.5px solid var(--color-on-field);
+        border-radius: 50%;
+        background: var(--color-field-lemon);
+        color: var(--color-on-field);
+    }
+
+    .mood-tile-check > svg {
+        width: 0.6875rem !important;
+        height: 0.6875rem !important;
+        stroke-width: 3.5;
+    }
+
+    .mood-tile:has(:checked) .mood-tile-check {
+        display: grid;
+    }
+
+    .mood-tile:has(:checked) .mood-photos {
+        box-shadow:
+            4px 4px 0 var(--color-field-lemon),
+            4px 4px 0 2px var(--color-on-field);
+        translate: -2px -2px;
+    }
+
+    .mood-tile-words {
+        min-width: 0;
+        padding-top: 0.5rem;
+        overflow-wrap: anywhere;
+    }
+
+    .mood-tile-name {
+        display: block;
+        font: 700 calc(1.125rem * var(--text-scale)) / 1.2 var(--font-display);
+        letter-spacing: -0.01em;
+    }
+
+    .mood-tile-topics {
+        display: block;
+        color: var(--color-ink-2);
+        font-size: var(--text-meta);
+    }
+
+    @media (width < 100rem) {
+        .mood-tiles {
+            gap: 1.25rem 1rem;
+            margin-top: 1.25rem;
+        }
+
+        .mood-tile {
+            --mark: 2.75rem;
+
+            column-gap: 0.625rem;
+            padding-bottom: 0.25rem;
+        }
+
+        .mood-photos {
+            max-height: clamp(7.25rem, 17svh, 12rem);
+            border-radius: 12px;
+        }
+
+        .mood-tile-mark {
+            margin: -1rem 0 0 0.5rem;
+        }
+
+        .mood-tile-words {
+            padding-top: 0.375rem;
+        }
+    }
+
+    @media (width >= 100rem) and (height < 47rem) {
+        .mood-tiles {
+            margin-top: 0.75rem;
+        }
+    }
+
+    /* Taller than wide: two beside each other, and three rows use the page. */
+    @media (40rem <= width < 100rem) and (max-aspect-ratio: 4 / 5) {
+        .mood-tiles {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .mood-photos {
+            max-height: 17svh;
+        }
+    }
+
+    @media (40rem <= width < 60rem) and (max-aspect-ratio: 4 / 5) {
+        .mood-photos {
+            max-height: 15svh;
+        }
+    }
+
+    @media (width < 40rem) {
+        .mood-tiles {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.875rem 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .mood-tile {
+            --mark: 2.25rem;
+
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .mood-photos {
+            max-height: clamp(5rem, 10svh, 8rem);
+        }
+
+        /* On its photo, so the words under it have the tile's whole width. */
+        .mood-tile-mark {
+            justify-self: start;
+            margin: -1.75rem 0 0 0.375rem;
+        }
+
+        .mood-tile-words {
+            padding-top: 0.25rem;
+        }
+
+        .mood-tile-name {
+            font-size: calc(0.9375rem * var(--text-scale));
+        }
+
+        .mood-tile-topics {
+            margin-top: 0.125rem;
+            font-size: calc(0.875rem * var(--text-scale));
+            line-height: 1.3;
+        }
+    }
+
+    @media (30rem <= width < 40rem) {
+        .mood-photos {
+            max-height: clamp(6.25rem, 15svh, 10rem);
+        }
+    }
+
+    /* Large text: a column stays as wide as "Something", then as "Entertainment". */
+    @container moods (width < 27em) {
+        .mood-tiles {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @container moods (width < 12.5em) {
+        .mood-tiles {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        :where(:root:not([data-motion='reduce'])) .mood-tile {
+            transition: scale 150ms var(--ease-out);
+        }
+
+        :where(:root:not([data-motion='reduce'])) .mood-tile:active {
+            scale: 0.985;
+        }
+
+        :where(:root:not([data-motion='reduce'])) .mood-tile:hover .mood-sticker {
+            scale: 1.05;
+        }
+    }
+
+    /* The colors go, so a picked tile is told by its edge as well as its check. */
+    @media (forced-colors: active) {
+        .mood-tile:has(:checked) .mood-photos {
+            outline: 3px solid Highlight;
+        }
+    }
+}

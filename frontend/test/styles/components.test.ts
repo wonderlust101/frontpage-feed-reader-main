@@ -16,7 +16,9 @@ interface Block {
 const REDUCED = ":where(:root[data-motion='reduce'])";
 const FULL = ":where(:root:not([data-motion='reduce']))";
 
-const SHEETS = ['styles/components.css', 'app/globals.css', 'app/(marketing)/landing.css', 'app/(app)/discover/discover.css'].map((file) => ({
+const WELCOME_SHEETS = ['welcome', 'mood-tiles', 'small-front-page'].map((name) => `features/welcome/components/${name}.css`);
+
+const SHEETS = ['styles/components.css', 'app/globals.css', 'app/(marketing)/landing.css', 'app/(app)/discover/discover.css', ...WELCOME_SHEETS].map((file) => ({
     file,
     blocks: flatten(parseBlocks(readFileSync(join(import.meta.dir, '../../src', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), [])),
 }));
