@@ -10,6 +10,9 @@ import { exitOnCrash, shutdown } from './server-lifecycle';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
+// The slowest query takes well under a second; Neon may take a few to wake up.
+const QUERY_TIMEOUT_MS = 30_000;
+
 // First, so even a crash during start-up is logged described instead of printed whole.
 process.on('uncaughtException', (err) => exitOnCrash(err));
 process.on('unhandledRejection', (reason) => exitOnCrash(reason));
@@ -19,10 +22,17 @@ if (!env.DATABASE_URL) {
     process.exit(1);
 }
 
-const { db, close: closeDatabase } = createDatabase(env.DATABASE_URL);
+const { db, close: closeDatabase } = createDatabase(env.DATABASE_URL, { queryTimeoutMs: QUERY_TIMEOUT_MS });
 const app = createApp({ db, auth: createAuth(db) });
 
-const server = app.listen(env.PORT, async () => {
+const server = app.listen(env.PORT, async (err) => {
+    // Express calls this with the error too, e.g. for a port that is taken.
+    if (err) {
+        exitOnCrash(err);
+
+        return;
+    }
+
     logger.info({ port: env.PORT }, 'API listening');
 
     // checkDatabase never throws: a failed check is reported as its status.

@@ -1,10 +1,12 @@
 // The database module: createDatabase() builds a pool without connecting, and checkDatabase() reports a working
 // database as connected and a failing one described for the log.
 
-import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { sql } from 'drizzle-orm';
 import { Pool } from 'pg';
 import { logger } from '../../src/config/logger';
 import { checkDatabase, createDatabase } from '../../src/db';
+import { startFakePostgres } from '../helpers/fake-postgres';
 import { createTestDb } from '../helpers/test-db';
 
 let testDb: Awaited<ReturnType<typeof createTestDb>>;
@@ -41,6 +43,76 @@ describe('createDatabase', () => {
         expect(printed).toContain('PostgresError [57P01]');
         logged.mockRestore();
         await close();
+    });
+});
+
+describe('a database that drops connections or stops answering', () => {
+    let fake: Awaited<ReturnType<typeof startFakePostgres>>;
+    let open: ReturnType<typeof createDatabase>;
+
+    beforeEach(async () => {
+        fake = await startFakePostgres();
+        open = createDatabase(fake.url, { queryTimeoutMs: 200 });
+    });
+
+    afterEach(async () => {
+        await open.close();
+        await fake.stop();
+        mock.restore();
+    });
+
+    const isWorking = async () => (await checkDatabase(open.db)).status === 'connected';
+
+    // Nothing listens to a connection in use: without our listener the drop is an uncaught error, which ends the server.
+    test('a connection lost in the middle of a transaction fails that transaction only, and is logged', async () => {
+        const logged = spyOn(logger, 'error');
+
+        fake.behave('drop after begin');
+
+        await expect(open.db.transaction(async (tx) => {
+            await Bun.sleep(50);
+            await tx.execute(sql`select 1`);
+        })).rejects.toThrow();
+        expect(logged).toHaveBeenCalledWith({ error: expect.stringContaining('Connection terminated') }, 'Postgres connection error');
+
+        fake.behave('answer');
+        expect(await isWorking()).toBe(true);
+    });
+
+    test('more lost connections than the pool holds, each before its transaction began, leave the pool whole', async () => {
+        fake.behave('drop at begin');
+
+        for (let i = 0; i < 12; i++)
+            await expect(open.db.transaction(async () => {})).rejects.toThrow();
+
+        fake.behave('answer');
+        expect(await isWorking()).toBe(true);
+    });
+
+    test('a query that gets no answer fails after its time limit, and so does a transaction; the next one gets a fresh connection', async () => {
+        fake.behave('silent');
+
+        expect(await isWorking()).toBe(false);
+        await expect(open.db.transaction(async () => {})).rejects.toThrow();
+
+        fake.behave('answer');
+
+        const started = performance.now();
+
+        expect(await isWorking()).toBe(true);
+        expect(performance.now() - started).toBeLessThan(150);
+    });
+
+    test('a transaction that fails for a reason of its own keeps its connection for the next', async () => {
+        const pool = '$client' in open.db ? (open.db.$client as Pool) : undefined;
+
+        await expect(open.db.transaction(async () => {
+            throw new Error('not today');
+        })).rejects.toThrow('not today');
+
+        expect(pool?.totalCount).toBe(1);
+        expect(pool?.idleCount).toBe(1);
+        expect(await open.db.transaction(async () => 'done')).toBe('done');
     });
 });
 
