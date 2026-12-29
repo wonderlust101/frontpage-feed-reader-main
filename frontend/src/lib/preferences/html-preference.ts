@@ -24,8 +24,14 @@ export function createHtmlPreference<const Preference extends SavedPreference>({
         return () => {
             listeners.delete(listener);
 
-            if (listeners.size === 0)
-                window.removeEventListener('storage', onStorage);
+            if (listeners.size > 0)
+                return;
+
+            window.removeEventListener('storage', onStorage);
+
+            // Another tab's change now goes unheard, so the next reader looks again. A choice that can't be saved is only here.
+            if (!isStorageBlocked)
+                cached = undefined;
         };
     }
 

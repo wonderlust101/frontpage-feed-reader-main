@@ -2,7 +2,7 @@
 // or another's, over its cached lists and articles.
 
 import type { FeedItemCount, ItemListResponse, ItemResponse, ItemSummary } from '@frontpage/shared';
-import type { QueryClient } from '@tanstack/react-query';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { ITEM_KEY, ITEMS_KEY, NEW_ITEMS_KEY } from '@/lib/query/keys';
 import type { ScopeIds } from './items-query';
 import { isInScope, withItemRead, withReadMarks, withScopeRead, type ListData } from './read-state';
@@ -16,13 +16,28 @@ export type ReadChange =
 export function markCachedItems(client: QueryClient, itemIds: Iterable<string>, isRead: boolean): void {
     const ids = new Set(itemIds);
 
-    nowAndOnceLoaded(client, () => client.setQueriesData<ListData>({ queryKey: ITEMS_KEY }, (data) => data && withReadMarks(data, ids, isRead)));
+    nowAndOnceLoaded(client, () => changeCached<ListData>(client, ITEMS_KEY, (data) => withReadMarks(data, ids, isRead)));
     // New articles read elsewhere aren't news.
-    client.setQueriesData<ItemListResponse>(
-        { queryKey: NEW_ITEMS_KEY },
-        (page) => page && withReadMarks({ pages: [page], pageParams: [null] }, ids, isRead).pages[0],
-    );
-    client.setQueriesData<ItemResponse>({ queryKey: ITEM_KEY }, (response) => response && withItemRead(response, ids, isRead));
+    changeCached<ItemListResponse>(client, NEW_ITEMS_KEY, (page) => withReadMarks({ pages: [page], pageParams: [null] }, ids, isRead).pages[0] ?? page);
+    changeCached<ItemResponse>(client, ITEM_KEY, (response) => withItemRead(response, ids, isRead));
+}
+
+// Writing to a query makes it count as fresh. So one where nothing changes is left alone, and one marked out of date
+// stays so, to be read again when it next shows.
+function changeCached<T>(client: QueryClient, queryKey: QueryKey, change: (data: T) => T): void {
+    for (const [key, data] of client.getQueriesData<T>({ queryKey })) {
+        const changed = data && change(data);
+
+        if (!changed || changed === data)
+            continue;
+
+        const isOutOfDate = client.getQueryState(key)?.isInvalidated;
+
+        client.setQueryData(key, changed);
+
+        if (isOutOfDate)
+            void client.invalidateQueries({ queryKey: key, exact: true, refetchType: 'none' });
+    }
 }
 
 // The article's read state in a cached list or page; undefined when none holds it.
@@ -35,8 +50,8 @@ export function cachedIsRead(client: QueryClient, itemId: string): boolean | und
 
 // `asOf`: the server marks only what it had by then, so an article that came later stays unread on a page still loading.
 export function markCachedScope(client: QueryClient, scope: ScopeIds, asOf?: string): void {
-    nowAndOnceLoaded(client, () => client.setQueriesData<ListData>({ queryKey: ITEMS_KEY }, (data) => data && withScopeRead(data, scope, asOf)));
-    client.setQueriesData<ItemResponse>({ queryKey: ITEM_KEY }, (response) => response && withItemRead(response, idsInScope(response, scope), true));
+    nowAndOnceLoaded(client, () => changeCached<ListData>(client, ITEMS_KEY, (data) => withScopeRead(data, scope, asOf)));
+    changeCached<ItemResponse>(client, ITEM_KEY, (response) => withItemRead(response, idsInScope(response, scope), true));
 }
 
 // A page or a reload on its way lands on a copy of the list from before the change, so the change is laid over it again,

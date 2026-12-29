@@ -137,9 +137,7 @@ describe('createHtmlPreference', () => {
 
     test('the storage listener goes away with the last subscriber', () => {
         const stored: Record<string, string> = {};
-
-        fakeStorage(stored);
-
+        const calls = fakeStorage(stored);
         const usePace = createHtmlPreference(PREFERENCE);
         const first = renderHook(usePace);
         const second = renderHook(usePace);
@@ -151,8 +149,36 @@ describe('createHtmlPreference', () => {
         expect(second.result.current[0]).toBe('fast');
 
         second.unmount();
-        stored['test-pace'] = 'slow';
         fireStorage('test-pace');
+        renderHook(usePace);
+
+        // Read for the first and, since a change could have gone unheard, for the one after the last left.
+        expect(calls.getItem).toBe(3);
+    });
+
+    test("another tab's change shows even where nothing used the setting when it came", () => {
+        const stored: Record<string, string> = { 'test-pace': 'slow' };
+
+        fakeStorage(stored);
+
+        const usePace = createHtmlPreference(PREFERENCE);
+
+        renderHook(usePace).unmount();
+        stored['test-pace'] = 'fast';
+        fireStorage('test-pace');
+
+        expect(renderHook(usePace).result.current[0]).toBe('fast');
+        expect(document.documentElement.dataset.testPace).toBe('fast');
+    });
+
+    test('a choice that could not be saved outlives the page that made it', () => {
+        fakeStorage({ 'test-pace': 'slow' }, { writes: true });
+
+        const usePace = createHtmlPreference(PREFERENCE);
+        const { result, unmount } = renderHook(usePace);
+
+        act(() => result.current[1]('fast'));
+        unmount();
 
         expect(renderHook(usePace).result.current[0]).toBe('fast');
     });

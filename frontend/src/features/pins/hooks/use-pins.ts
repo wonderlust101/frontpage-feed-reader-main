@@ -4,8 +4,10 @@
 // subscriptions themselves, so `place` writes each new position into whichever list holds that row.
 
 import { MAX_PINS, type PinTarget, type PinsRequest } from '@frontpage/shared';
+import { useRef } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import type { RequestFailure } from '@/lib/api/browser';
+import { inTurn } from '@/lib/in-turn';
 import { BOTH_LISTS } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/hooks/use-list-write';
 import { pinErrorMessage } from '../pin-errors';
@@ -25,7 +27,14 @@ const LIMIT_REACHED: RequestFailure = { status: 409, code: 'pin_limit_reached', 
 export function usePins({ readEntries, place, reload }: PinsOptions) {
     const toasts = useFeedbackActions();
     // Pins live on both lists, so a pin write holds back reads of both.
-    const send = useListWrite(BOTH_LISTS);
+    const write = useListWrite(BOTH_LISTS);
+    // The moves still on their way, and the order the server has meanwhile: what a refused move goes back to.
+    const moves = useRef<{ count: number; saved: PinTarget[] }>({ count: 0, saved: [] });
+
+    // One at a time, in the order they were made: each is worked out from the pins as the ones before it leave them.
+    function send(method: 'POST' | 'PUT', path: string, pins: PinTarget[]) {
+        return inTurn('pins', () => write(method, path, { pins } satisfies PinsRequest));
+    }
 
     function showFailure(lead: string, failure: RequestFailure, retry: () => void) {
         toasts.fail(failure, { lead, reason: pinErrorMessage(failure), retry });
@@ -48,7 +57,7 @@ export function usePins({ readEntries, place, reload }: PinsOptions) {
 
         place(placements);
 
-        const { failure } = await send('POST', '/api/pins', { pins: targets } satisfies PinsRequest);
+        const { failure } = await send('POST', '/api/pins', targets);
 
         if (!failure)
             return true;
@@ -68,7 +77,7 @@ export function usePins({ readEntries, place, reload }: PinsOptions) {
 
         place(previous.map((entry) => ({ ...entry, pinPosition: null })));
 
-        const { failure } = await send('POST', '/api/pins/delete', { pins: previous.map(({ type, id }) => ({ type, id })) } satisfies PinsRequest);
+        const { failure } = await send('POST', '/api/pins/delete', previous.map(({ type, id }) => ({ type, id })));
 
         if (!failure)
             return;
@@ -79,13 +88,24 @@ export function usePins({ readEntries, place, reload }: PinsOptions) {
 
     // `order` is every pin in its new order; the positions follow it from 0, as the server numbers them.
     const reorder = async (order: PinTarget[]) => {
-        const previous = pinnedOrder(readEntries());
+        if (moves.current.count === 0)
+            moves.current.saved = pinnedOrder(readEntries());
 
-        place(order.map((target, index) => ({ ...target, pinPosition: index })));
+        moves.current.count += 1;
+        show(order);
 
-        const { failure } = await send('PUT', '/api/pins/order', { pins: order } satisfies PinsRequest);
+        const { failure } = await send('PUT', '/api/pins/order', order);
 
-        if (!failure)
+        moves.current.count -= 1;
+
+        if (!failure) {
+            moves.current.saved = order;
+
+            return;
+        }
+
+        // A newer move has every pin in it, so it settles where they stand.
+        if (moves.current.count > 0)
             return;
 
         // Pinned or unpinned in another tab: this order was out of date, so the lists are read again.
@@ -96,9 +116,16 @@ export function usePins({ readEntries, place, reload }: PinsOptions) {
             return;
         }
 
-        place(previous);
+        // Not the ones unpinned meanwhile.
+        const pinned = new Set(pinnedOrder(readEntries()).map(pinKey));
+
+        show(moves.current.saved.filter((target) => pinned.has(pinKey(target))));
         showFailure('Not moved', failure, () => void reorder(order));
     };
+
+    function show(order: PinTarget[]) {
+        place(order.map((target, index) => ({ ...target, pinPosition: index })));
+    }
 
     return { pin, unpin, reorder };
 }
