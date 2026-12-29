@@ -1,7 +1,7 @@
 // Pinning as the shell uses it: shown at once, taken back on failure, and read again when another tab changed the pins.
 
 import { withDom } from '../../../helpers/dom';
-import { MAX_PINS, type CategoryListResponse } from '@frontpage/shared';
+import { MAX_PINS, type CategoryListResponse, type PinsRequest } from '@frontpage/shared';
 import { act, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { stubApi, type ApiStub } from '../../../helpers/api';
@@ -85,5 +85,106 @@ describe('pins', () => {
         const reads = () => api.requests.filter((request) => request.method === 'GET').map((request) => request.path).sort();
 
         await waitFor(() => expect(reads()).toEqual(['/api/categories', '/api/subscriptions']));
+    });
+
+    describe('moved quickly', () => {
+        const REFUSED = { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } };
+        const order = (ids: string) => [...ids].map((id) => ({ type: 'category' as const, id }));
+
+        // Three pins, a b c, in that order.
+        function renderPins() {
+            const categories = ['a', 'b', 'c'].map((id, position) => (
+                { id, slug: id, name: id, color: null, position, pinPosition: position, layout: null, unread: 0 }
+            ));
+            const { result } = renderReaderLibrary({
+                categories: { ...CATEGORY_LIST, categories },
+                subscriptions: SUBSCRIPTION_LIST,
+                preferences: PREFERENCES,
+            });
+
+            return {
+                pins: () => result.current.pins,
+                shown: () => result.current.categories.state.categories
+                    .filter((category) => category.pinPosition !== null)
+                    .sort((one, other) => one.pinPosition! - other.pinPosition!)
+                    .map((category) => category.id)
+                    .join(''),
+            };
+        }
+
+        const sent = () => api.requests.map(({ method, body }) => `${method} ${(body as PinsRequest).pins.map((pin) => pin.id).join('')}`);
+
+        // The first request, held until now.
+        async function answerFirst() {
+            await waitFor(() => expect(sent()).toHaveLength(1));
+            await act(async () => api.release());
+        }
+
+        test('each change waits for the one before, in the order they were made', async () => {
+            api.answer('PUT', '/api/pins/order', { held: true }, {});
+            api.answer('POST', '/api/pins/delete', {});
+
+            const { pins, shown } = renderPins();
+
+            await act(async () => {
+                void pins().reorder(order('bac'));
+                void pins().unpin(order('c'));
+                void pins().reorder(order('ab'));
+            });
+
+            await waitFor(() => expect(shown()).toBe('ab'));
+            expect(sent()).toEqual(['PUT bac']);
+
+            await answerFirst();
+            await waitFor(() => expect(sent()).toEqual(['PUT bac', 'POST c', 'PUT ab']));
+            expect(shown()).toBe('ab');
+        });
+
+        test('a refused move leaves the newer one showing, and says nothing', async () => {
+            api.answer('PUT', '/api/pins/order', { held: true, ...REFUSED }, {});
+
+            const { pins, shown } = renderPins();
+
+            await act(async () => {
+                void pins().reorder(order('bac'));
+                void pins().reorder(order('bca'));
+            });
+            await answerFirst();
+
+            await waitFor(() => expect(sent()).toEqual(['PUT bac', 'PUT bca']));
+            expect(shown()).toBe('bca');
+            expect(shownToast()).toBeNull();
+        });
+
+        test('two refused moves go back to the order that was saved', async () => {
+            api.answer('PUT', '/api/pins/order', { held: true, ...REFUSED }, REFUSED);
+
+            const { pins, shown } = renderPins();
+
+            await act(async () => {
+                void pins().reorder(order('bac'));
+                void pins().reorder(order('bca'));
+            });
+            await answerFirst();
+
+            await waitFor(() => expect(shownToast()).toMatchObject({ tone: 'error', lead: 'Not moved' }));
+            expect(shown()).toBe('abc');
+        });
+
+        test('a refused move brings back no pin taken off meanwhile', async () => {
+            api.answer('PUT', '/api/pins/order', { held: true, ...REFUSED });
+            api.answer('POST', '/api/pins/delete', {});
+
+            const { pins, shown } = renderPins();
+
+            await act(async () => {
+                void pins().reorder(order('bac'));
+                void pins().unpin(order('c'));
+            });
+            await answerFirst();
+
+            await waitFor(() => expect(sent()).toEqual(['PUT bac', 'POST c']));
+            expect(shown()).toBe('ab');
+        });
     });
 });
