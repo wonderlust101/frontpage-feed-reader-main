@@ -1,5 +1,5 @@
 import type { Request, RequestHandler, Response } from 'express';
-import { MemoryStore, rateLimit, type Options } from 'express-rate-limit';
+import { ipKeyGenerator, MemoryStore, rateLimit, type Options } from 'express-rate-limit';
 import { TooManyRequestsError } from '../errors';
 import { currentUser } from './require-auth';
 
@@ -12,7 +12,7 @@ interface PerIpRateLimitOptions {
 }
 
 interface PerUserRateLimitOptions extends PerIpRateLimitOptions {
-    // Answers that don't count toward the limit once sent, e.g. a 409 for a feed already followed (nothing was fetched).
+    // Answers that don't count toward the limit once sent, e.g. a refusal that sent no code.
     isFree?: (res: Response) => boolean;
 }
 
@@ -61,8 +61,10 @@ export function perUserRateLimit({ limit, windowMs, message, isFree }: PerUserRa
  * A per-visitor rate limit for routes that need no sign-in: the same 429 `rate_limited` answer as
  * {@link perUserRateLimit}, keyed by IP address.
  *
- * @remarks express-rate-limit's default key is `req.ip` (the visitor's address, as `trust proxy` is set), with IPv6
- * addresses grouped by subnet; a custom IP key would lose that grouping. Create it once per router.
+ * @remarks The address is `X-Real-IP`, as for the sign-in limits (auth.service.ts): Railway's edge sets it and overwrites
+ * one a visitor sends, while `req.ip` there is one of Railway's own machines. Behind any other proxy, check that first: a
+ * header visitors can set themselves is no limit. Without it (locally) `req.ip` counts. IPv6 addresses are grouped by
+ * network. Create it once per router.
  * @param options - The limit, its window, the message the visitor sees, and which requests skip it.
  * @returns The middleware.
  */
@@ -73,6 +75,7 @@ export function perIpRateLimit({ limit, windowMs, message, skip }: PerIpRateLimi
         standardHeaders: false,
         legacyHeaders: false,
         ...(skip && { skip }),
+        keyGenerator: (req) => ipKeyGenerator(req.get('X-Real-IP') ?? req.ip ?? ''),
         handler: rateLimitedHandler(message, windowMs),
     });
 }

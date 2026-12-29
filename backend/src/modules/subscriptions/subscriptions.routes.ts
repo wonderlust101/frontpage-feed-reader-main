@@ -15,9 +15,9 @@ import {
 /**
  * The router for /api/subscriptions: a signed-in reader's feeds. Every route needs a session.
  *
- * @remarks Three routes are also limited per reader: subscribing to 30 calls per 10 minutes (a 409 for a feed already
- * followed doesn't count), retrying a failing feed to 10, following catalogue feeds, which fetches nothing, to 120
- * (counted per app: each router built gets its own counters). Fixed paths (/catalogue, /category, /delete, /restore) are
+ * @remarks Three routes are also limited per reader: subscribing to 30 calls per 10 minutes (a feed already
+ * followed counts too: it can take a download to find out), retrying a failing feed to 10, following catalogue feeds,
+ * which fetches nothing, to 120 (counted per app: each router built gets its own counters). Fixed paths (/catalogue, /category, /delete, /restore) are
  * registered before /:id, or Express would read them as a subscription id.
  * @param db - Database the controllers use.
  * @param requireAuth - The sign-in guard.
@@ -29,8 +29,6 @@ export function subscriptionsRouter(db: Database, requireAuth: RequestHandler): 
         limit: 30,
         windowMs: 10 * 60 * 1000,
         message: 'Too many feeds looked up at once. Try again in a few minutes.',
-        // A feed already followed fetched nothing new.
-        isFree: (res) => res.statusCode === 409,
     });
     const retryRateLimit = perUserRateLimit({
         limit: 10,

@@ -1,25 +1,26 @@
 // Live SSRF check: public DNS names that point at 127.0.0.1 (what an attacker would use to dodge a hostname
-// check) must be refused by GET /api/fetch. Needs real DNS, so it's opt-in: bun run test:live
+// check) must be refused by the server's downloader. Needs real DNS, so it's opt-in: bun run test:live
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import type { FeedErrorResponse } from '@frontpage/shared';
-import { startFetchTestServer } from '../helpers/test-server';
+import { fetchUpstream } from '../../src/modules/feeds/feeds.fetch';
+import { httpErrorFrom } from '../helpers/errors';
+import { startFeedServer } from '../helpers/feed-server';
 
-describe.skipIf(!process.env.LIVE_FEEDS)('live SSRF protection via GET /api/fetch', () => {
-    let api: Awaited<ReturnType<typeof startFetchTestServer>>;
+describe.skipIf(!process.env.LIVE_FEEDS)('live SSRF protection', () => {
+    let local: ReturnType<typeof startFeedServer>;
 
-    beforeAll(async () => {
-        api = await startFetchTestServer();
+    beforeAll(() => {
+        local = startFeedServer();
     });
 
     afterAll(async () => {
-        await api?.close();
+        await local?.stop();
     });
 
     test.each(['localtest.me', '127.0.0.1.nip.io'])('refuses %s', async (host) => {
-        const res = await fetch(`${api.url}/api/fetch?url=${encodeURIComponent(`http://${host}:${new URL(api.url).port}/api/health`)}`);
+        const url = new URL(`http://${host}:${new URL(local.url).port}/feed.xml`);
 
-        expect(res.status).toBe(400);
-        expect(((await res.json()) as FeedErrorResponse).error.code).toBe('blocked_url');
+        expect(await httpErrorFrom(fetchUpstream(url, {}))).toMatchObject({ status: 400, code: 'blocked_url' });
+        expect(local.hits['/feed.xml']).toBeUndefined();
     });
 });

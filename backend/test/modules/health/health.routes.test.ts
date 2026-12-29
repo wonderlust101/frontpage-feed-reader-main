@@ -26,7 +26,7 @@ describe('GET /api/health', () => {
         expect((await res.json()) as HealthResponse).toEqual({ api: 'ok', database: 'connected' });
     });
 
-    test("reports a failing database without exposing the driver's message, which it logs instead", async () => {
+    test("answers 503 when the database fails, without exposing the driver's message, which it logs instead", async () => {
         const driverMessage = 'password authentication failed for user "frontpage_owner" at db.internal:5432';
         const query = spyOn(server.db, 'execute').mockRejectedValue(new Error('Failed query: select 1', { cause: new Error(driverMessage) }));
         const logged = spyOn(logger, 'error');
@@ -35,7 +35,7 @@ describe('GET /api/health', () => {
         const body = await res.text();
 
         expect(query).toHaveBeenCalled();
-        expect(res.status).toBe(200);
+        expect(res.status).toBe(503);
         expect(JSON.parse(body) as HealthResponse).toEqual({ api: 'ok', database: 'error' });
         expect(body).not.toContain('frontpage_owner');
         expect(logged).toHaveBeenCalledWith({ error: expect.stringContaining(`Error: ${driverMessage}`) }, 'Health check: database error');

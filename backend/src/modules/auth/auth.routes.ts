@@ -1,4 +1,4 @@
-import { Router, type RequestHandler } from 'express';
+import express, { Router, type RequestHandler } from 'express';
 import { toNodeHandler } from 'better-auth/node';
 import { NotFoundError } from '../../errors';
 import { perUserRateLimit } from '../../middleware/rate-limit';
@@ -6,7 +6,27 @@ import { requireShownReader } from '../../middleware/require-auth';
 import type { Auth } from './auth.service';
 
 /**
- * The router for /api/auth/*: every request goes to Better Auth, which writes the response itself.
+ * The Better Auth routes the site uses. Every other one answers 404, also one that a library update adds: some would get
+ * around a limit here (`/verify-password`, `/sign-in/email-otp`), and an open door nobody uses isn't watched.
+ */
+export const SITE_PATHS = [
+    '/sign-up/email',
+    '/sign-in/email',
+    '/sign-out',
+    '/get-session',
+    '/update-user',
+    '/change-password',
+    '/delete-user',
+    '/request-password-reset',
+    '/reset-password',
+    '/email-otp/send-verification-otp',
+    '/email-otp/verify-email',
+    '/email-otp/request-email-change',
+    '/email-otp/change-email',
+];
+
+/**
+ * The router for /api/auth/*: the requests the site makes go to Better Auth, which writes the response itself.
  *
  * @remarks Better Auth matches on the full URL, so the route keeps the whole path and createApp mounts this router
  * without a prefix (a prefix would be stripped). Changing the name, the password or the email, and deleting the account,
@@ -15,6 +35,7 @@ import type { Auth } from './auth.service';
  * also gets 5 codes an hour, so nobody can flood an inbox or keep guessing with fresh codes. Better Auth's own limits
  * count by address: a second address would start over, and another site could use up a reader's tries. These checks
  * match the address as sent, so one that Better Auth would read differently never reaches it ({@link requireSameAddress}).
+ * Better Auth reads a body of any size, so it is read here first, up to express's default 100 KB, whatever type it claims.
  * @param auth - The Better Auth instance.
  * @param requireAuth - The sign-in guard.
  * @returns The router.
@@ -34,12 +55,13 @@ export function authRouter(auth: Auth, requireAuth: RequestHandler): Router {
         isFree: (res) => res.statusCode !== 200,
     });
 
+    router.use('/api/auth', express.text({ type: () => true }));
     router.post('/api/auth/update-user', requireAuth, requireShownReader);
     router.post('/api/auth/change-password', requireAuth, requireShownReader, passwordTryRateLimit);
     router.post('/api/auth/delete-user', requireAuth, requireShownReader, passwordTryRateLimit);
     router.post('/api/auth/email-otp/request-email-change', requireAuth, requireShownReader, passwordTryRateLimit, codeRateLimit);
     router.post('/api/auth/email-otp/change-email', requireAuth, requireShownReader);
-    router.all('/api/auth/*splat', requireSameAddress, toNodeHandler(auth));
+    router.all(SITE_PATHS.map((path) => `/api/auth${path}`), requireSameAddress, toNodeHandler(auth));
 
     return router;
 }

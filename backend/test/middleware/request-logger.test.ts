@@ -44,7 +44,7 @@ async function accessLine(spy: LogSpy, path: string): Promise<Record<string, unk
 
 describe('toLogPath', () => {
     test('drops the query string', () => {
-        expect(toLogPath('/api/fetch?url=https://x.test/f?token=s3cret')).toBe('/api/fetch');
+        expect(toLogPath('/api/items?url=https://x.test/f?token=s3cret')).toBe('/api/items');
         expect(toLogPath('/api/items')).toBe('/api/items');
     });
 
@@ -79,9 +79,9 @@ describe('requestLogger', () => {
     test('logs the path without its query string', async () => {
         const info = spyOn(logger, 'info');
 
-        await fetch(`${server.url}/api/fetch?url=${encodeURIComponent('https://x.test/feed?token=s3cret')}`);
+        await fetch(`${server.url}/api/items?url=${encodeURIComponent('https://x.test/feed?token=s3cret')}`);
 
-        const fields = await accessLine(info, '/api/fetch');
+        const fields = await accessLine(info, '/api/items');
 
         expect(fields.status).toBe(401);
         expect(JSON.stringify(fields)).not.toContain('s3cret');

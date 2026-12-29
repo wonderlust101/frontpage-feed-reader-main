@@ -19,19 +19,24 @@ function authAnswering(session: unknown): Auth {
     return { api: { getSession: async () => session } } as unknown as Auth;
 }
 
+// The parts of a response the guard uses.
+function standInResponse(): Response {
+    return { locals: {}, set: () => {} } as unknown as Response;
+}
+
 describe('requireAuth', () => {
     test('throws unauthorized and never calls next when there is no session', async () => {
         let nextCalls = 0;
 
         await expect(
-            Promise.resolve(createRequireAuth(authAnswering(null))({ headers: {} } as Request, { locals: {} } as Response, () => nextCalls++)),
+            Promise.resolve(createRequireAuth(authAnswering(null))({ headers: {} } as Request, standInResponse(), () => nextCalls++)),
         ).rejects.toBeInstanceOf(UnauthorizedError);
         expect(nextCalls).toBe(0);
     });
 
     test('stores the session in res.locals.auth and calls next once', async () => {
         const session = { user: { id: 'u1' }, session: { id: 's1' } };
-        const res = { locals: {} } as Response;
+        const res = standInResponse();
         let nextCalls = 0;
 
         await createRequireAuth(authAnswering(session))({ headers: {} } as Request, res, (() => nextCalls++) as NextFunction);

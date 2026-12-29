@@ -47,7 +47,7 @@ export const requestLogger: RequestHandler = (req, res, next) => {
  * password-reset token replaced.
  *
  * @param originalUrl - `req.originalUrl`, still percent-encoded, so it can't break a log line.
- * @returns The path, e.g. `/api/fetch` or `/api/auth/reset-password/:token`.
+ * @returns The path, e.g. `/api/items` or `/api/auth/reset-password/:token`.
  */
 export function toLogPath(originalUrl: string): string {
     const [path = ''] = originalUrl.split('?');

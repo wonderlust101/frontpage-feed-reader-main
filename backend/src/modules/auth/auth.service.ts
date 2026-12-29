@@ -36,19 +36,6 @@ const DEV_RATE_LIMIT_DIVISOR = 10;
 // in before ours, which count by reader (auth.routes.ts, and 3 wrong tries per code).
 const EMAIL_CHANGE_RATE_LIMIT: RateLimitRule = { window: 10, max: 100 };
 
-const UNUSED_PATHS = [
-    // Also says whether a password is the current one, at 100 tries every 10 seconds: a way around the
-    // limit on changing it (auth.routes.ts).
-    '/verify-password',
-    '/sign-in/email-otp',
-    '/email-otp/check-verification-otp',
-    '/email-otp/request-password-reset',
-    '/forget-password/email-otp',
-    '/email-otp/reset-password',
-    // Deletes by emailed link, which we don't use.
-    '/delete-user/callback',
-];
-
 /**
  * Creates the Better Auth instance: email + password, sessions in Postgres, password reset by link and email
  * verification by code. server.ts creates it once with the server's database; tests create their own.
@@ -133,7 +120,6 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                 },
             }),
         ],
-        disabledPaths: UNUSED_PATHS,
         // On the record, not the routes, so every path that writes a user is checked.
         databaseHooks: {
             user: {

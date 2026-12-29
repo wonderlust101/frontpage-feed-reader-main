@@ -7,6 +7,7 @@ import { like } from 'drizzle-orm';
 import { createApp } from '../../../src/app';
 import type { Email } from '../../../src/lib/email';
 import { verifications } from '../../../src/modules/auth/auth.schema';
+import { SITE_PATHS } from '../../../src/modules/auth/auth.routes';
 import { createAuth } from '../../../src/modules/auth/auth.service';
 import { recordOutput, type RecordedOutput } from '../../helpers/output';
 import { signIn, signUp, SITE_ORIGIN, startTestApp, type ApiClient, type TestApp } from '../../helpers/test-app';
@@ -44,6 +45,62 @@ describe('/api/auth', () => {
 
         expect(res.status).toBe(200);
         expect(await res.json()).toBeNull();
+    });
+
+    // From the library's own list, so a route that an update adds fails this until it is let in on purpose.
+    test('every route the site does not use answers like an unknown one', async () => {
+        const auth = createAuth(server.db);
+        const library = Object.values(auth.api).map((endpoint) => (endpoint as { path?: string }).path?.replace(/:\w+/g, 'x'));
+        const unused = [...new Set(library)].filter((path) => path !== undefined && !SITE_PATHS.includes(path));
+
+        expect(unused).toContain('/send-verification-email');
+        expect(unused.length).toBeGreaterThan(20);
+
+        for (const path of unused) {
+            for (const method of ['GET', 'POST']) {
+                const res = await fetch(`${server.url}/api/auth${path}`, { method, headers: { 'Content-Type': 'application/json', Origin: SITE_ORIGIN }, body: method === 'POST' ? '{}' : undefined });
+
+                expect([method, path, res.status, await res.json()]).toEqual([method, path, 404, { error: { code: 'not_found', message: expect.any(String), retryable: false } }]);
+            }
+        }
+    });
+
+    test('the site uses only routes the library has', () => {
+        const library = Object.values(createAuth(server.db).api).map((endpoint) => (endpoint as { path?: string }).path);
+
+        expect(SITE_PATHS.filter((path) => !library.includes(path))).toEqual([]);
+    });
+
+    test('a body over 100 KB is refused unread, whether it tells its size or not', async () => {
+        const body = JSON.stringify({ email: 'ada@example.com', password: 'x'.repeat(200_000) });
+        const headers = { 'Content-Type': 'application/json', Origin: SITE_ORIGIN };
+        const chunks = new ReadableStream({
+            start(controller) {
+                controller.enqueue(new TextEncoder().encode(body));
+                controller.close();
+            },
+        });
+
+        for (const res of [
+            await fetch(`${server.url}/api/auth/sign-in/email`, { method: 'POST', headers, body }),
+            await fetch(`${server.url}/api/auth/sign-in/email`, { method: 'POST', headers, body: chunks }),
+            // Without a type the library would read it as well.
+            await fetch(`${server.url}/api/auth/sign-out`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', Origin: SITE_ORIGIN }, body }),
+        ]) {
+            expect(res.status).toBe(413);
+            expect(await res.json()).toMatchObject({ error: { code: 'payload_too_large' } });
+        }
+    });
+
+    test('names in any script arrive as they were typed', async () => {
+        const email = `${crypto.randomUUID()}@example.com`;
+        const res = await fetch(`${server.url}/api/auth/sign-up/email`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Origin: SITE_ORIGIN },
+            body: JSON.stringify({ email, password: 'correct horse battery staple', name: 'Zoë 山田 😀' }),
+        });
+
+        expect(((await res.json()) as { user: { name: string } }).user.name).toBe('Zoë 山田 😀');
     });
 });
 
@@ -101,8 +158,8 @@ async function expectRewrittenAddressesRefused(reader: ApiClient, route: string,
         [`/api/auth/.\\${route}`],
         [`/api/auth/x\\..\\${route}`],
         // The library builds the address from these two headers as well.
-        ['/api/auth/ok', { Host: `${host}/api/auth/${route}?` }],
-        ['/api/auth/ok', { 'X-Forwarded-Proto': `http://${host}/api/auth/${route}?` }],
+        ['/api/auth/sign-out', { Host: `${host}/api/auth/${route}?` }],
+        ['/api/auth/sign-out', { 'X-Forwarded-Proto': `http://${host}/api/auth/${route}?` }],
     ];
 
     for (const [target, extra] of attempts) {

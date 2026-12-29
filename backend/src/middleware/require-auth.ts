@@ -9,11 +9,14 @@ import { UnauthorizedError } from '../errors';
  * controllers then read the reader with {@link currentUser}.
  *
  * @param auth - The Better Auth instance that reads sessions.
- * @returns Middleware that loads the session from the request's cookie into `res.locals.auth`, and throws
+ * @returns Middleware that loads the session from the request's cookie into `res.locals.auth`, tells the browser to keep
+ * no copy of the answer (it is one reader's), and throws
  * UnauthorizedError `unauthorized` (401) when there is none.
  */
 export function createRequireAuth(auth: Auth): RequestHandler {
     return async (req, res, next) => {
+        res.set('Cache-Control', 'no-store');
+
         const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
 
         if (!session)

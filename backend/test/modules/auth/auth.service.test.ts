@@ -148,19 +148,6 @@ describe('production cookies and rate limits', () => {
         expect((await prodAuth.handler(signInRequest('ada@example.com', '203.0.113.11'))).status).toBe(401);
     });
 
-    test('the current password can’t be checked without changing it, which has a limit (auth.routes.ts)', async () => {
-        const cookie = await signUp('guessed@example.com');
-        const res = await auth.handler(
-            new Request(`${API}/api/auth/verify-password`, {
-                method: 'POST',
-                headers: { 'content-type': 'application/json', origin: 'http://localhost:3000', cookie },
-                body: JSON.stringify({ password: PASSWORD }),
-            }),
-        );
-
-        expect(res.status).toBe(404);
-    });
-
     test('session checks are never rate-limited, even from one IP (the site servers)', async () => {
         const prodAuth = createInProduction();
         const SESSION_CHECKS = 150;
@@ -562,18 +549,6 @@ describe('email verification by code', () => {
         const rows = await testDb.db.query.verifications.findMany();
 
         expect(rows.some((row) => row.value.includes(code))).toBe(false);
-    });
-
-    test('the code flows nothing uses (sign-in by code) are switched off', async () => {
-        const res = await auth.handler(
-            new Request('http://localhost:4000/api/auth/sign-in/email-otp', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:3000' },
-                body: JSON.stringify({ email: 'ada@example.com', otp: '123456' }),
-            }),
-        );
-
-        expect(res.status).toBe(404);
     });
 });
 
