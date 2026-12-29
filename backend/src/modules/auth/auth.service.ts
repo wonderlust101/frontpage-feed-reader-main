@@ -7,7 +7,7 @@ import {
     MIN_PASSWORD_LENGTH,
     RESET_TOKEN_MINUTES,
 } from '@frontpage/shared';
-import { betterAuth } from 'better-auth';
+import { betterAuth, type GenericEndpointContext } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins/email-otp';
@@ -16,6 +16,8 @@ import type { Database } from '../../db';
 import { sendEmail, type Email } from '../../lib/email';
 import { logger } from '../../config/logger';
 import { describeError } from '../../lib/error-code';
+import { createAddressLimit } from './auth.address-limit';
+import { checkConfirmation, CONFIRM_EMAIL_PATH, endUnprovenAccess, isConfirmed, offerNewPassword } from './auth.confirmation';
 import { deleteReader } from './auth.deletion';
 import { cancelEmailCodes, cancelResetLinks, checkEmailChange, EMAIL_IN_USE } from './auth.email-change';
 import { accountDeletedEmail, emailChangeCodeEmail, emailChangedEmail, passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from './auth.emails';
@@ -32,22 +34,12 @@ type SendAuthEmail = (email: Email) => Promise<void>;
 const SESSION_DAYS = 30;
 const SECONDS_PER_DAY = 60 * 60 * 24;
 const DEV_RATE_LIMIT_DIVISOR = 10;
+// Per address, on top of the limits per visitor: 5 codes are 15 guesses an hour at an account.
+const CODES_PER_HOUR = 5;
+const RESET_LINKS_PER_HOUR = 5;
 // Better Auth's normal limit, for the two routes that change an email: the code plugin's 3 a minute per address would cut
 // in before ours, which count by reader (auth.routes.ts, and 3 wrong tries per code).
 const EMAIL_CHANGE_RATE_LIMIT: RateLimitRule = { window: 10, max: 100 };
-
-const UNUSED_PATHS = [
-    // Also says whether a password is the current one, at 100 tries every 10 seconds: a way around the
-    // limit on changing it (auth.routes.ts).
-    '/verify-password',
-    '/sign-in/email-otp',
-    '/email-otp/check-verification-otp',
-    '/email-otp/request-password-reset',
-    '/forget-password/email-otp',
-    '/email-otp/reset-password',
-    // Deletes by emailed link, which we don't use.
-    '/delete-user/callback',
-];
 
 /**
  * Creates the Better Auth instance: email + password, sessions in Postgres, password reset by link and email
@@ -61,6 +53,8 @@ const UNUSED_PATHS = [
 export function createAuth(database: Database, send: SendAuthEmail = deliverEmail) {
     // The site the emails' images and links come from; production refuses an empty WEB_ORIGIN (config/env.ts).
     const siteUrl = env.WEB_ORIGINS[0] ?? '';
+    const secondsUntilNextCode = createAddressLimit(CODES_PER_HOUR);
+    const secondsUntilNextLink = createAddressLimit(RESET_LINKS_PER_HOUR);
     // Not awaited, so the response time doesn't reveal whether the email exists. Building is guarded too: the reader's
     // request has already succeeded, so a broken email is logged, never turned into an error for them.
     const notify = (build: () => Email): void => {
@@ -86,11 +80,14 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
             maxPasswordLength: MAX_PASSWORD_LENGTH,
             resetPasswordTokenExpiresIn: RESET_TOKEN_MINUTES * 60,
             revokeSessionsOnPasswordReset: true,
-            sendResetPassword: async ({ user, url, token }) => {
+            sendResetPassword: async ({ user, token }) => {
+                // The answer to whoever asked stays the same, and the links already sent keep working.
+                if ((await secondsUntilNextLink(user.email)) > 0)
+                    return;
+
                 notify(() => {
-                    // Link the site's reset page (the callbackURL Better Auth checked against trustedOrigins) rather than
-                    // the API's redirect, so every link in the email is on the one host the footer tells readers to trust.
-                    const page = new URL(new URL(url).searchParams.get('callbackURL') ?? url, siteUrl);
+                    // Always our own page, not the address asked for: a real email of ours must not carry its token anywhere else.
+                    const page = new URL('/reset-password', siteUrl);
 
                     page.searchParams.set('token', token);
 
@@ -124,8 +121,9 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                 overrideDefaultEmailVerification: true,
                 storeOTP: 'hashed',
                 changeEmail: { enabled: true },
-                sendVerificationOTP: async ({ email, otp, type }) => {
-                    if (type === 'email-verification')
+                sendVerificationOTP: async ({ email, otp, type }, ctx) => {
+                    // A confirmed address gets none, and the answer can't say so: it would tell who has an account.
+                    if (type === 'email-verification' && !(ctx && (await isConfirmed(ctx, email))))
                         notify(() => verificationCodeEmail(email, otp, siteUrl));
 
                     if (type === 'change-email')
@@ -133,7 +131,6 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                 },
             }),
         ],
-        disabledPaths: UNUSED_PATHS,
         // On the record, not the routes, so every path that writes a user is checked.
         databaseHooks: {
             user: {
@@ -146,6 +143,9 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
 
                         if (changes.email && reader)
                             await cancelResetLinks(database, reader.id);
+
+                        if (changes.email && changes.emailVerified && ctx?.path === CONFIRM_EMAIL_PATH)
+                            await endUnprovenAccess(database, ctx, changes.email);
 
                         return checkUser(changes);
                     },
@@ -163,24 +163,23 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                 if (ctx.path === '/sign-up/email')
                     checkUser({ ...(ctx.body as UserFields) });
 
-                if (ctx.path === '/email-otp/request-email-change')
+                if (ctx.path === '/email-otp/request-email-change') {
                     await checkEmailChange(ctx);
+                    await limitCodes(ctx.body?.newEmail, secondsUntilNextCode);
+                }
+
+                if (ctx.path === '/email-otp/send-verification-otp')
+                    await limitCodes(ctx.body?.email, secondsUntilNextCode);
+
+                if (ctx.path === CONFIRM_EMAIL_PATH)
+                    await checkConfirmation(ctx);
             }),
             // After hooks run even when the route failed (the result is then an APIError).
             after: createAuthMiddleware(async (ctx) => {
-                // This browser was just given another session (signing in again, confirming the email): nothing can use its
-                // old one any more, and it would be listed as a second device until it expired.
-                const newToken = ctx.context.newSession?.session.token;
-                const oldToken = newToken && (await ctx.getSignedCookie(ctx.context.authCookies.sessionToken.name, ctx.context.secret));
+                await endReplacedSession(ctx);
 
-                if (oldToken && oldToken !== newToken) {
-                    // The route has already done its work: failing now would lose the new cookie, and after a password change the notice.
-                    try {
-                        await ctx.context.internalAdapter.deleteSession(oldToken);
-                    } catch (err) {
-                        logger.error({ error: describeError(err) }, 'Old session not ended');
-                    }
-                }
+                if (ctx.path === CONFIRM_EMAIL_PATH)
+                    return offerNewPassword(ctx, ctx.context.returned);
 
                 if (ctx.path === '/email-otp/change-email') {
                     const { returned, session } = ctx.context;
@@ -207,13 +206,13 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                 // Better Auth has no callback for an in-app password change. A wrong current password must not cancel a code or
                 // send "your password was changed".
                 if (ctx.path !== '/change-password' || isAPIError(ctx.context.returned))
-                    return;
+                    return undefined;
 
                 // Optional, so a Better Auth change to this result can't throw after the password has already changed.
                 const user = (ctx.context.returned as { user?: { id: string; email: string; name: string; emailVerified: boolean } } | undefined)?.user;
 
                 if (!user)
-                    return;
+                    return undefined;
 
                 // The password has changed by now, so a failure here must not say otherwise.
                 try {
@@ -224,6 +223,8 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
 
                 if (user.emailVerified)
                     notify(() => passwordChangedEmail(user, siteUrl, new Date(), 'account'));
+
+                return undefined;
             }),
         },
         session: {
@@ -284,6 +285,41 @@ function checkUser<T extends UserFields>(fields: T): { data: T } {
         throw new APIError('BAD_REQUEST', { code: 'INVALID_NAME', message: `Enter a name of up to ${MAX_NAME_LENGTH} characters.` });
 
     return { data: { ...fields, name } };
+}
+
+/**
+ * Ends the session a browser had when it was just given another one (signing in again, confirming the email): nothing can
+ * use the old one any more, and it would be listed as a second device until it expired.
+ *
+ * @param ctx - The request, after its route ran.
+ */
+async function endReplacedSession(ctx: GenericEndpointContext): Promise<void> {
+    const newToken = ctx.context.newSession?.session.token;
+    const oldToken = newToken && (await ctx.getSignedCookie(ctx.context.authCookies.sessionToken.name, ctx.context.secret));
+
+    if (!oldToken || oldToken === newToken)
+        return;
+
+    // The route has already done its work: failing now would lose the new cookie, and after a password change the notice.
+    try {
+        await ctx.context.internalAdapter.deleteSession(oldToken);
+    } catch (err) {
+        logger.error({ error: describeError(err) }, 'Old session not ended');
+    }
+}
+
+/**
+ * Limits the codes sent to one address, known or not, so the answer doesn't tell which addresses have an account.
+ *
+ * @param email - The address from the request's body, unchecked: what isn't one is left to the library to refuse.
+ * @param secondsUntilNext - Counts the address ({@link createAddressLimit}).
+ * @throws {APIError} TOO_MANY_REQUESTS (429) past the limit, with the wait in `X-Retry-After`, as the library's own.
+ */
+async function limitCodes(email: unknown, secondsUntilNext: (email: string) => Promise<number>): Promise<void> {
+    const waitSeconds = typeof email === 'string' ? await secondsUntilNext(email) : 0;
+
+    if (waitSeconds > 0)
+        throw new APIError('TOO_MANY_REQUESTS', { message: 'Too many codes. Try again later.' }, { 'X-Retry-After': String(waitSeconds) });
 }
 
 /**

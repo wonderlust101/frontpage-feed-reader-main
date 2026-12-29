@@ -13,7 +13,8 @@ const CHARSET_PARAM = /charset\s*=\s*["']?([^;\s"']+)/i;
  * @returns The feed as text.
  */
 export function decodeFeed(bytes: Uint8Array, contentType?: string | null): string {
-    return decodeBuffer(asBuffer(bytes), snifferOptions(contentType));
+    // XML allows no NUL characters, and Postgres refuses to store one.
+    return decodeBuffer(asBuffer(bytes), snifferOptions(contentType)).replaceAll('\0', '');
 }
 
 /**

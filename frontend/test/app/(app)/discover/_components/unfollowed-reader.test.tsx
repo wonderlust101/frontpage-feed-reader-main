@@ -29,7 +29,7 @@ const FOLLOWED: Subscription = { ...subscription('s-nasa', NASA.id, 'NASA', 'des
 
 const ITEM: ItemDetail = {
     id: 'i1', shortId: 'x7Kp2mQa', title: 'Hubble spots a star', url: 'https://nasa.gov/hubble', author: null, summary: '', imageUrl: null, publishedAt: NOW, sortAt: NOW, firstSeenAt: NOW,
-    feed: { id: NASA.id, title: 'NASA', slug: 'nasa', iconUrl: null, categoryId: 'science', health: 'active' },
+    feed: { id: NASA.id, title: 'NASA', slug: 'nasa', iconUrl: null, categoryId: 'science', health: 'active', language: null },
     hasFullContent: true, isLinkOnly: false, discussionUrl: null, isRead: false, contentHtml: '<p>The story</p>', updatedAt: null, readingMinutes: 2,
 };
 

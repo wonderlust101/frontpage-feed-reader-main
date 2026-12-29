@@ -1,4 +1,4 @@
-import { and, asc, eq, exists, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import { and, asc, inArray, isNull, lt, lte, or } from 'drizzle-orm';
 import type { Database } from '../../db';
 import { env } from '../../config/env';
 import { logger } from '../../config/logger';
@@ -6,9 +6,9 @@ import { HttpError, TooManyRequestsError } from '../../errors';
 import { describeError } from '../../lib/error-code';
 import { refreshDueIcons } from '../images/images.icons';
 import { fillDueBlurbs } from './feeds.blurbs';
-import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { ingestFeed } from './feeds.ingest';
-import { feeds, starterFeeds } from './feeds.schema';
+import { isShown } from './feeds.queries';
+import { feeds } from './feeds.schema';
 
 export interface FeedScheduler {
     /** Stops claiming feeds; resolves once the burst in progress has finished. */
@@ -140,14 +140,12 @@ export async function refreshDueFeeds(db: Database, options: RefreshOptions): Pr
  * @returns The feed's id and URL, or undefined when none is due.
  */
 async function claimDueFeed(db: Database, { startedAt, dueBy }: BurstWindow): Promise<ClaimedFeed | undefined> {
-    const isFollowed = exists(db.select({ one: sql`1` }).from(subscriptions).where(eq(subscriptions.feedId, feeds.id)));
-    const isStarter = exists(db.select({ one: sql`1` }).from(starterFeeds).where(eq(starterFeeds.feedId, feeds.id)));
     // A feed fetched in this burst can be due again inside its window (15 min minus jitter); it waits for the next burst.
     const notFetchedThisBurst = or(isNull(feeds.lastFetchedAt), lt(feeds.lastFetchedAt, startedAt));
     const mostOverdue = db
         .select({ id: feeds.id })
         .from(feeds)
-        .where(and(lte(feeds.nextFetchAt, dueBy), notFetchedThisBurst, or(isFollowed, isStarter)))
+        .where(and(lte(feeds.nextFetchAt, dueBy), notFetchedThisBurst, isShown(db)))
         .orderBy(asc(feeds.nextFetchAt))
         .limit(1)
         .for('update', { skipLocked: true });

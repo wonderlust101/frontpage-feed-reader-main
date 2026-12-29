@@ -16,6 +16,7 @@ export const EMAIL_IN_USE = { code: 'EMAIL_IN_USE', message: 'That email already
  * the library, which answers INVALID_EMAIL.
  * @param ctx - The request to Better Auth's route, before the route runs.
  * @throws {APIError} UNAUTHORIZED (401) without a session.
+ * @throws {APIError} CREDENTIAL_ACCOUNT_NOT_FOUND (400) when the account has no password.
  * @throws {APIError} INVALID_PASSWORD (400) when the password is missing or wrong.
  * @throws {APIError} EMAIL_UNCHANGED (400) for the address the reader already has.
  * @throws {APIError} EMAIL_IN_USE (400) for an address that has an account.
@@ -28,6 +29,10 @@ export async function checkEmailChange(ctx: GenericEndpointContext): Promise<voi
         throw new APIError('UNAUTHORIZED', { code: 'UNAUTHORIZED', message: 'Sign in to continue.' });
 
     const { newEmail, password } = (ctx.body ?? {}) as { newEmail?: unknown; password?: unknown };
+
+    // Whoever confirmed their email in another browser and never chose one (auth.confirmation.ts): no password is right.
+    if (!(await ctx.context.internalAdapter.findCredentialAccount(session.user.id)))
+        throw new APIError('BAD_REQUEST', { code: 'CREDENTIAL_ACCOUNT_NOT_FOUND', message: 'This account has no password yet.' });
 
     if (!(await isPassword(ctx, session.user.id, password)))
         throw new APIError('BAD_REQUEST', { code: 'INVALID_PASSWORD', message: 'Enter your password.' });

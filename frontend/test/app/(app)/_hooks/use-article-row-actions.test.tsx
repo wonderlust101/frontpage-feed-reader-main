@@ -17,7 +17,7 @@ function item(overrides: Partial<ItemSummary> = {}): ItemSummary {
     return {
         id: 'a1',
         shortId: 'a1',
-        feed: { id: 'f1', title: 'CSS-Tricks', slug: 'f1', iconUrl: null, categoryId: 'design', health: 'active' },
+        feed: { id: 'f1', title: 'CSS-Tricks', slug: 'f1', iconUrl: null, categoryId: 'design', health: 'active', language: null },
         title: 'Article 1',
         url: 'https://example.test/1',
         author: null,

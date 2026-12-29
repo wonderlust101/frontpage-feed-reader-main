@@ -96,6 +96,25 @@ describe('followCatalogueFeeds', () => {
         expect(await unreadTitles(reader, feedId!)).toEqual(Array.from({ length: 10 }, (_, index) => `Article ${index + 1}`));
     });
 
+    test("the catalogue's title is stored only when the feed calls itself something else", async () => {
+        const reader = await newUser(testDb.db);
+        const [same, other, neverFetched] = await feedsOf('science', 3);
+
+        await testDb.db.update(feeds).set({ lastSuccessAt: NOW });
+        await testDb.db.update(feeds).set({ title: 'Its own name' }).where(eq(feeds.id, other!));
+        // Its title is still the one the seed gave it.
+        await testDb.db.update(feeds).set({ lastSuccessAt: null }).where(eq(feeds.id, neverFetched!));
+
+        const { subscriptions: followed } = await followCatalogueFeeds(testDb.db, reader, { feedIds: [same!, other!, neverFetched!] });
+        const { feeds: entries } = CATALOGUE.find((category) => category.id === 'science')!;
+
+        expect(followed.map(({ title, customTitle }) => [title, customTitle])).toEqual([
+            [entries[0]!.title, null],
+            [entries[1]!.title, entries[1]!.title],
+            [entries[2]!.title, entries[2]!.title],
+        ]);
+    });
+
     test('two feeds: 3 unread each, however many articles they have', async () => {
         const reader = await newUser(testDb.db);
         const [long, short] = await feedsOf('science', 2);

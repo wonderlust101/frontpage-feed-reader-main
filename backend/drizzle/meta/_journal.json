@@ -127,6 +127,20 @@
       "when": 1798426455619,
       "tag": "0017_reader_hints",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798572263394,
+      "tag": "0018_list_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798573648730,
+      "tag": "0019_image_sizes",
+      "breakpoints": true
     }
   ]
 }

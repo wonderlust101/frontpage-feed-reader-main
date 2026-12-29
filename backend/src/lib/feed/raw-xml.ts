@@ -1,5 +1,13 @@
 import { UnprocessableEntityError, WebPageError } from '../../errors';
+import { parseFeedDate } from './dates';
 import { findBodyFeedLinks, findFeedLink } from './discover';
+
+interface ItemEnd {
+    /** Where the text after the item starts. */
+    index: number;
+    prefix: string;
+    name: string;
+}
 
 // How far into the document to look for the root element; it's always near the top.
 const HEAD_CHARS = 4096;
@@ -10,33 +18,28 @@ const HTML_SNIFF_CHARS = 2048;
 const TAIL_CHARS = 4096;
 
 /**
- * Keeps only the first `max` items, by a text scan before parsing, because the parser slows down badly on huge feeds.
- * The document is closed again so it stays valid XML.
+ * Keeps only `max` items, by a text scan before parsing, because the parser slows down badly on huge feeds: the first
+ * ones, or the last ones of a feed that lists its oldest first. The document stays valid XML.
  *
+ * @remarks Counts what the parser counts: it also reads items with a namespace prefix (`<atom:entry>`) and empty ones
+ * (`<item/>`).
  * @param xml - The feed's XML.
  * @param max - How many items to keep.
- * @returns The XML (cut after item `max` when there were more) and whether it was cut.
+ * @returns The XML (without the other items when there were more) and whether it was cut.
  */
 export function limitItems(xml: string, max: number): { xml: string; limited: boolean } {
-    const closingTag = /<\/(item|entry)\s*>/gi;
-    let lastKeptItem: RegExpExecArray | null = null;
+    const { start, ends, isCutOff } = findItems(xml);
+    const lastKept = ends[max - 1];
 
-    for (let keptCount = 0; keptCount < max; keptCount++) {
-        lastKeptItem = closingTag.exec(xml);
-
-        if (!lastKeptItem)
-            return { xml, limited: false };
-    }
-
-    const keptXml = xml.slice(0, closingTag.lastIndex);
-    const hasMoreItems = /<(item|entry)[\s>]/i.test(xml.slice(closingTag.lastIndex));
-
-    if (!lastKeptItem || !hasMoreItems)
+    if (!lastKept || (ends.length === max && !isCutOff))
         return { xml, limited: false };
 
-    const isAtom = lastKeptItem[1]?.toLowerCase() === 'entry';
+    if (ends.length > max && isOldestFirst(xml, start, ends))
+        return { xml: xml.slice(0, start) + xml.slice(ends[ends.length - max - 1]!.index), limited: true };
 
-    return { xml: `${keptXml}\n${closingRootTag(xml, isAtom)}\n`, limited: true };
+    const closing = lastKept.name === 'entry' ? `</${lastKept.prefix}feed>` : closingRssTag(xml);
+
+    return { xml: `${xml.slice(0, lastKept.index)}\n${closing}\n`, limited: true };
 }
 
 /**
@@ -86,16 +89,80 @@ export function looksTruncated(xml: string): boolean {
 }
 
 /**
- * The tag that closes the document, to re-close it after {@link limitItems} cuts it.
+ * Where the document's items are.
  *
  * @param xml - The feed's XML.
- * @param isAtom - Whether its items are Atom `<entry>` elements.
- * @returns `</feed>`, `</rdf:RDF>` or `</channel></rss>`.
+ * @returns Where the first item starts, for each item where it ends, its prefix (`atom:`) and its name, and whether the
+ * document stops inside one.
  */
-function closingRootTag(xml: string, isAtom: boolean): string {
-    if (isAtom)
-        return '</feed>';
+function findItems(xml: string): { start: number; ends: ItemEnd[]; isCutOff: boolean } {
+    const tag = /<!--|<!\[CDATA\[|<(\/?)([\w.-]+:)?(item|entry)(?:\s[^<>]*)?\/?>/gi;
+    const ends: ItemEnd[] = [];
+    let start = -1;
+    // The item being read; one with another name or prefix inside it is a part of it.
+    let open: string | null = null;
 
+    for (let match = tag.exec(xml); match; match = tag.exec(xml)) {
+        const [text, slash, prefix = '', name] = match;
+
+        // Not markup: an article about RSS can hold "</item>", and so can a comment.
+        if (!name) {
+            const textEnd = xml.indexOf(text === '<!--' ? '-->' : ']]>', tag.lastIndex);
+
+            if (textEnd === -1)
+                break;
+
+            tag.lastIndex = textEnd;
+            continue;
+        }
+
+        if (start === -1)
+            start = match.index;
+
+        const kind = `${prefix}${name}`;
+
+        if (open !== null && open !== kind)
+            continue;
+
+        if (slash || text.endsWith('/>')) {
+            ends.push({ index: tag.lastIndex, prefix, name: name.toLowerCase() });
+            open = null;
+        } else {
+            open = kind;
+        }
+    }
+
+    return { start, ends, isCutOff: open !== null };
+}
+
+/**
+ * Whether a feed lists its oldest item first, by the dates of its first, middle and last items. The middle one keeps
+ * an old item pinned to the top from turning a feed around.
+ *
+ * @param xml - The feed's XML.
+ * @param start - Where its first item starts.
+ * @param ends - Where each item ends.
+ * @returns True when all three have a date and each is later than the one before.
+ */
+function isOldestFirst(xml: string, start: number, ends: ItemEnd[]): boolean {
+    const dateOf = (item: number) => {
+        const text = xml.slice(ends[item - 1]?.index ?? start, ends[item]!.index);
+
+        return parseFeedDate(/<(?:[\w.-]+:)?(?:pubDate|published|updated|date)(?:\s[^<>]*)?>(?:<!\[CDATA\[)?([^<\]]+)/i.exec(text)?.[1]);
+    };
+    const [first, middle, last] = [0, Math.floor(ends.length / 2), ends.length - 1].map(dateOf);
+
+    // ISO dates, so they compare as text.
+    return !!first && !!middle && !!last && first < middle && middle < last;
+}
+
+/**
+ * The tag that closes an RSS document, to re-close it after {@link limitItems} cuts it.
+ *
+ * @param xml - The feed's XML.
+ * @returns `</rdf:RDF>` or `</channel></rss>`.
+ */
+function closingRssTag(xml: string): string {
     if (isRdf(xml))
         return '</rdf:RDF>';
 

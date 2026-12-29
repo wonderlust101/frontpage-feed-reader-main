@@ -145,7 +145,7 @@ export function ArticleRowText({ item, target, hasOriginal, onOpen, children, le
                 </div>
                 {/* Under a one-line title with no byline (a feed's page) the summary drops below the menu's corner rather than narrow. */}
                 {excerpt && (
-                    <p dir="auto" className="mt-[calc(var(--density)*0.625rem)] line-clamp-2 clear-right text-meta leading-[1.55] wrap-break-word text-ink-2 in-data-[density=compact]:hidden">
+                    <p dir="auto" lang={item.feed.language ?? undefined} className="mt-[calc(var(--density)*0.625rem)] line-clamp-2 clear-right text-meta leading-[1.55] wrap-break-word text-ink-2 in-data-[density=compact]:hidden">
                         {excerpt}
                     </p>
                 )}
@@ -161,11 +161,13 @@ export function ArticleRowTitle({ item, target, onOpen }: Pick<ArticleRowTextPro
     // Its one column may shrink below a long word, so the title wraps at large text rather than clip.
     const className = `${TITLE_LINK} grid grid-cols-[minmax(0,1fr)]`;
     const title = target.kind === 'site' ? <TitleWithSiteIcon title={item.title} /> : item.title;
+    // On the title alone: the words around it are ours, in the page's English.
+    const lang = item.feed.language ?? undefined;
     const text = (
         <>
             {!item.isRead && <span className="sr-only">Unread, </span>}
-            <span className="col-start-1 row-start-1">{title}</span>
-            <span aria-hidden="true" className="invisible col-start-1 row-start-1 font-semibold">
+            <span lang={lang} className="col-start-1 row-start-1">{title}</span>
+            <span lang={lang} aria-hidden="true" className="invisible col-start-1 row-start-1 font-semibold">
                 {title}
             </span>
         </>

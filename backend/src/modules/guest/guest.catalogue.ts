@@ -20,7 +20,8 @@ export interface CatalogueSyncPlan {
 }
 
 /**
- * Works out what it takes to make `starter_feeds` match the catalogue. Feeds match by exact URL.
+ * Works out what it takes to make `starter_feeds` match the catalogue. Feeds match by URL, whether http or https, with
+ * or without `www.` and a last slash: a feed that moved between those (a permanent redirect) is stored under the new one.
  *
  * @param catalogue - The guest catalogue.
  * @param storedFeeds - Every stored feed's id and URL.
@@ -32,26 +33,30 @@ export function planCatalogueSync(
     storedFeeds: { id: string; url: string }[],
     starters: StarterRow[],
 ): CatalogueSyncPlan {
-    const idByUrl = new Map(storedFeeds.map((f) => [f.url, f.id]));
+    const byUrl = new Map(storedFeeds.map((f) => [f.url, f]));
+    const byAddress = new Map(storedFeeds.map((f) => [bareAddress(f.url), f]));
     const startersById = new Map(starters.map((s) => [s.feedId, s]));
+    const starterByAddress = new Map(storedFeeds.filter((f) => startersById.has(f.id)).map((f) => [bareAddress(f.url), f]));
     const plan: CatalogueSyncPlan = { newFeeds: [], upserts: [], removals: [] };
     const keptIds = new Set<string>();
 
     for (const category of catalogue) {
         category.feeds.forEach((feed, position) => {
-            const row = { url: feed.feedUrl, categoryId: category.id, title: feed.title, position };
-            const id = idByUrl.get(feed.feedUrl);
+            const address = bareAddress(feed.feedUrl);
+            // The one it has, before a copy a reader added under another spelling.
+            const stored = starterByAddress.get(address) ?? byUrl.get(feed.feedUrl) ?? byAddress.get(address);
+            const row = { url: stored?.url ?? feed.feedUrl, categoryId: category.id, title: feed.title, position };
 
-            if (!id) {
+            if (!stored) {
                 plan.newFeeds.push({ url: feed.feedUrl, title: feed.title });
                 plan.upserts.push(row);
 
                 return;
             }
 
-            keptIds.add(id);
+            keptIds.add(stored.id);
 
-            const current = startersById.get(id);
+            const current = startersById.get(stored.id);
 
             if (!current || current.categoryId !== row.categoryId || current.title !== row.title || current.position !== position)
                 plan.upserts.push(row);
@@ -108,4 +113,14 @@ export async function applyCatalogueSync(db: Database, catalogue: readonly Guest
 
         return plan;
     });
+}
+
+/**
+ * A feed URL without what a permanent redirect most often changes.
+ *
+ * @param url - The feed's URL.
+ * @returns It without the scheme, `www.` and a last slash.
+ */
+function bareAddress(url: string): string {
+    return url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 }

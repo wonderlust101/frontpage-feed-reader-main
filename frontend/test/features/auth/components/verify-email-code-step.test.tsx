@@ -6,11 +6,13 @@ import { fullLoads, trackNavigations } from '../../../helpers/navigation';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { AuthHeading, AuthStepProvider } from '../../../../src/features/auth/components/auth-step-frame';
-import { VERIFY_EMAIL_HEADINGS } from '../../../../src/features/auth/headings';
+import { codeStepHeading, VERIFY_EMAIL_HEADINGS } from '../../../../src/features/auth/headings';
 
 const { VerifyEmailCodeStep } = await import('../../../../src/features/auth/components/verify-email-code-step');
 
 withDom();
+
+const HEADING = codeStepHeading('ada@example.com');
 
 beforeEach(() => {
     trackNavigations();
@@ -22,11 +24,11 @@ const box = () => screen.getByLabelText<HTMLInputElement>('Code');
 const button = () => screen.getByRole('button', { name: /Confirm Email|Checking/ });
 const sent = () => [{ route: 'verifyEmail' as const, body: { email: 'ada@example.com', otp: '123456' } }];
 
-function renderStep() {
+function renderStep(mayBeConfirmed = false) {
     render(
         <AuthStepProvider>
             <AuthHeading {...VERIFY_EMAIL_HEADINGS.default} />
-            <VerifyEmailCodeStep email="ada@example.com" accountReady={false} doneHref="/all" onChangeEmail={() => {}} />
+            <VerifyEmailCodeStep email="ada@example.com" heading={HEADING} accountReady={false} doneHref="/all" mayBeConfirmed={mayBeConfirmed} onChangeEmail={() => {}} onNeedsPassword={() => {}} />
         </AuthStepProvider>,
     );
 }
@@ -36,11 +38,11 @@ const errorUnderTheBox = () => document.getElementById(`${box().id}-error`)?.tex
 const paste = (value: string) => fireEvent.input(box(), { target: { value }, inputType: 'insertFromPaste' });
 
 // "Send a New Code" waits a minute, counted in seconds; here they fly by.
-async function renderAfterTheWait() {
+async function renderAfterTheWait(mayBeConfirmed = false) {
     const { setTimeout: wait } = globalThis;
     const seconds = spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, ms?: number) => wait(run, ms === 1000 ? 0 : ms)) as typeof setTimeout);
 
-    renderStep();
+    renderStep(mayBeConfirmed);
 
     while (!screen.queryByRole('button', { name: 'Send a New Code' }))
         await act(async () => Bun.sleep(1));
@@ -138,6 +140,27 @@ describe('the code box', () => {
         paste('123456');
 
         await waitFor(() => expect(said()).toBe('That’s not the code we sent. Check the email and try again.'));
+    });
+
+    // The server sends nothing to a confirmed address and can't say so. A right code called wrong is one sign of it: the
+    // answer to the first try got lost on the way.
+    test.each([
+        ['an address somebody typed', true, false],
+        ['a code called wrong', false, true],
+    ])('after %s, a new code is only promised to an address that still needs one', async (_what, mayBeConfirmed, isRefused) => {
+        await renderAfterTheWait(mayBeConfirmed);
+
+        if (isRefused) {
+            authServer.answer = { data: null, error: { status: 400, code: 'INVALID_OTP' } };
+            paste('123456');
+            await waitFor(() => expect(errorUnderTheBox()).toBeTruthy());
+            authServer.answer = { data: {}, error: null };
+        }
+
+        fireEvent.click(screen.getByRole('button', { name: 'Send a New Code' }));
+        await screen.findByText('Check your inbox.');
+        expect(screen.getByText(/^If ada@example\.com still needs confirming, a new code is on its way\./)).toBeTruthy();
+        expect(screen.queryByText('New code sent.')).toBeNull();
     });
 
     // The server has deleted the code by then, and would call even the right one wrong.

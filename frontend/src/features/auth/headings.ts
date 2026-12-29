@@ -48,6 +48,12 @@ export const VERIFY_EMAIL_HEADINGS = {
     emailStep: { title: 'Where Should the Code Go?', description: `Pop in your email and we’ll send ${CODE_LENGTH} digits over.` },
 } satisfies Record<string, Heading>;
 
+export const CHOOSE_PASSWORD_HEADING = {
+    title: 'Choose Your Password',
+    description: 'Your email’s confirmed. The account was started in another browser, so we signed that one out. Pick a new password and you’re set.',
+    panel: { headline: 'One Key,\nAll Yours.', line: 'Pick a password and your feeds are next.' },
+} satisfies Heading;
+
 // Before the code is sent, to a signed-in reader's own address.
 export function sendCodeHeading(email: string): Heading {
     return { title: VERIFY_EMAIL_HEADINGS.default.title, description: `We’ll send a ${CODE_LENGTH}-digit code to ${email}.` };
@@ -57,6 +63,14 @@ export function codeStepHeading(email: string): Heading {
     return {
         title: VERIFY_EMAIL_HEADINGS.default.title,
         description: `We sent a ${CODE_LENGTH}-digit code to ${email}. It expires in ${CODE_LIFETIME_MINUTES} minutes.`,
+    };
+}
+
+// To an address that may be unknown or confirmed already: the server sends no code there, and can't say so.
+export function maybeCodeStepHeading(email: string): Heading {
+    return {
+        title: VERIFY_EMAIL_HEADINGS.default.title,
+        description: `If ${email} still needs confirming, a ${CODE_LENGTH}-digit code is on its way. It expires in ${CODE_LIFETIME_MINUTES} minutes.`,
     };
 }
 

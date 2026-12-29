@@ -117,11 +117,15 @@ describe('/api/subscriptions signed in', () => {
         expect(foundOn).toBeNull();
     });
 
-    test('POST / for a feed already followed is free: 35 of them answer 409, never 429', async () => {
+    test('POST / for a feed already followed counts too: finding that out can take a download', async () => {
         const { reader } = await readerWithSubscription();
+        const statuses: number[] = [];
 
-        for (let i = 0; i < 35; i++)
-            expect((await reader.send('POST', '/api/subscriptions', { url: `${upstream.url}/feed.xml` })).status).toBe(409);
+        // The first of the 30 was the subscription itself.
+        for (let i = 0; i < 30; i++)
+            statuses.push((await reader.send('POST', '/api/subscriptions', { url: `${upstream.url}/feed.xml` })).status);
+
+        expect(statuses).toEqual([...Array<number>(29).fill(409), 429]);
     });
 
     test('POST / lookups that fetched still count: the 31st in 10 minutes → 429 rate_limited with Retry-After', async () => {

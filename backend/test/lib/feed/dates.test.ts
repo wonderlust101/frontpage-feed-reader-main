@@ -74,6 +74,11 @@ describe('parseFeedDate', () => {
         });
     });
 
+    test('a space or line break before the "T" (Science) is a formatting slip, not another date', () => {
+        expect(parseFeedDate('2024-10-02 T15:00:00Z', NOW)).toBe('2024-10-02T15:00:00.000Z');
+        expect(parseFeedDate('2024-10-02\n      T15:00:00Z', NOW)).toBe('2024-10-02T15:00:00.000Z');
+    });
+
     describe('returns null rather than guessing', () => {
         test.each([
             ['empty', ''],

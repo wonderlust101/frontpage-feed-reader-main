@@ -110,6 +110,14 @@ describe('ArticleBody', () => {
         expect(body.innerHTML).toBe(html);
     });
 
+    test('says the language of the article, when its feed gives one', () => {
+        const { container, rerender } = render(<ArticleBody html="<p>Le port attend.</p>" language="fr" />);
+
+        expect(container.querySelector('.article-body')?.getAttribute('lang')).toBe('fr');
+        rerender(<ArticleBody html="<p>Le port attend.</p>" language={null} />);
+        expect(container.querySelector('.article-body')?.hasAttribute('lang')).toBe(false);
+    });
+
     test('an image that fails is hidden and its figcaption stays', () => {
         // Still loading: not complete yet.
         withImageState(false, 0, () => {
@@ -121,6 +129,23 @@ describe('ArticleBody', () => {
 
             expect(img.hidden).toBe(true);
             expect(container.querySelector('figcaption')?.hidden).toBe(false);
+        });
+    });
+
+    // Its box is grey until then (components.css); a see-through picture would keep the grey.
+    test('a picture is marked once it is here: at once, or when it loads', () => {
+        withImageState(false, 0, () => {
+            const img = render(<ArticleBody html={FIGURE} />).container.querySelector('img') as HTMLImageElement;
+
+            expect(img.hasAttribute('data-loaded')).toBe(false);
+            fireEvent.load(img);
+            expect(img.hasAttribute('data-loaded')).toBe(true);
+        });
+        withImageState(true, 640, () => {
+            expect(render(<ArticleBody html={FIGURE} />).container.querySelector('img')?.hasAttribute('data-loaded')).toBe(true);
+        });
+        withImageState(true, 0, () => {
+            expect(render(<ArticleBody html={FIGURE} />).container.querySelector('img')?.hasAttribute('data-loaded')).toBe(false);
         });
     });
 
@@ -155,6 +180,7 @@ describe('ArticleBody', () => {
             await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Try Again' })));
 
             expect(picture('Back').hidden).toBe(false);
+            expect(picture('Back').hasAttribute('data-loaded')).toBe(true);
             expect(picture('Back').closest('p')!.hidden).toBe(false);
             expect(picture('Gone').hidden).toBe(true);
             expect(screen.getByText('Some pictures didn’t load.')).toBeTruthy();

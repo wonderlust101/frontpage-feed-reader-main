@@ -3,12 +3,14 @@
 
 import 'client-only';
 import { signedOutHref } from './routes';
+import { rememberLeftReader } from './shown-reader';
 
 export function loadPage(url: string): void {
     window.location.assign(url);
 }
 
-// The session is gone: end it and come back to this page as a guest.
+// The session is gone, or somebody else's now: end a dead one, and come back to this page as whoever is there.
 export function endSession(): void {
+    rememberLeftReader();
     loadPage(signedOutHref(window.location.pathname + window.location.search));
 }

@@ -27,3 +27,11 @@ export const imageThumbnails = pgTable(
     },
     (t) => [index('image_thumbnails_last_viewed_at_idx').on(t.lastViewedAt)],
 );
+
+/** The size of the reader's copy of each article picture opened so far (never deleted, about 130 bytes each). */
+export const imageSizes = pgTable('image_sizes', {
+    /** sha256 hex of the source URL. */
+    sourceHash: text('source_hash').primaryKey(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+});

@@ -237,6 +237,13 @@ describe('sanitizeFeedHtml', () => {
 });
 
 describe('htmlToText', () => {
+    test('thousands of unclosed line breaks stay fast', () => {
+        const started = performance.now();
+
+        htmlToText('<br '.repeat(100_000));
+        expect(performance.now() - started).toBeLessThan(500);
+    });
+
     test('strips tags and scripts, keeping words apart across blocks', () => {
         expect(htmlToText('<p>Hello</p><p>world<script>alert(1)</script></p>')).toBe('Hello. world');
         expect(htmlToText('one<br>two <table><tr><td>a</td><td>b</td></tr></table>')).toBe('one two a b');

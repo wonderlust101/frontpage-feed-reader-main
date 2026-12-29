@@ -40,7 +40,7 @@ let readActions: ReadActionsStub = stubReadActions();
 const DESIGN: ItemScope = { kind: 'category', id: 'design', slug: 'design' };
 const NOW = Date.now();
 const COUNTS: ItemCountsResponse = { total: { items: 60, unread: 4 }, categories: [{ categoryId: 'design', items: 23, unread: 3 }], feeds: [] };
-const FEED = { id: 'f-css', title: 'CSS-Tricks', slug: 'f-css', iconUrl: null, categoryId: 'design', health: 'active' as const };
+const FEED = { id: 'f-css', title: 'CSS-Tricks', slug: 'f-css', iconUrl: null, categoryId: 'design', health: 'active' as const, language: null };
 
 let api: ApiStub;
 let client: QueryClient;
@@ -202,6 +202,13 @@ describe('ReaderPage', () => {
         // One trail landmark: the docked bar's copy is part of its own nav.
         expect(screen.getAllByRole('navigation', { name: 'Breadcrumb' })).toHaveLength(1);
         expect((await findLive('navigation', 'Breadcrumb')).textContent).toContain('Design');
+    });
+
+    test('the title and the text say the language of the feed', async () => {
+        await show(reader('a', settled({ ...A, item: { ...A.item, feed: { ...FEED, language: 'fr' } } })));
+
+        expect(heading().querySelector('[lang]')?.getAttribute('lang')).toBe('fr');
+        expect(screen.getByText('Body of Article A').closest('[lang]')?.getAttribute('lang')).toBe('fr');
     });
 
     // Everything the article does is in the byline's "⋯": no stamp, and no toggle of its own at the end.

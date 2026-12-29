@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import decodeBmp from 'decode-bmp';
 import sharp, { type Sharp } from 'sharp';
 import { UnprocessableEntityError } from '../../errors';
+import { hidesPicture } from './svg-content';
 
 export interface PreparedImage {
     bytes: Buffer;
@@ -12,6 +13,12 @@ export interface PreparedImage {
 export interface PreparedIcon extends PreparedImage {
     /** The shorter side of the icon file in pixels; Infinity for an SVG, sharp at any size. */
     side: number;
+}
+
+/** How large an image is shown, in pixels: one frame of an animation. */
+export interface FrameSize {
+    width: number;
+    height: number;
 }
 
 interface OpenOptions {
@@ -193,13 +200,27 @@ export async function prepareStillImage(source: Uint8Array): Promise<Buffer> {
 }
 
 /**
+ * The size an image is shown in: one frame's, for an animation.
+ *
+ * @param image - A WebP we made.
+ * @returns Its width and height in pixels.
+ */
+export async function frameSize(image: Buffer): Promise<FrameSize> {
+    // Without `animated`, sharp reads the first frame only.
+    const { width, height } = await sharp(image).metadata();
+
+    return { width, height };
+}
+
+/**
  * Opens any supported image as a sharp pipeline, refusing a frame over the pixel cap before it is decoded.
  *
- * @remarks An animation over 100 frames or 400 000 000 pixels in all is reopened as its first frame.
+ * @remarks An animation over 100 frames or 400 000 000 pixels in all is reopened as its first frame. An SVG with a
+ * picture inside is refused, since that picture would skip the cap ({@link hidesPicture}).
  * @param source - The file's bytes.
  * @param options - The pixel cap per frame, whether to keep animation, and how large to draw a small SVG.
  * @returns The pipeline and one frame's size.
- * @throws {Error} When the bytes aren't an image or a frame is over the cap.
+ * @throws {Error} When the bytes aren't an image, a frame is over the cap, or it is an SVG with a picture inside.
  */
 async function openImage(source: Uint8Array, { maxPixels, animated, svgMinSide }: OpenOptions): Promise<OpenedImage> {
     if (startsWith(source, ICO_SIGNATURE))
@@ -211,6 +232,9 @@ async function openImage(source: Uint8Array, { maxPixels, animated, svgMinSide }
     const { format, width, height, pageHeight, pages = 1 } = await image.metadata();
     const frameHeight = pageHeight ?? height;
     const isVector = format === 'svg';
+
+    if (isVector && hidesPicture(source))
+        throw new Error('An SVG with a picture inside');
 
     if (width * frameHeight > maxPixels)
         throw new Error(`A ${width}×${frameHeight} frame is over the ${maxPixels}-pixel cap`);

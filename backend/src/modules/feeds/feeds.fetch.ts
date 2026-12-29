@@ -13,14 +13,14 @@ export type Validators = Partial<FeedCacheValidators>;
 const HOST_WAIT_MS = 5_000;
 const HOST_BUSY_RETRY_AFTER_SECONDS = 5;
 
-/** The per-host limit shared by every fetch in this process: the API, subscribing and the background refresh. */
+/** The per-host limit shared by every fetch in this process: subscribing, manual retries and the background refresh. */
 export const hostLimiter = createHostLimiter({
     maxConcurrent: env.FEED_HOST_MAX_CONCURRENT,
     minIntervalMs: env.FEED_HOST_MIN_INTERVAL_MS,
 });
 
 /**
- * The one way the server downloads a feed (preview, subscribe, background refresh): at most FEED_HOST_MAX_CONCURRENT
+ * The one way the server downloads a feed (subscribe, manual retry, background refresh): at most FEED_HOST_MAX_CONCURRENT
  * fetches per host, with the server's fetch settings.
  *
  * @param url - The feed URL.

@@ -18,6 +18,8 @@ const MESSAGES: Record<string, string> = {
     PASSWORD_TOO_SHORT: PASSWORD_TOO_SHORT_MESSAGE,
     PASSWORD_TOO_LONG: PASSWORD_TOO_LONG_MESSAGE,
     INVALID_PASSWORD: 'That’s not your current password. Try again.',
+    // Confirmed in a browser that didn't sign up, and left before choosing one.
+    CREDENTIAL_ACCOUNT_NOT_FOUND: 'This account has no password yet. A reset link lets you choose one.',
     INVALID_TOKEN: 'This reset link has expired or was already used. Get a new one.',
     EMAIL_NOT_VERIFIED: 'Almost there: confirm your email, then sign in.',
     INVALID_OTP: 'That’s not the code we sent. Check the email and try again.',

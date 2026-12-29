@@ -92,6 +92,17 @@ describe('signatures', () => {
 });
 
 describe('prepareArticleHtml', () => {
+    test('a picture whose feed gave no size gets the one we saw; any the feed gave stays', () => {
+        const imageSizes = new Map(['a', 'b', 'c'].map((name) => [`https://pics.example/${name}.jpg`, { width: 800, height: 400 }]));
+        const { html } = prepareArticleHtml(
+            '<img src="https://pics.example/a.jpg"><img src="https://pics.example/b.jpg" width="640" height="480"><img src="https://pics.example/c.jpg" width="120"><img src="https://pics.example/new.jpg">',
+            { imageSizes },
+        );
+        const sizes = [...html.matchAll(/<img[^>]*>/g)].map(([tag]) => [/ width="(\d+)"/.exec(tag)?.[1], / height="(\d+)"/.exec(tag)?.[1]]);
+
+        expect(sizes).toEqual([['800', '400'], ['640', '480'], ['120', undefined], [undefined, undefined]]);
+    });
+
     test('drops a sign-off sent as loose text after the last block (MacRumors)', () => {
         const out = htmlOf(
             'The story, as lines.<br><br>And its second line.<blockquote>A quote.</blockquote>The end of the story.<div>Tag: <a href="/t">Adobe</a></div>This article, "<a href="/a">Title</a>" first appeared on <a href="/">Site.com</a><br><br><a href="/f">Discuss this article</a> in our forums<br><br>',
@@ -541,6 +552,34 @@ describe('prepareArticleHtml', () => {
         const html = '<p>Read <a href="https://blog.example/post" rel="noopener noreferrer nofollow" target="_blank">this</a></p>';
 
         expect(htmlOf(html)).toBe(html);
+    });
+
+    test('an embedded post with thousands of spaces stays fast', () => {
+        const html = `<blockquote class="twitter-tweet">${' \n'.repeat(25_000)}x<a href="https://twitter.com/ada/status/1">link</a></blockquote>`;
+        const started = performance.now();
+
+        htmlOf(html);
+        expect(performance.now() - started).toBeLessThan(1_000);
+    });
+
+    test.each([
+        ['line breaks', '<br>'],
+        ['loose words between blocks', '<p>a</p>a<b>b</b>'],
+        ['blank lines between paragraphs', '&nbsp;<p>a</p>'],
+    ])('the largest article of only %s opens within a second', (_what, unit) => {
+        const started = performance.now();
+
+        htmlOf(unit.repeat(1_000_000 / unit.length));
+        expect(performance.now() - started).toBeLessThan(1_500);
+    });
+
+    test('a stored article nested too deep opens without its text instead of failing', () => {
+        const started = performance.now();
+
+        expect(prepareArticleHtml('<div>'.repeat(60_000) + 'x')).toEqual({ html: '', readingMinutes: 1 });
+        // Bold that is never closed goes, and the words stay.
+        expect(prepareArticleHtml('<b>'.repeat(60_000) + 'x').html).toContain('x');
+        expect(performance.now() - started).toBeLessThan(200);
     });
 
     test('counts reading time from words, minimum 1', () => {

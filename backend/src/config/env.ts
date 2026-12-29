@@ -47,7 +47,7 @@ const RAILWAY_HINT = '(set it, or add this Railway environment to packages/share
 const envSchema = z.object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: wholeNumber(0, 4000),
-    WEB_ORIGIN: z.string().optional(),
+    WEB_ORIGIN: z.string().transform(readOrigins).optional(),
     RAILWAY_ENVIRONMENT_NAME: z.string().optional(),
     DATABASE_URL: z.string().optional(),
     AUTH_SECRET: z.string().optional(),
@@ -66,7 +66,8 @@ const envSchema = z.object({
     FEED_MIN_REFETCH_MINUTES: wholeNumber(1, 15),
     FEED_ALLOW_LOOPBACK: trueOrFalse().default(false),
     FEED_REFRESH_ENABLED: trueOrFalse().optional(),
-    FEED_REFRESH_TICK_MINUTES: wholeNumber(1, 15),
+    // A day at most: past 24.8 days a timer overflows and fires at once.
+    FEED_REFRESH_TICK_MINUTES: wholeNumber(1, 15, 24 * 60),
     FEED_HOST_MAX_CONCURRENT: wholeNumber(1, 2),
     FEED_HOST_MIN_INTERVAL_MS: wholeNumber(0, 1000),
     GUEST_SERVER_KEY: z.string().min(MIN_SECRET_LENGTH, `must be at least ${MIN_SECRET_LENGTH} characters`).optional(),
@@ -103,10 +104,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     const env: Env = {
         NODE_ENV: raw.NODE_ENV,
         PORT: raw.PORT,
-        WEB_ORIGINS: (raw.WEB_ORIGIN ?? deployment?.siteUrl ?? '')
-            .split(',')
-            .map((origin) => origin.trim())
-            .filter(Boolean),
+        WEB_ORIGINS: raw.WEB_ORIGIN ?? (deployment ? [deployment.siteUrl] : []),
         DATABASE_URL: raw.DATABASE_URL,
         AUTH_SECRET: raw.AUTH_SECRET,
         AUTH_URL: raw.AUTH_URL ?? deployment?.apiUrl,
@@ -161,10 +159,32 @@ export const env: Env = parseEnv(process.env);
  *
  * @param min - The smallest value allowed.
  * @param fallback - The value when the variable is unset.
+ * @param max - The largest value allowed.
  * @returns A schema that turns digits into a number and refuses anything else ("1.5", "-1", "abc").
  */
-function wholeNumber(min: number, fallback: number) {
-    return z.string().regex(/^\d+$/, 'must be a whole number').transform(Number).pipe(z.int().min(min)).default(fallback);
+function wholeNumber(min: number, fallback: number, max = Number.MAX_SAFE_INTEGER) {
+    return z.string().regex(/^\d+$/, 'must be a whole number').transform(Number).pipe(z.int().min(min).max(max)).default(fallback);
+}
+
+/**
+ * The sites that may call the API, from a comma-separated list, in small letters and without a slash at the end: browsers
+ * send a site's address that way, and it is compared letter for letter.
+ *
+ * @param list - The list as written.
+ * @param ctx - Where a wrong address is reported.
+ * @returns The addresses.
+ */
+function readOrigins(list: string, ctx: z.RefinementCtx): string[] {
+    const addresses = list
+        .split(',')
+        .map((address) => address.trim().replace(/\/$/, '').toLowerCase())
+        .filter(Boolean);
+    const wrong = addresses.filter((address) => !/^https?:$/.test(URL.parse(address)?.protocol ?? '') || URL.parse(address)?.origin !== address);
+
+    if (wrong.length > 0)
+        ctx.addIssue({ code: 'custom', message: `must be sites' addresses with no path, e.g. https://www.example.com (not ${wrong.join(', ')})` });
+
+    return addresses;
 }
 
 /**
@@ -214,6 +234,12 @@ function productionProblems(env: Env): string[] {
     // Without it the cookie belongs to the API's host only, and the site's pages would never see anyone signed in.
     if (!env.AUTH_COOKIE_DOMAIN)
         problems.push(`AUTH_COOKIE_DOMAIN is required in production: the site and the API share the session cookie through it ${RAILWAY_HINT}`);
+
+    // Without them every email fails, unseen by the reader: no code, no reset link.
+    for (const name of ['RESEND_API_KEY', 'EMAIL_FROM'] as const) {
+        if (!env[name])
+            problems.push(`${name} is required in production: codes and reset links are sent by email`);
+    }
 
     // It lets the server fetch 127.0.0.1 and ::1, which the SSRF guard otherwise refuses.
     if (env.FEED_ALLOW_LOOPBACK)

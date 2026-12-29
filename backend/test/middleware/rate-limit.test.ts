@@ -149,4 +149,18 @@ describe('perIpRateLimit', () => {
         expect(await limited.json()).toEqual({ error: { code: 'rate_limited', message: 'Too many images', retryable: true } });
         expect(Number(limited.headers.get('Retry-After'))).toBeGreaterThanOrEqual(1);
     });
+
+    test('counts visitors by X-Real-IP, which Railway sets: one visitor over the limit stops nobody else', async () => {
+        const visit = async (ip: string) => (await fetch(`${server.url}/per-ip`, { headers: { 'X-Real-IP': ip, 'X-Forwarded-For': '100.64.0.7' } })).status;
+
+        expect([await visit('203.0.113.1'), await visit('203.0.113.1'), await visit('203.0.113.1')]).toEqual([204, 204, 429]);
+        expect(await visit('203.0.113.2')).toBe(204);
+    });
+
+    test('one IPv6 network counts as one visitor, however many addresses it uses', async () => {
+        const visit = async (ip: string) => (await fetch(`${server.url}/per-ip`, { headers: { 'X-Real-IP': ip } })).status;
+
+        expect([await visit('2001:db8:1:1::1'), await visit('2001:db8:1:1::2'), await visit('2001:db8:1:1::3')]).toEqual([204, 204, 429]);
+        expect(await visit('2001:db8:2:1::1')).toBe(204);
+    });
 });

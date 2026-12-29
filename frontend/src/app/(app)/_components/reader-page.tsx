@@ -276,7 +276,7 @@ export function ReaderPage(props: ReaderPageProps) {
                         {note}
                     </>
                 }
-                title={item.title}
+                title={<span lang={item.feed.language ?? undefined}>{item.title}</span>}
                 byline={<ArticleViewByline feed={item.feed} feedHref={source.places.feed(item.feed.slug)} itemId={item.id} color={scope.kind === 'all' ? list.color : (category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING))} author={item.author} facts={facts('line')} under={underFeed} beside={besideFeed} />}
                 facts={
                     <>
@@ -299,7 +299,7 @@ export function ReaderPage(props: ReaderPageProps) {
                 }
                 after={afterEnd}
             >
-                {item.isLinkOnly ? <LinkOnlyNotice url={item.url} /> : <ArticleBody html={item.contentHtml} />}
+                {item.isLinkOnly ? <LinkOnlyNotice url={item.url} /> : <ArticleBody html={item.contentHtml} language={item.feed.language} />}
             </ArticleView>
         </>
     );

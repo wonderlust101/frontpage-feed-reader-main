@@ -105,13 +105,15 @@ export async function getCategory(db: Database, userId: string, ref: CategoryRef
  * @throws {ConflictError} `category_name_taken` or `category_limit_reached` (409).
  */
 export async function createCategory(db: Database, userId: string, { name, color = null }: CreateCategoryRequest): Promise<Category> {
-    // shortcut: two creates at once can both pass this check and reach MAX_CATEGORIES + 1; lock the user row if it must be exact.
-    if (await db.$count(categories, eq(categories.userId, userId)) >= MAX_CATEGORIES)
-        throw limitReachedError();
+    return retryOnClash(() => db.transaction(async (tx) => {
+        // Counted under the lock: past the limit, a reader could no longer reorder (the request takes MAX_CATEGORIES ids).
+        await takeLibraryLock(tx, userId);
 
-    return retryOnClash(async () => {
-        const slug = pickFreeSlug(slugify(name, 'category'), await takenSlugs(db, userId));
-        const [created] = await db
+        if (await tx.$count(categories, eq(categories.userId, userId)) >= MAX_CATEGORIES)
+            throw limitReachedError();
+
+        const slug = pickFreeSlug(slugify(name, 'category'), await takenSlugs(tx, userId));
+        const [created] = await tx
             .insert(categories)
             .values({ userId, name, slug, color, position: endOfList(userId) })
             .returning(CATEGORY_COLUMNS)
@@ -123,15 +125,15 @@ export async function createCategory(db: Database, userId: string, { name, color
             throw new Error('Inserting the category returned no row');
 
         return created;
-    }, SLUG_UNIQUE_INDEX);
+    }), SLUG_UNIQUE_INDEX);
 }
 
 /**
  * The reader's categories with these names, adding the ones they don't have at the end of their list. Their own are
  * found ignoring case and never changed.
  *
- * @remarks Take the library lock first (`takeLibraryLock`). Creating or renaming a category doesn't take it, so one of
- * those can still get a missing name or slug first; the unique index then refuses the insert, so run the transaction in
+ * @remarks Take the library lock first (`takeLibraryLock`). Renaming a category doesn't take it, so a rename can still
+ * get a missing name or slug first; the unique index then refuses the insert, so run the transaction in
  * `retryOnClash` with {@link CATEGORY_UNIQUE_INDEXES}: the next run finds that category.
  * @param tx - Transaction to run in; the categories can't be deleted until it commits.
  * @param userId - The signed-in reader.
@@ -342,6 +344,8 @@ export async function restoreCategories(db: Database, userId: string, { deleted 
 
         // Then the library lock: a catalogue follow adds the same names in another order, and each would wait for the other.
         await takeLibraryLock(tx, userId);
+        // Every category in id order, as every write locks them: each one put back pushes the ones after it down.
+        await tx.select({ id: categories.id }).from(categories).where(eq(categories.userId, userId)).orderBy(categories.id).for('update');
 
         // Highest position first. Each one pushes the categories at or after its place down one, so restoring B before D
         // in A B C D would push D under C (A B D C). Equal positions (two deletes with a reorder between) go most recent

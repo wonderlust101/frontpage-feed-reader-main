@@ -47,6 +47,10 @@ describe('decodeFeed', () => {
         expect(xml).toContain('😀');
     });
 
+    test('drops NUL characters, which Postgres refuses to store', () => {
+        expect(decodeFeed(utf8Bytes('<title>One\0 post</title>'))).toBe('<title>One post</title>');
+    });
+
     test('decodes UTF-16 XML that has no BOM', () => {
         // UTF-16LE "<?xml" is 3C 00 3F 00 …: recognizable from the byte pattern alone.
         const xml = '<?xml version="1.0" encoding="UTF-16"?><rss><channel><title>Ünïcödé</title></channel></rss>';

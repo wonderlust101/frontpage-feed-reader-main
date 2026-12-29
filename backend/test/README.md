@@ -27,7 +27,7 @@ test/
 ├── quality/                ← snapshot of what readers see (summary, preview flag, body edges) for every curated and quality feed
 ├── helpers/                ← shared test code, no tests
 │   ├── test-app.ts         ← startTestApp(): the real API (createApp) on a random port with its own PGlite; signUp(url): a client with a new reader's session
-│   ├── test-server.ts      ← startTestServer(app): any Express app on a random port; startFetchTestServer(): /api/fetch without sign-in
+│   ├── test-server.ts      ← startTestServer(app): any Express app on a random port
 │   ├── feed-server.ts      ← fake upstream feed server (redirects, 304, timeouts, 4xx/5xx); serve() swaps a path's body
 │   ├── errors.ts           ← httpErrorFrom() / httpErrorThrownBy(): the HttpError a call rejects or throws with
 │   ├── factories.ts        ← newUser(db), newCategory(db, …) and SAMPLE_UUID, shared by the database tests

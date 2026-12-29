@@ -7,12 +7,13 @@ const API_URL = process.env.API_URL;
 
 const REQUEST_TIMEOUT_MS = 5000;
 
-// null when nobody is signed in; throws when the API can't say, so the page shows its error boundary.
+// null when nobody is signed in; throws when the API can't say, so the page shows its error boundary. Renewing the session
+// (once a day, with a new cookie) is left to the browser's requests: a cookie sent here would be lost.
 export async function getSession(cookieHeader: string): Promise<SessionResponse> {
     if (!cookieHeader)
         return null;
 
-    const res = await apiGet('/api/auth/get-session', cookieHeader);
+    const res = await apiGet('/api/auth/get-session?disableRefresh=true', cookieHeader);
 
     if (res.status === 401)
         return null;

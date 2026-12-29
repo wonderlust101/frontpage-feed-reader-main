@@ -32,7 +32,7 @@ function article(id: string, feedId: string, categoryId: string | null, isRead =
     return {
         id,
         shortId: id,
-        feed: { id: feedId, title: feedId, slug: feedId, iconUrl: null, categoryId, health: 'active' },
+        feed: { id: feedId, title: feedId, slug: feedId, iconUrl: null, categoryId, health: 'active', language: null },
         title: `Article ${id}`,
         url: null,
         author: null,

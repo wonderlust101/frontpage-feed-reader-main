@@ -4,7 +4,7 @@
 
 import type { Route } from 'next';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod/mini';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,7 @@ import { authClient, sendVerificationCode } from '../auth-client';
 import { authRequest } from '../auth-request';
 import { forgetPendingEmail, rememberPendingEmail } from '../email-storage';
 import { authErrorMessage, CODE_ERRORS, USED_UP_ERRORS } from '../auth-errors';
-import { codeStepHeading } from '../headings';
+import type { Heading } from '../headings';
 import { useAuthDescriptionId, useAuthHeading } from '../hooks/use-auth-step';
 import { useFormErrors } from '../hooks/use-form-errors';
 import { useSayInvalid } from '../hooks/use-say-invalid';
@@ -29,16 +29,24 @@ type CheckedCode = z.output<typeof codeSchema>;
 
 interface VerifyEmailCodeStepProps {
     email: string;
+    // Memoized or a constant (useAuthHeading).
+    heading: Heading;
     accountReady: boolean;
+    // Somebody typed the address signed out: it may be unknown, or confirmed already, and then no code is sent.
+    mayBeConfirmed: boolean;
     // Where a confirmed reader goes: the front page, the welcome or Settings (verify-email-form.tsx).
     doneHref: Route;
     onChangeEmail: () => void;
+    // The right code, in a browser that didn't sign up: the account needs a password, saved with this token.
+    onNeedsPassword: (token: string) => void;
 }
 
 interface CodeStepNoticeProps {
     error: string | undefined;
     attempt: number;
     resentCount: number;
+    // An address that may be confirmed already, so a new code may not come.
+    doubtfulEmail: string | null;
     accountReady: boolean;
 }
 
@@ -51,9 +59,8 @@ interface ResendCodeProps {
 // The "new code sent" notice says "in a minute"; change the two together.
 const RESEND_COOLDOWN_SECONDS = 60;
 
-export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEmail }: VerifyEmailCodeStepProps) {
+export function VerifyEmailCodeStep({ email, heading, accountReady, mayBeConfirmed, doneHref, onChangeEmail, onNeedsPassword }: VerifyEmailCodeStepProps) {
     const descriptionId = useAuthDescriptionId();
-    const heading = useMemo(() => codeStepHeading(email), [email]);
     const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
     const [resending, setResending] = useState(false);
     const [resentCount, setResentCount] = useState(0);
@@ -62,6 +69,8 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
     const [leaving, setLeaving] = useState(false);
     // What a used-up code was refused with (USED_UP_ERRORS).
     const [usedUp, setUsedUp] = useState<string | null>(null);
+    // The right code is called wrong once it has worked: the answer to that try can get lost on a weak connection.
+    const [wasCalledWrong, setWasCalledWrong] = useState(false);
 
     const {
         register,
@@ -106,13 +115,16 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
             return;
         }
 
-        const { failure } = await authRequest((fetchOptions) => authClient.emailOtp.verifyEmail({ email, otp: code }, fetchOptions));
+        const { data, failure } = await authRequest((fetchOptions) => authClient.emailOtp.verifyEmail({ email, otp: code }, fetchOptions));
 
         if (failure) {
             const message = authErrorMessage(failure);
 
             if (failure.code && USED_UP_ERRORS.includes(failure.code))
                 setUsedUp(message);
+
+            if (failure.code === 'INVALID_OTP')
+                setWasCalledWrong(true);
 
             if (failure.code && CODE_ERRORS.includes(failure.code))
                 refuse(message);
@@ -123,6 +135,13 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
         }
 
         forgetPendingEmail();
+
+        if (data && 'passwordToken' in data && typeof data.passwordToken === 'string') {
+            onNeedsPassword(data.passwordToken);
+
+            return;
+        }
+
         // A full load: Next may hold pages fetched while signed out, and the last reader's hidden pages.
         setLeaving(true);
         loadPage(doneHref);
@@ -158,7 +177,13 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
 
     return (
         <form noValidate method="post" onSubmit={submit} className="flex flex-col gap-6">
-            <CodeStepNotice error={errors.root?.message} attempt={attempt + failedResends} resentCount={resentCount} accountReady={accountReady} />
+            <CodeStepNotice
+                error={errors.root?.message}
+                attempt={attempt + failedResends}
+                resentCount={resentCount}
+                doubtfulEmail={mayBeConfirmed || wasCalledWrong ? email : null}
+                accountReady={accountReady}
+            />
 
             <CodeField
                 id="code"
@@ -187,9 +212,17 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
 }
 
 // One message at a time: an error first, then a resent code, then the welcome straight after sign-up.
-function CodeStepNotice({ error, attempt, resentCount, accountReady }: CodeStepNoticeProps) {
+function CodeStepNotice({ error, attempt, resentCount, doubtfulEmail, accountReady }: CodeStepNoticeProps) {
     if (error)
         return <FormAlert lead="Couldn’t confirm your email." message={error} attempt={attempt} />;
+
+    if (resentCount > 0 && doubtfulEmail) {
+        return (
+            <FormNotice key={resentCount} icon="newsletter" lead="Check your inbox." takesFocus>
+                If {doubtfulEmail} still needs confirming, a new code is on its way. If it’s confirmed already, just sign in.
+            </FormNotice>
+        );
+    }
 
     if (resentCount > 0) {
         return (

@@ -5,7 +5,8 @@ import https from 'node:https';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { and, eq, sql } from 'drizzle-orm';
 import type { ItemSummary } from '@frontpage/shared';
-import { feeds, itemReadStates, items, subscriptions } from '../../../src/db/schema';
+import { feeds, imageSizes, itemReadStates, items, subscriptions } from '../../../src/db/schema';
+import { hashSource } from '../../../src/modules/images/images.sizes';
 import { iconLink, proxiedLink } from '../../../src/modules/images/images.links';
 import { decodeCursor } from '../../../src/modules/items/items.cursor';
 import { IS_READ, countItems } from '../../../src/modules/items/items.queries';
@@ -45,7 +46,7 @@ function itemId(n: number): string {
 }
 
 // Inserts a healthy feed called `title` (a new item at NOW) and returns its id.
-async function newHealthyFeed(title: string, overrides: { iconHash?: string; lastErrorCode?: 'timeout' } = {}): Promise<string> {
+async function newHealthyFeed(title: string, overrides: { iconHash?: string; lastErrorCode?: 'timeout'; language?: string | null } = {}): Promise<string> {
     return newFeed(testDb.db, { title, lastSuccessAt: NOW, latestItemAt: NOW, ...overrides });
 }
 
@@ -363,6 +364,54 @@ describe('listItems: the read rule', () => {
         expect(readById).toEqual({ [oldItem]: false, [newItemId]: true });
     });
 
+    // The Unread list has a query of its own. Whatever the marks, cutoffs, dates and ties, it must be the full list
+    // without the read ones, page by page, in the same order.
+    test.each([1, 2, 3, 4, 5, 6])('the unread list is the full list without the read ones (random library %i)', async (seed) => {
+        // A small repeatable random: the same library on every run.
+        let state = seed * 2_654_435_761;
+        const random = (below: number) => {
+            state = (Math.imul(state ^ (state >>> 15), 2_246_822_519) + 0x9e3779b9) >>> 0;
+
+            return state % below;
+        };
+        const reader = await newUser(testDb.db);
+        const other = await newUser(testDb.db);
+        const category = await newCategory(testDb.db, reader);
+        const feedIds: string[] = [];
+
+        for (let f = 0; f < 4; f++) {
+            const feed = await newHealthyFeed(`Feed ${f}`);
+            const readCutoff = random(4) === 0 ? undefined : minutes(random(40));
+
+            feedIds.push(feed);
+            await follow(reader, feed, { readCutoff, categoryId: random(2) ? category : undefined });
+            await follow(other, feed, { readCutoff: minutes(20) });
+
+            for (let i = 0; i < 25; i++) {
+                // Few distinct times, so many articles tie; some have no date, some an old one, some one after their first sight.
+                const item = await newItem(feed, minutes(random(40)), { publishedAt: random(3) ? minutes(random(12) * 5 - 10) : undefined });
+
+                if (random(3) === 0)
+                    await mark(reader, item, random(2) === 0);
+
+                if (random(3) === 0)
+                    await mark(other, item, random(2) === 0);
+            }
+        }
+
+        const scopes: ItemScope[] = [EVERYTHING, { kind: 'feed', feedId: feedIds[0]! }, { kind: 'category', categoryId: category }, { kind: 'category', categoryId: null }];
+
+        for (const scope of scopes) {
+            for (const order of ['newest', 'oldest'] as const) {
+                const all = await listAll(reader, { scope, order, limit: 50 });
+                const unread = all.filter((item) => !item.isRead);
+
+                for (const limit of [1, 7, 50])
+                    expect(await listAll(reader, { scope, order, limit, unreadOnly: true })).toEqual(unread);
+            }
+        }
+    }, 20_000);
+
     test('unreadOnly lists exactly the unread items', async () => {
         const reader = await newUser(testDb.db);
         const feed = await newHealthyFeed('Feed');
@@ -534,7 +583,7 @@ describe('listItems: what each item looks like', () => {
         expect(item).toEqual({
             id,
             shortId: expect.stringMatching(/^[1-9A-HJ-NP-Za-km-z]{8}$/),
-            feed: { id: feed, title: 'CSS', slug: expect.any(String), iconUrl: null, categoryId: category, health: 'error' },
+            feed: { id: feed, title: 'CSS', slug: expect.any(String), iconUrl: null, categoryId: category, health: 'error', language: null },
             title: 'Container queries',
             url: `https://site.example/${id}`,
             author: 'Jane Doe',
@@ -581,6 +630,28 @@ describe('listItems: what each item looks like', () => {
         const [item] = (await listItems(testDb.db, reader, query(), NOW)).items;
 
         expect(item!.feed).toMatchObject({ title: 'Smashing', iconUrl: iconLink(feed, 'abc123'), health: 'active' });
+    });
+
+    // It becomes the text's `lang`, so a feed's free text there says nothing rather than something wrong.
+    test.each([
+        ['fr', 'fr'],
+        ['en-us', 'en-us'],
+        [' pt_BR ', 'pt-BR'],
+        ['zh-Hant-TW', 'zh-Hant-TW'],
+        ['English', null],
+        ['en, fr', null],
+        ['', null],
+        [null, null],
+    ])("the feed's language %p comes with its articles as %p", async (stored, language) => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed', { language: stored });
+
+        await follow(reader, feed);
+
+        const id = await newItem(feed, minutes(1));
+
+        expect((await listItems(testDb.db, reader, query(), NOW)).items[0]?.feed.language).toBe(language);
+        expect((await getItem(testDb.db, reader, { id }, EVERYTHING, NOW)).item.feed.language).toBe(language);
     });
 });
 
@@ -712,7 +783,7 @@ describe('getItem', () => {
             updatedAt: null,
             readingMinutes: 1,
             isRead: false,
-            feed: { id: feed, title: 'Feed', iconUrl: null, categoryId: null, health: 'active' },
+            feed: { id: feed, title: 'Feed', iconUrl: null, categoryId: null, health: 'active', language: null },
         });
         expect(await testDb.db.select().from(itemReadStates)).toEqual(readStatesBefore);
     });
@@ -745,6 +816,20 @@ describe('getItem', () => {
 
         expect((await getItem(testDb.db, reader, { id: linkOnly }, EVERYTHING, NOW)).item.isLinkOnly).toBe(true);
         expect((await getItem(testDb.db, reader, { id: article }, EVERYTHING, NOW)).item.isLinkOnly).toBe(false);
+    });
+
+    test('a picture opened before comes with its size, so the text keeps its place', async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+
+        const id = await newItem(feed, minutes(1), { contentHtml: '<p>Text</p><img src="https://cdn.example/seen.png">' });
+        const open = async () => (await getItem(testDb.db, reader, { id }, EVERYTHING, NOW)).item.contentHtml;
+
+        expect(await open()).not.toContain('width=');
+        await testDb.db.insert(imageSizes).values({ sourceHash: hashSource('https://cdn.example/seen.png'), width: 800, height: 400 });
+        expect(await open()).toMatch(/<img [^>]*width="800" height="400"/);
     });
 
     test("getItem rewrites the article's images, so no original address is in the response", async () => {

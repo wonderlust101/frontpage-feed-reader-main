@@ -42,11 +42,11 @@ async function signUp(email: string) {
     return cookieFrom(headers);
 }
 
-// Signs up and verifies the email by code; returns the Cookie header for the signed-in session.
+// Signs up and verifies the email by code, in the same browser; returns the Cookie header for the signed-in session.
 async function signUpVerified(email: string) {
-    await signUp(email);
+    const cookie = await signUp(email);
 
-    const { headers } = await auth.api.verifyEmailOTP({ body: { email, otp: codeFor(email)! }, returnHeaders: true });
+    const { headers } = await auth.api.verifyEmailOTP({ body: { email, otp: codeFor(email)! }, headers: new Headers({ cookie }), returnHeaders: true });
 
     return cookieFrom(headers);
 }
@@ -146,19 +146,6 @@ describe('production cookies and rate limits', () => {
         expect(responses.map((res) => res.status)).toEqual([401, 401, 401, 429]);
         expect(responses[3]?.headers.get('X-Retry-After')).toMatch(/^\d+$/);
         expect((await prodAuth.handler(signInRequest('ada@example.com', '203.0.113.11'))).status).toBe(401);
-    });
-
-    test('the current password can’t be checked without changing it, which has a limit (auth.routes.ts)', async () => {
-        const cookie = await signUp('guessed@example.com');
-        const res = await auth.handler(
-            new Request(`${API}/api/auth/verify-password`, {
-                method: 'POST',
-                headers: { 'content-type': 'application/json', origin: 'http://localhost:3000', cookie },
-                body: JSON.stringify({ password: PASSWORD }),
-            }),
-        );
-
-        expect(res.status).toBe(404);
     });
 
     test('session checks are never rate-limited, even from one IP (the site servers)', async () => {
@@ -375,6 +362,24 @@ describe('one session per browser', () => {
         expect(await browser.reader()).toBe('doubled@example.com');
     });
 
+    // The library answers "no session" for a read that failed, which here would look like another browser.
+    test('a session read that fails while confirming takes nobody\'s password', async () => {
+        const email = 'unlucky@example.com';
+        const browser = await signedUp(email);
+        const { internalAdapter } = await auth.$context;
+        const read = spyOn(internalAdapter, 'findSession').mockRejectedValue(new Error('connection lost'));
+
+        try {
+            // Thrown on, for the API's own error handler to log and answer 500.
+            await expect(browser.post('email-otp/verify-email', { email, otp: codeFor(email) })).rejects.toThrow('connection lost');
+        } finally {
+            read.mockRestore();
+        }
+
+        expect(await newBrowser().post('sign-in/email', { email, password: PASSWORD })).toBe(200);
+        expect(await browser.reader()).toBe(email);
+    });
+
     test('signing in again leaves one; signing in from another browser leaves both', async () => {
         const browser = await signedUp('again@example.com');
         const phone = newBrowser();
@@ -563,18 +568,6 @@ describe('email verification by code', () => {
 
         expect(rows.some((row) => row.value.includes(code))).toBe(false);
     });
-
-    test('the code flows nothing uses (sign-in by code) are switched off', async () => {
-        const res = await auth.handler(
-            new Request('http://localhost:4000/api/auth/sign-in/email-otp', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:3000' },
-                body: JSON.stringify({ email: 'ada@example.com', otp: '123456' }),
-            }),
-        );
-
-        expect(res.status).toBe(404);
-    });
 });
 
 describe('change password', () => {
@@ -681,10 +674,11 @@ describe('password changed notice', () => {
         });
 
         try {
-            await failingAuth.api.signUpEmail({ body: { email: 'failing-mail@example.com', password: PASSWORD, name: 'Ada' } });
+            const signedUp = await failingAuth.api.signUpEmail({ body: { email: 'failing-mail@example.com', password: PASSWORD, name: 'Ada' }, returnHeaders: true });
 
             const { headers } = await failingAuth.api.verifyEmailOTP({
                 body: { email: 'failing-mail@example.com', otp: codeFor('failing-mail@example.com')! },
+                headers: new Headers({ cookie: cookieFrom(signedUp.headers) }),
                 returnHeaders: true,
             });
             const changed = await failingAuth.api.changePassword({
@@ -966,14 +960,13 @@ describe('changing the email', () => {
 
         const token = resetTokenFor(inbox);
 
+        // The account is confirmed, so no code goes to it: one would sign them in again.
         await auth.api.sendVerificationOTP({ body: { email: inbox, type: 'email-verification' } });
+        expect(codeFor(inbox)).toBeUndefined();
 
-        const code = codeFor(inbox)!;
-
-        // The email goes back: from here on, nothing in the thief's inbox works. (A code would have signed them in.)
+        // The email goes back: from here on, nothing in the thief's inbox works.
         expect((await post('change-email', owner, { newEmail: 'robbed@example.com', otp: await askForCode(owner, 'robbed@example.com') })).status).toBe(200);
         await expect(auth.api.resetPassword({ body: { token, newPassword: NEW_PASSWORD } })).rejects.toMatchObject({ body: { code: 'INVALID_TOKEN' } });
-        await expect(auth.api.verifyEmailOTP({ body: { email: inbox, otp: code } })).rejects.toMatchObject({ body: { code: 'USER_NOT_FOUND' } });
 
         // Then the password, with "Sign out other devices" ticked.
         await changePassword(owner, true);

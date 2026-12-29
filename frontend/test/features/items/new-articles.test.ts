@@ -12,7 +12,7 @@ function item(id: string, firstSeenAt: string, isRead = false): ItemSummary {
     return {
         id,
         shortId: id,
-        feed: { id: 'f-css', slug: 'css-tricks', title: 'CSS-Tricks', iconUrl: null, categoryId: 'design', health: 'active' },
+        feed: { id: 'f-css', slug: 'css-tricks', title: 'CSS-Tricks', iconUrl: null, categoryId: 'design', health: 'active', language: null },
         title: `Article ${id}`,
         url: null,
         author: null,

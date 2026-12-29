@@ -14,11 +14,6 @@ import { listDevicesController, signOutDeviceController, signOutOtherDevicesCont
 export function devicesRouter(db: Database, requireAuth: RequestHandler): Router {
     const router = Router();
 
-    // The list has IP addresses, which don't belong in a browser's disk cache.
-    router.use((_req, res, next) => {
-        res.set('Cache-Control', 'no-store');
-        next();
-    });
     router.use(requireAuth);
     router.use(requireShownReader);
     router.get('/', listDevicesController(db));

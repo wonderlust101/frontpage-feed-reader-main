@@ -14,6 +14,8 @@ const PRODUCTION = {
     PORT: '8080',
     DATABASE_URL: 'postgres://user:secret@ep-example.neon.tech/frontpage',
     AUTH_SECRET: 'a-long-enough-secret-for-production-0123456789',
+    RESEND_API_KEY: 're_example',
+    EMAIL_FROM: 'Frontpage <hello@readfrontpage.com>',
 };
 
 // The message parseEnv throws for `source`, or undefined when it parses.
@@ -139,8 +141,27 @@ describe('parseEnv in production', () => {
         expect(problemsWith({ ...PRODUCTION, RAILWAY_ENVIRONMENT_NAME: 'pr-42', AUTH_URL: 'https://api.example.com', WEB_ORIGIN: 'https://www.example.com', AUTH_COOKIE_DOMAIN: 'example.com', [name]: '' })).toContain(message);
     });
 
+    test('a slash after the site\'s address is dropped: browsers send it without, and every call would be refused', () => {
+        expect(parseEnv({ WEB_ORIGIN: 'https://www.example.com/, http://localhost:3000/' }).WEB_ORIGINS).toEqual(['https://www.example.com', 'http://localhost:3000']);
+        // Browsers send it in small letters.
+        expect(parseEnv({ WEB_ORIGIN: 'https://WWW.Example.com' }).WEB_ORIGINS).toEqual(['https://www.example.com']);
+    });
+
+    test.each(['www.example.com', 'https://www.example.com/app', 'https://www.example.com?x=1', 'ftp://example.com', '*'])('refuses %s as a site\'s address', (origin) => {
+        expect(problemsWith({ WEB_ORIGIN: `https://fine.example,${origin}` })).toContain('WEB_ORIGIN');
+    });
+
+    test('refuses a refresh more than a day apart: a timer past 24.8 days would fire at once, over and over', () => {
+        expect(problemsWith({ FEED_REFRESH_TICK_MINUTES: '40000' })).toContain('FEED_REFRESH_TICK_MINUTES');
+        expect(parseEnv({ FEED_REFRESH_TICK_MINUTES: '1440' }).FEED_REFRESH_TICK_MINUTES).toBe(1440);
+    });
+
     test('refuses to start without an allowed site (WEB_ORIGIN)', () => {
         expect(problemsWith({ ...PRODUCTION, RAILWAY_ENVIRONMENT_NAME: 'pr-42', AUTH_URL: 'https://api.example.com', AUTH_COOKIE_DOMAIN: 'example.com' })).toContain('WEB_ORIGIN is required');
+    });
+
+    test.each(['RESEND_API_KEY', 'EMAIL_FROM'])('refuses to start without %s: nobody would get a code or a reset link', (name) => {
+        expect(problemsWith({ ...PRODUCTION, [name]: '' })).toContain(`${name} is required in production`);
     });
 
     test('refuses an AUTH_SECRET shorter than 32 characters', () => {

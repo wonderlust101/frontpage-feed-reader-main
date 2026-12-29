@@ -164,6 +164,15 @@ describe('error handling', () => {
     });
 });
 
+describe('personal answers', () => {
+    test.each(['/api/categories', '/api/devices', '/api/items', '/api/pins', '/api/preferences', '/api/subscriptions'])('%s tells browsers to keep no copy, signed in or out', async (path) => {
+        const reader = await signUp(server.url);
+
+        for (const res of [await fetch(`${server.url}${path}`), await reader.get(`${path}?reader=${reader.userId}`)])
+            expect(res.headers.get('cache-control')).toBe('no-store');
+    });
+});
+
 describe('body size limits', () => {
     test('the largest mark-all undo fits the default limit (reaches sign-in: 401, not 413)', async () => {
         expect((await postSignedOut('/api/items/mark-all-read/undo', largestReadUndo())).status).toBe(401);

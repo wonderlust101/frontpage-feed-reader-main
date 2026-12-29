@@ -131,7 +131,7 @@ function renderPage(scope: Parameters<typeof ReaderListPage>[0]['scope'], title:
 
 function itemPage(...titles: string[]): ItemListResponse {
     return {
-        items: titles.map((title) => ({ id: title, shortId: title.replaceAll(' ', '-'), feed: { id: 'f-css', title: 'CSS-Tricks', slug: 'f-css', iconUrl: null, categoryId: 'design', health: 'active' }, title, url: null, author: null, summary: '', imageUrl: null, publishedAt: null, sortAt: new Date().toISOString(), firstSeenAt: new Date().toISOString(), hasFullContent: false, isLinkOnly: false, discussionUrl: null, isRead: false })),
+        items: titles.map((title) => ({ id: title, shortId: title.replaceAll(' ', '-'), feed: { id: 'f-css', title: 'CSS-Tricks', slug: 'f-css', iconUrl: null, categoryId: 'design', health: 'active', language: null }, title, url: null, author: null, summary: '', imageUrl: null, publishedAt: null, sortAt: new Date().toISOString(), firstSeenAt: new Date().toISOString(), hasFullContent: false, isLinkOnly: false, discussionUrl: null, isRead: false })),
         nextCursor: null,
         asOf: new Date().toISOString(),
         hasPictures: null,

@@ -1,12 +1,12 @@
-import { and, eq, exists, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import type { Database } from '../../db';
 import { env } from '../../config/env';
 import { HttpError } from '../../errors';
 import { fetchFeed, findIconLinks, type FetchFeedOptions } from '../../lib/feed';
 import { ICON_SIZE, PIXEL_ART_MAX_SIDE, prepareIcon, type PreparedIcon } from '../../lib/images/process';
-import { feeds, starterFeeds } from '../feeds/feeds.schema';
-import { subscriptions } from '../subscriptions/subscriptions.schema';
+import { isShown } from '../feeds/feeds.queries';
+import { feeds } from '../feeds/feeds.schema';
 import { feedIcons } from './images.schema';
 
 export interface IconPassOptions {
@@ -60,8 +60,8 @@ const CATALOGUE_ICONS = new Map(CATALOGUE.flatMap(({ feeds: list }) => list.flat
 /**
  * Finds, stores or removes the icons of followed and starter feeds not checked in 7 days, 3 feeds at a time.
  *
- * @remarks Claimed feeds are stamped first, so a crash never loops on one feed; feeds left when the pass stops come
- * back in 7 days. A failure never touches the feed's health.
+ * @remarks Claimed feeds are stamped first, so a crash never loops on one feed; feeds left when the pass stops (a deploy)
+ * are due again at once. A failure never touches the feed's health.
  * @param db - Database to update.
  * @param options - The time, how many feeds to claim, a deadline, a stop check and the catalogue's icon URLs.
  * @returns How many feeds were checked and how many got a new icon.
@@ -109,6 +109,9 @@ export async function refreshDueIcons(db: Database, options: IconPassOptions = {
 
     await Promise.all(Array.from({ length: ICON_PASS_CONCURRENCY }, work));
 
+    if (claimed.length > 0)
+        await db.update(feeds).set({ iconCheckedAt: null }).where(inArray(feeds.id, claimed.map((feed) => feed.id)));
+
     if (failures.length > 0)
         throw failures[0];
 
@@ -125,13 +128,11 @@ export async function refreshDueIcons(db: Database, options: IconPassOptions = {
  * @returns The claimed feeds.
  */
 async function claimDueFeeds(db: Database, now: Date, limit: number): Promise<ClaimedFeed[]> {
-    const isFollowed = exists(db.select({ one: sql`1` }).from(subscriptions).where(eq(subscriptions.feedId, feeds.id)));
-    const isStarter = exists(db.select({ one: sql`1` }).from(starterFeeds).where(eq(starterFeeds.feedId, feeds.id)));
     const isDue = or(isNull(feeds.iconCheckedAt), lt(feeds.iconCheckedAt, new Date(now.getTime() - ICON_RECHECK_DAYS * DAY_MS)));
     const due = db
         .select({ id: feeds.id })
         .from(feeds)
-        .where(and(isDue, or(isFollowed, isStarter)))
+        .where(and(isDue, isShown(db)))
         .orderBy(sql`${feeds.iconCheckedAt} asc nulls first`)
         .limit(limit)
         .for('update', { skipLocked: true });

@@ -5,12 +5,12 @@ import { withDom } from '../../../helpers/dom';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { use } from 'react';
-import { AuthHeading, AuthStepProvider } from '../../../../src/features/auth/components/auth-step-frame';
-import { readPendingEmail, rememberPendingEmail } from '../../../../src/features/auth/email-storage';
+import { AuthGuestLink, AuthHeading, AuthStepProvider, AuthSwitchLink } from '../../../../src/features/auth/components/auth-step-frame';
+import { readPendingEmail, readSignInEmail, rememberPendingEmail } from '../../../../src/features/auth/email-storage';
 import { VERIFY_EMAIL_HEADINGS } from '../../../../src/features/auth/headings';
 import { FrameLinksContext } from '../../../../src/features/auth/hooks/use-auth-step';
 import { CHANGE_EMAIL_HREF } from '../../../../src/lib/routes';
-import { authServer, authSession } from '../../../helpers/auth-client';
+import { authChanges, authServer, authSession } from '../../../helpers/auth-client';
 import { fullLoads, trackNavigations } from '../../../helpers/navigation';
 
 const { VerifyEmailForm } = await import('../../../../src/features/auth/components/verify-email-form');
@@ -27,6 +27,7 @@ afterEach(() => {
     authSession.answer = { data: null, error: null };
     window.history.replaceState(null, '', '/');
     sessionStorage.clear();
+    localStorage.clear();
 });
 
 function useDifferentEmail() {
@@ -155,5 +156,124 @@ describe('where the code step leads', () => {
 
         expect(fireEvent.click(await view.findByRole('link', { name: 'Do This Later' }), { ctrlKey: true })).toBe(true);
         expect(fullLoads).toEqual([]);
+    });
+});
+
+describe('confirming in a browser that didn’t sign up', () => {
+    const passwordField = () => screen.getByLabelText<HTMLInputElement>('Password');
+
+    // Signed out, from the link in the code email; the server ends the first browser's access and asks for a password.
+    async function confirmElsewhere() {
+        sessionStorage.clear();
+        window.history.replaceState(null, '', '/verify-email#email=ada@example.com');
+        authServer.answer = { data: { status: true, passwordToken: 't0ken' }, error: null };
+        render(
+            <AuthStepProvider>
+                <AuthHeading {...VERIFY_EMAIL_HEADINGS.default} />
+                <VerifyEmailForm />
+                <AuthSwitchLink target={{ prompt: 'Already confirmed?', label: 'Sign In', href: '/sign-in' }} />
+                <AuthGuestLink show />
+            </AuthStepProvider>,
+        );
+        await act(async () => void fireEvent.input(screen.getByLabelText('Code'), { target: { value: '123456' } }));
+        await screen.findByRole('heading', { name: 'Choose Your Password' });
+        authChanges.length = 0;
+    }
+
+    async function save(password: string) {
+        fireEvent.input(passwordField(), { target: { value: password } });
+        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Save and Start Reading' })));
+    }
+
+    test('asks for a password first, says why, and lands in the field', async () => {
+        await confirmElsewhere();
+
+        expect(fullLoads).toEqual([]);
+        expect(screen.getByText(/started in another browser, so we signed that one out/)).toBeTruthy();
+        await waitFor(() => expect(document.activeElement === passwordField()).toBe(true));
+        expect(document.getElementById(passwordField().getAttribute('aria-describedby')!.split(' ')[0]!)?.textContent).toContain('Your email’s confirmed.');
+    });
+
+    // Without a password the account opens nowhere else, and "Sign In" would have none to sign in with.
+    test('offers no way around it, also once the session is known', async () => {
+        await confirmElsewhere();
+        authSession.answer = { data: { user: { email: 'ada@example.com', emailVerified: true } }, error: null };
+        fireEvent.input(passwordField(), { target: { value: 'a' } });
+
+        expect(screen.queryAllByRole('link').length).toBe(0);
+    });
+
+    test('saves it, signs in and goes on to the front page', async () => {
+        await confirmElsewhere();
+        await save('a password of my own');
+
+        await waitFor(() => expect(fullLoads).toEqual(['/all']));
+        expect(authChanges).toEqual([{ route: 'resetPassword', body: { newPassword: 'a password of my own', token: 't0ken' } }]);
+    });
+
+    test('a short one is refused before it is sent', async () => {
+        await confirmElsewhere();
+        await save('short');
+
+        await waitFor(() => expect(document.getElementById('password-error')?.textContent).toBe('Use at least 8 characters.'));
+        expect(authChanges).toEqual([]);
+    });
+
+    test('when saving fails, it says so and can be tried again', async () => {
+        await confirmElsewhere();
+        authServer.answer = { data: null, error: { status: 500 } };
+        await save('a password of my own');
+
+        expect(await screen.findByText('Couldn’t save your password.')).toBeTruthy();
+        expect(fullLoads).toEqual([]);
+
+        authServer.answer = { data: { status: true }, error: null };
+        await save('a password of my own');
+        await waitFor(() => expect(fullLoads).toEqual(['/all']));
+    });
+
+    test('saved, but signing in fails: the sign-in page takes over, with the address filled in', async () => {
+        await confirmElsewhere();
+
+        let calls = 0;
+
+        authServer.answer = async () => (++calls === 1 ? { data: { status: true }, error: null } : { data: null, error: { status: 429 } });
+        await save('a password of my own');
+
+        await waitFor(() => expect(fullLoads).toEqual(['/sign-in?reset=1']));
+        expect(readSignInEmail()).toBe('ada@example.com');
+    });
+});
+
+describe('what the page says about the code', () => {
+    beforeEach(() => sessionStorage.clear());
+
+    const said = () => screen.getByRole('heading', { level: 1 }).nextElementSibling?.textContent;
+
+    async function askFor(email: string) {
+        render(
+            <AuthStepProvider>
+                <AuthHeading {...VERIFY_EMAIL_HEADINGS.default} />
+                <VerifyEmailForm />
+            </AuthStepProvider>,
+        );
+
+        if (email)
+            fireEvent.input(screen.getByLabelText('Email'), { target: { value: email } });
+
+        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Send Code' })));
+        await screen.findByLabelText('Code');
+    }
+
+    // The server sends none to an unknown or a confirmed address, and can't say which it was.
+    test('to an address typed signed out, only what is true either way', async () => {
+        await askFor('typed@example.com');
+        expect(said()).toBe('If typed@example.com still needs confirming, a 6-digit code is on its way. It expires in 10 minutes.');
+    });
+
+    test('to a signed-in reader whose email was confirmed meanwhile, the same', async () => {
+        authSession.answer = { data: { user: { email: 'ada@example.com', emailVerified: true } }, error: null };
+        await askFor('');
+        expect(said()).toContain('If ada@example.com still needs confirming');
     });
 });

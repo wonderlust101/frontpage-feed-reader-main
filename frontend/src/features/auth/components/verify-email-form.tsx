@@ -5,7 +5,7 @@
 
 import type { Route } from 'next';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod/mini';
 import { Button } from '@/components/ui/button';
@@ -17,11 +17,12 @@ import { ACCOUNT_PAGE, CHANGE_EMAIL_HREF, READER_HOME, WELCOME_PAGE } from '@/li
 import { authClient, sendVerificationCode } from '../auth-client';
 import { forgetPendingEmail, readLinkedEmail, readPendingEmail, rememberPendingEmail } from '../email-storage';
 import { authErrorMessage } from '../auth-errors';
-import { sendCodeHeading, VERIFY_EMAIL_HEADINGS } from '../headings';
+import { codeStepHeading, maybeCodeStepHeading, sendCodeHeading, VERIFY_EMAIL_HEADINGS } from '../headings';
 import { useAuthFrameLinks, useAuthHeading, type FrameLinks } from '../hooks/use-auth-step';
 import { useFormErrors } from '../hooks/use-form-errors';
 import { useSayInvalid } from '../hooks/use-say-invalid';
 import { emailSchema } from '../schemas';
+import { ChoosePasswordStep } from './choose-password-step';
 import { EmailField } from './email-field';
 import { VerifyEmailCodeStep } from './verify-email-code-step';
 
@@ -44,6 +45,9 @@ const TO_WELCOME = wayOn(WELCOME_PAGE, 'Do This Later');
 
 const TO_ACCOUNT = wayOn(ACCOUNT_PAGE, 'Back to Account');
 
+// While choosing a password: without one the account opens nowhere else, so there is no way around it.
+const NO_LINKS: FrameLinks = { switchLink: null, guestLink: false };
+
 // A skeleton shows until storage and the session are read, so neither step flashes before the other.
 export function VerifyEmailForm() {
     const { data: session, isPending } = authClient.useSession();
@@ -57,15 +61,22 @@ export function VerifyEmailForm() {
     const { href, links } = useSyncExternalStore(subscribeToNothing, readWayOn, () => TO_FRONT_PAGE);
     const [sentTo, setSentTo] = useState<string | null>(null);
     const [changingEmail, setChangingEmail] = useState(false);
+    // Once confirmed in a browser that didn't sign up: what saves the new password.
+    const [needsPassword, setNeedsPassword] = useState<{ email: string; token: string } | null>(null);
     const signedIn = Boolean(session);
+    const codeSentTo = changingEmail ? null : (sentTo ?? storedEmail ?? linkedEmail);
+    // The code email's own link, or a reader known to be unconfirmed.
+    const wasSent = codeSentTo === linkedEmail || (signedIn && !session?.user.emailVerified);
+    const codeHeading = useMemo(() => (wasSent ? codeStepHeading : maybeCodeStepHeading)(codeSentTo ?? ''), [wasSent, codeSentTo]);
 
-    useAuthFrameLinks(signedIn ? links : null);
+    useAuthFrameLinks(needsPassword ? NO_LINKS : signedIn ? links : null);
 
     // Next keeps a left page alive (hidden), so this visit's code is forgotten and the next visit goes by storage alone.
     useLayoutEffect(() => {
         return function forgetThisVisit() {
             setSentTo(null);
             setChangingEmail(false);
+            setNeedsPassword(null);
         };
     }, []);
 
@@ -88,18 +99,23 @@ export function VerifyEmailForm() {
         loadPage(CHANGE_EMAIL_HREF);
     }
 
+    // First: confirming signs the reader in, and the session is read again meanwhile.
+    if (needsPassword)
+        return <ChoosePasswordStep {...needsPassword} doneHref={href} />;
+
     if (!mounted || isPending)
         return <FormSkeleton fields={1} />;
-
-    const codeSentTo = changingEmail ? null : (sentTo ?? storedEmail ?? linkedEmail);
 
     if (codeSentTo)
         return (
             <VerifyEmailCodeStep
                 email={codeSentTo}
+                heading={codeHeading}
                 accountReady={signedIn && sentTo === null}
+                mayBeConfirmed={!wasSent}
                 doneHref={href}
                 onChangeEmail={changeEmail}
+                onNeedsPassword={(token) => setNeedsPassword({ email: codeSentTo, token })}
             />
         );
 

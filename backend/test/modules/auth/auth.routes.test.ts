@@ -2,11 +2,12 @@
 // down) reaches our error handler. What it does (codes, resets, cookies, rate limits) is in auth.service.test.ts.
 
 import { connect } from 'node:net';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test';
-import { like } from 'drizzle-orm';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, setSystemTime, test } from 'bun:test';
+import { eq, like } from 'drizzle-orm';
 import { createApp } from '../../../src/app';
 import type { Email } from '../../../src/lib/email';
-import { verifications } from '../../../src/modules/auth/auth.schema';
+import { users, verifications } from '../../../src/modules/auth/auth.schema';
+import { SITE_PATHS } from '../../../src/modules/auth/auth.routes';
 import { createAuth } from '../../../src/modules/auth/auth.service';
 import { recordOutput, type RecordedOutput } from '../../helpers/output';
 import { signIn, signUp, SITE_ORIGIN, startTestApp, type ApiClient, type TestApp } from '../../helpers/test-app';
@@ -44,6 +45,272 @@ describe('/api/auth', () => {
 
         expect(res.status).toBe(200);
         expect(await res.json()).toBeNull();
+    });
+
+    // From the library's own list, so a route that an update adds fails this until it is let in on purpose.
+    test('every route the site does not use answers like an unknown one', async () => {
+        const auth = createAuth(server.db);
+        const library = Object.values(auth.api).map((endpoint) => (endpoint as { path?: string }).path?.replace(/:\w+/g, 'x'));
+        const unused = [...new Set(library)].filter((path) => path !== undefined && !SITE_PATHS.includes(path));
+
+        expect(unused).toContain('/send-verification-email');
+        expect(unused.length).toBeGreaterThan(20);
+
+        for (const path of unused) {
+            for (const method of ['GET', 'POST']) {
+                const res = await fetch(`${server.url}/api/auth${path}`, { method, headers: { 'Content-Type': 'application/json', Origin: SITE_ORIGIN }, body: method === 'POST' ? '{}' : undefined });
+
+                expect([method, path, res.status, await res.json()]).toEqual([method, path, 404, { error: { code: 'not_found', message: expect.any(String), retryable: false } }]);
+            }
+        }
+    });
+
+    test('the site uses only routes the library has', () => {
+        const library = Object.values(createAuth(server.db).api).map((endpoint) => (endpoint as { path?: string }).path);
+
+        expect(SITE_PATHS.filter((path) => !library.includes(path))).toEqual([]);
+    });
+
+    test('a body over 100 KB is refused unread, whether it tells its size or not', async () => {
+        const body = JSON.stringify({ email: 'ada@example.com', password: 'x'.repeat(200_000) });
+        const headers = { 'Content-Type': 'application/json', Origin: SITE_ORIGIN };
+        const chunks = new ReadableStream({
+            start(controller) {
+                controller.enqueue(new TextEncoder().encode(body));
+                controller.close();
+            },
+        });
+
+        for (const res of [
+            await fetch(`${server.url}/api/auth/sign-in/email`, { method: 'POST', headers, body }),
+            await fetch(`${server.url}/api/auth/sign-in/email`, { method: 'POST', headers, body: chunks }),
+            // Without a type the library would read it as well.
+            await fetch(`${server.url}/api/auth/sign-out`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', Origin: SITE_ORIGIN }, body }),
+        ]) {
+            expect(res.status).toBe(413);
+            expect(await res.json()).toMatchObject({ error: { code: 'payload_too_large' } });
+        }
+    });
+
+    test('names in any script arrive as they were typed', async () => {
+        const email = `${crypto.randomUUID()}@example.com`;
+        const res = await fetch(`${server.url}/api/auth/sign-up/email`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Origin: SITE_ORIGIN },
+            body: JSON.stringify({ email, password: 'correct horse battery staple', name: 'Zoë 山田 😀' }),
+        });
+
+        expect(((await res.json()) as { user: { name: string } }).user.name).toBe('Zoë 山田 😀');
+    });
+});
+
+const OLD_PASSWORD = 'the first password';
+const NEW_PASSWORD = 'a password of my own';
+
+// A request from the site; `cookie` is the browser's, none by default.
+async function post(path: string, body: object, cookie = '') {
+    const res = await fetch(`${server.url}/api/auth/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: SITE_ORIGIN, Cookie: cookie }, body: JSON.stringify(body) });
+
+    return {
+        status: res.status,
+        body: (await res.json()) as { code?: string; passwordToken?: string },
+        waitSeconds: Number(res.headers.get('X-Retry-After')),
+        cookie: res.headers.getSetCookie().map((setCookie) => setCookie.split(';')[0]).join('; '),
+    };
+}
+
+const codeTo = (email: string) => sentEmails.filter(({ to }) => to === email).at(-1)?.text.match(/\b\d{6}\b/)?.[0] ?? '';
+
+const emailsTo = (email: string) => sentEmails.filter(({ to }) => to === email).length;
+
+// Whether a browser with this cookie is signed in.
+const isSignedIn = async (cookie: string) => (await fetch(`${server.url}/api/categories`, { headers: { Cookie: cookie } })).status === 200;
+
+const signUpAs = (email: string) => post('sign-up/email', { email, password: OLD_PASSWORD, name: 'Ada' });
+
+const canSignIn = async (email: string, password: string) => (await post('sign-in/email', { email, password })).status === 200;
+
+describe('confirming an email', () => {
+    test('in the browser that signed up: nothing more to do, and everything keeps working', async () => {
+        const email = 'same-browser@example.com';
+        const { cookie } = await signUpAs(email);
+        const confirmed = await post('email-otp/verify-email', { email, otp: codeTo(email) }, cookie);
+
+        expect(confirmed.status).toBe(200);
+        expect(confirmed.body.passwordToken).toBeUndefined();
+        expect(await isSignedIn(confirmed.cookie)).toBe(true);
+        expect(await canSignIn(email, OLD_PASSWORD)).toBe(true);
+    });
+
+    test('a new email from an account without a password says so, and where to get one', async () => {
+        const email = 'no-password-yet@example.com';
+
+        await signUpAs(email);
+
+        const { cookie } = await post('email-otp/verify-email', { email, otp: codeTo(email) });
+        const { user } = (await (await fetch(`${server.url}/api/auth/get-session`, { headers: { Cookie: cookie } })).json()) as { user: { id: string } };
+        const answer = await post(`email-otp/request-email-change?reader=${user.id}`, { newEmail: 'moved@example.com', password: OLD_PASSWORD }, cookie);
+
+        expect([answer.status, answer.body.code]).toEqual([400, 'CREDENTIAL_ACCOUNT_NOT_FOUND']);
+    });
+
+    test('in another browser: whoever signed up is out, and the owner chooses the password', async () => {
+        const email = 'other-browser@example.com';
+        const stranger = await signUpAs(email);
+        const owner = await post('email-otp/verify-email', { email, otp: codeTo(email) });
+
+        expect(owner.status).toBe(200);
+        expect(await isSignedIn(stranger.cookie)).toBe(false);
+        expect(await canSignIn(email, OLD_PASSWORD)).toBe(false);
+        // Closing the page here loses nothing: they are in, and a reset link sets a password too.
+        expect(await isSignedIn(owner.cookie)).toBe(true);
+
+        expect((await post('reset-password', { newPassword: NEW_PASSWORD, token: owner.body.passwordToken })).status).toBe(200);
+        expect(await canSignIn(email, NEW_PASSWORD)).toBe(true);
+        expect(await canSignIn(email, OLD_PASSWORD)).toBe(false);
+        expect((await post('reset-password', { newPassword: OLD_PASSWORD, token: owner.body.passwordToken })).body.code).toBe('INVALID_TOKEN');
+    });
+
+    test('signed in to another account there, it is still another browser', async () => {
+        const email = 'shared-computer@example.com';
+        const stranger = await signUpAs(email);
+        const somebodyElse = await signUpAs('somebody-else@example.com');
+        const owner = await post('email-otp/verify-email', { email, otp: codeTo(email) }, somebodyElse.cookie);
+
+        expect(owner.body.passwordToken).toBeString();
+        expect(await isSignedIn(stranger.cookie)).toBe(false);
+        expect(await canSignIn('somebody-else@example.com', OLD_PASSWORD)).toBe(true);
+    });
+
+    test('a wrong code there changes nothing', async () => {
+        const email = 'wrong-code@example.com';
+        const { cookie } = await signUpAs(email);
+        const wrong = codeTo(email) === '000000' ? '111111' : '000000';
+
+        expect((await post('email-otp/verify-email', { email, otp: wrong })).body.code).toBe('INVALID_OTP');
+        expect(await isSignedIn(cookie)).toBe(true);
+        expect(await canSignIn(email, OLD_PASSWORD)).toBe(true);
+    });
+});
+
+describe('asking for a code', () => {
+    const askForCode = (email: string, cookie?: string) => post('email-otp/send-verification-otp', { email, type: 'email-verification' }, cookie);
+
+    test('a confirmed address gets none, answered like an unknown one, and no code opens its account', async () => {
+        const email = 'confirmed@example.com';
+        const { cookie } = await signUpAs(email);
+
+        await post('email-otp/verify-email', { email, otp: codeTo(email) }, cookie);
+
+        const before = emailsTo(email);
+        const confirmed = await askForCode(email);
+        const unknown = await askForCode('unknown@example.com');
+
+        expect([confirmed.status, confirmed.body]).toEqual([unknown.status, unknown.body]);
+        expect(emailsTo(email)).toBe(before);
+        expect(emailsTo('unknown@example.com')).toBe(0);
+    });
+
+    test('a code sent before the address was confirmed can’t open the account afterwards', async () => {
+        const email = 'left-over@example.com';
+
+        await signUpAs(email);
+        await server.db.update(users).set({ emailVerified: true }).where(eq(users.email, email));
+
+        expect((await post('email-otp/verify-email', { email, otp: codeTo(email) })).body.code).toBe('INVALID_OTP');
+    });
+
+    test('a new reader gets 5 more in an hour, from any address, then the wait; their password still works', async () => {
+        const email = 'impatient@example.com';
+        const { cookie } = await signUpAs(email);
+        const statuses: number[] = [];
+
+        for (let i = 0; i < 5; i++)
+            statuses.push((await askForCode(i % 2 ? email : email.toUpperCase())).status);
+
+        const refused = await askForCode(email);
+
+        expect(statuses).toEqual([200, 200, 200, 200, 200]);
+        expect(refused.status).toBe(429);
+        expect(refused.waitSeconds).toBeGreaterThan(59 * 60);
+        expect(emailsTo(email)).toBe(6);
+        expect(await canSignIn(email, OLD_PASSWORD)).toBe(true);
+        // The last one sent still confirms, and nobody else has to wait.
+        expect((await askForCode('patient@example.com')).status).toBe(200);
+        expect((await post('email-otp/verify-email', { email, otp: codeTo(email) }, cookie)).status).toBe(200);
+    });
+});
+
+describe('asking for a reset link', () => {
+    test('one address gets 5 an hour; past that the answer stays the same and the links sent keep working', async () => {
+        const email = 'flooded@example.com';
+
+        await signUpAs(email);
+
+        const before = emailsTo(email);
+        const answers = [];
+
+        for (let i = 0; i < 7; i++)
+            answers.push(await post('request-password-reset', { email, redirectTo: `${SITE_ORIGIN}/reset-password` }));
+
+        expect(new Set(answers.map(({ status }) => status))).toEqual(new Set([200]));
+        expect(answers.at(-1)?.body).toEqual(answers[0]!.body);
+        expect(emailsTo(email) - before).toBe(5);
+
+        const token = new URL(sentEmails.filter(({ to }) => to === email).at(-1)!.text.match(/https?:\/\/\S+/)![0]).searchParams.get('token')!;
+
+        expect((await post('reset-password', { newPassword: NEW_PASSWORD, token })).status).toBe(200);
+    });
+
+    test('the link always opens our reset page, whatever address on our site was asked for', async () => {
+        const email = 'linked@example.com';
+
+        await signUpAs(email);
+        await post('request-password-reset', { email, redirectTo: `${SITE_ORIGIN}/feed/some-page?x=1` });
+
+        const link = new URL(sentEmails.filter(({ to }) => to === email).at(-1)!.text.match(/https?:\/\/\S+/)![0]);
+
+        expect([link.origin, link.pathname, [...link.searchParams.keys()]]).toEqual([SITE_ORIGIN, '/reset-password', ['token']]);
+    });
+});
+
+describe('a session that renews itself', () => {
+    const DAY_MS = 24 * 60 * 60 * 1000;
+
+    afterEach(() => {
+        setSystemTime();
+    });
+
+    test('a daily reader stays signed in: once a day the browser gets the cookie for 30 more days', async () => {
+        const reader = await signUp(server.url);
+        const later = Date.now() + 2 * DAY_MS;
+        // What the browser's own requests carry, and the site's server's don't.
+        const ask = async (headers: Record<string, string>) => {
+            setSystemTime(new Date(later));
+
+            return fetch(`${server.url}/api/categories`, { headers: { Cookie: reader.cookie, ...headers } });
+        };
+
+        const fromSiteServer = await ask({});
+        const fromBrowser = await ask({ Origin: SITE_ORIGIN });
+        const renewed = fromBrowser.headers.getSetCookie().find((cookie) => cookie.includes('session_token='));
+
+        expect([fromSiteServer.status, fromBrowser.status]).toEqual([200, 200]);
+        // It can't pass a cookie on, so it must not use up the day's renewal.
+        expect(fromSiteServer.headers.getSetCookie()).toEqual([]);
+        expect(renewed).toContain(`Max-Age=${30 * 24 * 60 * 60}`);
+        expect((await ask({ Origin: SITE_ORIGIN })).headers.getSetCookie()).toEqual([]);
+    });
+
+    test('an ended session gets no cookie, only the 401', async () => {
+        const reader = await signUp(server.url);
+
+        setSystemTime(new Date(Date.now() + 31 * DAY_MS));
+
+        const res = await fetch(`${server.url}/api/categories`, { headers: { Cookie: reader.cookie, Origin: SITE_ORIGIN } });
+
+        expect(res.status).toBe(401);
+        expect(res.headers.getSetCookie()).toEqual([]);
     });
 });
 
@@ -101,8 +368,8 @@ async function expectRewrittenAddressesRefused(reader: ApiClient, route: string,
         [`/api/auth/.\\${route}`],
         [`/api/auth/x\\..\\${route}`],
         // The library builds the address from these two headers as well.
-        ['/api/auth/ok', { Host: `${host}/api/auth/${route}?` }],
-        ['/api/auth/ok', { 'X-Forwarded-Proto': `http://${host}/api/auth/${route}?` }],
+        ['/api/auth/sign-out', { Host: `${host}/api/auth/${route}?` }],
+        ['/api/auth/sign-out', { 'X-Forwarded-Proto': `http://${host}/api/auth/${route}?` }],
     ];
 
     for (const [target, extra] of attempts) {
@@ -289,6 +556,17 @@ describe('changing the email', () => {
     async function answerOf(res: Response) {
         return { status: res.status, code: ((await res.json()) as { code?: string }).code };
     }
+
+    test('one address gets 5 codes an hour, whichever accounts ask', async () => {
+        const newEmail = newAddress();
+        const statuses: number[] = [];
+
+        for (let i = 0; i < 6; i += 1)
+            statuses.push((await askForCode(await signUp(server.url), { newEmail, password: PASSWORD })).status);
+
+        expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
+        expect(emailsTo(newEmail)).toHaveLength(5);
+    });
 
     test('without the right password no code is sent', async () => {
         const reader = await signUp(server.url);

@@ -56,7 +56,7 @@ export function ArticleCard({ item, time, target, hasOriginal, onOpen, variant, 
                 </div>
                 {category}
                 {excerpt && (
-                    <p dir="auto" className={`${SUMMARY[variant]} leading-[1.55] wrap-break-word text-ink-2`}>
+                    <p dir="auto" lang={item.feed.language ?? undefined} className={`${SUMMARY[variant]} leading-[1.55] wrap-break-word text-ink-2`}>
                         {excerpt}
                     </p>
                 )}

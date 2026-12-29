@@ -31,7 +31,7 @@ function story(shortId: string, daysAgo: number, overrides: Partial<ItemSummary>
     return {
         id: `id-${shortId}`, shortId, title: `Story ${shortId}`, url: `https://nasa.gov/${shortId}`, author: null, summary: '', imageUrl: null, publishedAt: sortAt, sortAt,
         firstSeenAt: sortAt, hasFullContent: true, isLinkOnly: false, discussionUrl: null, isRead: false,
-        feed: { id: 'f-nasa', title: 'NASA', slug: 'nasa', iconUrl: null, categoryId: 'science', health: 'active' }, ...overrides,
+        feed: { id: 'f-nasa', title: 'NASA', slug: 'nasa', iconUrl: null, categoryId: 'science', health: 'active', language: null }, ...overrides,
     };
 }
 

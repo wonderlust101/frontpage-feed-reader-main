@@ -16,7 +16,7 @@ function item(overrides: Partial<ItemSummary> = {}): ItemSummary {
     return {
         id: 'a1',
         shortId: 'a1',
-        feed: { id: 'f1', title: 'Hacker News', slug: 'f1', iconUrl: null, categoryId: null, health: 'active' },
+        feed: { id: 'f1', title: 'Hacker News', slug: 'f1', iconUrl: null, categoryId: null, health: 'active', language: null },
         title: 'New versions of CockroachDB',
         url: 'https://www.cockroachlabs.com/blog/v26',
         author: null,

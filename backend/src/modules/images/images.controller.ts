@@ -43,26 +43,28 @@ export function thumbnailController(db: Database): ApiHandler<Buffer> {
 /**
  * GET /api/images/full?url&sig: an article image at reading size, never stored.
  *
+ * @param db - Database to write its size to.
  * @returns The handler; it answers like {@link thumbnailController}.
  */
-export function fullImageController(): ApiHandler<Buffer> {
+export function fullImageController(db: Database): ApiHandler<Buffer> {
     return async (req, res) => {
         const url = requireSignedUrl('full', req.query);
 
-        sendImage(res, await readFullImage(url, { still: false }), PROXIED_CACHE_CONTROL);
+        sendImage(res, await readFullImage(db, url, { still: false }), PROXIED_CACHE_CONTROL);
     };
 }
 
 /**
  * GET /api/images/still?url&sig: the first frame of an article image at reading size, for reduced motion; never stored.
  *
+ * @param db - Database to write its size to.
  * @returns The handler; it answers like {@link thumbnailController}.
  */
-export function stillImageController(): ApiHandler<Buffer> {
+export function stillImageController(db: Database): ApiHandler<Buffer> {
     return async (req, res) => {
         const url = requireSignedUrl('still', req.query);
 
-        sendImage(res, await readFullImage(url, { still: true }), PROXIED_CACHE_CONTROL);
+        sendImage(res, await readFullImage(db, url, { still: true }), PROXIED_CACHE_CONTROL);
     };
 }
 

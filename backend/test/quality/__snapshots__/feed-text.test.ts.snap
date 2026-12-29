@@ -5337,6 +5337,13 @@ exports[`what readers see curated/science 1`] = `
 [
   {
     "bodyEnd": "",
+    "bodyStart": "Dams, canals, and more helped ancient people survive and thrive amid extreme weather",
+    "hasFullContent": false,
+    "summary": "Dams, canals, and more helped ancient people survive and thrive amid extreme weather",
+    "title": "Ancient Peruvians built big to withstand—and benefit from—El Niño",
+  },
+  {
+    "bodyEnd": "",
     "bodyStart": "Yet exact nature of odd particles remains murky, some theorists say",
     "hasFullContent": false,
     "summary": "Yet exact nature of odd particles remains murky, some theorists say",
@@ -5397,13 +5404,6 @@ exports[`what readers see curated/science 1`] = `
     "hasFullContent": false,
     "summary": "Battle-scarred Spinosaurus bone hints at aggressive behavior over territory or mates",
     "title": "These giant, sail-backed dinosaurs bit each other on the face",
-  },
-  {
-    "bodyEnd": "",
-    "bodyStart": "Dams, canals, and more helped ancient people survive and thrive amid extreme weather",
-    "hasFullContent": false,
-    "summary": "Dams, canals, and more helped ancient people survive and thrive amid extreme weather",
-    "title": "Ancient Peruvians built big to withstand—and benefit from—El Niño",
   },
 ]
 `;

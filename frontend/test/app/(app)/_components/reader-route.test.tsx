@@ -43,7 +43,7 @@ const NOW = new Date().toISOString();
 const DETAIL: ItemDetail = {
     id: ITEM_ID,
     shortId: SHORT_ID,
-    feed: { id: FEED.id, title: FEED.title, slug: FEED.id, categoryId: FEED.categoryId, iconUrl: null, health: 'active' },
+    feed: { id: FEED.id, title: FEED.title, slug: FEED.id, categoryId: FEED.categoryId, iconUrl: null, health: 'active', language: null },
     title: 'A story',
     url: 'https://bbc.co.uk/story',
     author: null,

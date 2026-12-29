@@ -3,7 +3,7 @@
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { SHORT_ID_PATTERN } from '@frontpage/shared';
-import { eq, sql } from 'drizzle-orm';
+import { desc, eq, sql } from 'drizzle-orm';
 import { bookmarks, feeds, itemReadStates, items, starterFeeds, subscriptions } from '../../../src/db/schema';
 import { databaseNow } from '../../../src/db/time';
 import { HttpError } from '../../../src/errors';
@@ -11,11 +11,13 @@ import { ingestFeed } from '../../../src/modules/feeds/feeds.ingest';
 import { markAllRead } from '../../../src/modules/items/items.read-state';
 import { getItem } from '../../../src/modules/items/items.service';
 import * as feedsFetch from '../../../src/modules/feeds/feeds.fetch';
+import * as feedsMerge from '../../../src/modules/feeds/feeds.merge';
 import * as shortIds from '../../../src/lib/short-id';
 import { ETAG, LAST_MODIFIED, startFeedServer } from '../../helpers/feed-server';
 import { readFixture } from '../../helpers/fixtures';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
+import { recordOutput } from '../../helpers/output';
 import { newUser, uniqueSlug } from '../../helpers/factories';
 
 interface TestItem { guid: string; title: string; date?: string; content?: string; link?: string }
@@ -119,6 +121,40 @@ describe('first ingest', () => {
         const { feedId } = await ingestFeed(testDb.db, `${server.url}/clock.xml`, { now: T1 });
 
         expect([...(await itemsOf(feedId)).values()].every((item) => item.firstSeenAt >= before)).toBe(true);
+    });
+
+    test('new articles are first seen when they are written, not when their transaction began', async () => {
+        server.serve('/feed', rss([POST_A]));
+
+        const { feedId } = await ingestFeed(testDb.db, `${server.url}/feed`, { now: T1 });
+        const [row] = await testDb.db
+            // The feed's row is new too, and its created_at is the transaction's start.
+            .select({ isLater: sql<boolean>`${items.firstSeenAt} > ${feeds.createdAt}` })
+            .from(items)
+            .innerJoin(feeds, eq(feeds.id, items.feedId))
+            .where(eq(items.feedId, feedId));
+
+        expect(row).toEqual({ isLater: true });
+    });
+
+    test("articles without a date are listed in the feed's own order, and later ones go above them", async () => {
+        const undated = (numbers: number[]) => numbers.map((n) => ({ guid: `u${n}`, title: `Undated ${n}` }));
+        const listed = async (feedId: string) => {
+            const rows = await testDb.db.select({ guid: items.guid }).from(items).where(eq(items.feedId, feedId)).orderBy(desc(items.sortAt), desc(items.id));
+
+            return rows.map((item) => item.guid);
+        };
+
+        server.serve('/feed', rss(undated([8, 7, 6, 5, 4, 3, 2, 1])));
+
+        const { feedId } = await ingestFeed(testDb.db, `${server.url}/feed`, { now: T1 });
+
+        expect(await listed(feedId)).toEqual(['u8', 'u7', 'u6', 'u5', 'u4', 'u3', 'u2', 'u1']);
+
+        server.serve('/feed', rss(undated([10, 9, 8, 7, 6, 5, 4, 3])));
+        await ingestFeed(testDb.db, `${server.url}/feed`, { now: T2 });
+
+        expect(await listed(feedId)).toEqual(['u10', 'u9', 'u8', 'u7', 'u6', 'u5', 'u4', 'u3', 'u2', 'u1']);
     });
 
     test('an article stored after a page loaded stays unread after that page\'s "mark all as read"', async () => {
@@ -356,6 +392,45 @@ describe('re-fetching', () => {
     });
 });
 
+describe('the daily limit on new articles', () => {
+    // Stores `count` articles for the feed at `url`, first seen at `firstSeenAt`.
+    async function alreadyStored(feedId: string, count: number, firstSeenAt: Date) {
+        await testDb.db.insert(items).values(
+            Array.from({ length: count }, (_, i) => ({ feedId, guid: `old-${i}`, title: 'Old', summary: '', contentHtml: '', hasFullContent: false, contentHash: 'h', firstSeenAt })),
+        );
+    }
+
+    test('a feed that changes its ids every time stops at 2,000 new articles a day; edits still arrive', async () => {
+        const url = `${server.url}/endless.xml`;
+
+        server.serve('/endless.xml', rss([POST_A]));
+
+        const { feedId } = await ingestFeed(testDb.db, url, { now: T1 });
+
+        await alreadyStored(feedId, 1_998, await databaseNow(testDb.db));
+        server.serve('/endless.xml', rss([{ ...POST_A, title: 'Post A v2' }, POST_B, POST_C]));
+
+        // One of the two new ones fits: 1 + 1,998 + 1.
+        expect(await ingestFeed(testDb.db, url, { now: T2 })).toMatchObject({ inserted: 1, updated: 1 });
+        expect((await itemsOf(feedId)).get('a')?.title).toBe('Post A v2');
+        expect((await itemsOf(feedId)).size).toBe(2_000);
+    });
+
+    test('yesterday\'s articles don\'t count, so the rest arrive the next day', async () => {
+        const url = `${server.url}/busy.xml`;
+
+        server.serve('/busy.xml', rss([POST_A]));
+
+        const { feedId } = await ingestFeed(testDb.db, url, { now: T1 });
+        const now = await databaseNow(testDb.db);
+
+        await alreadyStored(feedId, 1_999, new Date(now.getTime() - 25 * 60 * 60 * 1000));
+        server.serve('/busy.xml', rss([POST_A, POST_B, POST_C]));
+
+        expect(await ingestFeed(testDb.db, url, { now: T2 })).toMatchObject({ inserted: 2 });
+    });
+});
+
 describe('304 Not Modified', () => {
     test('counts as a success and leaves items and metadata alone', async () => {
         const url = `${server.url}/cached.xml`;
@@ -403,7 +478,9 @@ describe('304 Not Modified', () => {
 
         expect(fetchUpstream).toHaveBeenCalled();
         expect(err).not.toBeInstanceOf(TypeError);
-        expect((err as Error).message).toBe(`The feed at ${url} changed while it was being ingested`);
+        // Trying again works, and the address, which can hold a private token, isn't in what gets logged.
+        expect(err).toMatchObject({ status: 503, code: 'busy', retryable: true });
+        expect((err as Error).message).not.toContain('/cached.xml');
     });
 
     test('a 304 for a URL with no stored feed is a bad gateway, and nothing is stored', async () => {
@@ -568,6 +645,38 @@ describe('failures', () => {
         expect(await feedAt(url)).toEqual(before);
     });
 
+    test('text that Postgres refuses is recorded on the feed, so readers see it and can check again', async () => {
+        server.serve('/refused.xml', rss([POST_A]));
+
+        const url = `${server.url}/refused.xml`;
+
+        await testDb.db.insert(feeds).values({ url, title: 'Before' });
+        await testDb.db.execute(sql`create function refuse_text() returns trigger language plpgsql as $$ begin raise exception 'refused' using errcode = '22021'; end $$`);
+        await testDb.db.execute(sql`create trigger refuse_text before insert on items for each row execute function refuse_text()`);
+
+        try {
+            const output = recordOutput();
+
+            // The feed's error to the caller, as a reader may be waiting; what Postgres said goes to the log.
+            expect(await httpErrorFrom(ingestFeed(testDb.db, url, { now: T1 }))).toMatchObject({ status: 422, code: 'parse_error' });
+            expect(output.logged.join('\n')).toContain('PostgresError [22021]');
+        } finally {
+            await testDb.db.execute(sql`drop trigger refuse_text on items`);
+            await testDb.db.execute(sql`drop function refuse_text`);
+        }
+
+        expect(await feedAt(url)).toMatchObject({ title: 'Before', lastFetchedAt: T1, consecutiveFailures: 1, lastErrorCode: 'parse_error' });
+    });
+
+    test('a NUL character in a feed no longer stops it', async () => {
+        server.serve('/nul.xml', rss([{ ...POST_A, title: 'Post\0 A' }, { ...POST_B, title: 'Post&#0; B' }]));
+
+        const { feedId, inserted } = await ingestFeed(testDb.db, `${server.url}/nul.xml`, { now: T1 });
+
+        expect(inserted).toBe(2);
+        expect((await itemsOf(feedId)).get('a')?.title).toBe('Post A');
+    });
+
     test('a database error rolls everything back and records nothing', async () => {
         server.serve('/db-error.xml', rss([POST_A]));
 
@@ -719,6 +828,17 @@ describe('redirects', () => {
 
         expect(result).toMatchObject({ feedId: target.feedId, inserted: 0, movedFrom: null });
         expect(await testDb.db.select({ id: feeds.id }).from(feeds)).toEqual([{ id: target.feedId }]);
+    });
+
+    test('when another fetch stores the new address first, the move is tried again and merges into that one', async () => {
+        const realMove = feedsMerge.applyPermanentRedirect;
+        const move = spyOn(feedsMerge, 'applyPermanentRedirect').mockImplementationOnce(async () => {
+            throw Object.assign(new Error('duplicate key'), { constraint: 'feeds_url_unique' });
+        }).mockImplementation(realMove);
+        const { feedId } = await ingestFeed(testDb.db, `${server.url}/feed.xml`, { now: T1 });
+
+        expect(move).toHaveBeenCalledTimes(2);
+        expect((await itemsOf(feedId)).size).toBeGreaterThan(0);
     });
 
     test('a permanent redirect onto a stored feed merges the old feed into it', async () => {

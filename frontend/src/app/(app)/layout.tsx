@@ -93,6 +93,7 @@ function Reader({ account, children }: { account: ReactNode; children: ReactNode
             days: parseDayOptions(jar.get(DAY_OPTIONS_COOKIE)?.value),
             // Without an id (the session check failed), a key of its own: two such renders must never share a cache.
             readerKey: reader?.id ?? `unknown:${crypto.randomUUID()}`,
+            readerName: reader?.name ?? null,
             // As the front page decides whether to show "Verify your email".
             verifyFor: reader && !reader.emailVerified && !parseVerifyDismissed(jar.get(VERIFY_DISMISSED_COOKIE)?.value, reader.id) ? reader.id : null,
         }),
