@@ -7,6 +7,9 @@ const SHOW = /^Show \d+ New Articles$/;
 
 async function openButton(page: Page) {
     await openPage(page, '/design-system');
+    // On a slow machine the page's scripts are yet to put it in its place (use-new-articles-place.ts), and it would move
+    // after being measured.
+    await expect(page.locator('.new-articles')).toHaveAttribute('style', /--day-width/, { timeout: 15_000 });
     await page.locator('.new-articles-frame').scrollIntoViewIfNeeded();
 }
 
@@ -114,18 +117,21 @@ for (const [viewport, list, size, place, name = 'Today'] of [
             };
         });
 
-        await expect.poll(async () => (await measure()).overlaps).toBe(false);
+        // It is placed again a moment after the box and the words change.
+        await expect(async () => {
+            const { overlaps, underLine, offCentre, foot } = await measure();
 
-        const { underLine, offCentre, foot } = await measure();
+            expect(overlaps).toBe(false);
 
-        if (place === 'line') {
-            expect(underLine).toBeCloseTo(10, 0);
+            if (place === 'line') {
+                expect(underLine).toBeCloseTo(10, 0);
 
-            return;
-        }
+                return;
+            }
 
-        expect(foot).toBeCloseTo(17, 0);
-        expect(offCentre).toBeLessThan(1);
+            expect(foot).toBeCloseTo(17, 0);
+            expect(offCentre).toBeLessThan(1);
+        }).toPass({ timeout: 5000 });
     });
 }
 

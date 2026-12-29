@@ -421,7 +421,7 @@ describe('one at a time', () => {
         const at = await visit('/all', { children: <TakeTheTour /> });
 
         await press('Take the Tour');
-        expect(bubbleTitle()).toBe('Jump Anywhere');
+        await waitFor(() => expect(bubbleTitle()).toBe('Jump Anywhere'));
 
         await at.show('/all', <><TakeTheTour /><AddFeed /></>);
         expect(bubbleTitle()).not.toBe('Not on Discover?');
