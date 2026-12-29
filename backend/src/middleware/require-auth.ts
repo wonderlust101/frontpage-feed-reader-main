@@ -10,17 +10,26 @@ import { UnauthorizedError } from '../errors';
  *
  * @param auth - The Better Auth instance that reads sessions.
  * @returns Middleware that loads the session from the request's cookie into `res.locals.auth`, tells the browser to keep
- * no copy of the answer (it is one reader's), and throws
+ * no copy of the answer (it is one reader's), passes on a renewed cookie, and throws
  * UnauthorizedError `unauthorized` (401) when there is none.
  */
 export function createRequireAuth(auth: Auth): RequestHandler {
     return async (req, res, next) => {
         res.set('Cache-Control', 'no-store');
 
-        const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+        const { headers, response: session } = await auth.api.getSession({
+            headers: fromNodeHeaders(req.headers),
+            // A session renews itself once a day, with a new cookie. The site's own server asks too (it sends no Origin) but
+            // can't pass a cookie on: it must not use up the day's renewal.
+            query: { disableRefresh: !req.get('Origin') },
+            returnHeaders: true,
+        });
 
         if (!session)
             throw new UnauthorizedError('unauthorized', 'Sign in to continue');
+
+        for (const cookie of headers.getSetCookie())
+            res.append('Set-Cookie', cookie);
 
         res.locals.auth = session;
         next();

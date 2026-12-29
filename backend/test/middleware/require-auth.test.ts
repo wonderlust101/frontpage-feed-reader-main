@@ -16,8 +16,11 @@ import { startTestServer } from '../helpers/test-server';
 
 // Better Auth's getSession answering `session` for every request.
 function authAnswering(session: unknown): Auth {
-    return { api: { getSession: async () => session } } as unknown as Auth;
+    return { api: { getSession: async () => ({ headers: new Headers(), response: session }) } } as unknown as Auth;
 }
+
+// The parts of a request the guard reads.
+const REQUEST = { headers: {}, get: () => undefined } as unknown as Request;
 
 // The parts of a response the guard uses.
 function standInResponse(): Response {
@@ -29,7 +32,7 @@ describe('requireAuth', () => {
         let nextCalls = 0;
 
         await expect(
-            Promise.resolve(createRequireAuth(authAnswering(null))({ headers: {} } as Request, standInResponse(), () => nextCalls++)),
+            Promise.resolve(createRequireAuth(authAnswering(null))(REQUEST, standInResponse(), () => nextCalls++)),
         ).rejects.toBeInstanceOf(UnauthorizedError);
         expect(nextCalls).toBe(0);
     });
@@ -39,7 +42,7 @@ describe('requireAuth', () => {
         const res = standInResponse();
         let nextCalls = 0;
 
-        await createRequireAuth(authAnswering(session))({ headers: {} } as Request, res, (() => nextCalls++) as NextFunction);
+        await createRequireAuth(authAnswering(session))(REQUEST, res, (() => nextCalls++) as NextFunction);
 
         expect(nextCalls).toBe(1);
         expect(res.locals.auth).toBe(session as never);

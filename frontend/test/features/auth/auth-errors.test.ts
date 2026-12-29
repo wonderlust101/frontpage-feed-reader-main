@@ -17,6 +17,7 @@ describe('authErrorMessage', () => {
         ['PASSWORD_TOO_LONG', `at most ${MAX_PASSWORD_LENGTH}`],
         ['INVALID_NAME', 'a name of up to 100 characters'],
         ['INVALID_PASSWORD', 'current password'],
+        ['CREDENTIAL_ACCOUNT_NOT_FOUND', 'no password yet'],
         ['INVALID_TOKEN', 'reset link'],
         ['EMAIL_NOT_VERIFIED', 'confirm your email'],
         ['INVALID_OTP', 'not the code we sent'],

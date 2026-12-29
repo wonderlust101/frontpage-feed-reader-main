@@ -42,11 +42,11 @@ async function signUp(email: string) {
     return cookieFrom(headers);
 }
 
-// Signs up and verifies the email by code; returns the Cookie header for the signed-in session.
+// Signs up and verifies the email by code, in the same browser; returns the Cookie header for the signed-in session.
 async function signUpVerified(email: string) {
-    await signUp(email);
+    const cookie = await signUp(email);
 
-    const { headers } = await auth.api.verifyEmailOTP({ body: { email, otp: codeFor(email)! }, returnHeaders: true });
+    const { headers } = await auth.api.verifyEmailOTP({ body: { email, otp: codeFor(email)! }, headers: new Headers({ cookie }), returnHeaders: true });
 
     return cookieFrom(headers);
 }
@@ -656,10 +656,11 @@ describe('password changed notice', () => {
         });
 
         try {
-            await failingAuth.api.signUpEmail({ body: { email: 'failing-mail@example.com', password: PASSWORD, name: 'Ada' } });
+            const signedUp = await failingAuth.api.signUpEmail({ body: { email: 'failing-mail@example.com', password: PASSWORD, name: 'Ada' }, returnHeaders: true });
 
             const { headers } = await failingAuth.api.verifyEmailOTP({
                 body: { email: 'failing-mail@example.com', otp: codeFor('failing-mail@example.com')! },
+                headers: new Headers({ cookie: cookieFrom(signedUp.headers) }),
                 returnHeaders: true,
             });
             const changed = await failingAuth.api.changePassword({
@@ -941,14 +942,13 @@ describe('changing the email', () => {
 
         const token = resetTokenFor(inbox);
 
+        // The account is confirmed, so no code goes to it: one would sign them in again.
         await auth.api.sendVerificationOTP({ body: { email: inbox, type: 'email-verification' } });
+        expect(codeFor(inbox)).toBeUndefined();
 
-        const code = codeFor(inbox)!;
-
-        // The email goes back: from here on, nothing in the thief's inbox works. (A code would have signed them in.)
+        // The email goes back: from here on, nothing in the thief's inbox works.
         expect((await post('change-email', owner, { newEmail: 'robbed@example.com', otp: await askForCode(owner, 'robbed@example.com') })).status).toBe(200);
         await expect(auth.api.resetPassword({ body: { token, newPassword: NEW_PASSWORD } })).rejects.toMatchObject({ body: { code: 'INVALID_TOKEN' } });
-        await expect(auth.api.verifyEmailOTP({ body: { email: inbox, otp: code } })).rejects.toMatchObject({ body: { code: 'USER_NOT_FOUND' } });
 
         // Then the password, with "Sign out other devices" ticked.
         await changePassword(owner, true);

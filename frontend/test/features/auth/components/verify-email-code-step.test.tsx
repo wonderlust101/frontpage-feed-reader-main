@@ -6,11 +6,13 @@ import { fullLoads, trackNavigations } from '../../../helpers/navigation';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { AuthHeading, AuthStepProvider } from '../../../../src/features/auth/components/auth-step-frame';
-import { VERIFY_EMAIL_HEADINGS } from '../../../../src/features/auth/headings';
+import { codeStepHeading, VERIFY_EMAIL_HEADINGS } from '../../../../src/features/auth/headings';
 
 const { VerifyEmailCodeStep } = await import('../../../../src/features/auth/components/verify-email-code-step');
 
 withDom();
+
+const HEADING = codeStepHeading('ada@example.com');
 
 beforeEach(() => {
     trackNavigations();
@@ -26,7 +28,7 @@ function renderStep() {
     render(
         <AuthStepProvider>
             <AuthHeading {...VERIFY_EMAIL_HEADINGS.default} />
-            <VerifyEmailCodeStep email="ada@example.com" accountReady={false} doneHref="/all" onChangeEmail={() => {}} />
+            <VerifyEmailCodeStep email="ada@example.com" heading={HEADING} accountReady={false} doneHref="/all" onChangeEmail={() => {}} onNeedsPassword={() => {}} />
         </AuthStepProvider>,
     );
 }
