@@ -6,7 +6,7 @@ import { withDom } from '../../../helpers/dom';
 import type { ItemCountsResponse, Subscription } from '@frontpage/shared';
 import { useInfiniteQuery, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { seedReaderCache } from '../../../../src/app/(app)/_components/reader-session';
@@ -39,6 +39,8 @@ beforeEach(() => {
     client = createQueryClient();
     seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 });
+
+afterEach(() => setSystemTime());
 
 // The header's props but its menu: the reader's ⋯ menu, as the reader's list page passes it.
 type HeaderProps = Omit<Parameters<typeof ListHeader>[0], 'menu' | 'RenameField'>;
@@ -315,6 +317,8 @@ describe('ListHeader', () => {
     });
 
     test('a stale feed ends its counts line with the newest article day, after mount only', async () => {
+        // In the article's own year: a date from another one is written with its year.
+        setSystemTime(new Date('2026-12-28T12:00:00Z'));
         seedNewest('2026-11-02T12:00:00.000Z');
 
         const props = { scope: FEED, title: 'Quiet', color: 'sky', status: STALE_STATUS } as const;
