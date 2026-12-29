@@ -174,6 +174,26 @@ describe('fetchFeed', () => {
     });
 });
 
+const PRIVATE_ADDRESSES = [
+    ['loopback', '127.0.0.1'],
+    ['private 10.x', '10.1.2.3'],
+    ['private 172.16.x', '172.16.0.1'],
+    ['private 192.168.x', '192.168.1.1'],
+    ['cloud metadata', '169.254.169.254'],
+    ['carrier-grade NAT', '100.64.0.1'],
+    ['unspecified', '0.0.0.0'],
+    ['multicast', '224.0.0.1'],
+    ['documentation range 1', '192.0.2.1'],
+    ['documentation range 2', '198.51.100.1'],
+    ['IPv6 loopback', '[::1]'],
+    ['IPv6 private', '[fd00::1]'],
+    ['IPv6 link-local', '[fe80::1]'],
+    ['IPv4-mapped loopback', '[::ffff:127.0.0.1]'],
+    ['IPv4-mapped private', '[::ffff:10.0.0.1]'],
+    ['IPv6 documentation range', '[2001:db8::1]'],
+    ['NAT64 form of 127.0.0.1', '[64:ff9b::7f00:1]'],
+] as const;
+
 describe('SSRF protection', () => {
     test('blocks localhost and private addresses by default', async () => {
         await expectError(fetchFeed(`${upstream.url}/feed.xml`), 'blocked_url', false);
@@ -182,26 +202,9 @@ describe('SSRF protection', () => {
         await expectError(fetchFeed('http://169.254.169.254/latest/meta-data'), 'blocked_url');
     });
 
-    test.each([
-        ['loopback', '127.0.0.1'],
-        ['private 10.x', '10.1.2.3'],
-        ['private 172.16.x', '172.16.0.1'],
-        ['private 192.168.x', '192.168.1.1'],
-        ['cloud metadata', '169.254.169.254'],
-        ['carrier-grade NAT', '100.64.0.1'],
-        ['unspecified', '0.0.0.0'],
-        ['multicast', '224.0.0.1'],
-        ['documentation range 1', '192.0.2.1'],
-        ['documentation range 2', '198.51.100.1'],
-        ['IPv6 loopback', '[::1]'],
-        ['IPv6 private', '[fd00::1]'],
-        ['IPv6 link-local', '[fe80::1]'],
-        ['IPv4-mapped loopback', '[::ffff:127.0.0.1]'],
-        ['IPv4-mapped private', '[::ffff:10.0.0.1]'],
-        ['IPv6 documentation range', '[2001:db8::1]'],
-        ['NAT64 form of 127.0.0.1', '[64:ff9b::7f00:1]'],
-    ])('blocks %s (%s)', async (_label, host) => {
-        await expectError(fetchFeed(`http://${host}/feed.xml`, { timeoutMs: 2_000 }), 'blocked_url', false);
+    // Each scheme has a connection agent of its own.
+    test.each(PRIVATE_ADDRESSES.flatMap(([label, host]) => ['http', 'https'].map((scheme) => [label, scheme, host] as const)))('blocks %s (%s://%s)', async (_label, scheme, host) => {
+        await expectError(fetchFeed(`${scheme}://${host}/feed.xml`, { timeoutMs: 2_000 }), 'blocked_url', false);
     });
 
     test('checks every redirect hop, not just the first URL', async () => {

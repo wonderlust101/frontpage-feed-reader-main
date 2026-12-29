@@ -1,14 +1,16 @@
 // The thumbnail cache against an in-memory Postgres (PGlite) and a local image server: the size cap evicts the least
 // recently viewed first, a hit refreshes last_viewed_at at most once a day, and a 320 px copy is stored apart.
 
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import express from 'express';
 import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
+import { env } from '../../../src/config/env';
 import { imageThumbnails } from '../../../src/db/schema';
 import { prepareThumbnail } from '../../../src/lib/images/process';
-import { readThumbnail } from '../../../src/modules/images/images.service';
+import { readFullImage, readThumbnail } from '../../../src/modules/images/images.service';
+import { httpErrorFrom } from '../../helpers/errors';
 import { createTestDb } from '../../helpers/test-db';
 import { startTestServer } from '../../helpers/test-server';
 
@@ -18,6 +20,8 @@ const NOW = new Date('2026-12-08T12:00:00Z');
 let testDb: Awaited<ReturnType<typeof createTestDb>>;
 let server: Awaited<ReturnType<typeof startTestServer>>;
 let png: Buffer;
+// Requests to pictures that never answer.
+const hits: string[] = [];
 
 beforeAll(async () => {
     testDb = await createTestDb();
@@ -28,6 +32,9 @@ beforeAll(async () => {
 
     const app = express();
 
+    app.get('/hangs/{*path}', (req) => {
+        hits.push(req.path);
+    });
     app.get('/{*path}', (_req, res) => {
         res.type('png').send(png);
     });
@@ -41,6 +48,11 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await testDb.db.delete(imageThumbnails);
+    hits.length = 0;
+});
+
+afterEach(() => {
+    setSystemTime();
 });
 
 function hashOf(url: string): string {
@@ -99,5 +111,33 @@ describe('readThumbnail', () => {
         expect((await sharp(large).metadata()).width).toBe(640);
         expect((await sharp(small).metadata()).width).toBe(320);
         expect(await storedHashes()).toEqual([hashOf(url), hashOf(`${url}\n320`)].sort());
+    });
+});
+
+describe('a host that stops answering', () => {
+    test('holds up its own pictures only', async () => {
+        const dead = Array.from({ length: 8 }, (_, i) => httpErrorFrom(readFullImage(`${server.url}/hangs/${i}.png`, { still: false })));
+
+        await Bun.sleep(20);
+
+        const started = performance.now();
+
+        // The same server by its other name: another host to the limit.
+        await readFullImage(server.url.replace('127.0.0.1', 'localhost') + '/alive.png', { still: false });
+        expect(performance.now() - started).toBeLessThan(env.FEED_FETCH_TIMEOUT_MS / 2);
+
+        expect(new Set((await Promise.all(dead)).map((err) => err.code))).toEqual(new Set(['timeout']));
+    }, 20_000);
+
+    test('isn’t asked for the same picture again for 5 minutes, then it is', async () => {
+        const url = `${server.url}/hangs/again.png`;
+
+        expect((await httpErrorFrom(readFullImage(url, { still: false }))).code).toBe('timeout');
+        expect((await httpErrorFrom(readFullImage(url, { still: false }))).code).toBe('image_not_found');
+        expect(hits).toHaveLength(1);
+
+        setSystemTime(new Date(Date.now() + 6 * 60 * 1000));
+        expect((await httpErrorFrom(readFullImage(url, { still: false }))).code).toBe('timeout');
+        expect(hits).toHaveLength(2);
     });
 });

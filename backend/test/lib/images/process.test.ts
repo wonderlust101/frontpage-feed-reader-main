@@ -274,6 +274,12 @@ describe('prepareIcon', () => {
         }
     });
 
+    test('an SVG with a picture inside is refused: the picture would skip the pixel cap', async () => {
+        const inner = (await solidPng(64, 64)).toString('base64');
+
+        expect(await prepareIcon(svg(64, 64, `<image href="data:image/png;base64,${inner}" width="64" height="64"/>`))).toBeNull();
+    });
+
     test('an SVG with a script is rasterised', async () => {
         const body = '<script>alert(1)</script><rect width="180" height="180" fill="#c03030"/>';
 
@@ -316,6 +322,11 @@ describe('prepareIcon', () => {
         expect(await sharp(await iconBytes(source)).metadata()).toMatchObject({ width: ICON_SIZE, height: ICON_SIZE });
     });
 
+    test('a BMP frame that is larger than its entry says is refused by its real size', async () => {
+        // 2,100 × 2,100 is over the 4 million pixels an icon may have.
+        expect(await prepareIcon(ico([{ width: 32, height: 32, frame: bmpFrame(2_100) }]))).toBeNull();
+    });
+
     test("returns null for bytes that aren't an image", async () => {
         expect(await prepareIcon(Buffer.from('<html>'))).toBeNull();
     });
@@ -350,6 +361,31 @@ describe('prepareThumbnail', () => {
 
         expect(meta.pages ?? 1).toBe(1);
     });
+
+    test('refuses a frame over 40 million pixels, however small the file', async () => {
+        const source = svg(8_000, 6_000, '<rect width="8000" height="6000" fill="#c03030"/>');
+
+        expect(await httpErrorFrom(prepareThumbnail(source))).toMatchObject({ status: 422, code: 'not_an_image' });
+        expect(await httpErrorFrom(prepareFullImage(source))).toMatchObject({ status: 422, code: 'not_an_image' });
+    });
+
+    // In a process of its own, so its memory is all this file's. Opened, the picture inside takes about 1.5 GB.
+    test('a huge picture inside a small SVG is refused before it takes any memory', async () => {
+        const script = `
+            const { default: sharp } = await import('sharp');
+            const { prepareThumbnail, prepareIcon } = await import(${JSON.stringify(import.meta.resolve('../../../src/lib/images/process'))});
+            const png = await sharp({ create: { width: 11000, height: 11000, channels: 3, background: '#c03030' } }).png().toBuffer();
+            const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><image width="64" height="64" href="data:image/png;base64,' + png.toString('base64') + '"/></svg>');
+            const before = process.resourceUsage().maxRSS;
+            const code = await prepareThumbnail(svg).then(() => 'drawn', (err) => err.code);
+            const icon = await prepareIcon(svg);
+            console.log(JSON.stringify({ code, icon, grewMb: Math.round((process.resourceUsage().maxRSS - before) / 1024) }));`;
+        const child = Bun.spawnSync([process.execPath, '--no-env-file', '-e', script], { cwd: import.meta.dir });
+        const { grewMb, ...answers } = JSON.parse(child.stdout.toString()) as { code: string; icon: null; grewMb: number };
+
+        expect(answers).toEqual({ code: 'not_an_image', icon: null });
+        expect(grewMb).toBeLessThan(100);
+    }, 20_000);
 
     test('throws not_an_image for garbage', async () => {
         expect(await httpErrorFrom(prepareThumbnail(Buffer.from('<html>')))).toMatchObject({ status: 422, code: 'not_an_image' });

@@ -60,8 +60,8 @@ const CATALOGUE_ICONS = new Map(CATALOGUE.flatMap(({ feeds: list }) => list.flat
 /**
  * Finds, stores or removes the icons of followed and starter feeds not checked in 7 days, 3 feeds at a time.
  *
- * @remarks Claimed feeds are stamped first, so a crash never loops on one feed; feeds left when the pass stops come
- * back in 7 days. A failure never touches the feed's health.
+ * @remarks Claimed feeds are stamped first, so a crash never loops on one feed; feeds left when the pass stops (a deploy)
+ * are due again at once. A failure never touches the feed's health.
  * @param db - Database to update.
  * @param options - The time, how many feeds to claim, a deadline, a stop check and the catalogue's icon URLs.
  * @returns How many feeds were checked and how many got a new icon.
@@ -108,6 +108,9 @@ export async function refreshDueIcons(db: Database, options: IconPassOptions = {
     }
 
     await Promise.all(Array.from({ length: ICON_PASS_CONCURRENCY }, work));
+
+    if (claimed.length > 0)
+        await db.update(feeds).set({ iconCheckedAt: null }).where(inArray(feeds.id, claimed.map((feed) => feed.id)));
 
     if (failures.length > 0)
         throw failures[0];

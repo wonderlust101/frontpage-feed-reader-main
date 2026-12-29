@@ -3,7 +3,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import express, { type Request, type Response } from 'express';
-import { eq, sql } from 'drizzle-orm';
+import { eq, isNull, sql } from 'drizzle-orm';
 import sharp from 'sharp';
 import { feedIcons, feeds, starterFeeds, subscriptions } from '../../../src/db/schema';
 import { prepareIcon } from '../../../src/lib/images/process';
@@ -635,6 +635,9 @@ describe('which feeds a pass claims', () => {
         const result = await refreshDueIcons(testDb.db, { isStopping: () => ++calls > 2 });
 
         expect(result.checked).toBe(1);
+        // The four it never got to are due at once, not in a week.
+        expect(await testDb.db.$count(feeds, isNull(feeds.iconCheckedAt))).toBe(4);
+        expect((await refreshDueIcons(testDb.db)).checked).toBe(4);
     });
 
     test('told to stop while it reads a page, it asks for nothing more and keeps the stored icon', async () => {

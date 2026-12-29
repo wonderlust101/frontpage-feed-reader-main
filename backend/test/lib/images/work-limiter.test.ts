@@ -87,6 +87,43 @@ describe('createWorkLimiter', () => {
         expect(started).toBe(false);
     });
 
+    test('one host takes at most maxPerHost slots, and the next in line from another host goes first', async () => {
+        const limiter = createWorkLimiter({ maxActive: 3, maxPerHost: 2, maxWaiting: 10, maxWaitMs: 1000 });
+        const started: string[] = [];
+        const held = ['slow', 'slow', 'slow', 'other', 'other'].map((host, i) => ({ host, ...heldJob(() => started.push(`${host}-${i}`)) }));
+        const runs = held.map(({ host, job }) => limiter.run(job, host));
+
+        await tick();
+        expect(started).toEqual(['slow-0', 'slow-1', 'other-3']);
+
+        // A slot of the other host's goes to its next; one of the slow host's to the one that waited longest there.
+        held[3]!.release();
+        await tick();
+        expect(started).toEqual(['slow-0', 'slow-1', 'other-3', 'other-4']);
+
+        held[0]!.release();
+        await tick();
+        expect(started.at(-1)).toBe('slow-2');
+
+        for (const { release } of held)
+            release();
+
+        expect(await Promise.all(runs)).toEqual(Array(5).fill('done'));
+    });
+
+    test('a host that waited in vain leaves its place, and its freed slots are used again', async () => {
+        const limiter = createWorkLimiter({ maxActive: 2, maxPerHost: 1, maxWaiting: 10, maxWaitMs: 20 });
+        const first = heldJob();
+        const running = limiter.run(first.job, 'a');
+
+        await expect(limiter.run(async () => 'never', 'a')).rejects.toBeInstanceOf(ServiceUnavailableError);
+        expect(await limiter.run(async () => 'b runs', 'b')).toBe('b runs');
+
+        first.release();
+        await running;
+        expect(await limiter.run(async () => 'a runs', 'a')).toBe('a runs');
+    });
+
     test('starts waiting jobs in order', async () => {
         const limiter = createWorkLimiter({ maxActive: 1, maxWaiting: 5, maxWaitMs: 1000 });
         const order: number[] = [];

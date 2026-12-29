@@ -29,6 +29,9 @@ const TOUCH_AFTER_MS = 24 * 60 * 60 * 1000;
 
 const MISSING_TTL_MS = 60 * 60 * 1000;
 
+// A host that didn't answer may be back soon, or the fault was ours.
+const UNREACHABLE_TTL_MS = 5 * 60 * 1000;
+
 const MISSING_MAX_ENTRIES = 1000;
 
 // The source's answers that mean the image is gone; a 429 (or any 5xx) is temporary.
@@ -36,10 +39,15 @@ const GONE_STATUSES = new Set([404, 410]);
 
 const NOT_FOUND_MESSAGE = 'Image not found';
 
-// At most 2 downloads-and-decodes at once across all visitors (each up to 10 MB); up to 200 more wait up to 20 s.
-const limiter = createWorkLimiter({ maxActive: 2, maxWaiting: 200, maxWaitMs: 20_000 });
+// At most 6 downloads at once across all visitors (each up to 10 MB, kept until it is decoded) and 2 from one host, so
+// one that stops answering holds up only its own pictures; up to 200 more wait up to 20 s.
+const downloads = createWorkLimiter({ maxActive: 6, maxPerHost: 2, maxWaiting: 200, maxWaitMs: 20_000 });
 
-// Sources known to be gone or not images (source hash → expiry time), so they aren't fetched again for an hour.
+// At most 2 of them are decoded at once: that is what takes the memory. The other 4 wait at most as long as 2 decodes last
+// (10 s each, PROCESS_TIMEOUT).
+const decodes = createWorkLimiter({ maxActive: 2, maxWaiting: 4, maxWaitMs: 30_000 });
+
+// Sources not worth asking for again yet (source hash → until when): gone or not images, or a host that didn't answer.
 const missing = new Map<string, number>();
 
 /**
@@ -132,7 +140,7 @@ async function download(sourceUrl: string, sourceHash: string, prepare: Prepare)
         throw new NotFoundError('image_not_found', NOT_FOUND_MESSAGE);
 
     try {
-        return await limiter.run(async () => {
+        return await downloads.run(async () => {
             const source = await fetchFeed(sourceUrl, {
                 maxBytes: IMAGE_MAX_BYTES,
                 timeoutMs: env.FEED_FETCH_TIMEOUT_MS,
@@ -141,8 +149,10 @@ async function download(sourceUrl: string, sourceHash: string, prepare: Prepare)
             });
 
             // No validators are sent, so a 304 can't happen; empty bytes would answer not_an_image.
-            return prepare(source.notModified ? new Uint8Array() : source.bytes);
-        });
+            const bytes = source.notModified ? new Uint8Array() : source.bytes;
+
+            return decodes.run(() => prepare(bytes));
+        }, new URL(sourceUrl).hostname);
     } catch (err) {
         if (!(err instanceof HttpError))
             throw err;
@@ -150,7 +160,9 @@ async function download(sourceUrl: string, sourceHash: string, prepare: Prepare)
         const upstreamStatus = err.upstreamStatus ?? 0;
 
         if (GONE_STATUSES.has(upstreamStatus) || err.code === 'not_an_image' || err.code === 'too_large')
-            rememberMissing(sourceHash);
+            rememberMissing(sourceHash, MISSING_TTL_MS);
+        else if (err.code === 'timeout' || err.code === 'network')
+            rememberMissing(sourceHash, UNREACHABLE_TTL_MS);
 
         // The source's own 4xx (but a 429) means the image is gone, not that our gateway failed.
         if (err.code === 'http_4xx' && upstreamStatus !== 429)
@@ -161,13 +173,14 @@ async function download(sourceUrl: string, sourceHash: string, prepare: Prepare)
 }
 
 /**
- * Remembers a source as missing for an hour, dropping the oldest entry past 1 000.
+ * Remembers not to ask for a source again for a while, dropping the oldest entry past 1 000.
  *
  * @param sourceHash - The source's sha256.
+ * @param ttlMs - For how long.
  */
-function rememberMissing(sourceHash: string): void {
+function rememberMissing(sourceHash: string, ttlMs: number): void {
     missing.delete(sourceHash);
-    missing.set(sourceHash, Date.now() + MISSING_TTL_MS);
+    missing.set(sourceHash, Date.now() + ttlMs);
 
     if (missing.size > MISSING_MAX_ENTRIES)
         missing.delete(missing.keys().next().value!);
