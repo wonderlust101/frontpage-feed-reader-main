@@ -509,6 +509,8 @@ describe('GuestShell', () => {
         // Sky, not Lemon: the variable, so it never depends on a class Tailwind built.
         expect(toast.closest('.toast')?.querySelector<HTMLElement>('[style]')?.style.backgroundColor).toBe('var(--color-field-sky)');
         expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
+        // Ten seconds, not a message's four: it is all that explains somebody else's feeds.
+        expect(toast.closest('.toast')?.outerHTML).toContain('--toast-window: 10000ms');
     });
 
     // The visitor may open an article within the toast's 10 s: Sign in comes back to where they are, not where it showed.

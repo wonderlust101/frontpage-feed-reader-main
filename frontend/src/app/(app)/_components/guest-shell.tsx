@@ -10,6 +10,7 @@ import { ShellCategoryList } from '@/components/app-shell/category-list/category
 import type { ShellCategory, ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchSource } from '@/components/app-shell/search/search-results';
 import { FeedbackProvider, useFeedbackActions } from '@/components/feedback/feedback-store';
+import { UNDO_WINDOW_MS } from '@/components/feedback/toast-queue';
 import { takeSignedOutFlag } from '@/features/auth/signed-out-flag';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { findGuestCategory, GUEST_CATEGORIES, guestCategoryColor } from '@/features/categories/guest-categories';
@@ -100,6 +101,7 @@ function GuestShellContent({ sections, sources, account, headerEnd, children }: 
                 lead: 'Signed out',
                 message: 'Sign in to see your feeds.',
                 action: { label: 'Sign In', href: signInHref },
+                windowMs: UNDO_WINDOW_MS,
             });
         }
     }, [show]);
