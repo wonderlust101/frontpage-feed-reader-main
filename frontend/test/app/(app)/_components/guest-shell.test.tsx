@@ -143,7 +143,7 @@ async function renderGuest(children: ReactNode = <Rows page={firstPage()} />) {
     const lists = Promise.resolve(guestLists({ feeds: [FEED_A, FEED_B] }, parseGuestLayouts(undefined)));
     const tree = () => (
         <Suspense fallback={<p>Loading</p>}>
-            <GuestShell lists={lists} sections={[]} previews={[]} sources={[]} account={null} headerEnd={null}>
+            <GuestShell lists={lists} sections={[]} sources={[]} account={null} headerEnd={null}>
                 {children}
             </GuestShell>
         </Suspense>

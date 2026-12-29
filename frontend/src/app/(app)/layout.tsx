@@ -9,7 +9,6 @@ import { Suspense, type ReactNode } from 'react';
 import { AccountBoundary } from '@/features/auth/components/account-boundary';
 import { GuestActions } from '@/features/auth/components/guest-actions';
 import { GuestRow } from '@/features/auth/components/guest-row';
-import { ACCOUNT_FEATURE_VIEWS } from '@/features/auth/account-features';
 import { readVisitor } from '@/features/auth/read-visitor';
 import { currentUser } from '@/features/auth/require-user';
 import { parseVerifyDismissed, VERIFY_DISMISSED_COOKIE } from '@/features/auth/verify-dismissed';
@@ -70,7 +69,7 @@ function Guest({ children }: { children: ReactNode }) {
     );
 
     return (
-        <GuestShell key="guest" lists={lists} sections={GUEST_SECTIONS} previews={ACCOUNT_FEATURE_VIEWS} sources={GUEST_SOURCES} account={<GuestRow />} headerEnd={<GuestActions />}>
+        <GuestShell key="guest" lists={lists} sections={GUEST_SECTIONS} sources={GUEST_SOURCES} account={<GuestRow />} headerEnd={<GuestActions />}>
             {children}
         </GuestShell>
     );

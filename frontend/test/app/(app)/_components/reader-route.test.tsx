@@ -93,7 +93,7 @@ function Guest({ children }: { children: ReactNode }) {
     const lists = settled(guestLists({ feeds: [FEED] }, parseGuestLayouts(undefined)));
 
     return (
-        <GuestShell lists={lists} sections={[]} previews={[]} sources={[]} account={null} headerEnd={null}>
+        <GuestShell lists={lists} sections={[]} sources={[]} account={null} headerEnd={null}>
             {children}
         </GuestShell>
     );
