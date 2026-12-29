@@ -16,7 +16,7 @@ export type ReadChange =
 export function markCachedItems(client: QueryClient, itemIds: Iterable<string>, isRead: boolean): void {
     const ids = new Set(itemIds);
 
-    client.setQueriesData<ListData>({ queryKey: ITEMS_KEY }, (data) => data && withReadMarks(data, ids, isRead));
+    nowAndOnceLoaded(client, () => client.setQueriesData<ListData>({ queryKey: ITEMS_KEY }, (data) => data && withReadMarks(data, ids, isRead)));
     // New articles read elsewhere aren't news.
     client.setQueriesData<ItemListResponse>(
         { queryKey: NEW_ITEMS_KEY },
@@ -33,9 +33,19 @@ export function cachedIsRead(client: QueryClient, itemId: string): boolean | und
     return [...opened, ...listed].find((item) => item?.id === itemId)?.isRead;
 }
 
-export function markCachedScope(client: QueryClient, scope: ScopeIds): void {
-    client.setQueriesData<ListData>({ queryKey: ITEMS_KEY }, (data) => data && withScopeRead(data, scope));
+// `asOf`: the server marks only what it had by then, so an article that came later stays unread on a page still loading.
+export function markCachedScope(client: QueryClient, scope: ScopeIds, asOf?: string): void {
+    nowAndOnceLoaded(client, () => client.setQueriesData<ListData>({ queryKey: ITEMS_KEY }, (data) => data && withScopeRead(data, scope, asOf)));
     client.setQueriesData<ItemResponse>({ queryKey: ITEM_KEY }, (response) => response && withItemRead(response, idsInScope(response, scope), true));
+}
+
+// A page or a reload on its way lands on a copy of the list from before the change, so the change is laid over it again,
+// before anything is drawn. Changes made meanwhile follow in the order they were made.
+function nowAndOnceLoaded(client: QueryClient, change: () => void): void {
+    change();
+
+    for (const { promise } of client.getQueryCache().findAll({ queryKey: ITEMS_KEY, fetchStatus: 'fetching' }))
+        promise?.then(change, () => {});
 }
 
 // The new articles of a list the server has marked: those it had by `asOf` are news no more. Only once it answers, since
