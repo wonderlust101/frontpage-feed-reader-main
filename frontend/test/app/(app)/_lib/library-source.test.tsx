@@ -46,7 +46,7 @@ const COUNTS: ItemCountsResponse = { total: { items: 1, unread: 1 }, categories:
 const DETAIL: ItemDetail = {
     id: 'a1',
     shortId: 'a1',
-    feed: { id: 'f-css', title: 'CSS-Tricks', slug: 'f-css', iconUrl: null, categoryId: 'design', health: 'active' },
+    feed: { id: 'f-css', title: 'CSS-Tricks', slug: 'f-css', iconUrl: null, categoryId: 'design', health: 'active', language: null },
     title: 'From the stub source',
     url: 'https://example.test/a1',
     author: null,

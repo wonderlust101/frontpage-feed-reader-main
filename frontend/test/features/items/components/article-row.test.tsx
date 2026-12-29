@@ -20,7 +20,7 @@ function item(overrides: Partial<ItemSummary> = {}): ItemSummary {
     return {
         id: 'a1',
         shortId: 'a1',
-        feed: { id: 'f1', title: 'CSS-Tricks', slug: 'f1', iconUrl: null, categoryId: null, health: 'active' },
+        feed: { id: 'f1', title: 'CSS-Tricks', slug: 'f1', iconUrl: null, categoryId: null, health: 'active', language: null },
         title: 'Styling scrollbars',
         url: 'https://css-tricks.com/styling-scrollbars',
         author: null,
@@ -229,6 +229,18 @@ describe('ArticleRow', () => {
 
         renderRow({ url: null }, <span>CSS-Tricks</span>, false);
         expect(screen.getByText('A practical look at scrollbar-color and scrollbar-gutter.').classList.contains('line-clamp-2')).toBe(true);
+    });
+
+    test('the title and the excerpt say their language; our own words around them stay English', () => {
+        const { container } = renderRow({ title: 'Une semaine calme', summary: 'Le port attend.', feed: { ...item().feed, language: 'fr' } }, BYLINE, true, undefined, SITE);
+        const spoken = Array.from(container.querySelectorAll('[lang]:not([aria-hidden])'));
+
+        expect(spoken.map((element) => [element.getAttribute('lang'), element.textContent?.replace('\u2060', '')])).toEqual([['fr', 'Une semaine calme'], ['fr', 'Le port attend.']]);
+        expect(screen.getByRole('link', { name: /^Unread, Une semaine calme.*opens cockroachlabs.com in a new tab/ })).toBeDefined();
+    });
+
+    test('a feed that gives no language leaves the page\'s', () => {
+        expect(renderRow().container.querySelector('[lang]')).toBeNull();
     });
 
     test('an excerpt equal to the title is hidden', () => {

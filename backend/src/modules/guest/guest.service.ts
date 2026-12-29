@@ -73,6 +73,7 @@ export async function getGuestItem(db: Database, ref: ItemRef, scope: GuestScope
         .select({
             feedId: feeds.id,
             feedTitle: feeds.title,
+            feedLanguage: feeds.language,
             customTitle: starterFeeds.title,
             iconHash: feeds.iconHash,
             categoryId: starterFeeds.categoryId,
@@ -169,6 +170,7 @@ async function selectGuestPage(db: Database, query: GuestListQuery, since: Date)
         .select({
             feedId: feeds.id,
             feedTitle: feeds.title,
+            feedLanguage: feeds.language,
             customTitle: starterFeeds.title,
             iconHash: feeds.iconHash,
             categoryId: starterFeeds.categoryId,

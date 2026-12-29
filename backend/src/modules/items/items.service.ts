@@ -25,6 +25,7 @@ export const KEYSET = {
 const FEED_COLUMNS = {
     feedId: feeds.id,
     feedTitle: feeds.title,
+    feedLanguage: feeds.language,
     customTitle: subscriptions.customTitle,
     feedSlug: subscriptions.slug,
     iconHash: feeds.iconHash,
@@ -282,6 +283,7 @@ export function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
             iconUrl: iconLink(row.feedId, row.iconHash),
             categoryId: row.categoryId,
             health: deriveRowHealth(row, now),
+            language: languageTag(row.feedLanguage),
         },
         title: row.title,
         url: row.url,
@@ -342,4 +344,16 @@ export function toItemNeighbour(row: PageRow): ItemNeighbour {
         isRead: row.isRead,
         feed: { id: row.feedId, title: row.customTitle ?? row.feedTitle, slug: row.feedSlug, iconUrl: iconLink(row.feedId, row.iconHash) },
     };
+}
+
+/**
+ * A feed's language as an HTML `lang` value. Feeds also send `en_US`, or free text ("English").
+ *
+ * @param language - The language as the feed wrote it.
+ * @returns The language tag, or null when it doesn't look like one.
+ */
+function languageTag(language: string | null): string | null {
+    const tag = language?.trim().replaceAll('_', '-') ?? '';
+
+    return /^[a-z]{2,3}(?:-[a-z0-9]{1,8})*$/i.test(tag) ? tag : null;
 }

@@ -45,7 +45,7 @@ function itemId(n: number): string {
 }
 
 // Inserts a healthy feed called `title` (a new item at NOW) and returns its id.
-async function newHealthyFeed(title: string, overrides: { iconHash?: string; lastErrorCode?: 'timeout' } = {}): Promise<string> {
+async function newHealthyFeed(title: string, overrides: { iconHash?: string; lastErrorCode?: 'timeout'; language?: string | null } = {}): Promise<string> {
     return newFeed(testDb.db, { title, lastSuccessAt: NOW, latestItemAt: NOW, ...overrides });
 }
 
@@ -582,7 +582,7 @@ describe('listItems: what each item looks like', () => {
         expect(item).toEqual({
             id,
             shortId: expect.stringMatching(/^[1-9A-HJ-NP-Za-km-z]{8}$/),
-            feed: { id: feed, title: 'CSS', slug: expect.any(String), iconUrl: null, categoryId: category, health: 'error' },
+            feed: { id: feed, title: 'CSS', slug: expect.any(String), iconUrl: null, categoryId: category, health: 'error', language: null },
             title: 'Container queries',
             url: `https://site.example/${id}`,
             author: 'Jane Doe',
@@ -629,6 +629,28 @@ describe('listItems: what each item looks like', () => {
         const [item] = (await listItems(testDb.db, reader, query(), NOW)).items;
 
         expect(item!.feed).toMatchObject({ title: 'Smashing', iconUrl: iconLink(feed, 'abc123'), health: 'active' });
+    });
+
+    // It becomes the text's `lang`, so a feed's free text there says nothing rather than something wrong.
+    test.each([
+        ['fr', 'fr'],
+        ['en-us', 'en-us'],
+        [' pt_BR ', 'pt-BR'],
+        ['zh-Hant-TW', 'zh-Hant-TW'],
+        ['English', null],
+        ['en, fr', null],
+        ['', null],
+        [null, null],
+    ])("the feed's language %p comes with its articles as %p", async (stored, language) => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed', { language: stored });
+
+        await follow(reader, feed);
+
+        const id = await newItem(feed, minutes(1));
+
+        expect((await listItems(testDb.db, reader, query(), NOW)).items[0]?.feed.language).toBe(language);
+        expect((await getItem(testDb.db, reader, { id }, EVERYTHING, NOW)).item.feed.language).toBe(language);
     });
 });
 
@@ -760,7 +782,7 @@ describe('getItem', () => {
             updatedAt: null,
             readingMinutes: 1,
             isRead: false,
-            feed: { id: feed, title: 'Feed', iconUrl: null, categoryId: null, health: 'active' },
+            feed: { id: feed, title: 'Feed', iconUrl: null, categoryId: null, health: 'active', language: null },
         });
         expect(await testDb.db.select().from(itemReadStates)).toEqual(readStatesBefore);
     });

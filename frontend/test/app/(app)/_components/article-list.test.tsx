@@ -72,7 +72,7 @@ function item(n: number, feedId: keyof typeof FEEDS = 'f-css'): ItemSummary {
     return {
         id: `a${n}`,
         shortId: `a${n}`,
-        feed: { id: feedId, slug: feedId, iconUrl: null, health: 'active', ...FEEDS[feedId] },
+        feed: { id: feedId, slug: feedId, iconUrl: null, health: 'active', language: null, ...FEEDS[feedId] },
         title: `Article ${n}`,
         url: `https://example.test/${n}`,
         author: null,

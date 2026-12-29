@@ -39,7 +39,7 @@ function item(n: number, overrides: Partial<ItemSummary> = {}): ItemSummary {
     return {
         id: `a${n}`,
         shortId: `a${n}`,
-        feed: { id: 'f-css', title: 'CSS-Tricks', slug: 'f-css', iconUrl: null, categoryId: 'design', health: 'active' },
+        feed: { id: 'f-css', title: 'CSS-Tricks', slug: 'f-css', iconUrl: null, categoryId: 'design', health: 'active', language: null },
         title: `Article ${n}`,
         url: `https://example.test/${n}`,
         author: null,

@@ -11,7 +11,7 @@ function item(sortAt: string): ItemSummary {
     return {
         id: sortAt,
         shortId: sortAt,
-        feed: { id: 'f', title: 'Feed', slug: 'f', iconUrl: null, categoryId: null, health: 'active' },
+        feed: { id: 'f', title: 'Feed', slug: 'f', iconUrl: null, categoryId: null, health: 'active', language: null },
         title: sortAt,
         url: null,
         author: null,

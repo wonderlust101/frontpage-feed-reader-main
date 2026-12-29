@@ -22,7 +22,7 @@ function item(overrides: Partial<ItemSummary> = {}): ItemSummary {
     return {
         id: 'a1',
         shortId: 'a1',
-        feed: { id: 'f1', title: 'CSS-Tricks', slug: 'f1', iconUrl: null, categoryId: null, health: 'active' },
+        feed: { id: 'f1', title: 'CSS-Tricks', slug: 'f1', iconUrl: null, categoryId: null, health: 'active', language: null },
         title: 'Styling scrollbars',
         url: 'https://css-tricks.com/styling-scrollbars',
         author: null,

@@ -70,7 +70,7 @@ function item(id: string, feed: GuestFeedSummary, firstSeenAt: string): ItemSumm
     return {
         id,
         shortId: id,
-        feed: { id: feed.id, title: feed.title, slug: feed.id, categoryId: feed.categoryId, iconUrl: null, health: 'active' },
+        feed: { id: feed.id, title: feed.title, slug: feed.id, categoryId: feed.categoryId, iconUrl: null, health: 'active', language: null },
         title: `Story ${id}`,
         url: null,
         author: null,

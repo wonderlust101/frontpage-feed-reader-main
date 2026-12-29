@@ -28,7 +28,7 @@ function item(): ItemSummary {
     return {
         id: 'a1',
         shortId: 'a1',
-        feed: { id: 'f-long', slug: 'f-long', iconUrl: null, health: 'active', title: LONG_NAME, categoryId: 'design' },
+        feed: { id: 'f-long', slug: 'f-long', iconUrl: null, health: 'active', language: null, title: LONG_NAME, categoryId: 'design' },
         title: 'Article',
         url: 'https://example.test/1',
         author: null,

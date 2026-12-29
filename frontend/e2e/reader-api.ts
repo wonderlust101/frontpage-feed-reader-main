@@ -48,7 +48,7 @@ const ARTICLE: ItemResponse = {
     item: {
         id: 'item-1',
         shortId: 'x7Kp2mQa',
-        feed: { ...FEED, categoryId: null, health: 'active' },
+        feed: { ...FEED, categoryId: null, health: 'active', language: null },
         title: 'A Long Look at the Night Sky',
         url: 'https://example.test/night-sky',
         author: null,

@@ -67,7 +67,7 @@ function toSummary(item: SampleItem): ItemSummary {
     return {
         id: item.id,
         shortId: item.id,
-        feed: { id: item.source, title: item.source, slug: item.source, iconUrl: null, categoryId: item.category, health: 'active' },
+        feed: { id: item.source, title: item.source, slug: item.source, iconUrl: null, categoryId: item.category, health: 'active', language: null },
         title: item.title,
         url: item.url,
         author: null,

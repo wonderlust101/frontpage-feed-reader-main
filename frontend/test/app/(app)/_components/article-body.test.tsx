@@ -110,6 +110,14 @@ describe('ArticleBody', () => {
         expect(body.innerHTML).toBe(html);
     });
 
+    test('says the language of the article, when its feed gives one', () => {
+        const { container, rerender } = render(<ArticleBody html="<p>Le port attend.</p>" language="fr" />);
+
+        expect(container.querySelector('.article-body')?.getAttribute('lang')).toBe('fr');
+        rerender(<ArticleBody html="<p>Le port attend.</p>" language={null} />);
+        expect(container.querySelector('.article-body')?.hasAttribute('lang')).toBe(false);
+    });
+
     test('an image that fails is hidden and its figcaption stays', () => {
         // Still loading: not complete yet.
         withImageState(false, 0, () => {

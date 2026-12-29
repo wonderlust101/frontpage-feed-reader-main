@@ -9,7 +9,7 @@ import { focusPageHeading } from '../_lib/focus-page-heading';
 import { isPlainClick } from '../_lib/plain-click';
 import { useHideBrokenImages } from '../_hooks/use-hide-broken-images';
 
-export function ArticleBody({ html }: { html: string }) {
+export function ArticleBody({ html, language }: { html: string; language?: string | null }) {
     const ref = useRef<HTMLDivElement>(null);
     const idBase = useId();
     // Each iframe taken out while hidden, behind the comment that holds its place.
@@ -144,7 +144,7 @@ export function ArticleBody({ html }: { html: string }) {
                     The words are all here.
                 </QuietBar>
             )}
-            <div ref={ref} className="article-body" dir="auto" onClick={jumpInPage} dangerouslySetInnerHTML={{ __html: html }} />
+            <div ref={ref} className="article-body" dir="auto" lang={language ?? undefined} onClick={jumpInPage} dangerouslySetInnerHTML={{ __html: html }} />
         </>
     );
 }

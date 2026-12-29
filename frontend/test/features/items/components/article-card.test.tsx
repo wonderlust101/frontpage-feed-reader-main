@@ -23,7 +23,7 @@ function item(overrides: Partial<ItemSummary> = {}): ItemSummary {
     return {
         id: 'a1',
         shortId: 'a1',
-        feed: { id: 'f1', title: 'CSS-Tricks', slug: 'f1', iconUrl: null, categoryId: null, health: 'active' },
+        feed: { id: 'f1', title: 'CSS-Tricks', slug: 'f1', iconUrl: null, categoryId: null, health: 'active', language: null },
         title: 'Styling scrollbars',
         url: 'https://css-tricks.com/styling-scrollbars',
         author: null,
@@ -128,6 +128,12 @@ describe('ArticleCard', () => {
 
         expect(picture?.dataset.variant).toBe('picture');
         expect(band?.dataset.variant).toBe('band');
+    });
+
+    test('the title and the summary say the language of the feed', () => {
+        const { container } = renderCard({ overrides: { feed: { ...item().feed, language: 'fr' } } });
+
+        expect(Array.from(container.querySelectorAll('[lang="fr"]:not([aria-hidden])'), (element) => element.textContent)).toEqual([item().title, item().summary]);
     });
 
     test('a summary that only repeats the title is left out', () => {

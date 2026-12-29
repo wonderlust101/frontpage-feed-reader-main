@@ -58,7 +58,7 @@ function item(id: string, { seen = ago(0), isRead = false } = {}): ItemSummary {
     return {
         id,
         shortId: id,
-        feed: { id: 'f-css', slug: 'f-css', title: 'CSS-Tricks', iconUrl: null, categoryId: 'design', health: 'active' },
+        feed: { id: 'f-css', slug: 'f-css', title: 'CSS-Tricks', iconUrl: null, categoryId: 'design', health: 'active', language: null },
         title: id,
         url: null,
         author: null,

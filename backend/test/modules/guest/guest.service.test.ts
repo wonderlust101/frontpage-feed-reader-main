@@ -54,6 +54,13 @@ describe('listGuestItems', () => {
         expect(page.items.every((i) => !i.isRead)).toBe(true);
     });
 
+    test("each article comes with its feed's language, in the list and opened", async () => {
+        await testDb.db.execute(sql`update feeds set language = 'fr_CA' where id = ${techFeed}`);
+
+        expect((await list({ feed: techFeed })).items[0]?.feed.language).toBe('fr-CA');
+        expect((await getGuestItem(testDb.db, { id: techItem }, { kind: 'all' }, NOW)).item.feed.language).toBe('fr-CA');
+    });
+
     test('filters by category slug', async () => {
         const page = await list({ category: NEWS });
 

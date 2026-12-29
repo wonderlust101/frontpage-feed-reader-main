@@ -9,7 +9,7 @@ function item(id: string, feedId: string, categoryId: string | null, isRead = fa
     return {
         id,
         shortId: id,
-        feed: { id: feedId, title: feedId, slug: feedId, iconUrl: null, categoryId, health: 'active' },
+        feed: { id: feedId, title: feedId, slug: feedId, iconUrl: null, categoryId, health: 'active', language: null },
         title: id,
         url: null,
         author: null,

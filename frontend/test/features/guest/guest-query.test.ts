@@ -58,7 +58,7 @@ function item(id: string, firstSeenAt: string): ItemSummary {
     return {
         id,
         shortId: id,
-        feed: { id: FEED, title: 'BBC News', slug: FEED, iconUrl: null, categoryId: 'world-news', health: 'active' },
+        feed: { id: FEED, title: 'BBC News', slug: FEED, iconUrl: null, categoryId: 'world-news', health: 'active', language: null },
         title: id,
         url: null,
         author: null,

@@ -282,6 +282,8 @@ export interface ItemFeed {
     iconUrl: string | null;
     categoryId: string | null;
     health: FeedHealth;
+    // The language its articles are written in, as a tag for `lang` ("fr", "pt-BR"); null when the feed gives none.
+    language: string | null;
 }
 
 export interface ItemSummary {

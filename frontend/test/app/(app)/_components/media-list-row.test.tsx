@@ -47,7 +47,7 @@ function item(feedId: string, overrides: Partial<ItemSummary> = {}): ItemSummary
     return {
         id: 'a1',
         shortId: 'a1',
-        feed: { id: feedId, title: 'An old name', slug: feedId, iconUrl: null, categoryId: null, health: 'active' },
+        feed: { id: feedId, title: 'An old name', slug: feedId, iconUrl: null, categoryId: null, health: 'active', language: null },
         title: 'Article 1',
         url: 'https://example.test/1',
         author: null,
