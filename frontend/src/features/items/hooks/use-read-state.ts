@@ -118,9 +118,10 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
     // true once saved. `refocus`: where focus goes after Undo, which takes the toast away from under it. `marking`: how many
     // the button said (null: it didn't know).
     const markAllRead = async (scope: ScopeIds, name: string, refocus?: () => void, marking?: number | null): Promise<boolean> => {
-        const body = { ...scopeRequest(scope), ...(firstPageAsOf(scope) && { asOf: firstPageAsOf(scope) }) } satisfies MarkAllReadRequest;
+        const asOf = firstPageAsOf(scope);
+        const body = { ...scopeRequest(scope), ...(asOf && { asOf }) } satisfies MarkAllReadRequest;
 
-        markCachedScope(client, scope);
+        markCachedScope(client, scope, asOf);
 
         const { data, failure } = await send<MarkAllReadResponse>('POST', '/api/items/mark-all-read', body);
 

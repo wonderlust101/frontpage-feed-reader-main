@@ -29,7 +29,7 @@ export function useReadSync(readerKey: string | undefined, countUnread: (feeds: 
         if (change.kind === 'marked') {
             markCachedItems(client, change.itemIds, change.isRead);
         } else {
-            markCachedScope(client, change.scope);
+            markCachedScope(client, change.scope, change.asOf);
 
             if (change.asOf)
                 markCachedLooks(client, change.scope, change.asOf);

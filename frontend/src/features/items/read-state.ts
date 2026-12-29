@@ -14,8 +14,9 @@ export function withReadMarks(data: ListData, ids: ReadonlySet<string>, isRead: 
     return withRows(data, (item) => ids.has(item.id), isRead);
 }
 
-export function withScopeRead(data: ListData, scope: ScopeIds): ListData {
-    return withRows(data, (item) => isInScope(item, scope), true);
+// `asOf`: leaves the articles that were first seen later.
+export function withScopeRead(data: ListData, scope: ScopeIds, asOf?: string): ListData {
+    return withRows(data, (item) => isInScope(item, scope) && (!asOf || Date.parse(item.firstSeenAt) < Date.parse(asOf)), true);
 }
 
 // The article and its neighbours, which carry read state too.
