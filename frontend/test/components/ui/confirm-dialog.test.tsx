@@ -26,6 +26,22 @@ describe('ConfirmDialog', () => {
         expect(renderDialog('primary')[0]?.className).toContain('bg-field-lemon');
     });
 
+    // The browser picks the first button of a dialog, the confirm, unless it is told otherwise.
+    test('opens on Cancel, so a second Enter confirms nothing, and closes again', () => {
+        const box = (open: boolean) => (
+            <ConfirmDialog open={open} title="Mark All as Read?" confirmLabel="Mark as Read" onConfirm={() => {}} onCancel={() => {}}>Everything.</ConfirmDialog>
+        );
+        const { container, rerender } = render(box(false));
+
+        // A browser gives nothing in a closed dialog the focus; happy-dom does.
+        (document.activeElement as HTMLElement).blur();
+        rerender(box(true));
+        expect(document.activeElement?.textContent).toBe('Cancel');
+
+        rerender(box(false));
+        expect(container.querySelector('dialog')?.open).toBe(false);
+    });
+
     // Next hides the page they leave: the box would stay over the next one, and block it.
     test('closes, and counts as cancelled, when the reader leaves the page', () => {
         const onCancel = mock();
