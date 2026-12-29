@@ -58,6 +58,7 @@ import { LibrarySourceContext } from '../_lib/library-source';
 import { READER_SOURCE } from '../_lib/reader-source';
 import { StartLayoutContext } from '../_lib/resolve-layout';
 import { useSidebarRename } from '../_hooks/use-sidebar-rename';
+import { useShownReader } from '../_hooks/use-shown-reader';
 import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
 import { usePathScope } from '../_hooks/use-reader-list';
 import { ReaderNavStoreProvider, useReaderNav } from '../_lib/reader-nav-store';
@@ -67,6 +68,7 @@ import { SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sideb
 interface ReaderShellLists extends ReaderLists {
     sidebarSort: SidebarSort;
     readerKey: string;
+    readerName: string | null;
     verifyFor: string | null;
     startLayout: PageLayout;
     days: DayOptions | null;
@@ -101,7 +103,12 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                             <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
                                 <ReaderNavStoreProvider>
                                     <ShellToastHost>
-                                        <ReaderShellContent account={account} readerKey={initial.readerKey} verifyFor={initial.verifyFor}>
+                                        <ReaderShellContent
+                                            account={account}
+                                            readerKey={initial.readerKey}
+                                            readerName={initial.readerName}
+                                            verifyFor={initial.verifyFor}
+                                        >
                                             {children}
                                         </ReaderShellContent>
                                     </ShellToastHost>
@@ -115,7 +122,11 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     );
 }
 
-function ReaderShellContent({ account, readerKey, verifyFor, children }: Pick<ReaderShellLists, 'readerKey' | 'verifyFor'> & { account: ReactNode; children: ReactNode }) {
+type ShellContentProps = Pick<ReaderShellLists, 'readerKey' | 'readerName' | 'verifyFor'> & Pick<ReaderShellProps, 'account' | 'children'>;
+
+function ReaderShellContent({ account, readerKey, readerName, verifyFor, children }: ShellContentProps) {
+    useShownReader(readerKey, readerName);
+
     const sidebar = useSidebarStore();
     const client = useQueryClient();
     // Made once for every screen in the shell. The sidebar's actions put focus on its own rows; Settings binds its own.

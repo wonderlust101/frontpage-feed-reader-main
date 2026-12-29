@@ -9,6 +9,7 @@ import { safeNextPath } from '@/features/auth/redirect-target';
 import { setSignedOutFlag } from '@/features/auth/signed-out-flag';
 import { loadPage } from '@/lib/full-page-load';
 import { isSignedInOnlyPath, signInHref } from '@/lib/routes';
+import { takeLeftReader } from '@/lib/shown-reader';
 
 const LOOP_MS = 10_000;
 const VISIT_KEY = 'frontpage-signed-out-at';
@@ -38,6 +39,9 @@ async function endDeadSession(): Promise<boolean> {
 
         if (live)
             return false;
+
+        // Nobody is signed in, so the next page has nobody else to name.
+        takeLeftReader();
 
         const { error } = await authClient.signOut();
 

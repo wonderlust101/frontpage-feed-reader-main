@@ -52,6 +52,19 @@ describe('EndSession', () => {
         expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
     });
 
+    // Whoever's page it was is told on the next one only when somebody else is signed in there.
+    test.each([
+        ['a live session', { user: { id: 'u1' } }, 'ada'],
+        ['a dead session', null, null],
+    ])('%s: the reader whose page was left is %p', async (_session, data, left) => {
+        sessionStorage.setItem('frontpage-left-reader', 'ada');
+        authSession.answer = { data, error: null };
+        visit('/category/design');
+
+        await waitFor(() => expect(fullLoads).toEqual(['/category/design']));
+        expect(sessionStorage.getItem('frontpage-left-reader')).toBe(left);
+    });
+
     test('a live session is kept: no sign-out, no flag, next loads', async () => {
         authSession.answer = { data: { user: { id: 'u1' } }, error: null };
         authServer.answer = { data: { success: true }, error: null };

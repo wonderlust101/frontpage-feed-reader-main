@@ -2,7 +2,8 @@
 // without requireAuth is a bug (plain Error). The real sign-in flow is covered by the route tests; the real app with its
 // database down is tested here.
 
-import { describe, expect, mock, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test';
+import type { ApiErrorResponse, CategoryListResponse } from '@frontpage/shared';
 import type { NextFunction, Request, Response } from 'express';
 import { createApp } from '../../src/app';
 import { createAuth } from '../../src/modules/auth/auth.service';
@@ -10,7 +11,7 @@ import { createRequireAuth, currentUser } from '../../src/middleware/require-aut
 import type { Auth } from '../../src/modules/auth/auth.service';
 import { UnauthorizedError } from '../../src/errors';
 import { recordOutput } from '../helpers/output';
-import { signUp } from '../helpers/test-app';
+import { signUp, startTestApp } from '../helpers/test-app';
 import { createTestDb } from '../helpers/test-db';
 import { startTestServer } from '../helpers/test-server';
 
@@ -20,7 +21,7 @@ function authAnswering(session: unknown): Auth {
 }
 
 // The parts of a request the guard reads.
-const REQUEST = { headers: {}, get: () => undefined } as unknown as Request;
+const REQUEST = { headers: {}, query: {}, get: () => undefined } as unknown as Request;
 
 // The parts of a response the guard uses.
 function standInResponse(): Response {
@@ -46,6 +47,47 @@ describe('requireAuth', () => {
 
         expect(nextCalls).toBe(1);
         expect(res.locals.auth).toBe(session as never);
+    });
+});
+
+// Two people share a browser. One's tab is still open when the other signs in: its requests come with the new session.
+describe('a request that names another reader', () => {
+    let server: Awaited<ReturnType<typeof startTestApp>>;
+
+    beforeAll(async () => {
+        server = await startTestApp();
+    });
+
+    afterAll(() => server.close());
+
+    test.each(['/api/categories', '/api/subscriptions', '/api/items', '/api/items/counts', '/api/preferences', '/api/devices'])('GET %s → 401 for the page of another reader, 200 for one\'s own', async (path) => {
+        const bob = await signUp(server.url);
+        const ada = await signUp(server.url);
+
+        expect((await bob.get(`${path}?reader=${ada.userId}`)).status).toBe(401);
+        expect((await bob.get(`${path}?reader=${bob.userId}`)).status).toBe(200);
+    });
+
+    test('a write changes nothing', async () => {
+        const bob = await signUp(server.url);
+        const ada = await signUp(server.url);
+        const names = async () => ((await (await bob.get('/api/categories')).json()) as CategoryListResponse).categories.map((category) => category.name);
+        const create = (reader: string) => bob.send('POST', `/api/categories?reader=${reader}`, { name: 'From the old tab' });
+
+        for (const reader of [ada.userId, '', `${bob.userId}&reader=${ada.userId}`]) {
+            const res = await create(reader);
+
+            expect([res.status, ((await res.json()) as ApiErrorResponse).error.code]).toEqual([401, 'unauthorized']);
+        }
+
+        expect(await names()).toEqual([]);
+        expect((await create(bob.userId)).status).toBe(201);
+        expect(await names()).toEqual(['From the old tab']);
+    });
+
+    // The site's own server asks with the cookie of the request it is drawing, so it is never a page left open.
+    test('a request that names nobody passes', async () => {
+        expect((await (await signUp(server.url)).get('/api/categories')).status).toBe(200);
     });
 });
 

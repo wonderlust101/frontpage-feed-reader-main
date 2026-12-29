@@ -3,6 +3,7 @@
 
 import 'client-only';
 import type { ApiErrorCode, ApiErrorResponse } from '@frontpage/shared';
+import { fromShownReader } from '../shown-reader';
 
 // `status` is 0 when the request never reached the API; `offline` says whether the browser was offline then.
 export interface RequestFailure {
@@ -42,11 +43,12 @@ export interface RequestOptions { timeoutMs?: number; credentials?: RequestCrede
 // it early (the query cache stops reads a write has overtaken); the timeout (10 s, or `timeoutMs`) applies either way.
 export async function apiRequest<T>(method: Method, path: string, body?: unknown, signal?: AbortSignal, options?: RequestOptions): Promise<RequestResult<T>> {
     const timeout = AbortSignal.timeout(options?.timeoutMs ?? REQUEST_TIMEOUT_MS);
+    const credentials = options?.credentials ?? 'include';
 
     try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}${path}`, {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}${credentials === 'omit' ? path : fromShownReader(path)}`, {
             method,
-            credentials: options?.credentials ?? 'include',
+            credentials,
             headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
             body: body === undefined ? undefined : JSON.stringify(body),
             signal: signal ? AbortSignal.any([signal, timeout]) : timeout,

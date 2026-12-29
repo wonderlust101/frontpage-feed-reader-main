@@ -30,7 +30,7 @@ afterEach(() => {
     api.restore();
 });
 
-const LISTS = Promise.resolve({ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES, sidebarSort: 'yours' as const, readerKey: 'r1', verifyFor: null, startLayout: 'list' as const, days: null });
+const LISTS = Promise.resolve({ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES, sidebarSort: 'yours' as const, readerKey: 'r1', readerName: 'Bob', verifyFor: null, startLayout: 'list' as const, days: null });
 
 // Answers a way to open another page in the same shell.
 async function openShell(pathname: string) {
@@ -78,6 +78,30 @@ describe('ReaderShell on Discover', () => {
     });
 });
 
+describe('ReaderShell after another reader’s page', () => {
+    afterEach(() => {
+        sessionStorage.clear();
+    });
+
+    test('says who is signed in, once', async () => {
+        sessionStorage.setItem('frontpage-left-reader', 'ada');
+        await openShell('/all');
+
+        expect(document.querySelector('.toast')?.textContent).toContain('Signed in as Bob');
+        expect(document.querySelector('.toast')?.textContent).toContain('This tab was showing another account.');
+        expect(sessionStorage.getItem('frontpage-left-reader')).toBeNull();
+    });
+
+    test.each([['the same reader’s', 'r1'], ['nobody’s', null]])('after %s, it says nothing', async (_whose, left) => {
+        if (left)
+            sessionStorage.setItem('frontpage-left-reader', left);
+
+        await openShell('/all');
+
+        expect(document.querySelector('.toast')).toBeNull();
+    });
+});
+
 describe('ReaderShell’s search', () => {
     test('a Discover feed chosen there goes to its card, follows nothing, and leaves the focus to Discover', async () => {
         api.restore();
@@ -116,7 +140,7 @@ function settled<T>(value: T): Promise<T> {
 const FRONT_PAGE = <ReaderListPage scope={{ kind: 'all' }} title="Front Page" color="red" firstPage={settled(null)} unreadOnly={false} />;
 
 function settledShell(startLayout: PageLayout, preferences: Preferences, page = FRONT_PAGE) {
-    const lists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: { preferences }, sidebarSort: 'yours' as const, readerKey: 'r1', verifyFor: null, startLayout, days: null };
+    const lists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: { preferences }, sidebarSort: 'yours' as const, readerKey: 'r1', readerName: 'Bob', verifyFor: null, startLayout, days: null };
 
     return (
         <ReaderShell lists={settled(lists)} account={null}>
@@ -142,6 +166,16 @@ describe('ReaderShell’s clock', () => {
         const value = document.cookie.split('; ').find((pair) => pair.startsWith(`${DAY_OPTIONS_COOKIE}=`))?.slice(DAY_OPTIONS_COOKIE.length + 1);
 
         expect(parseDayOptions(value)).toEqual(readerDayOptions());
+    });
+});
+
+describe('ReaderShell’s requests', () => {
+    test('name its reader from the first on', async () => {
+        path.name = '/all';
+        await act(async () => render(settledShell('list', NOTHING_PICKED)));
+
+        expect(api.requests.map((request) => request.path)).toContain('/api/items');
+        expect(api.queries.map((query) => new URLSearchParams(query).get('reader'))).toEqual(api.queries.map(() => 'r1'));
     });
 });
 
