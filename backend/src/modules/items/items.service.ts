@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, not, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import type { ItemDetail, ItemListResponse, ItemNeighbour, ItemResponse, ItemSummary } from '@frontpage/shared';
 import type { Database } from '../../db';
 import { databaseNow, microsecondUtcText } from '../../db/time';
@@ -158,28 +158,48 @@ export async function getItem(db: Database, userId: string, ref: ItemRef, scope:
 /**
  * The page's rows: limit+1 items, newest or oldest first, after the cursor.
  *
+ * @remarks The unread items are two sets that never overlap: ones the reader never marked, first seen since the feed's
+ * cutoff, and ones they marked unread. Asked for together (`not IS_READ`), Postgres can use no index, and reads every
+ * article of every feed when the reader is nearly caught up.
  * @param db - Database to read.
  * @param userId - The signed-in reader.
  * @param query - The list query.
  * @returns The rows, each with its feed and its sort time as microsecond text for the cursor.
  */
-function selectPage(db: Database, userId: string, query: ItemListQuery) {
-    const { direction, after } = KEYSET[query.order];
-    const { cursor } = query;
+async function selectPage(db: Database, userId: string, query: ItemListQuery) {
+    if (!query.unreadOnly)
+        return selectPerFeed(db, userId, query);
+
+    const [unmarked, markedUnread] = await Promise.all([selectPerFeed(db, userId, query), selectMarkedUnread(db, userId, query)]);
+    const direction = query.order === 'newest' ? -1 : 1;
+    // Fixed-width text both, so letters compare as Postgres compares the times and the ids.
+    const place = (row: (typeof unmarked)[number]) => `${row.cursorSortAt} ${row.id}`;
+    // By id: a mark made between the two queries can put an item in both.
+    const rows = new Map([...unmarked, ...markedUnread].map((row) => [row.id, row]));
+
+    return [...rows.values()].sort((a, b) => (place(a) < place(b) ? -direction : direction)).slice(0, query.limit + 1);
+}
+
+/**
+ * The first limit+1 items after the cursor, from each followed feed's own first limit+1: all of them, or for the unread
+ * list the ones the reader never marked.
+ *
+ * @param db - Database to read.
+ * @param userId - The signed-in reader.
+ * @param query - The list query.
+ * @returns The rows, in the query's order.
+ */
+function selectPerFeed(db: Database, userId: string, query: ItemListQuery) {
+    const { direction } = KEYSET[query.order];
     const pageSize = query.limit + 1;
+    // Written without `or`, or the cutoff couldn't be checked in the index.
+    const isUnmarkedUnread = and(sql`${items.firstSeenAt} >= coalesce(${subscriptions.readCutoff}, '-infinity')`, isNull(itemReadStates.itemId));
 
     const feedItems = db
         .select({ ...SUMMARY_COLUMNS, isRead: IS_READ.as('is_read') })
         .from(items)
         .leftJoin(itemReadStates, readStateJoin(userId))
-        .where(
-            and(
-                eq(items.feedId, subscriptions.feedId),
-                // Compares (sort time, id) as a pair, so items with the same time are split by id. The time stays text: a JS Date would round it.
-                cursor ? sql`(${items.sortAt}, ${items.id}) ${after} (${cursor.sortAt}::timestamptz, ${cursor.id}::uuid)` : undefined,
-                query.unreadOnly ? not(IS_READ) : undefined,
-            ),
-        )
+        .where(and(eq(items.feedId, subscriptions.feedId), afterCursor(query), query.unreadOnly ? isUnmarkedUnread : undefined))
         .orderBy(direction(items.sortAt), direction(items.id))
         .limit(pageSize)
         .as('feed_items');
@@ -209,6 +229,39 @@ function selectPage(db: Database, userId: string, query: ItemListQuery) {
         .where(and(eq(subscriptions.userId, userId), scopeCondition(query.scope)))
         .orderBy(direction(feedItems.sortAt), direction(feedItems.id))
         .limit(pageSize);
+}
+
+/**
+ * The first limit+1 items after the cursor that the reader marked unread, from the feeds they follow.
+ *
+ * @param db - Database to read.
+ * @param userId - The signed-in reader.
+ * @param query - The list query.
+ * @returns The rows, in the query's order.
+ */
+function selectMarkedUnread(db: Database, userId: string, query: ItemListQuery) {
+    const { direction } = KEYSET[query.order];
+
+    return db
+        .select({ ...FEED_COLUMNS, ...SUMMARY_COLUMNS, isRead: IS_READ, cursorSortAt: microsecondUtcText(items.sortAt) })
+        .from(itemReadStates)
+        .innerJoin(items, eq(items.id, itemReadStates.itemId))
+        .innerJoin(subscriptions, and(eq(subscriptions.feedId, items.feedId), eq(subscriptions.userId, itemReadStates.userId)))
+        .innerJoin(feeds, eq(feeds.id, subscriptions.feedId))
+        .where(and(eq(itemReadStates.userId, userId), eq(itemReadStates.isRead, false), afterCursor(query), scopeCondition(query.scope)))
+        .orderBy(direction(items.sortAt), direction(items.id))
+        .limit(query.limit + 1);
+}
+
+/**
+ * The condition for the items after the query's cursor.
+ *
+ * @param query - The list query.
+ * @returns The condition, or undefined on the first page.
+ */
+function afterCursor({ order, cursor }: ItemListQuery): SQL | undefined {
+    // Compares (sort time, id) as a pair, so items with the same time are split by id. The time stays text: a JS Date would round it.
+    return cursor ? sql`(${items.sortAt}, ${items.id}) ${KEYSET[order].after} (${cursor.sortAt}::timestamptz, ${cursor.id}::uuid)` : undefined;
 }
 
 /**

@@ -1,12 +1,12 @@
-import { and, eq, exists, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import type { Database } from '../../db';
 import { env } from '../../config/env';
 import { HttpError } from '../../errors';
 import { fetchFeed, findIconLinks, type FetchFeedOptions } from '../../lib/feed';
 import { ICON_SIZE, PIXEL_ART_MAX_SIDE, prepareIcon, type PreparedIcon } from '../../lib/images/process';
-import { feeds, starterFeeds } from '../feeds/feeds.schema';
-import { subscriptions } from '../subscriptions/subscriptions.schema';
+import { isShown } from '../feeds/feeds.queries';
+import { feeds } from '../feeds/feeds.schema';
 import { feedIcons } from './images.schema';
 
 export interface IconPassOptions {
@@ -128,13 +128,11 @@ export async function refreshDueIcons(db: Database, options: IconPassOptions = {
  * @returns The claimed feeds.
  */
 async function claimDueFeeds(db: Database, now: Date, limit: number): Promise<ClaimedFeed[]> {
-    const isFollowed = exists(db.select({ one: sql`1` }).from(subscriptions).where(eq(subscriptions.feedId, feeds.id)));
-    const isStarter = exists(db.select({ one: sql`1` }).from(starterFeeds).where(eq(starterFeeds.feedId, feeds.id)));
     const isDue = or(isNull(feeds.iconCheckedAt), lt(feeds.iconCheckedAt, new Date(now.getTime() - ICON_RECHECK_DAYS * DAY_MS)));
     const due = db
         .select({ id: feeds.id })
         .from(feeds)
-        .where(and(isDue, or(isFollowed, isStarter)))
+        .where(and(isDue, isShown(db)))
         .orderBy(sql`${feeds.iconCheckedAt} asc nulls first`)
         .limit(limit)
         .for('update', { skipLocked: true });

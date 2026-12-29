@@ -52,8 +52,10 @@ export const items = pgTable(
         unique('items_feed_id_guid_unique').on(t.feedId, t.guid),
         uniqueIndex('items_short_id_unique').on(t.shortId),
         check('items_short_id_check', sql`${t.shortId} ~ '^[1-9A-HJ-NP-Za-km-z]{8}$'`),
-        index('items_feed_id_sort_at_idx').on(t.feedId, t.sortAt.desc().nullsFirst(), t.id.desc().nullsFirst()),
-        index('items_feed_id_first_seen_at_idx').on(t.feedId, t.firstSeenAt),
+        // Each ends with a column that no order needs, so the Unread list and the counts are answered from the index alone:
+        // the rows are wide (summary, search), and there are far more of them than any page shows.
+        index('items_feed_id_sort_at_idx').on(t.feedId, t.sortAt.desc().nullsFirst(), t.id.desc().nullsFirst(), t.firstSeenAt),
+        index('items_feed_id_first_seen_at_idx').on(t.feedId, t.firstSeenAt, t.id),
         index('items_search_idx').using('gin', t.search),
         // Only items with no summary or with undescribed images, and no page check yet (the 7-day window can't be in it:
         // now() isn't immutable), a small share of items, so the page pass's lookup stays small.

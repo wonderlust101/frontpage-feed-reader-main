@@ -363,6 +363,54 @@ describe('listItems: the read rule', () => {
         expect(readById).toEqual({ [oldItem]: false, [newItemId]: true });
     });
 
+    // The Unread list has a query of its own. Whatever the marks, cutoffs, dates and ties, it must be the full list
+    // without the read ones, page by page, in the same order.
+    test.each([1, 2, 3, 4, 5, 6])('the unread list is the full list without the read ones (random library %i)', async (seed) => {
+        // A small repeatable random: the same library on every run.
+        let state = seed * 2_654_435_761;
+        const random = (below: number) => {
+            state = (Math.imul(state ^ (state >>> 15), 2_246_822_519) + 0x9e3779b9) >>> 0;
+
+            return state % below;
+        };
+        const reader = await newUser(testDb.db);
+        const other = await newUser(testDb.db);
+        const category = await newCategory(testDb.db, reader);
+        const feedIds: string[] = [];
+
+        for (let f = 0; f < 4; f++) {
+            const feed = await newHealthyFeed(`Feed ${f}`);
+            const readCutoff = random(4) === 0 ? undefined : minutes(random(40));
+
+            feedIds.push(feed);
+            await follow(reader, feed, { readCutoff, categoryId: random(2) ? category : undefined });
+            await follow(other, feed, { readCutoff: minutes(20) });
+
+            for (let i = 0; i < 25; i++) {
+                // Few distinct times, so many articles tie; some have no date, some an old one, some one after their first sight.
+                const item = await newItem(feed, minutes(random(40)), { publishedAt: random(3) ? minutes(random(12) * 5 - 10) : undefined });
+
+                if (random(3) === 0)
+                    await mark(reader, item, random(2) === 0);
+
+                if (random(3) === 0)
+                    await mark(other, item, random(2) === 0);
+            }
+        }
+
+        const scopes: ItemScope[] = [EVERYTHING, { kind: 'feed', feedId: feedIds[0]! }, { kind: 'category', categoryId: category }, { kind: 'category', categoryId: null }];
+
+        for (const scope of scopes) {
+            for (const order of ['newest', 'oldest'] as const) {
+                const all = await listAll(reader, { scope, order, limit: 50 });
+                const unread = all.filter((item) => !item.isRead);
+
+                for (const limit of [1, 7, 50])
+                    expect(await listAll(reader, { scope, order, limit, unreadOnly: true })).toEqual(unread);
+            }
+        }
+    }, 20_000);
+
     test('unreadOnly lists exactly the unread items', async () => {
         const reader = await newUser(testDb.db);
         const feed = await newHealthyFeed('Feed');
