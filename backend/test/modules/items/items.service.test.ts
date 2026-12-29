@@ -5,7 +5,8 @@ import https from 'node:https';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { and, eq, sql } from 'drizzle-orm';
 import type { ItemSummary } from '@frontpage/shared';
-import { feeds, itemReadStates, items, subscriptions } from '../../../src/db/schema';
+import { feeds, imageSizes, itemReadStates, items, subscriptions } from '../../../src/db/schema';
+import { hashSource } from '../../../src/modules/images/images.sizes';
 import { iconLink, proxiedLink } from '../../../src/modules/images/images.links';
 import { decodeCursor } from '../../../src/modules/items/items.cursor';
 import { IS_READ, countItems } from '../../../src/modules/items/items.queries';
@@ -815,6 +816,20 @@ describe('getItem', () => {
 
         expect((await getItem(testDb.db, reader, { id: linkOnly }, EVERYTHING, NOW)).item.isLinkOnly).toBe(true);
         expect((await getItem(testDb.db, reader, { id: article }, EVERYTHING, NOW)).item.isLinkOnly).toBe(false);
+    });
+
+    test('a picture opened before comes with its size, so the text keeps its place', async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+
+        const id = await newItem(feed, minutes(1), { contentHtml: '<p>Text</p><img src="https://cdn.example/seen.png">' });
+        const open = async () => (await getItem(testDb.db, reader, { id }, EVERYTHING, NOW)).item.contentHtml;
+
+        expect(await open()).not.toContain('width=');
+        await testDb.db.insert(imageSizes).values({ sourceHash: hashSource('https://cdn.example/seen.png'), width: 800, height: 400 });
+        expect(await open()).toMatch(/<img [^>]*width="800" height="400"/);
     });
 
     test("getItem rewrites the article's images, so no original address is in the response", async () => {

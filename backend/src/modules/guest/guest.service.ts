@@ -6,6 +6,7 @@ import type { Database } from '../../db';
 import { databaseNow, microsecondUtcText } from '../../db/time';
 import { NotFoundError } from '../../errors';
 import { iconLink } from '../images/images.links';
+import { readImageSizes } from '../images/images.sizes';
 import { feeds, starterFeeds } from '../feeds/feeds.schema';
 import { FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
 import { resolveUrl } from '../../lib/feed/urls';
@@ -106,9 +107,13 @@ export async function getGuestItem(db: Database, ref: ItemRef, scope: GuestScope
 
         return next ? toItemNeighbour(next) : null;
     };
-    const [newer, older] = await Promise.all([inScope ? neighbour('oldest') : null, inScope ? neighbour('newest') : null]);
+    const [newer, older, imageSizes] = await Promise.all([
+        inScope ? neighbour('oldest') : null,
+        inScope ? neighbour('newest') : null,
+        readImageSizes(db, row.contentHtml),
+    ]);
 
-    return { item: toItemDetail(row, now), newer, older };
+    return { item: toItemDetail(row, imageSizes, now), newer, older };
 }
 
 /**

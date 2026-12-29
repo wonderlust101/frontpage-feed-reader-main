@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Database } from '../../db';
 import { env } from '../../config/env';
@@ -8,6 +7,7 @@ import { prepareFullImage, prepareStillImage, prepareThumbnail } from '../../lib
 import { createWorkLimiter } from '../../lib/images/work-limiter';
 import { feeds } from '../feeds/feeds.schema';
 import { feedIcons, imageThumbnails } from './images.schema';
+import { hashSource, rememberImageSize } from './images.sizes';
 
 export interface ReadThumbnailOptions {
     /** The time of this view; the current time by default. */
@@ -85,7 +85,7 @@ export async function readIcon(db: Database, feedId: string, hash: string): Prom
 export async function readThumbnail(db: Database, sourceUrl: string, options: ReadThumbnailOptions = {}): Promise<Buffer> {
     const { now = new Date(), capBytes = THUMBNAIL_CACHE_BYTES, width } = options;
     // Each size is its own entry: the default keeps the plain address's hash, so stored thumbnails stay valid.
-    const sourceHash = createHash('sha256').update(width ? `${sourceUrl}\n${width}` : sourceUrl).digest('hex');
+    const sourceHash = hashSource(width ? `${sourceUrl}\n${width}` : sourceUrl);
     const [stored] = await db
         .select({ image: imageThumbnails.image, lastViewedAt: imageThumbnails.lastViewedAt })
         .from(imageThumbnails)
@@ -113,8 +113,9 @@ export async function readThumbnail(db: Database, sourceUrl: string, options: Re
 }
 
 /**
- * An article image for the reader, fetched on each request and never stored.
+ * An article image for the reader, fetched on each request and never stored; only its size is.
  *
+ * @param db - Database to write the size to.
  * @param sourceUrl - The image's address, from a signed link.
  * @param options - `still` keeps only the first frame of an animation.
  * @returns The WebP, at most 1600 px wide, animation kept unless `still`.
@@ -122,8 +123,12 @@ export async function readThumbnail(db: Database, sourceUrl: string, options: Re
  * `not_an_image` / `too_large` (422); `blocked_url` (400); `http_4xx` / `http_5xx` / `network` (502); `timeout`
  * (504); `busy` (503) when too many images wait.
  */
-export async function readFullImage(sourceUrl: string, options: { still: boolean }): Promise<Buffer> {
-    return download(sourceUrl, createHash('sha256').update(sourceUrl).digest('hex'), options.still ? prepareStillImage : prepareFullImage);
+export async function readFullImage(db: Database, sourceUrl: string, options: { still: boolean }): Promise<Buffer> {
+    const image = await download(sourceUrl, hashSource(sourceUrl), options.still ? prepareStillImage : prepareFullImage);
+
+    await rememberImageSize(db, sourceUrl, image);
+
+    return image;
 }
 
 /**

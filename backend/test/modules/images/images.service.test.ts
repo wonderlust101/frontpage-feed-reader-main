@@ -7,7 +7,7 @@ import express from 'express';
 import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { env } from '../../../src/config/env';
-import { imageThumbnails } from '../../../src/db/schema';
+import { imageSizes, imageThumbnails } from '../../../src/db/schema';
 import { prepareThumbnail } from '../../../src/lib/images/process';
 import { readFullImage, readThumbnail } from '../../../src/modules/images/images.service';
 import { httpErrorFrom } from '../../helpers/errors';
@@ -116,14 +116,14 @@ describe('readThumbnail', () => {
 
 describe('a host that stops answering', () => {
     test('holds up its own pictures only', async () => {
-        const dead = Array.from({ length: 8 }, (_, i) => httpErrorFrom(readFullImage(`${server.url}/hangs/${i}.png`, { still: false })));
+        const dead = Array.from({ length: 8 }, (_, i) => httpErrorFrom(readFullImage(testDb.db, `${server.url}/hangs/${i}.png`, { still: false })));
 
         await Bun.sleep(20);
 
         const started = performance.now();
 
         // The same server by its other name: another host to the limit.
-        await readFullImage(server.url.replace('127.0.0.1', 'localhost') + '/alive.png', { still: false });
+        await readFullImage(testDb.db, server.url.replace('127.0.0.1', 'localhost') + '/alive.png', { still: false });
         expect(performance.now() - started).toBeLessThan(env.FEED_FETCH_TIMEOUT_MS / 2);
 
         expect(new Set((await Promise.all(dead)).map((err) => err.code))).toEqual(new Set(['timeout']));
@@ -132,12 +132,24 @@ describe('a host that stops answering', () => {
     test('isn’t asked for the same picture again for 5 minutes, then it is', async () => {
         const url = `${server.url}/hangs/again.png`;
 
-        expect((await httpErrorFrom(readFullImage(url, { still: false }))).code).toBe('timeout');
-        expect((await httpErrorFrom(readFullImage(url, { still: false }))).code).toBe('image_not_found');
+        expect((await httpErrorFrom(readFullImage(testDb.db, url, { still: false }))).code).toBe('timeout');
+        expect((await httpErrorFrom(readFullImage(testDb.db, url, { still: false }))).code).toBe('image_not_found');
         expect(hits).toHaveLength(1);
 
         setSystemTime(new Date(Date.now() + 6 * 60 * 1000));
-        expect((await httpErrorFrom(readFullImage(url, { still: false }))).code).toBe('timeout');
+        expect((await httpErrorFrom(readFullImage(testDb.db, url, { still: false }))).code).toBe('timeout');
         expect(hits).toHaveLength(2);
+    });
+});
+
+describe('readFullImage', () => {
+    test.each([[false], [true]])('remembers the size the picture is sent in (still: %p)', async (still) => {
+        const url = `${server.url}/wide-${still}.png`;
+
+        await readFullImage(testDb.db, url, { still });
+
+        const rows = await testDb.db.select().from(imageSizes).where(eq(imageSizes.sourceHash, hashOf(url)));
+
+        expect(rows).toEqual([{ sourceHash: hashOf(url), width: 800, height: 400 }]);
     });
 });

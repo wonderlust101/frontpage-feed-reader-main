@@ -30,8 +30,8 @@ export function imagesRouter(db: Database): Router {
     router.use(['/thumbnail', '/full', '/still'], imagesRateLimit);
     router.get('/icons/:feedId/:hash', iconController(db));
     router.get('/thumbnail', thumbnailController(db));
-    router.get('/full', fullImageController());
-    router.get('/still', stillImageController());
+    router.get('/full', fullImageController(db));
+    router.get('/still', stillImageController(db));
 
     return router;
 }

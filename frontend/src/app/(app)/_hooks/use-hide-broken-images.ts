@@ -1,7 +1,8 @@
 'use client';
 
 // Hides each image in a box that fails to load, even before hydration (done with no pixels); a figcaption stays, and a
-// link or paragraph left with nothing to show goes too. Says whether any did, and loads them again.
+// link or paragraph left with nothing to show goes too. Says whether any did, and loads them again. One that is here is
+// marked `data-loaded`, which ends the grey its box waits in (components.css).
 
 import { useEffect, useState, type RefObject } from 'react';
 
@@ -24,8 +25,13 @@ export function useHideBrokenImages(ref: RefObject<HTMLElement | null>, html: st
             return;
 
         for (const img of box.querySelectorAll('img')) {
-            if (img.complete && img.naturalWidth === 0)
+            if (!img.complete)
+                continue;
+
+            if (img.naturalWidth === 0)
                 hide(img);
+            else
+                markLoaded(img);
         }
 
         function hide(img: HTMLImageElement) {
@@ -33,15 +39,24 @@ export function useHideBrokenImages(ref: RefObject<HTMLElement | null>, html: st
             setHasBroken(true);
         }
 
-        // error doesn't bubble, so the box listens in the capture phase.
+        // error and load don't bubble, so the box listens in the capture phase.
         function onError(event: Event) {
             if (event.target instanceof HTMLImageElement)
                 hide(event.target);
         }
 
-        box.addEventListener('error', onError, true);
+        function onLoad(event: Event) {
+            if (event.target instanceof HTMLImageElement)
+                markLoaded(event.target);
+        }
 
-        return () => box.removeEventListener('error', onError, true);
+        box.addEventListener('error', onError, true);
+        box.addEventListener('load', onLoad, true);
+
+        return () => {
+            box.removeEventListener('error', onError, true);
+            box.removeEventListener('load', onLoad, true);
+        };
     }, [ref, html]);
 
     // Each is loaded off the page and takes its place only once it is here, so a second failure shows nothing broken.
@@ -56,6 +71,7 @@ export function useHideBrokenImages(ref: RefObject<HTMLElement | null>, html: st
             fresh.loading = 'eager';
 
             if (await loads(fresh, img.src)) {
+                markLoaded(fresh);
                 img.replaceWith(fresh);
                 showAround(fresh);
             }
@@ -73,6 +89,10 @@ function loads(img: HTMLImageElement, src: string): Promise<boolean> {
         img.onerror = () => resolve(false);
         img.src = src;
     });
+}
+
+function markLoaded(img: HTMLImageElement) {
+    img.dataset.loaded = '';
 }
 
 // A link the image was all of would be an invisible tab stop, named only "(opens in new tab)".

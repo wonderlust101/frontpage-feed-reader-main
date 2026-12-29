@@ -6,6 +6,8 @@ import { GUEST_WINDOW_DAYS } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
 import { starterFeeds } from '../../../src/modules/feeds/feeds.schema';
+import { imageSizes } from '../../../src/modules/images/images.schema';
+import { hashSource } from '../../../src/modules/images/images.sizes';
 import { subscriptions } from '../../../src/modules/subscriptions/subscriptions.schema';
 import { encodeCursor } from '../../../src/modules/items/items.cursor';
 import { countGuestItems, getGuestItem, listGuestItems } from '../../../src/modules/guest/guest.service';
@@ -52,6 +54,15 @@ describe('listGuestItems', () => {
         expect(ids.indexOf(newsItem)).toBeGreaterThanOrEqual(0);
         expect([...sortAts].sort().reverse()).toEqual(sortAts);
         expect(page.items.every((i) => !i.isRead)).toBe(true);
+    });
+
+    test('a picture opened before comes with its size', async () => {
+        const id = await newGuestItem(testDb.db, techFeed, NOW, 4);
+
+        await testDb.db.execute(sql`update items set content_html = '<img src="https://cdn.example/guest.png">' where id = ${id}`);
+        await testDb.db.insert(imageSizes).values({ sourceHash: hashSource('https://cdn.example/guest.png'), width: 800, height: 400 });
+
+        expect((await getGuestItem(testDb.db, { id }, { kind: 'all' }, NOW)).item.contentHtml).toMatch(/<img [^>]*width="800" height="400"/);
     });
 
     test("each article comes with its feed's language, in the list and opened", async () => {

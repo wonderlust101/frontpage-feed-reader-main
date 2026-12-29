@@ -3941,6 +3941,13 @@
         height: auto;
     }
 
+    /* The box waits in grey, and only until then: a see-through picture would keep it. The mark needs a script. */
+    @media (scripting: enabled) {
+        .article-body img[width][height]:not([data-loaded]) {
+            background: var(--color-ground-2);
+        }
+    }
+
     .article-body figure img {
         border-radius: var(--radius-tag);
     }

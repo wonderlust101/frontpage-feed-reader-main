@@ -132,6 +132,23 @@ describe('ArticleBody', () => {
         });
     });
 
+    // Its box is grey until then (components.css); a see-through picture would keep the grey.
+    test('a picture is marked once it is here: at once, or when it loads', () => {
+        withImageState(false, 0, () => {
+            const img = render(<ArticleBody html={FIGURE} />).container.querySelector('img') as HTMLImageElement;
+
+            expect(img.hasAttribute('data-loaded')).toBe(false);
+            fireEvent.load(img);
+            expect(img.hasAttribute('data-loaded')).toBe(true);
+        });
+        withImageState(true, 640, () => {
+            expect(render(<ArticleBody html={FIGURE} />).container.querySelector('img')?.hasAttribute('data-loaded')).toBe(true);
+        });
+        withImageState(true, 0, () => {
+            expect(render(<ArticleBody html={FIGURE} />).container.querySelector('img')?.hasAttribute('data-loaded')).toBe(false);
+        });
+    });
+
     test('pictures that fail are said once, and Try Again puts back only the ones that load', async () => {
         const original = Object.getOwnPropertyDescriptors(HTMLImageElement.prototype);
 
@@ -163,6 +180,7 @@ describe('ArticleBody', () => {
             await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Try Again' })));
 
             expect(picture('Back').hidden).toBe(false);
+            expect(picture('Back').hasAttribute('data-loaded')).toBe(true);
             expect(picture('Back').closest('p')!.hidden).toBe(false);
             expect(picture('Gone').hidden).toBe(true);
             expect(screen.getByText('Some pictures didn’t load.')).toBeTruthy();

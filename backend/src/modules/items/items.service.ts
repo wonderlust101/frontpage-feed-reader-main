@@ -6,7 +6,9 @@ import { NotFoundError } from '../../errors';
 import { feeds } from '../feeds/feeds.schema';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
 import { iconLink, prepareArticleHtml, proxiedLink } from '../images/images.links';
+import { readImageSizes } from '../images/images.sizes';
 import { hasNothingToRead } from '../../lib/feed/nothing-to-read';
+import type { FrameSize } from '../../lib/images/process';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { encodeCursor } from './items.cursor';
 import { assertScopeBelongsToReader, IS_READ, itemMatch, readStateJoin, scopeCondition } from './items.queries';
@@ -151,9 +153,13 @@ export async function getItem(db: Database, userId: string, ref: ItemRef, scope:
 
         return next ? toItemNeighbour(next) : null;
     };
-    const [newer, older] = await Promise.all([inScope ? neighbour('oldest') : null, inScope ? neighbour('newest') : null]);
+    const [newer, older, imageSizes] = await Promise.all([
+        inScope ? neighbour('oldest') : null,
+        inScope ? neighbour('newest') : null,
+        readImageSizes(db, row.contentHtml),
+    ]);
 
-    return { item: toItemDetail(row, now), newer, older };
+    return { item: toItemDetail(row, imageSizes, now), newer, older };
 }
 
 /**
@@ -304,11 +310,13 @@ export function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
  * An item row with its content as the reader opens it.
  *
  * @param row - The selected row, with its content, its feed's repeated blocks and its image alts.
+ * @param imageSizes - The sizes we know of its pictures ({@link readImageSizes}).
  * @param now - The time to judge the feed's health at.
  * @returns The summary, plus the cleaned-up content, the update time and the reading time.
  */
 export function toItemDetail(
     row: SummaryRow & { contentHtml: string; repeatedBlocks: string[]; imageAlts: Record<string, string> | null; updatedAt: Date | null },
+    imageSizes: ReadonlyMap<string, FrameSize>,
     now: Date,
 ): ItemDetail {
     // The feed's content gets its feed's cleanup (repeated blocks), and nothing else: never text from the web page.
@@ -317,6 +325,7 @@ export function toItemDetail(
         repeatedBlocks: new Set(row.repeatedBlocks),
         author: row.author,
         imageAlts: row.imageAlts,
+        imageSizes,
     });
 
     return {

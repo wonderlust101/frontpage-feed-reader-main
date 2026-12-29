@@ -92,6 +92,17 @@ describe('signatures', () => {
 });
 
 describe('prepareArticleHtml', () => {
+    test('a picture whose feed gave no size gets the one we saw; any the feed gave stays', () => {
+        const imageSizes = new Map(['a', 'b', 'c'].map((name) => [`https://pics.example/${name}.jpg`, { width: 800, height: 400 }]));
+        const { html } = prepareArticleHtml(
+            '<img src="https://pics.example/a.jpg"><img src="https://pics.example/b.jpg" width="640" height="480"><img src="https://pics.example/c.jpg" width="120"><img src="https://pics.example/new.jpg">',
+            { imageSizes },
+        );
+        const sizes = [...html.matchAll(/<img[^>]*>/g)].map(([tag]) => [/ width="(\d+)"/.exec(tag)?.[1], / height="(\d+)"/.exec(tag)?.[1]]);
+
+        expect(sizes).toEqual([['800', '400'], ['640', '480'], ['120', undefined], [undefined, undefined]]);
+    });
+
     test('drops a sign-off sent as loose text after the last block (MacRumors)', () => {
         const out = htmlOf(
             'The story, as lines.<br><br>And its second line.<blockquote>A quote.</blockquote>The end of the story.<div>Tag: <a href="/t">Adobe</a></div>This article, "<a href="/a">Title</a>" first appeared on <a href="/">Site.com</a><br><br><a href="/f">Discuss this article</a> in our forums<br><br>',

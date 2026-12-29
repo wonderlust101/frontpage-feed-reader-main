@@ -27,3 +27,16 @@ export const imageThumbnails = pgTable(
     },
     (t) => [index('image_thumbnails_last_viewed_at_idx').on(t.lastViewedAt)],
 );
+
+/**
+ * How large the reader's copy of an article picture is, so the text keeps its place while the picture loads. Learned the
+ * first time a reader opens it; feeds that give a size themselves need none.
+ *
+ * shortcut: a row (about 130 bytes) for each picture ever opened, never deleted; delete the oldest if it nears 100 MB.
+ */
+export const imageSizes = pgTable('image_sizes', {
+    /** sha256 hex of the source URL. */
+    sourceHash: text('source_hash').primaryKey(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+});

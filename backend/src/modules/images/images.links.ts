@@ -9,6 +9,7 @@ import { isNestedTooDeep } from '../../lib/feed/html-limits';
 import { imageKey } from '../../lib/feed/image-keys';
 import { FEED_HTML_RULES, isFragment, withoutTarget } from '../../lib/feed/sanitize';
 import { resolveUrl } from '../../lib/feed/urls';
+import type { FrameSize } from '../../lib/images/process';
 
 export type ProxiedKind = 'thumbnail' | 'full' | 'still';
 
@@ -16,6 +17,8 @@ export type ProxiedKind = 'thumbnail' | 'full' | 'still';
 export interface ReaderOptions extends CleanArticleOptions {
     /** Alt text from the article's page for images its feed left without, by picture key ({@link imageKey}). */
     imageAlts?: Readonly<Record<string, string>> | null;
+    /** Sizes we have seen, by the image's address, for images its feed gave none ({@link readImageSizes}). */
+    imageSizes?: ReadonlyMap<string, FrameSize>;
 }
 
 /** What a screen reader hears for an image neither the feed nor its page described. */
@@ -211,6 +214,7 @@ function reshapeArticle(storedHtml: string, options: ReaderOptions): string {
             DomUtils.removeElement(element);
         } else if (element.name === 'img') {
             describeFromPage(element, options.imageAlts);
+            keepRoomFor(element, options.imageSizes);
             wrapInPicture(element);
         } else if (element.name === 'blockquote') {
             const post = socialPostUrl(element);
@@ -671,6 +675,23 @@ function unwrapPicture(element: Element): void {
         DomUtils.prepend(element, img);
 
     DomUtils.removeElement(element);
+}
+
+/**
+ * Gives an image without a size the one we have seen, so the text under it doesn't jump when it loads.
+ *
+ * @param img - The feed's image, changed in place.
+ * @param imageSizes - The sizes we know, by address.
+ */
+function keepRoomFor(img: Element, imageSizes: ReaderOptions['imageSizes']): void {
+    const size = imageSizes?.get(resolveUrl(img.attribs.src) ?? '');
+
+    // Either one alone is the feed's own choice of how large to show it.
+    if (!size || img.attribs.width !== undefined || img.attribs.height !== undefined)
+        return;
+
+    img.attribs.width = String(size.width);
+    img.attribs.height = String(size.height);
 }
 
 /**

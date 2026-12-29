@@ -15,6 +15,12 @@ export interface PreparedIcon extends PreparedImage {
     side: number;
 }
 
+/** How large an image is shown, in pixels: one frame of an animation. */
+export interface FrameSize {
+    width: number;
+    height: number;
+}
+
 interface OpenOptions {
     maxPixels: number;
     animated: boolean;
@@ -191,6 +197,19 @@ export async function prepareFullImage(source: Uint8Array): Promise<Buffer> {
  */
 export async function prepareStillImage(source: Uint8Array): Promise<Buffer> {
     return resizeImage(source, { width: FULL_IMAGE_WIDTH, animated: false });
+}
+
+/**
+ * The size an image is shown in: one frame's, for an animation.
+ *
+ * @param image - A WebP we made.
+ * @returns Its width and height in pixels.
+ */
+export async function frameSize(image: Buffer): Promise<FrameSize> {
+    // Without `animated`, sharp reads the first frame only.
+    const { width, height } = await sharp(image).metadata();
+
+    return { width, height };
 }
 
 /**
