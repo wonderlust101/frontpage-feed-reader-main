@@ -3,8 +3,8 @@
 import type { ItemListResponse, ItemSummary } from '@frontpage/shared';
 import { InfiniteQueryObserver, QueryClient, type InfiniteData } from '@tanstack/react-query';
 import { describe, expect, test } from 'bun:test';
-import { isReadChange, markCachedItems, markCachedScope } from '../../../src/features/items/read-sync';
-import { itemsKey } from '../../../src/lib/query/keys';
+import { cachedIsRead, isReadChange, markCachedItems, markCachedScope } from '../../../src/features/items/read-sync';
+import { itemKey, itemsKey } from '../../../src/lib/query/keys';
 
 const FEED = { feedId: 'f1', categoryId: null, items: 3, unread: 1 };
 
@@ -30,33 +30,79 @@ describe('isReadChange', () => {
     });
 });
 
-// TanStack lays a page that lands over the list as it was when the page was asked for.
-describe('a change made while the list is loading', () => {
-    const AS_OF = '2026-12-27T14:00:00.000Z';
-    const EVERYTHING = { kind: 'all' } as const;
+const AS_OF = '2026-12-27T14:00:00.000Z';
+const EVERYTHING = { kind: 'all' } as const;
 
-    function article(id: string, firstSeenAt = '2026-12-27T13:00:00.000Z'): ItemSummary {
-        return {
-            id,
-            shortId: id,
-            feed: { id: 'f1', title: 'CSS-Tricks', slug: 'f1', iconUrl: null, categoryId: null, health: 'active', language: null },
-            title: id,
-            url: null,
-            author: null,
-            summary: '',
-            imageUrl: null,
-            publishedAt: null,
-            sortAt: firstSeenAt,
-            firstSeenAt,
-            hasFullContent: true,
-            isLinkOnly: false,
-            discussionUrl: null,
-            isRead: false,
-        };
+function article(id: string, firstSeenAt = '2026-12-27T13:00:00.000Z'): ItemSummary {
+    return {
+        id,
+        shortId: id,
+        feed: { id: 'f1', title: 'CSS-Tricks', slug: 'f1', iconUrl: null, categoryId: null, health: 'active', language: null },
+        title: id,
+        url: null,
+        author: null,
+        summary: '',
+        imageUrl: null,
+        publishedAt: null,
+        sortAt: firstSeenAt,
+        firstSeenAt,
+        hasFullContent: true,
+        isLinkOnly: false,
+        discussionUrl: null,
+        isRead: false,
+    };
+}
+
+const page = (items: ItemSummary[], nextCursor: string | null): ItemListResponse => ({ items, nextCursor, asOf: AS_OF, hasPictures: null });
+
+// Writing to a query makes it count as fresh, so Back would show a list a write has marked out of date as it was.
+describe('a list marked out of date', () => {
+    const LONG_AGO = Date.parse(AS_OF);
+
+    function cached() {
+        const client = new QueryClient();
+        const lists = { holds: itemsKey(EVERYTHING), other: itemsKey({ kind: 'feed', id: 'f2' }), article: itemKey(EVERYTHING, 'a') };
+
+        client.setQueryData(lists.holds, { pages: [page([article('a')], null)], pageParams: [null] }, { updatedAt: LONG_AGO });
+        client.setQueryData(lists.other, { pages: [page([article('z')], null)], pageParams: [null] }, { updatedAt: LONG_AGO });
+        client.setQueryData(lists.article, { item: article('a'), newer: null, older: null }, { updatedAt: LONG_AGO });
+
+        return { client, lists, state: (name: keyof typeof lists) => client.getQueryState(lists[name])! };
     }
 
-    const page = (items: ItemSummary[], nextCursor: string | null): ItemListResponse => ({ items, nextCursor, asOf: AS_OF, hasPictures: null });
+    test('stays so when an article is marked, on it or elsewhere', async () => {
+        const { client, state } = cached();
 
+        await client.invalidateQueries();
+        markCachedItems(client, ['a'], true);
+
+        expect(cachedIsRead(client, 'a')).toBe(true);
+        expect([state('holds'), state('other'), state('article')].map(({ isInvalidated }) => isInvalidated)).toEqual([true, true, true]);
+    });
+
+    test('stays so when a whole list is marked', async () => {
+        const { client, state } = cached();
+
+        await client.invalidateQueries();
+        markCachedScope(client, EVERYTHING);
+
+        expect(cachedIsRead(client, 'a')).toBe(true);
+        expect([state('holds'), state('other'), state('article')].map(({ isInvalidated }) => isInvalidated)).toEqual([true, true, true]);
+    });
+
+    // Its age is what Back goes by: renewed where the reader has just been, so they keep their place there.
+    test('grows younger only where the article is', () => {
+        const { client, state } = cached();
+
+        markCachedItems(client, ['a'], true);
+
+        expect(state('holds').dataUpdatedAt).toBeGreaterThan(LONG_AGO);
+        expect(state('other').dataUpdatedAt).toBe(LONG_AGO);
+    });
+});
+
+// TanStack lays a page that lands over the list as it was when the page was asked for.
+describe('a change made while the list is loading', () => {
     // A list with articles a and b, whose next read waits until `land` answers it.
     function openList() {
         const client = new QueryClient();
