@@ -59,7 +59,8 @@ describe('useReadMarks', () => {
         localStorage.setItem(READ_MARKS_KEY, JSON.stringify(SAVED));
 
         const { result } = renderHook(() => useReadMarks());
-        const other = { ...SAVED, cutoffs: { 'c/world-news': '2026-12-18T10:00:00.000Z' } };
+        // Now, since cutoffs over 30 days old are dropped.
+        const other = { ...SAVED, cutoffs: { 'c/world-news': new Date().toISOString() } };
 
         act(() => {
             localStorage.setItem(READ_MARKS_KEY, JSON.stringify(other));

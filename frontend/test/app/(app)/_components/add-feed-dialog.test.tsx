@@ -5,7 +5,7 @@
 import '../../../helpers/navigation';
 import { nameIgnoringSpaces, withDom } from '../../../helpers/dom';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { AddFeedDialog, type AddedFeed } from '../../../../src/app/(app)/_components/add-feed-dialog';
 import { ShellFeedback } from '../../../../src/app/(app)/_components/shell-feedback';
 import { useReaderLibrary } from '../../../../src/app/(app)/_hooks/use-reader-library';
@@ -37,6 +37,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    setSystemTime();
     api.restore();
     path.name = '/all';
 });
@@ -526,6 +527,8 @@ describe('AddFeedDialog', () => {
     });
 
     test('a stale feed: the card marks it as the list does, its mark saying since when, said once', async () => {
+        // In the article's own year: a date from another one is written with its year.
+        setSystemTime(new Date('2026-12-28T12:00:00Z'));
         api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: { ...NNG, health: 'stale' }, foundOn: null } });
         api.answer('GET', '/api/items/counts', { body: COUNTS });
         api.answer('GET', '/api/items', { body: { ...FIRST_PAGE, items: [{ sortAt: '2026-06-10T18:00:00.000Z' }] } });
