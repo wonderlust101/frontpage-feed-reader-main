@@ -7,7 +7,7 @@ import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { use, useEffect, useState, type ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { ShellCategoryList } from '@/components/app-shell/category-list/category-list';
-import type { ShellCategory, ShellPreview, ShellView } from '@/components/app-shell/nav-entries';
+import type { ShellCategory, ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchSource } from '@/components/app-shell/search/search-results';
 import { FeedbackProvider, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { takeSignedOutFlag } from '@/features/auth/signed-out-flag';
@@ -35,7 +35,6 @@ import { UnreadCountContext } from '../_lib/unread-count';
 interface GuestShellProps {
     lists: Promise<GuestLists>;
     sections: ShellView[];
-    previews: ShellPreview[];
     sources: SearchSource[];
     account: ReactNode;
     headerEnd: ReactNode;
@@ -71,7 +70,7 @@ export function GuestShell({ lists, ...regions }: GuestShellProps) {
     );
 }
 
-function GuestShellContent({ sections, previews, sources, account, headerEnd, children }: ShellRegions) {
+function GuestShellContent({ sections, sources, account, headerEnd, children }: ShellRegions) {
     const [fields, choose] = useGuestCategoryFields();
     const { readActions, layoutActions, unreadCount } = useGuestLibrary();
     const listRefresh = useListRefresh();
@@ -139,7 +138,6 @@ function GuestShellContent({ sections, previews, sources, account, headerEnd, ch
                             homeHref={READER_HOME}
                             sections={sections}
                             tabRoom={READER_SECTIONS}
-                            previews={previews}
                             categories={shellCategories}
                             sources={feedSources ?? sources}
                             account={account}

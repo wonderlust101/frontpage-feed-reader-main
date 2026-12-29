@@ -1,4 +1,5 @@
-// What an account adds, as locked rows guests see in the sidebar; shared by the guest shell and /design-system.
+// The locked rows an account would add to a guest's sidebar. None of these is built, so only /design-system shows them;
+// each goes back to the guest shell with its feature.
 
 import type { ShellPreview } from '@/components/app-shell/nav-entries';
 

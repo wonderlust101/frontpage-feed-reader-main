@@ -80,7 +80,7 @@ function guestPage(props: Partial<ListPageProps> & Pick<ListPageProps, 'scope'>,
     const lists = settled(guestLists({ feeds: [FEED_A, FEED_B] }, parseGuestLayouts(layoutCookie)));
 
     return (
-        <GuestShell lists={lists} sections={[]} previews={[]} sources={[]} account={null} headerEnd={null}>
+        <GuestShell lists={lists} sections={[]} sources={[]} account={null} headerEnd={null}>
             <GuestListPage title="World News" color="var(--color-field-sky)" firstPage={settled(PAGE)} unreadOnly={false} {...props} />
         </GuestShell>
     );
