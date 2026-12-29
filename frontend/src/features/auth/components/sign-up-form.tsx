@@ -34,7 +34,6 @@ export function SignUpForm() {
         register,
         handleSubmit,
         setError,
-        resetField,
         formState,
     } = useForm<SignUpValues>({ resolver: zodResolver(signUpSchema), defaultValues: { name: '', email: '', password: '' }, reValidateMode: 'onChange' });
     const { isSubmitting } = formState;
@@ -45,8 +44,6 @@ export function SignUpForm() {
         const { failure } = await authRequest((fetchOptions) => authClient.signUp.email(values, fetchOptions));
 
         if (failure) {
-            resetField('password');
-
             const isTakenEmail = failure.code !== undefined && EMAIL_TAKEN_CODES.includes(failure.code);
 
             setTakenEmail(isTakenEmail ? values.email : null);

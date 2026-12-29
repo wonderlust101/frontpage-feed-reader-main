@@ -36,7 +36,6 @@ export function NewPasswordForm({ label, submitLabel, errorLead, errorAction, de
         register,
         handleSubmit,
         setError,
-        resetField,
         formState,
     } = useForm<NewPasswordValues>({ resolver: zodResolver(resetPasswordSchema), defaultValues: { password: '' }, reValidateMode: 'onChange' });
     const { isSubmitting } = formState;
@@ -46,10 +45,8 @@ export function NewPasswordForm({ label, submitLabel, errorLead, errorAction, de
     async function save({ password }: NewPasswordValues) {
         const failure = await onSave(password);
 
-        if (failure) {
-            resetField('password');
+        if (failure)
             setError('root', { message: authErrorMessage(failure) });
-        }
     }
 
     return (

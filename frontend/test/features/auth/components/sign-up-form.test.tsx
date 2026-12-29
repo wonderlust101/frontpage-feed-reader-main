@@ -14,9 +14,7 @@ beforeEach(() => {
     trackNavigations();
 });
 
-test('a new account goes to the code step, which leads on to the welcome', async () => {
-    authServer.answer = { data: { user: {} }, error: null };
-
+function signUp() {
     const view = render(<SignUpForm />);
 
     fireEvent.change(view.getByLabelText('Name'), { target: { value: 'Sam' } });
@@ -24,5 +22,22 @@ test('a new account goes to the code step, which leads on to the welcome', async
     fireEvent.change(view.container.querySelector('#password') as HTMLInputElement, { target: { value: 'correct horse battery staple 42' } });
     fireEvent.submit(view.getByRole('button', { name: 'Create Account' }).closest('form') as HTMLFormElement);
 
+    return view;
+}
+
+test('a new account goes to the code step, which leads on to the welcome', async () => {
+    authServer.answer = { data: { user: {} }, error: null };
+
+    signUp();
+
     await waitFor(() => expect(navigations).toEqual(['/verify-email?from=sign-up']));
+});
+
+test('an email that is taken leaves the password as typed: it wasn’t the mistake', async () => {
+    authServer.answer = { data: null, error: { status: 422, code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' } };
+
+    const view = signUp();
+
+    await view.findByText('Couldn’t create your account.');
+    expect((view.container.querySelector('#password') as HTMLInputElement).value).toBe('correct horse battery staple 42');
 });

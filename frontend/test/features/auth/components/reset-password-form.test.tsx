@@ -47,14 +47,14 @@ test('a short password is refused before it is sent', async () => {
     expect(authChanges).toEqual([]);
 });
 
-test('a used link says so, offers a new one, and clears the field', async () => {
+test('a used link says so, offers a new one, and keeps the password, which wasn’t the mistake', async () => {
     authServer.answer = { data: null, error: { status: 400, code: 'INVALID_TOKEN' } };
     await save('a brand new password');
 
     expect(await screen.findByText(/This reset link has expired or was already used/)).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('This Link No Longer Works');
     expect(screen.getByRole('link', { name: 'Get a New Link' }).getAttribute('href')).toBe('/forgot-password');
-    expect(field().value).toBe('');
+    expect(field().value).toBe('a brand new password');
     expect(navigations).toEqual([]);
 });
 
