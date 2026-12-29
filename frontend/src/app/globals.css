@@ -354,6 +354,31 @@ html {
     scrollbar-color: var(--color-meta) var(--color-ground);
 }
 
+/* A modal dialog stops the page behind it from taking clicks, not from scrolling: a swipe past the end of the menu's list */
+/* moved the page. */
+dialog:modal,
+dialog::backdrop {
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    overflow: hidden;
+}
+
+/* Browsers that don't contain it, and lists too short to scroll. On touch only: there a scroll bar takes no room, so the */
+/* page can't move sideways as it goes. The search is left out: scrolling on is how its last results come up from behind */
+/* a phone's keyboard. */
+@media (pointer: coarse) {
+    html:has(dialog:modal:not([data-search])) {
+        overflow: hidden;
+    }
+
+    dialog[data-search],
+    dialog[data-search]::backdrop {
+        overscroll-behavior: auto;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

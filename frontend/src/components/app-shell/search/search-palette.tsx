@@ -164,6 +164,7 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
             <PaletteTrigger shortcut={shortcut} onOpen={openPalette} />
             <dialog
                 ref={dialogRef}
+                data-search
                 aria-label="Search"
                 onClick={closeOnBackdropClick}
                 onKeyDown={keepTabInside}
