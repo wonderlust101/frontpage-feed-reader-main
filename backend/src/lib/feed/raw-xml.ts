@@ -28,11 +28,10 @@ const TAIL_CHARS = 4096;
  * @returns The XML (without the other items when there were more) and whether it was cut.
  */
 export function limitItems(xml: string, max: number): { xml: string; limited: boolean } {
-    const { start, ends } = findItems(xml);
+    const { start, ends, isCutOff } = findItems(xml);
     const lastKept = ends[max - 1];
-    const hasMoreItems = lastKept && /<(?:[\w.-]+:)?(?:item|entry)[\s/>]/i.test(xml.slice(lastKept.index));
 
-    if (!lastKept || !hasMoreItems)
+    if (!lastKept || (ends.length === max && !isCutOff))
         return { xml, limited: false };
 
     if (ends.length > max && isOldestFirst(xml, start, ends))
@@ -93,19 +92,22 @@ export function looksTruncated(xml: string): boolean {
  * Where the document's items are.
  *
  * @param xml - The feed's XML.
- * @returns Where the first item starts, and for each item where it ends, its prefix (`atom:`) and its name.
+ * @returns Where the first item starts, for each item where it ends, its prefix (`atom:`) and its name, and whether the
+ * document stops inside one.
  */
-function findItems(xml: string): { start: number; ends: ItemEnd[] } {
-    const tag = /<!\[CDATA\[|<(\/?)([\w.-]+:)?(item|entry)(?:\s[^<>]*)?\/?>/gi;
+function findItems(xml: string): { start: number; ends: ItemEnd[]; isCutOff: boolean } {
+    const tag = /<!--|<!\[CDATA\[|<(\/?)([\w.-]+:)?(item|entry)(?:\s[^<>]*)?\/?>/gi;
     const ends: ItemEnd[] = [];
     let start = -1;
+    // The item being read; one with another name or prefix inside it is a part of it.
+    let open: string | null = null;
 
     for (let match = tag.exec(xml); match; match = tag.exec(xml)) {
         const [text, slash, prefix = '', name] = match;
 
-        // Text, not markup: an article about RSS can hold "</item>".
+        // Not markup: an article about RSS can hold "</item>", and so can a comment.
         if (!name) {
-            const textEnd = xml.indexOf(']]>', tag.lastIndex);
+            const textEnd = xml.indexOf(text === '<!--' ? '-->' : ']]>', tag.lastIndex);
 
             if (textEnd === -1)
                 break;
@@ -117,11 +119,20 @@ function findItems(xml: string): { start: number; ends: ItemEnd[] } {
         if (start === -1)
             start = match.index;
 
-        if (slash || text.endsWith('/>'))
+        const kind = `${prefix}${name}`;
+
+        if (open !== null && open !== kind)
+            continue;
+
+        if (slash || text.endsWith('/>')) {
             ends.push({ index: tag.lastIndex, prefix, name: name.toLowerCase() });
+            open = null;
+        } else {
+            open = kind;
+        }
     }
 
-    return { start, ends };
+    return { start, ends, isCutOff: open !== null };
 }
 
 /**

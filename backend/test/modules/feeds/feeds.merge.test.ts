@@ -177,6 +177,33 @@ describe('what a merge does to read articles', () => {
         expect(await readsOf(ofBoth)).toEqual({ a: false, b: false });
     });
 
+    test('somebody who follows both: nothing they read turns unread, and what only the old copy had keeps its state', async () => {
+        const { from, into } = await twoCopies(['a', 'b']);
+        // Everything read in the kept copy, by its cutoff; one article marked unread, and one opened, in the other.
+        const reader = await follower(into, AFTER);
+
+        await follower(from, BETWEEN, reader);
+        await mark(reader, from, 'a', false);
+
+        const only = (title: string, firstSeenAt: Date) => ({ feedId: from, guid: title, title, summary: '', contentHtml: '', hasFullContent: false, contentHash: 'h', firstSeenAt });
+
+        await testDb.db.insert(items).values([only('old, read', EARLIER), only('old, unread', LATER)]);
+        await redirectStored(from, FROM, INTO);
+
+        expect(await readsOf(reader)).toEqual({ a: true, b: true, 'old, read': true, 'old, unread': false });
+    });
+
+    test('somebody who follows both and opened an article in the old copy has read it', async () => {
+        const { from, into } = await twoCopies(['a', 'b']);
+        const reader = await follower(into, null);
+
+        await follower(from, null, reader);
+        await mark(reader, from, 'a', true);
+        await redirectStored(from, FROM, INTO);
+
+        expect(await readsOf(reader)).toEqual({ a: true, b: false });
+    });
+
     test('an article the kept copy stored first doesn\'t turn read for somebody who hadn\'t read it', async () => {
         const from = await newFeed(testDb.db, { url: FROM });
         const into = await newFeed(testDb.db, { url: INTO });

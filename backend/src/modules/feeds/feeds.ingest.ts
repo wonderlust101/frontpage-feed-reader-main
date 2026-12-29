@@ -5,7 +5,8 @@ import type { FeedCacheValidators, FeedErrorCode, NormalizedFeed, NormalizedItem
 import type { Database, Transaction } from '../../db';
 import { findRepeatedBlocks, parseFeedUrl, undescribedImageKeys } from '../../lib/feed';
 import { HttpError, ServiceUnavailableError, TooManyRequestsError, UnprocessableEntityError } from '../../errors';
-import { isRefusedValue, retryOnClash } from '../../lib/error-code';
+import { describeError, isRefusedValue, retryOnClash } from '../../lib/error-code';
+import { logger } from '../../config/logger';
 import { items } from '../items/items.schema';
 import { nextFetchAt } from './feeds.backoff';
 import { fetchUpstream, keepUnsentValidators, readFetchedFeed, unexpectedNotModifiedError, type FreshResult, type NotModifiedResult } from './feeds.fetch';
@@ -69,11 +70,18 @@ export async function ingestFeed(db: Database, url: string, options: IngestOptio
         // Another fetch can store the address this feed moved to first; tried again, the move merges into that one.
         return await retryOnClash(() => storeOutcome(db, feedUrl, stored, outcome, now), 'feeds_url_unique');
     } catch (err) {
-        // It fails the same way on every fetch, so the feed's readers are told, and it is fetched less often.
-        if (stored && isRefusedValue(err))
-            await recordFailure(db, stored, new UnprocessableEntityError('parse_error', 'The feed holds text that could not be stored'), settings);
+        if (!isRefusedValue(err))
+            throw err;
 
-        throw err;
+        // It fails the same way on every fetch, so the feed's readers are told, and it is fetched less often.
+        const refusal = new UnprocessableEntityError('parse_error', 'The feed holds text that could not be stored');
+
+        logger.error(`Storing a feed failed: ${describeError(err)}`);
+
+        if (stored)
+            await recordFailure(db, stored, refusal, settings);
+
+        throw refusal;
     }
 }
 

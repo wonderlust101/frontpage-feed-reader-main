@@ -28,6 +28,18 @@ describe('withinLimits', () => {
         expect(withinLimits('<p>Hi</p>')).toBe('<p>Hi</p>');
         expect(withinLimits(undefined)).toBeNull();
         expect(withinLimits('a'.repeat(1_000_001))).toBeNull();
-        expect(withinLimits(nested(5_000))).toBeNull();
+        expect(withinLimits(nested(5_000, 'div'))).toBeNull();
+    });
+
+    test('a picture written into the HTML doesn\'t count, as saving drops it', () => {
+        const picture = `<img src="data:image/png;base64,${'A'.repeat(1_200_000)}">`;
+
+        expect(withinLimits(`<p>Before</p>${picture}<p>After</p>`)).toBe('<p>Before</p><img src=""><p>After</p>');
+    });
+
+    test('bold or font tags that are never closed are left out, and the words stay', () => {
+        const lines = Array.from({ length: 300 }, (_, i) => `Line ${i}<br>`);
+
+        expect(withinLimits(lines.map((line) => `<font size="2"><b>${line}`).join(''))).toBe(lines.join(''));
     });
 });

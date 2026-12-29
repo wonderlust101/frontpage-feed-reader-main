@@ -14,6 +14,7 @@ import { ConflictError } from '../../src/errors';
 import { hasCode } from '../../src/lib/error-code';
 import { takeLibraryLock } from '../../src/modules/categories/categories.queries';
 import { createCategory, deleteCategories, reorderCategories, restoreCategories } from '../../src/modules/categories/categories.service';
+import { applyPermanentRedirect } from '../../src/modules/feeds/feeds.merge';
 import { setItemsRead } from '../../src/modules/items/items.read-state';
 import { getItem } from '../../src/modules/items/items.service';
 import { moveSubscriptions, removeSubscriptions } from '../../src/modules/subscriptions/subscriptions.batch';
@@ -118,6 +119,38 @@ describe.skipIf(!process.env.LIVE_FEEDS)('live: two tabs on real Postgres', () =
 
             expect(await httpErrorFrom(filing!)).toMatchObject({ status: 404, code: 'category_not_found' });
         });
+    });
+
+    test.skipIf(!DATABASE_URL)('a merge waits for an account being deleted before locking its subscriptions, so they can\'t deadlock', async () => {
+        const db = drizzle({ client: pool, schema });
+        const reader = await newUser(db);
+        const from = `http://${crypto.randomUUID()}.example/feed`;
+        const to = from.replace('http:', 'https:');
+        const feedId = await newFeed(db, { url: from });
+
+        await newFeed(db, { url: to });
+
+        const [subscription] = await db.insert(subscriptions).values({ userId: reader, feedId, slug: uniqueSlug() }).returning({ id: subscriptions.id });
+        const deleting = await pool.connect();
+        let merging: Promise<unknown> | undefined;
+
+        try {
+            // Tab A: an account delete that has locked the account; its subscriptions come next.
+            await deleting.query('begin');
+            await deleting.query('select id from users where id = $1 for update', [reader]);
+
+            merging = db.transaction((tx) => applyPermanentRedirect(tx, feedId, from, { from, to, permanent: true }));
+
+            expect(await isBlockedOnLock(pool, merging)).toBe(true);
+            expect(await canLockAtOnce(pool, [subscription!.id])).toBe(true);
+            await deleting.query('delete from users where id = $1', [reader]);
+        } finally {
+            await deleting.query('commit');
+            deleting.release();
+        }
+
+        await merging;
+        await db.delete(feeds).where(inArray(feeds.url, [from, to]));
     });
 
     test.skipIf(!DATABASE_URL)('undoing category deletes while another tab reorders never deadlocks', async () => {

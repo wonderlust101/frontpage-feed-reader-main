@@ -36,12 +36,15 @@ export function planCatalogueSync(
     const byUrl = new Map(storedFeeds.map((f) => [f.url, f]));
     const byAddress = new Map(storedFeeds.map((f) => [bareAddress(f.url), f]));
     const startersById = new Map(starters.map((s) => [s.feedId, s]));
+    const starterByAddress = new Map(storedFeeds.filter((f) => startersById.has(f.id)).map((f) => [bareAddress(f.url), f]));
     const plan: CatalogueSyncPlan = { newFeeds: [], upserts: [], removals: [] };
     const keptIds = new Set<string>();
 
     for (const category of catalogue) {
         category.feeds.forEach((feed, position) => {
-            const stored = byUrl.get(feed.feedUrl) ?? byAddress.get(bareAddress(feed.feedUrl));
+            const address = bareAddress(feed.feedUrl);
+            // The one it has, before a copy a reader added under another spelling.
+            const stored = starterByAddress.get(address) ?? byUrl.get(feed.feedUrl) ?? byAddress.get(address);
             const row = { url: stored?.url ?? feed.feedUrl, categoryId: category.id, title: feed.title, position };
 
             if (!stored) {

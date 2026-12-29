@@ -62,6 +62,15 @@ describe('planCatalogueSync', () => {
         expect(planCatalogueSync(catalogue, stored, starters)).toEqual({ newFeeds: [], upserts: [{ url: 'https://a.test/rss/', categoryId: 'tech', title: 'Ars', position: 1 }], removals: [] });
     });
 
+    test('a reader\'s own copy at another spelling of the address never takes the catalogue feed\'s place', () => {
+        const starter = { id: '3', url: 'https://www.b.test/rss' };
+        const copies = [{ id: '7', url: 'http://b.test/rss/' }, { id: '8', url: 'https://b.test/rss' }];
+        const starters: StarterRow[] = [{ feedId: '3', categoryId: 'news', title: 'BBC', position: 0 }];
+
+        for (const stored of [[starter, ...copies], [...copies, starter]])
+            expect(planCatalogueSync([SMALL[1]!], stored, starters)).toEqual({ newFeeds: [], upserts: [], removals: [] });
+    });
+
     test('a new address in the catalogue is a new feed, even under the old title', () => {
         const plan = planCatalogueSync([SMALL[1]!], [{ id: '3', url: 'https://b.test/old-rss' }], [{ feedId: '3', categoryId: 'news', title: 'BBC', position: 0 }]);
 

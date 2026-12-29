@@ -1,8 +1,7 @@
 'use client';
 
-// Hides each image in a box that fails to load, even before hydration (done with no pixels); a figcaption stays, and a
-// link or paragraph left with nothing to show goes too. Says whether any did, and loads them again. One that is here is
-// marked `data-loaded`, which ends the grey its box waits in (components.css).
+// Marks each image in a box that is here (`data-loaded`), and hides one that fails, even before hydration, with a link or
+// paragraph left empty by it; a figcaption stays. Says whether any failed, and loads them again.
 
 import { useEffect, useState, type RefObject } from 'react';
 

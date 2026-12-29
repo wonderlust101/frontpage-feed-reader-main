@@ -1,7 +1,8 @@
-import { and, eq, exists, inArray, notExists, sql } from 'drizzle-orm';
+import { and, eq, exists, inArray, isNull, notExists, or, sql, type SQLWrapper } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { FeedRedirect } from '@frontpage/shared';
 import type { Transaction } from '../../db';
+import { users } from '../auth/auth.schema';
 import { bookmarks } from '../bookmarks/bookmarks.schema';
 import { itemReadStates, items } from '../items/items.schema';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
@@ -78,7 +79,8 @@ function isSameSite(fromUrl: string, toUrl: string): boolean {
  * move over, then the old row is deleted.
  *
  * @remarks Where both feeds hold the same thing (an item guid, a subscription, a bookmark or a read state), `intoId`'s
- * copy wins. No reader's articles change between read and unread.
+ * copy wins. No article a reader has read turns unread, and one turns read only for somebody who follows both and opened
+ * the other copy.
  * @param tx - Transaction to run in.
  * @param fromId - The feed merged away.
  * @param intoId - The feed kept.
@@ -91,11 +93,22 @@ async function mergeFeeds(tx: Transaction, fromId: string, intoId: string) {
         .where(inArray(feeds.id, [fromId, intoId]))
         .orderBy(feeds.id)
         .for('update');
+
+    const bothFeeds = inArray(subscriptions.feedId, [fromId, intoId]);
+
+    // Then the followers' accounts: the marks written below need them, and deleting an account locks it before its
+    // subscriptions.
+    await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(inArray(users.id, tx.select({ id: subscriptions.userId }).from(subscriptions).where(bothFeeds)))
+        .orderBy(users.id)
+        .for('key share');
     // Then the subscriptions, before any article: marking one read locks the same two in this order.
     await tx
         .select({ id: subscriptions.id })
         .from(subscriptions)
-        .where(inArray(subscriptions.feedId, [fromId, intoId]))
+        .where(bothFeeds)
         .orderBy(subscriptions.feedId, subscriptions.id)
         .for('update');
 
@@ -114,6 +127,7 @@ async function mergeFeeds(tx: Transaction, fromId: string, intoId: string) {
         .where(eq(duplicateItem.feedId, fromId))
         .as('duplicates');
     const duplicateItemIds = tx.select({ id: duplicates.fromItemId }).from(duplicates);
+    const keptSubscription = alias(subscriptions, 'kept_subscription');
 
     await tx
         .insert(bookmarks)
@@ -130,11 +144,13 @@ async function mergeFeeds(tx: Transaction, fromId: string, intoId: string) {
             tx
                 .select({ userId: itemReadStates.userId, itemId: duplicates.intoItemId, isRead: itemReadStates.isRead })
                 .from(itemReadStates)
-                .innerJoin(duplicates, eq(duplicates.fromItemId, itemReadStates.itemId)),
+                .innerJoin(duplicates, eq(duplicates.fromItemId, itemReadStates.itemId))
+                .leftJoin(keptSubscription, and(eq(keptSubscription.feedId, intoId), eq(keptSubscription.userId, itemReadStates.userId)))
+                // Whoever follows both may have read the kept copy without a mark, by its cutoff.
+                .where(or(itemReadStates.isRead, isNull(keptSubscription.id))),
         )
         .onConflictDoNothing();
 
-    const keptSubscription = alias(subscriptions, 'kept_subscription');
     const alsoFollowsKeptFeed = tx
         .select({ id: keptSubscription.id })
         .from(keptSubscription)
@@ -142,8 +158,8 @@ async function mergeFeeds(tx: Transaction, fromId: string, intoId: string) {
 
     // An unmarked article is read when it was first seen before the reader's cutoff, and the kept copy was seen at another
     // time. Whoever moves over gets a mark where that would change the answer.
-    const wasRead = sql<boolean>`(${subscriptions.readCutoff} is not null and ${duplicates.fromSeenAt} < ${subscriptions.readCutoff})`;
-    const wouldBeRead = sql<boolean>`(${subscriptions.readCutoff} is not null and ${duplicates.intoSeenAt} < ${subscriptions.readCutoff})`;
+    const wasRead = isBefore(duplicates.fromSeenAt, subscriptions.readCutoff);
+    const wouldBeRead = isBefore(duplicates.intoSeenAt, subscriptions.readCutoff);
 
     await tx
         .insert(itemReadStates)
@@ -159,6 +175,22 @@ async function mergeFeeds(tx: Transaction, fromId: string, intoId: string) {
     // Bookmarks block deleting their item (RESTRICT), so the duplicates' bookmarks go first; read states cascade.
     await tx.delete(bookmarks).where(inArray(bookmarks.itemId, duplicateItemIds));
     await tx.delete(items).where(inArray(items.id, duplicateItemIds));
+
+    // The rest were only in the old feed. Whoever follows both sees them by the kept subscription's cutoff from now on.
+    const wasReadThere = isBefore(items.firstSeenAt, subscriptions.readCutoff);
+    const wouldBeReadHere = isBefore(items.firstSeenAt, keptSubscription.readCutoff);
+
+    await tx
+        .insert(itemReadStates)
+        .select(
+            tx
+                .select({ userId: subscriptions.userId, itemId: items.id, isRead: wasReadThere.as('was_read') })
+                .from(subscriptions)
+                .innerJoin(keptSubscription, and(eq(keptSubscription.feedId, intoId), eq(keptSubscription.userId, subscriptions.userId)))
+                .innerJoin(items, eq(items.feedId, fromId))
+                .where(and(eq(subscriptions.feedId, fromId), sql`${wasReadThere} <> ${wouldBeReadHere}`)),
+        )
+        .onConflictDoNothing();
     await tx.update(items).set({ feedId: intoId }).where(eq(items.feedId, fromId));
 
     await tx.delete(subscriptions).where(and(eq(subscriptions.feedId, fromId), exists(alsoFollowsKeptFeed)));
@@ -172,4 +204,15 @@ async function mergeFeeds(tx: Transaction, fromId: string, intoId: string) {
         .set({ feedId: intoId })
         .where(and(eq(starterFeeds.feedId, fromId), notExists(keptFeedIsStarter)));
     await tx.delete(feeds).where(eq(feeds.id, fromId));
+}
+
+/**
+ * Whether an article without a mark is read: first seen before the reader's cutoff.
+ *
+ * @param firstSeenAt - When the article was first seen.
+ * @param cutoff - The subscription's read cutoff; null when they never marked all as read.
+ * @returns The SQL condition, never null.
+ */
+function isBefore(firstSeenAt: SQLWrapper, cutoff: SQLWrapper) {
+    return sql<boolean>`(${cutoff} is not null and ${firstSeenAt} < ${cutoff})`;
 }

@@ -17,6 +17,7 @@ import { ETAG, LAST_MODIFIED, startFeedServer } from '../../helpers/feed-server'
 import { readFixture } from '../../helpers/fixtures';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
+import { recordOutput } from '../../helpers/output';
 import { newUser, uniqueSlug } from '../../helpers/factories';
 
 interface TestItem { guid: string; title: string; date?: string; content?: string; link?: string }
@@ -654,8 +655,11 @@ describe('failures', () => {
         await testDb.db.execute(sql`create trigger refuse_text before insert on items for each row execute function refuse_text()`);
 
         try {
-            // Still our error to the caller: the refresh logs it in full.
-            expect(await ingestFeed(testDb.db, url, { now: T1 }).catch((thrown: unknown) => thrown)).not.toBeInstanceOf(HttpError);
+            const output = recordOutput();
+
+            // The feed's error to the caller, as a reader may be waiting; what Postgres said goes to the log.
+            expect(await httpErrorFrom(ingestFeed(testDb.db, url, { now: T1 }))).toMatchObject({ status: 422, code: 'parse_error' });
+            expect(output.logged.join('\n')).toContain('PostgresError [22021]');
         } finally {
             await testDb.db.execute(sql`drop trigger refuse_text on items`);
             await testDb.db.execute(sql`drop function refuse_text`);

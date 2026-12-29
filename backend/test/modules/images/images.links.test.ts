@@ -576,7 +576,9 @@ describe('prepareArticleHtml', () => {
     test('a stored article nested too deep opens without its text instead of failing', () => {
         const started = performance.now();
 
-        expect(prepareArticleHtml('<b>'.repeat(60_000) + 'x')).toEqual({ html: '', readingMinutes: 1 });
+        expect(prepareArticleHtml('<div>'.repeat(60_000) + 'x')).toEqual({ html: '', readingMinutes: 1 });
+        // Bold that is never closed goes, and the words stay.
+        expect(prepareArticleHtml('<b>'.repeat(60_000) + 'x').html).toContain('x');
         expect(performance.now() - started).toBeLessThan(200);
     });
 

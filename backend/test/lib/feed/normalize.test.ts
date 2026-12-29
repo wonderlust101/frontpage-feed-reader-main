@@ -811,19 +811,49 @@ describe('limits against hostile or huge feeds', () => {
         expect(feed.items[0]?.title).toBe('t0');
     });
 
+    // `count` items a day apart, the first one's date first: "p1" is the oldest.
+    const oldestFirst = (count: number) =>
+        Array.from({ length: count }, (_, index) => `<item><title>p${index + 1}</title><guid>${index + 1}</guid><pubDate>${new Date(Date.UTC(2023, 0, index + 1)).toUTCString()}</pubDate></item>`);
+
+    test('an item inside an item, or in a comment, is not one of the feed\'s', () => {
+        const nested = rss('<item><title>a</title><x:list><x:item/><x:item>b</x:item></x:list></item>'.repeat(3));
+        const commented = rss(`<!-- <item> -->${oldestFirst(5).join('')}<!-- </item> <item/> -->`);
+
+        expect(limitItems(nested, 3)).toEqual({ xml: nested, limited: false });
+        expect(limitItems(commented, 5)).toEqual({ xml: commented, limited: false });
+        expect(normalizeFeed(limitItems(commented, 3).xml, { url: FEED_URL, now: NOW }).items.map((item) => item.title)).toEqual(['p5', 'p4', 'p3']);
+    });
+
     test('elements whose name only starts like an item don\'t count', () => {
         const xml = rss('<item><title>a</title></item><itemized/><item-list/>'.repeat(3));
 
         expect(limitItems(xml, 3)).toEqual({ xml, limited: false });
     });
 
-    test('a feed that takes too long to read is refused, so the other readers aren\'t kept waiting', () => {
+    test('reading stops when it takes too long, and what was read by then is kept', () => {
+        const clock = spyOn(performance, 'now');
+        // Each look at the clock is half a second later than the last.
+        let looks = 0;
+
+        clock.mockImplementation(() => looks++ * 500);
+
+        try {
+            const feed = normalizeFeed(rssItems(20), { url: FEED_URL, now: NOW });
+
+            expect(feed.items.map((item) => item.title)).toEqual(['t0', 't1', 't2', 't3']);
+            expect(feed.warnings).toContain('The feed takes too long to read; only its first 4 items were read');
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    test('a feed whose first item already takes too long is refused, so the other readers aren\'t kept waiting', () => {
         const clock = spyOn(performance, 'now');
 
-        // Each look at the clock is a second later than the last.
-        let seconds = 0;
+        // Each look at the clock is 3 seconds later than the last.
+        let looks = 0;
 
-        clock.mockImplementation(() => seconds++ * 1_000);
+        clock.mockImplementation(() => looks++ * 3_000);
 
         try {
             expectHttpError(() => normalizeFeed(rssItems(20), { url: FEED_URL, now: NOW }), 'parse_error');
@@ -833,7 +863,7 @@ describe('limits against hostile or huge feeds', () => {
     });
 
     test('an article too deep or too big to read keeps its title and link, and the others stay whole', () => {
-        const hostile = `<item><title>Deep</title><link>https://e.x/deep</link><description><![CDATA[${'<b>'.repeat(60_000)}x]]></description></item>`;
+        const hostile = `<item><title>Deep</title><link>https://e.x/deep</link><description><![CDATA[${'<div>'.repeat(60_000)}x]]></description></item>`;
         const huge = `<item><title>Huge</title><link>https://e.x/huge</link><description><![CDATA[<p>${'word '.repeat(250_000)}</p>]]></description></item>`;
         const fine = '<item><title>Fine</title><link>https://e.x/fine</link><description><![CDATA[<p>A plain story.</p>]]></description></item>';
         const started = performance.now();
@@ -860,10 +890,6 @@ describe('limits against hostile or huge feeds', () => {
         expect(performance.now() - started).toBeLessThan(1_000);
         expect(feed.items[0]?.url).toBe('https://e.x/1');
     });
-
-    // `count` items a day apart, the first one's date first: "p1" is the oldest.
-    const oldestFirst = (count: number) =>
-        Array.from({ length: count }, (_, index) => `<item><title>p${index + 1}</title><guid>${index + 1}</guid><pubDate>${new Date(Date.UTC(2023, 0, index + 1)).toUTCString()}</pubDate></item>`);
 
     test('a long feed that lists its oldest items first keeps its newest', () => {
         const feed = normalizeFeed(rss(oldestFirst(MAX_ITEMS + 100).join('')), { url: FEED_URL, now: NOW });

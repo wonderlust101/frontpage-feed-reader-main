@@ -5,7 +5,7 @@ import sanitize from 'sanitize-html';
 import { DEPLOYMENTS } from '@frontpage/shared';
 import { env } from '../../config/env';
 import { type CleanArticleOptions, cleanArticle, socialPostUrl } from '../../lib/feed/article-cleanup';
-import { isNestedTooDeep } from '../../lib/feed/html-limits';
+import { withinDepth } from '../../lib/feed/html-limits';
 import { imageKey } from '../../lib/feed/image-keys';
 import { FEED_HTML_RULES, isFragment, withoutTarget } from '../../lib/feed/sanitize';
 import { resolveUrl } from '../../lib/feed/urls';
@@ -155,7 +155,7 @@ export function hasValidSignature(kind: ProxiedKind, sourceUrl: string, sig: str
  */
 export function prepareArticleHtml(storedHtml: string, options: ReaderOptions = {}): { html: string; readingMinutes: number } {
     let words = 0;
-    const html = sanitize(isNestedTooDeep(storedHtml) ? '' : reshapeArticle(storedHtml, options), {
+    const html = sanitize(reshapeArticle(withinDepth(storedHtml) ?? '', options), {
         ...READ_RULES,
         textFilter: (text) => {
             words += text.match(/\S+/g)?.length ?? 0;

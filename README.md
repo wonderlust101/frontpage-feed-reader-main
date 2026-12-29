@@ -680,6 +680,8 @@ Generate production secrets with `openssl rand -base64 32`, and don't reuse your
 - `backend/neon.ts`: Neon infrastructure-as-code (Postgres only for now; new non-default branches auto-expire after 7 days)
 - `backend/.env`: `DATABASE_URL` (pooled), `DATABASE_URL_UNPOOLED` (direct), `NEON_BRANCH`, `NEON_BRANCH_ID` and `NEON_FUNCTION_HOST_SUFFIX`, written by the CLI
 
+The server gives up on a query after 30 seconds (`QUERY_TIMEOUT_MS` in `server.ts`), so a database that goes silent can't stop the feed refresh for good. Migrations and the seed and backfill scripts have no such limit.
+
 Common commands (run inside `backend/`):
 
 ```bash
