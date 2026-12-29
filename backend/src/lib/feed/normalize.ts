@@ -5,6 +5,7 @@ import type { FeedFormat, NormalizedFeed, NormalizedItem } from '@frontpage/shar
 import { UnprocessableEntityError } from '../../errors';
 import { parseFeedDate } from './dates';
 import { errorMessage, hasCode } from '../error-code';
+import { withinLimits } from './html-limits';
 import { isRdf, limitItems, looksTruncated, rejectNonFeeds } from './raw-xml';
 import { COMMENTS_LABEL, READ_MORE_LABEL } from './boilerplate';
 import { withoutRepeatedSentences } from './repeats';
@@ -48,6 +49,9 @@ const BYTE_ORDER_MARK = /^\uFEFF/;
 
 // The parser slows down with items² (20,000 items took about 2 minutes), so this cap matters most.
 export const MAX_ITEMS = 500;
+
+// Real feeds take under 0.1 s. Checked between items, so one feed holds the other readers up for little longer than this.
+const READ_BUDGET_MS = 2_000;
 
 export const SUMMARY_MAX = 300;
 const FALLBACK_TITLE_MAX = 80;
@@ -100,8 +104,8 @@ export function normalizeFeed(xml: string, options: NormalizeOptions): Normalize
     const feedUrl = options.url;
     const siteUrl = resolveUrl(feed.url, feedUrl) ?? new URL('/', feedUrl).href;
     const siteHostname = new URL(siteUrl).hostname.replace(/^www\./, '');
-    const feedAuthor = joinAuthors(feed.authors.map((author) => htmlToText(author.name)));
-    const title = htmlToText(feed.title);
+    const feedAuthor = joinAuthors(feed.authors.map((author) => htmlToText(withinLimits(author.name))));
+    const title = htmlToText(withinLimits(feed.title));
     // A feed that writes its title twice over ("Design MilkDesign Milk") keeps one copy; only a phrase (it has a space)
     // counts, so a name like "BonBon" stays whole. Every fetch saves the title again, so a stored one fixes itself.
     const titleHalf = title.slice(0, title.length / 2);
@@ -117,7 +121,7 @@ export function normalizeFeed(xml: string, options: NormalizeOptions): Normalize
         requestedUrl: options.requestedUrl ?? feedUrl,
         format: detectFormat(feed, feedXml),
         title: truncate(feedTitle, TITLE_MAX) || siteHostname,
-        description: htmlToText(feed.description, DESCRIPTION_MAX) || null,
+        description: htmlToText(withinLimits(feed.description), DESCRIPTION_MAX) || null,
         siteUrl,
         imageUrl: resolveUrl(feed.image?.url, siteUrl),
         language: feed.language?.trim() || null,
@@ -159,12 +163,17 @@ function parseXml(xml: string): ParsedFeed {
  * @param rawItems - The parsed items.
  * @param context - What every item needs from its feed: where relative links point, the feed's author, the clock.
  * @returns The items kept, and how many had no date, repeated an id or failed (each count becomes a warning).
+ * @throws {UnprocessableEntityError} `parse_error` (422) once reading them takes longer than READ_BUDGET_MS.
  */
 function collectItems(rawItems: ParsedItem[], context: ItemContext): CollectedItems {
     const seenIds = new Set<string>();
     const collected: CollectedItems = { items: [], missingDates: 0, duplicates: 0, dropped: 0 };
+    const deadline = performance.now() + READ_BUDGET_MS;
 
     for (const raw of rawItems) {
+        if (performance.now() > deadline)
+            throw new UnprocessableEntityError('parse_error', 'The feed takes too long to read');
+
         let item: NormalizedItem;
 
         try {
@@ -332,19 +341,19 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
     const url = resolveUrl(item.url, context.siteUrl);
     const linkBase = url ?? context.siteUrl;
 
-    const content = feedHtml(item, 'content') ?? item.content;
-    const description = feedHtml(item, 'description') ?? item.description;
+    const content = withinLimits(feedHtml(item, 'content') ?? item.content);
+    const description = withinLimits(feedHtml(item, 'description') ?? item.description);
     // A description that is only a link label (Hacker News's "Comments") says nothing about the article.
     const descriptionText = isOnlyLinkText(description) ? '' : htmlToText(description);
     const contentText = htmlToText(content);
-    const titleText = htmlToText(item.title);
+    const titleText = htmlToText(withinLimits(item.title));
     const summary = itemSummary({ description: descriptionText && description, content, contentText, titleText });
     const contentHtml = articleBody({ content, contentText, description, descriptionText }, linkBase);
 
     const title = truncate(titleText, TITLE_MAX) || truncate(summary, FALLBACK_TITLE_MAX) || 'Untitled';
     const publishedAt = firstDate(rawText(item, PUBLISHED_TAGS), context.now);
-    const authorNames = item.authors.map((author) => (htmlToText(author.name) || htmlToText(author.email)).replace(/^by\s+/i, ''));
-    const categoryNames = item.categories.map((category) => truncate(htmlToText(category.label || category.term), CATEGORY_MAX));
+    const authorNames = item.authors.map((author) => (htmlToText(withinLimits(author.name)) || htmlToText(withinLimits(author.email))).replace(/^by\s+/i, ''));
+    const categoryNames = item.categories.map((category) => truncate(htmlToText(withinLimits(category.label || category.term)), CATEGORY_MAX));
 
     const imageUrl = itemImageUrl(item, contentHtml, linkBase);
     // A feed that sends the article only as its description (no content): the description is the body, judged on its own.

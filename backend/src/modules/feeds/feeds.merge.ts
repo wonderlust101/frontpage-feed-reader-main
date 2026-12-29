@@ -29,7 +29,8 @@ export async function applyPermanentRedirect(
     feedUrl: string,
     redirect: FeedRedirect | null,
 ): Promise<StorageTarget> {
-    if (!redirect?.permanent)
+    // One that ends where it started (a loop through a cookie or a slash) is no move: merging would delete the feed.
+    if (!redirect?.permanent || redirect.to === feedUrl)
         return { url: feedUrl, movedFrom: null, mergedFeedId: null };
 
     // A new feed is simply stored under the new URL; upsertFeed reuses the row if one is already there.

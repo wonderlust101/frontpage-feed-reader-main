@@ -10,7 +10,7 @@ interface DateParts {
 
 const ISO = pattern(
     /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/, // 2024-10-02
-    /(?:[T ](?<hour>\d{2}):(?<minute>\d{2})(?::(?<second>\d{2})(?:\.(?<fraction>\d+))?)?)?/, // T15:00:00.123 (optional; seconds optional)
+    /(?:(?:\s*T|\s)(?<hour>\d{2}):(?<minute>\d{2})(?::(?<second>\d{2})(?:\.(?<fraction>\d+))?)?)?/, // T15:00:00.123 (optional; seconds optional)
     /\s*(?<zone>Z|[+-]\d{2}(?::?\d{2})?)?/, // Z / +02:00 / +05 (optional)
 );
 

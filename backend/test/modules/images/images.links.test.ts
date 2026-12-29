@@ -543,6 +543,32 @@ describe('prepareArticleHtml', () => {
         expect(htmlOf(html)).toBe(html);
     });
 
+    test('an embedded post with thousands of spaces stays fast', () => {
+        const html = `<blockquote class="twitter-tweet">${' \n'.repeat(25_000)}x<a href="https://twitter.com/ada/status/1">link</a></blockquote>`;
+        const started = performance.now();
+
+        htmlOf(html);
+        expect(performance.now() - started).toBeLessThan(1_000);
+    });
+
+    test.each([
+        ['line breaks', '<br>'],
+        ['loose words between blocks', '<p>a</p>a<b>b</b>'],
+        ['blank lines between paragraphs', '&nbsp;<p>a</p>'],
+    ])('the largest article of only %s opens within a second', (_what, unit) => {
+        const started = performance.now();
+
+        htmlOf(unit.repeat(1_000_000 / unit.length));
+        expect(performance.now() - started).toBeLessThan(1_500);
+    });
+
+    test('a stored article nested too deep opens without its text instead of failing', () => {
+        const started = performance.now();
+
+        expect(prepareArticleHtml('<b>'.repeat(60_000) + 'x')).toEqual({ html: '', readingMinutes: 1 });
+        expect(performance.now() - started).toBeLessThan(200);
+    });
+
     test('counts reading time from words, minimum 1', () => {
         expect(prepareArticleHtml(`<p>${'word '.repeat(230)}</p><p>${'other '.repeat(230)}</p>`).readingMinutes).toBe(2);
         expect(prepareArticleHtml(`<p>${'word '.repeat(231)}</p>`).readingMinutes).toBe(2);

@@ -293,7 +293,7 @@ export function htmlToText(html: string | null | undefined, max?: number): strin
     // Line breaks and table cells become spaces; a paragraph that ends without punctuation gets a full stop below, so
     // "<p>A standfirst</p><p>The story</p>" reads as two sentences, not "A standfirst The story".
     const spaced = html
-        .replace(/<(?:br|hr)\b[^>]*>|<\/(?:tr|td|th)>/gi, '$& ')
+        .replace(/<(?:br|hr)\b[^<>]*>|<\/(?:tr|td|th)>/gi, '$& ')
         .replace(/<\/(?:p|div|li|h[1-6]|blockquote|dd|dt|pre|figure)>/gi, `$&${BLOCK_END}`);
 
     const stripped = sanitize(spaced, {

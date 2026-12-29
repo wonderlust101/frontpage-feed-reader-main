@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import type { NormalizedFeed } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { HttpError } from '../../../src/errors';
@@ -25,7 +25,6 @@ function expectHttpError(fn: () => unknown, code: HttpError['code']) {
 // A real feed's own habit that the normalizer reports as a warning, by fixture slug: what expectCleanFeed lets through.
 const FEED_QUIRKS: Record<string, RegExp> = {
     'simon-willison-s-weblog': /duplicate item/,
-    science: /no usable date/,
     'sky-sports': /no usable date/,
 };
 
@@ -791,6 +790,75 @@ describe('limits against hostile or huge feeds', () => {
         expect(feed.items[0]?.title).toBe('t0');
         expect(feed.warnings).toContain(`The feed has more than ${MAX_ITEMS} items; only the first ${MAX_ITEMS} were read`);
         expect(feed.warnings.join(' ')).not.toContain('malformed');
+    });
+
+    test.each([
+        ['self-closing items', rss('<item/>'.repeat(16_000))],
+        ['items with a namespace prefix', rss('<r:item><r:title>a</r:title></r:item>'.repeat(8_000)).replace('<rss ', '<rss xmlns:r="http://r.example/" ')],
+    ])('%s count towards the limit too', (_shape, xml) => {
+        const started = performance.now();
+        const feed = normalizeFeed(xml, { url: FEED_URL, now: NOW });
+
+        expect(performance.now() - started).toBeLessThan(2_000);
+        expect(feed.warnings.join(' ')).toContain(`more than ${MAX_ITEMS} items`);
+    });
+
+    test('a prefixed Atom feed is cut and closed with its own prefix, so its first entries are read', () => {
+        const entries = Array.from({ length: MAX_ITEMS + 100 }, (_, index) => `<a:entry><a:id>${index}</a:id><a:title>t${index}</a:title></a:entry>`).join('');
+        const feed = normalizeFeed(`<a:feed xmlns:a="http://www.w3.org/2005/Atom"><a:title>Prefixed</a:title>${entries}</a:feed>`, { url: FEED_URL, now: NOW });
+
+        expect(feed.items).toHaveLength(MAX_ITEMS);
+        expect(feed.items[0]?.title).toBe('t0');
+    });
+
+    test('elements whose name only starts like an item don\'t count', () => {
+        const xml = rss('<item><title>a</title></item><itemized/><item-list/>'.repeat(3));
+
+        expect(limitItems(xml, 3)).toEqual({ xml, limited: false });
+    });
+
+    test('a feed that takes too long to read is refused, so the other readers aren\'t kept waiting', () => {
+        const clock = spyOn(performance, 'now');
+
+        // Each look at the clock is a second later than the last.
+        let seconds = 0;
+
+        clock.mockImplementation(() => seconds++ * 1_000);
+
+        try {
+            expectHttpError(() => normalizeFeed(rssItems(20), { url: FEED_URL, now: NOW }), 'parse_error');
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    test('an article too deep or too big to read keeps its title and link, and the others stay whole', () => {
+        const hostile = `<item><title>Deep</title><link>https://e.x/deep</link><description><![CDATA[${'<b>'.repeat(60_000)}x]]></description></item>`;
+        const huge = `<item><title>Huge</title><link>https://e.x/huge</link><description><![CDATA[<p>${'word '.repeat(250_000)}</p>]]></description></item>`;
+        const fine = '<item><title>Fine</title><link>https://e.x/fine</link><description><![CDATA[<p>A plain story.</p>]]></description></item>';
+        const started = performance.now();
+        const { items } = normalizeFeed(rss(hostile + huge + fine), { url: FEED_URL, now: NOW });
+
+        expect(performance.now() - started).toBeLessThan(1_000);
+        expect(items.map(({ title, url }) => [title, url])).toEqual([
+            ['Deep', 'https://e.x/deep'],
+            ['Huge', 'https://e.x/huge'],
+            ['Fine', 'https://e.x/fine'],
+        ]);
+        expect(items.map((item) => item.contentHtml)).toEqual(['', '', '<p>A plain story.</p>']);
+        expect(items.map((item) => item.hasFullContent)).toEqual([false, false, expect.any(Boolean)]);
+    });
+
+    test('nested HTML in a title, an author, a category or the feed\'s own name can\'t stall it either', () => {
+        const deep = `<![CDATA[${'<b>'.repeat(60_000)}x]]>`;
+        const started = performance.now();
+        const feed = normalizeFeed(`<rss version="2.0"><channel><title>${deep}</title><description>${deep}</description><item><title>${deep}</title><link>https://e.x/1</link><author>${deep}</author><category>${deep}</category></item></channel></rss>`, {
+            url: FEED_URL,
+            now: NOW,
+        });
+
+        expect(performance.now() - started).toBeLessThan(1_000);
+        expect(feed.items[0]?.url).toBe('https://e.x/1');
     });
 
     test('feeds at or under the limit are untouched', () => {

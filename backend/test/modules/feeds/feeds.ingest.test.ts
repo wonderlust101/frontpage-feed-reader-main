@@ -356,6 +356,45 @@ describe('re-fetching', () => {
     });
 });
 
+describe('the daily limit on new articles', () => {
+    // Stores `count` articles for the feed at `url`, first seen at `firstSeenAt`.
+    async function alreadyStored(feedId: string, count: number, firstSeenAt: Date) {
+        await testDb.db.insert(items).values(
+            Array.from({ length: count }, (_, i) => ({ feedId, guid: `old-${i}`, title: 'Old', summary: '', contentHtml: '', hasFullContent: false, contentHash: 'h', firstSeenAt })),
+        );
+    }
+
+    test('a feed that changes its ids every time stops at 2,000 new articles a day; edits still arrive', async () => {
+        const url = `${server.url}/endless.xml`;
+
+        server.serve('/endless.xml', rss([POST_A]));
+
+        const { feedId } = await ingestFeed(testDb.db, url, { now: T1 });
+
+        await alreadyStored(feedId, 1_998, await databaseNow(testDb.db));
+        server.serve('/endless.xml', rss([{ ...POST_A, title: 'Post A v2' }, POST_B, POST_C]));
+
+        // One of the two new ones fits: 1 + 1,998 + 1.
+        expect(await ingestFeed(testDb.db, url, { now: T2 })).toMatchObject({ inserted: 1, updated: 1 });
+        expect((await itemsOf(feedId)).get('a')?.title).toBe('Post A v2');
+        expect((await itemsOf(feedId)).size).toBe(2_000);
+    });
+
+    test('yesterday\'s articles don\'t count, so the rest arrive the next day', async () => {
+        const url = `${server.url}/busy.xml`;
+
+        server.serve('/busy.xml', rss([POST_A]));
+
+        const { feedId } = await ingestFeed(testDb.db, url, { now: T1 });
+        const now = await databaseNow(testDb.db);
+
+        await alreadyStored(feedId, 1_999, new Date(now.getTime() - 25 * 60 * 60 * 1000));
+        server.serve('/busy.xml', rss([POST_A, POST_B, POST_C]));
+
+        expect(await ingestFeed(testDb.db, url, { now: T2 })).toMatchObject({ inserted: 2 });
+    });
+});
+
 describe('304 Not Modified', () => {
     test('counts as a success and leaves items and metadata alone', async () => {
         const url = `${server.url}/cached.xml`;
@@ -566,6 +605,35 @@ describe('failures', () => {
         expect(acquire).toHaveBeenCalled();
         expect(err).toMatchObject({ status: 429, code: 'rate_limited', retryAfterSeconds: 5 });
         expect(await feedAt(url)).toEqual(before);
+    });
+
+    test('text that Postgres refuses is recorded on the feed, so readers see it and can check again', async () => {
+        server.serve('/refused.xml', rss([POST_A]));
+
+        const url = `${server.url}/refused.xml`;
+
+        await testDb.db.insert(feeds).values({ url, title: 'Before' });
+        await testDb.db.execute(sql`create function refuse_text() returns trigger language plpgsql as $$ begin raise exception 'refused' using errcode = '22021'; end $$`);
+        await testDb.db.execute(sql`create trigger refuse_text before insert on items for each row execute function refuse_text()`);
+
+        try {
+            // Still our error to the caller: the refresh logs it in full.
+            expect(await ingestFeed(testDb.db, url, { now: T1 }).catch((thrown: unknown) => thrown)).not.toBeInstanceOf(HttpError);
+        } finally {
+            await testDb.db.execute(sql`drop trigger refuse_text on items`);
+            await testDb.db.execute(sql`drop function refuse_text`);
+        }
+
+        expect(await feedAt(url)).toMatchObject({ title: 'Before', lastFetchedAt: T1, consecutiveFailures: 1, lastErrorCode: 'parse_error' });
+    });
+
+    test('a NUL character in a feed no longer stops it', async () => {
+        server.serve('/nul.xml', rss([{ ...POST_A, title: 'Post\0 A' }, { ...POST_B, title: 'Post&#0; B' }]));
+
+        const { feedId, inserted } = await ingestFeed(testDb.db, `${server.url}/nul.xml`, { now: T1 });
+
+        expect(inserted).toBe(2);
+        expect((await itemsOf(feedId)).get('a')?.title).toBe('Post A');
     });
 
     test('a database error rolls everything back and records nothing', async () => {

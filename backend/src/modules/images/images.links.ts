@@ -5,6 +5,7 @@ import sanitize from 'sanitize-html';
 import { DEPLOYMENTS } from '@frontpage/shared';
 import { env } from '../../config/env';
 import { type CleanArticleOptions, cleanArticle, socialPostUrl } from '../../lib/feed/article-cleanup';
+import { isNestedTooDeep } from '../../lib/feed/html-limits';
 import { imageKey } from '../../lib/feed/image-keys';
 import { FEED_HTML_RULES, isFragment, withoutTarget } from '../../lib/feed/sanitize';
 import { resolveUrl } from '../../lib/feed/urls';
@@ -143,14 +144,15 @@ export function hasValidSignature(kind: ProxiedKind, sourceUrl: string, sig: str
  *
  * @remarks Runs on every read, so allowlist fixes reach old articles too. Two stages: htmlparser2 reshapes the HTML
  * (sanitize-html can't wrap or insert elements), then sanitize-html runs last, so everything sent has passed the
- * allowlist. Never run it on its own output: a second pass would proxy our own links again.
+ * allowlist. Never run it on its own output: a second pass would proxy our own links again. An article nested too deep
+ * to read (stored before saving refused them) is sent without its text.
  * @param storedHtml - The article HTML as stored at ingest.
  * @param options - What the cleanup step knows about the article: its own page.
  * @returns The HTML to send, and the minutes it takes to read (at least 1).
  */
 export function prepareArticleHtml(storedHtml: string, options: ReaderOptions = {}): { html: string; readingMinutes: number } {
     let words = 0;
-    const html = sanitize(reshapeArticle(storedHtml, options), {
+    const html = sanitize(isNestedTooDeep(storedHtml) ? '' : reshapeArticle(storedHtml, options), {
         ...READ_RULES,
         textFilter: (text) => {
             words += text.match(/\S+/g)?.length ?? 0;
@@ -221,15 +223,34 @@ function reshapeArticle(storedHtml: string, options: ReaderOptions): string {
     unwrapDeadFragments(document);
     nameImageLinks(document);
     nameUndescribedImages(document);
+
+    cleanAndTidy(document, options, elements.length);
+    shiftHeadings(document);
+
+    return DomUtils.getOuterHTML(document);
+}
+
+/**
+ * Runs the cleanup ({@link cleanArticle}) and fixes the spacing around it: no blank filler, and loose lines as paragraphs.
+ * An article over TIDY_MAX_ELEMENTS gets the cleanup alone.
+ *
+ * @param document - The parsed article, changed in place.
+ * @param options - Passed to the cleanup.
+ * @param elementCount - How many elements it has.
+ */
+function cleanAndTidy(document: ReturnType<typeof parseDocument>, options: ReaderOptions, elementCount: number): void {
+    if (elementCount > TIDY_MAX_ELEMENTS) {
+        cleanArticle(document, options);
+
+        return;
+    }
+
     dropBlankFiller(document);
     // Loose lines become paragraphs before the cleanup, so it sees a sign-off sent as loose text (MacRumors) as a block.
     wrapLooseInline(document);
     cleanArticle(document, options);
     // Again: the cleanup can empty a list item or a quote ("Advertisement" alone in it).
     dropBlankFiller(document);
-    shiftHeadings(document);
-
-    return DomUtils.getOuterHTML(document);
 }
 
 /**
@@ -265,9 +286,13 @@ function uniqueId(id: string, used: Map<string, number>, taken: ReadonlySet<stri
 const BLOCK_TAGS = new Set(['address', 'article', 'aside', 'blockquote', 'dl', 'div', 'figure', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'ol', 'p', 'pre', 'section', 'table', 'ul']);
 const BLANK = /^[\s\u00a0]*$/;
 // The loose text (links aside) of an embedded post's attribution: "— Jane Doe (@jane)" or Reddit's " by … in …".
-const POST_ATTRIBUTION = /^\s*(?:[—–-]\s*[^()]{0,80}\(@\w{1,30}\)|(?:(?:submitted )?by|in|from|\s)*)\s*$/i;
+// Tested on text with its spaces collapsed: runs of them would make the pattern try every split.
+const POST_ATTRIBUTION = /^(?:[—–-] ?[^()]{0,80}\(@\w{1,30}\)|(?:(?:submitted )?by|in|from| )*)$/i;
 // The post card's own wording: an embedded post isn't a player.
 const POST_CARD_TEXT = { lead: 'Open post', reason: "Post · embedded posts don't load inside Frontpage" };
+// Tidying blank lines and loose text costs the square of an article's elements, so a huge one keeps its own spacing: two
+// of 18,921 real articles have more, the largest 40,745.
+const TIDY_MAX_ELEMENTS = 25_000;
 // Elements that say nothing once they hold no text: an empty one is dropped.
 const EMPTY_DROPPED = new Set(['p', 'figcaption', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote']);
 // Blocks whose own content is lines of text: a <br> at its very start or end breaks nothing.
@@ -409,7 +434,7 @@ function cardForPost(blockquote: Element, post: string): void {
         .join('');
 
     // Only an attribution goes; loose text of any other shape is the post's own words ("Ship it today. — @ceo").
-    if (POST_ATTRIBUTION.test(ownText)) {
+    if (POST_ATTRIBUTION.test(ownText.replace(/\s+/g, ' ').trim())) {
         for (const child of loose)
             DomUtils.removeElement(child);
     }

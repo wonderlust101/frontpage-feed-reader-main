@@ -80,6 +80,19 @@ export function isConstraintViolation(err: unknown, constraint: string): boolean
 }
 
 /**
+ * Whether Postgres refused the values themselves (a character it can't store, a text too long for an index), so the same
+ * write fails every time.
+ *
+ * @remarks SQLSTATE classes 22 (data exception) and 54 (program limit exceeded). Drizzle wraps the driver's error, so
+ * the code is often on `cause`; both are checked.
+ * @param err - What was thrown.
+ * @returns False for any other error: a lost connection, a clash with another write, a bug.
+ */
+export function isRefusedValue(err: unknown): boolean {
+    return [err, err instanceof Error ? err.cause : undefined].some((level) => isPostgresError(level) && /^(?:22|54)/.test(level.code));
+}
+
+/**
  * Runs a write, and runs it again after a clash on one of these unique indexes: for values picked before the write (a
  * free slug, a random short id) that another write took first, or that came up twice.
  *

@@ -7,7 +7,8 @@ import { eq, sql } from 'drizzle-orm';
 import { applyPermanentRedirect } from '../../../src/modules/feeds/feeds.merge';
 import { feeds } from '../../../src/modules/feeds/feeds.schema';
 import { items } from '../../../src/modules/items/items.schema';
-import { newFeed } from '../../helpers/factories';
+import { subscriptions } from '../../../src/modules/subscriptions/subscriptions.schema';
+import { newFeed, newUser, uniqueSlug } from '../../helpers/factories';
 import { createTestDb } from '../../helpers/test-db';
 
 let testDb: Awaited<ReturnType<typeof createTestDb>>;
@@ -21,7 +22,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-    await testDb.db.execute(sql`truncate table feeds cascade`);
+    await testDb.db.execute(sql`truncate table feeds, users cascade`);
 });
 
 // Runs applyPermanentRedirect for a stored feed, as if fetching `from` had permanently redirected to `to`.
@@ -60,6 +61,17 @@ describe('applyPermanentRedirect', () => {
 
         expect(await redirectStored(feedId, url, 'https://new-host.example/feed')).toEqual({ url, movedFrom: null, mergedFeedId: null });
         expect(await urlOf(feedId)).toBe(url);
+    });
+
+    test('a permanent redirect back to its own address changes nothing: the feed and its followers stay', async () => {
+        const url = 'https://loop.example/feed';
+        const feedId = await newFeed(testDb.db, { url });
+
+        await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: await newUser(testDb.db), feedId });
+
+        expect(await redirectStored(feedId, url, url)).toEqual({ url, movedFrom: null, mergedFeedId: null });
+        expect(await urlOf(feedId)).toBe(url);
+        expect(await testDb.db.$count(subscriptions, eq(subscriptions.feedId, feedId))).toBe(1);
     });
 
     test('http → https on the same host still moves the feed', async () => {

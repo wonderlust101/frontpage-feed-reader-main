@@ -4,8 +4,8 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { FeedCacheValidators, FeedErrorCode, NormalizedFeed, NormalizedItem } from '@frontpage/shared';
 import type { Database, Transaction } from '../../db';
 import { findRepeatedBlocks, parseFeedUrl, undescribedImageKeys } from '../../lib/feed';
-import { HttpError, TooManyRequestsError } from '../../errors';
-import { retryOnClash } from '../../lib/error-code';
+import { HttpError, TooManyRequestsError, UnprocessableEntityError } from '../../errors';
+import { isRefusedValue, retryOnClash } from '../../lib/error-code';
 import { items } from '../items/items.schema';
 import { nextFetchAt } from './feeds.backoff';
 import { fetchUpstream, keepUnsentValidators, readFetchedFeed, unexpectedNotModifiedError, type FreshResult, type NotModifiedResult } from './feeds.fetch';
@@ -36,6 +36,9 @@ interface ItemCounts {
 
 const ERROR_MESSAGE_MAX = 500;
 
+// The busiest real feed (DEV Community) sends 1,125 in a day; a broken one, whose ids change on every fetch, has no end.
+const NEW_ITEMS_PER_DAY = 2_000;
+
 /**
  * Fetches one feed and stores it: one `feeds` row per URL, one `items` row per (feed, guid). The scheduler, subscribing
  * and a reader's retry all go through it.
@@ -62,6 +65,29 @@ export async function ingestFeed(db: Database, url: string, options: IngestOptio
 
     const outcome = await fetchForIngest(db, feedUrl, stored, settings, options);
 
+    try {
+        return await storeOutcome(db, feedUrl, stored, outcome, now);
+    } catch (err) {
+        // It fails the same way on every fetch, so the feed's readers are told, and it is fetched less often.
+        if (stored && isRefusedValue(err))
+            await recordFailure(db, stored, new UnprocessableEntityError('parse_error', 'The feed holds text that could not be stored'), settings);
+
+        throw err;
+    }
+}
+
+/**
+ * Stores what a fetch brought, all of it or nothing: the feed's row (moved or merged after a permanent redirect) and its
+ * items.
+ *
+ * @param db - Database to store into.
+ * @param feedUrl - The URL it was fetched from.
+ * @param stored - The stored feed, or null when it's new.
+ * @param outcome - What the fetch brought.
+ * @param now - The time of the fetch.
+ * @returns What changed.
+ */
+async function storeOutcome(db: Database, feedUrl: string, stored: StoredFeed | null, outcome: FetchOutcome, now: Date): Promise<IngestResult> {
     return db.transaction(async (tx) => {
         const target = await applyPermanentRedirect(tx, stored?.id ?? null, feedUrl, outcome.result.redirect);
 
@@ -226,7 +252,7 @@ async function upsertFeed(tx: Transaction, url: string, feed: NormalizedFeed, va
 
 /**
  * Upserts the fetched items in one statement, skipping those whose stored hash already matches, then refreshes the
- * feed's latest item time.
+ * feed's latest item time. Past NEW_ITEMS_PER_DAY new ones in a day, only edits are stored.
  *
  * @remarks New items get `first_seen_at` from the column default, Postgres's `now()`: this transaction's start, after
  * the download. The fetch's own time can be up to 15 s earlier, and "mark all as read" would then cover items stored
@@ -234,7 +260,7 @@ async function upsertFeed(tx: Transaction, url: string, feed: NormalizedFeed, va
  * @param tx - Transaction to run in.
  * @param feedId - The feed's id.
  * @param fetched - The fetched items.
- * @returns How many were inserted, updated and unchanged.
+ * @returns How many were inserted, updated and unchanged; ones past the daily limit are in none of these.
  */
 async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedItem[]): Promise<ItemCounts> {
     if (fetched.length === 0)
@@ -248,7 +274,7 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
     const storedHashes = new Map(stored.map((row) => [row.guid, row.contentHash]));
 
     const rows: ItemRow[] = [];
-    let inserted = 0;
+    const newRows: ItemRow[] = [];
 
     for (const item of fetched) {
         const contentHash = hashItem(item);
@@ -258,12 +284,19 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
             continue;
 
         if (storedHash === undefined)
-            inserted++;
-
-        rows.push(toItemRow(feedId, item, contentHash));
+            newRows.push(toItemRow(feedId, item, contentHash));
+        else
+            rows.push(toItemRow(feedId, item, contentHash));
     }
 
-    const counts = { inserted, updated: rows.length - inserted, unchanged: fetched.length - rows.length };
+    const updated = rows.length;
+    const unchanged = fetched.length - updated - newRows.length;
+
+    // Counted only when there is something new, as most fetches bring nothing.
+    if (newRows.length > 0)
+        rows.push(...newRows.slice(0, Math.max(0, NEW_ITEMS_PER_DAY - (await countNewToday(tx, feedId)))));
+
+    const counts = { inserted: rows.length - updated, updated, unchanged };
 
     if (rows.length === 0)
         return counts;
@@ -278,6 +311,17 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
         .where(eq(feeds.id, feedId));
 
     return counts;
+}
+
+/**
+ * How many of the feed's articles were first seen in the last 24 hours.
+ *
+ * @param tx - Transaction to run in.
+ * @param feedId - The feed's id.
+ * @returns The count.
+ */
+async function countNewToday(tx: Transaction, feedId: string): Promise<number> {
+    return tx.$count(items, and(eq(items.feedId, feedId), sql`${items.firstSeenAt} > now() - interval '1 day'`));
 }
 
 /**

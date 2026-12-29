@@ -13,30 +13,33 @@ const TAIL_CHARS = 4096;
  * Keeps only the first `max` items, by a text scan before parsing, because the parser slows down badly on huge feeds.
  * The document is closed again so it stays valid XML.
  *
+ * @remarks Counts what the parser counts: it also reads items with a namespace prefix (`<atom:entry>`) and empty ones
+ * (`<item/>`).
  * @param xml - The feed's XML.
  * @param max - How many items to keep.
  * @returns The XML (cut after item `max` when there were more) and whether it was cut.
  */
 export function limitItems(xml: string, max: number): { xml: string; limited: boolean } {
-    const closingTag = /<\/(item|entry)\s*>/gi;
+    const itemEnd = /<\/([\w.-]+:)?(item|entry)\s*>|<([\w.-]+:)?(item|entry)(?:\s[^<>]*)?\/>/gi;
     let lastKeptItem: RegExpExecArray | null = null;
 
     for (let keptCount = 0; keptCount < max; keptCount++) {
-        lastKeptItem = closingTag.exec(xml);
+        lastKeptItem = itemEnd.exec(xml);
 
         if (!lastKeptItem)
             return { xml, limited: false };
     }
 
-    const keptXml = xml.slice(0, closingTag.lastIndex);
-    const hasMoreItems = /<(item|entry)[\s>]/i.test(xml.slice(closingTag.lastIndex));
+    const keptXml = xml.slice(0, itemEnd.lastIndex);
+    const hasMoreItems = /<(?:[\w.-]+:)?(?:item|entry)[\s/>]/i.test(xml.slice(itemEnd.lastIndex));
 
     if (!lastKeptItem || !hasMoreItems)
         return { xml, limited: false };
 
-    const isAtom = lastKeptItem[1]?.toLowerCase() === 'entry';
+    const prefix = lastKeptItem[1] ?? lastKeptItem[3] ?? '';
+    const isAtom = (lastKeptItem[2] ?? lastKeptItem[4])?.toLowerCase() === 'entry';
 
-    return { xml: `${keptXml}\n${closingRootTag(xml, isAtom)}\n`, limited: true };
+    return { xml: `${keptXml}\n${isAtom ? `</${prefix}feed>` : closingRssTag(xml)}\n`, limited: true };
 }
 
 /**
@@ -86,16 +89,12 @@ export function looksTruncated(xml: string): boolean {
 }
 
 /**
- * The tag that closes the document, to re-close it after {@link limitItems} cuts it.
+ * The tag that closes an RSS document, to re-close it after {@link limitItems} cuts it.
  *
  * @param xml - The feed's XML.
- * @param isAtom - Whether its items are Atom `<entry>` elements.
- * @returns `</feed>`, `</rdf:RDF>` or `</channel></rss>`.
+ * @returns `</rdf:RDF>` or `</channel></rss>`.
  */
-function closingRootTag(xml: string, isAtom: boolean): string {
-    if (isAtom)
-        return '</feed>';
-
+function closingRssTag(xml: string): string {
     if (isRdf(xml))
         return '</rdf:RDF>';
 
