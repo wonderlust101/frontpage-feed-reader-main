@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import type { GenericEndpointContext } from 'better-auth';
-import { APIError, getSessionFromCtx, isAPIError } from 'better-auth/api';
+import { APIError, isAPIError } from 'better-auth/api';
 import { eq } from 'drizzle-orm';
 import { logger } from '../../config/logger';
 import type { Database } from '../../db';
@@ -49,9 +49,11 @@ export async function isConfirmed(ctx: GenericEndpointContext, email: string): P
  */
 export async function endUnprovenAccess(database: Database, ctx: GenericEndpointContext, email: string): Promise<void> {
     const account = await ctx.context.internalAdapter.findUserByEmail(email);
-    const session = await getSessionFromCtx(ctx);
+    const token = await ctx.getSignedCookie(ctx.context.authCookies.sessionToken.name, ctx.context.secret);
+    // Not getSessionFromCtx: it answers null when the read fails, and the reader's own browser would count as another.
+    const session = token ? await ctx.context.internalAdapter.findSession(token) : null;
 
-    if (!account || session?.user.id === account.user.id)
+    if (!account || (session?.user.id === account.user.id && session.session.expiresAt > new Date()))
         return;
 
     await database.transaction(async (tx) => {

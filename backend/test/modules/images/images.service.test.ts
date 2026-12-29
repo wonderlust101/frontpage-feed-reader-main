@@ -7,6 +7,7 @@ import express from 'express';
 import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { env } from '../../../src/config/env';
+import type { Database } from '../../../src/db';
 import { imageSizes, imageThumbnails } from '../../../src/db/schema';
 import { prepareThumbnail } from '../../../src/lib/images/process';
 import { readFullImage, readThumbnail } from '../../../src/modules/images/images.service';
@@ -34,6 +35,14 @@ beforeAll(async () => {
 
     app.get('/hangs/{*path}', (req) => {
         hits.push(req.path);
+    });
+    app.get('/drops/{*path}', (req, res, next) => {
+        hits.push(req.path);
+
+        if (hits.length > 1)
+            next();
+        else
+            res.socket?.destroy();
     });
     app.get('/{*path}', (_req, res) => {
         res.type('png').send(png);
@@ -129,26 +138,47 @@ describe('a host that stops answering', () => {
         expect(new Set((await Promise.all(dead)).map((err) => err.code))).toEqual(new Set(['timeout']));
     }, 20_000);
 
-    test('isn’t asked for the same picture again for 5 minutes, then it is', async () => {
+    test('isn’t asked for the same picture again for half a minute, then it is', async () => {
         const url = `${server.url}/hangs/again.png`;
 
         expect((await httpErrorFrom(readFullImage(testDb.db, url, { still: false }))).code).toBe('timeout');
         expect((await httpErrorFrom(readFullImage(testDb.db, url, { still: false }))).code).toBe('image_not_found');
         expect(hits).toHaveLength(1);
 
-        setSystemTime(new Date(Date.now() + 6 * 60 * 1000));
+        setSystemTime(new Date(Date.now() + 31_000));
         expect((await httpErrorFrom(readFullImage(testDb.db, url, { still: false }))).code).toBe('timeout');
         expect(hits).toHaveLength(2);
     });
 });
 
 describe('readFullImage', () => {
+    // A dropped connection, on our side or theirs: Try Again must be able to work.
+    test('a picture whose connection dropped is asked for again at once', async () => {
+        const url = `${server.url}/drops/once.png`;
+
+        expect((await httpErrorFrom(readFullImage(testDb.db, url, { still: false }))).code).toBe('network');
+        expect((await sharp(await readFullImage(testDb.db, url, { still: false })).metadata()).width).toBe(800);
+    });
+
+    test('a picture never waits for the database to note its size', async () => {
+        const stuck = { insert: () => ({ values: () => ({ onConflictDoUpdate: () => new Promise(() => {}) }) }) } as unknown as Database;
+
+        expect((await sharp(await readFullImage(stuck, `${server.url}/fast.png`, { still: false })).metadata()).width).toBe(800);
+    });
+
     test.each([[false], [true]])('remembers the size the picture is sent in (still: %p)', async (still) => {
         const url = `${server.url}/wide-${still}.png`;
 
         await readFullImage(testDb.db, url, { still });
 
-        const rows = await testDb.db.select().from(imageSizes).where(eq(imageSizes.sourceHash, hashOf(url)));
+        const stored = () => testDb.db.select().from(imageSizes).where(eq(imageSizes.sourceHash, hashOf(url)));
+        let rows = await stored();
+
+        // Written after the picture is sent.
+        for (let i = 0; i < 100 && rows.length === 0; i++) {
+            await Bun.sleep(10);
+            rows = await stored();
+        }
 
         expect(rows).toEqual([{ sourceHash: hashOf(url), width: 800, height: 400 }]);
     });

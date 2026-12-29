@@ -78,6 +78,18 @@ describe('EndSession', () => {
         expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
     });
 
+    test.each([
+        ['without a session cookie', false],
+        ['on a second visit within seconds', true],
+    ])('%s nobody\'s page is remembered', async (_when, hasSessionCookie) => {
+        sessionStorage.setItem('frontpage-left-reader', 'ada');
+        sessionStorage.setItem('frontpage-signed-out-at', String(Date.now()));
+        visit('/category/design', hasSessionCookie);
+
+        await waitFor(() => expect(fullLoads).toHaveLength(1));
+        expect(sessionStorage.getItem('frontpage-left-reader')).toBeNull();
+    });
+
     // A link to /signed-out sent to someone never signed in: nothing to end, and no "Signed out" notice.
     test('without a session cookie: no sign-out, no flag, next loads', async () => {
         const signOut = spyOn(authClient, 'signOut');

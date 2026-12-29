@@ -29,8 +29,9 @@ const TOUCH_AFTER_MS = 24 * 60 * 60 * 1000;
 
 const MISSING_TTL_MS = 60 * 60 * 1000;
 
-// A host that didn't answer may be back soon, or the fault was ours.
-const UNREACHABLE_TTL_MS = 5 * 60 * 1000;
+// A host that didn't answer in time held a slot for 10 s, so the same picture waits a moment before it may again. Short, as
+// it may be back soon and a reader can press Try Again; one that refuses at once holds nothing up and isn't remembered.
+const SLOW_TTL_MS = 30 * 1000;
 
 const MISSING_MAX_ENTRIES = 1000;
 
@@ -126,7 +127,8 @@ export async function readThumbnail(db: Database, sourceUrl: string, options: Re
 export async function readFullImage(db: Database, sourceUrl: string, options: { still: boolean }): Promise<Buffer> {
     const image = await download(sourceUrl, hashSource(sourceUrl), options.still ? prepareStillImage : prepareFullImage);
 
-    await rememberImageSize(db, sourceUrl, image);
+    // Not waited for: the picture is here.
+    void rememberImageSize(db, sourceUrl, image);
 
     return image;
 }
@@ -166,8 +168,8 @@ async function download(sourceUrl: string, sourceHash: string, prepare: Prepare)
 
         if (GONE_STATUSES.has(upstreamStatus) || err.code === 'not_an_image' || err.code === 'too_large')
             rememberMissing(sourceHash, MISSING_TTL_MS);
-        else if (err.code === 'timeout' || err.code === 'network')
-            rememberMissing(sourceHash, UNREACHABLE_TTL_MS);
+        else if (err.code === 'timeout')
+            rememberMissing(sourceHash, SLOW_TTL_MS);
 
         // The source's own 4xx (but a 429) means the image is gone, not that our gateway failed.
         if (err.code === 'http_4xx' && upstreamStatus !== 429)

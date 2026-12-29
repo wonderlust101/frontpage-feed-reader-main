@@ -112,6 +112,7 @@ export function VerifyEmailForm() {
                 email={codeSentTo}
                 heading={codeHeading}
                 accountReady={signedIn && sentTo === null}
+                mayBeConfirmed={!wasSent}
                 doneHref={href}
                 onChangeEmail={changeEmail}
                 onNeedsPassword={(token) => setNeedsPassword({ email: codeSentTo, token })}

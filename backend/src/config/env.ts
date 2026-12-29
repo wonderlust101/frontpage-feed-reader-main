@@ -167,8 +167,8 @@ function wholeNumber(min: number, fallback: number, max = Number.MAX_SAFE_INTEGE
 }
 
 /**
- * The sites that may call the API, from a comma-separated list. A slash at the end is dropped: browsers send a site's
- * address without one, and it is compared letter for letter.
+ * The sites that may call the API, from a comma-separated list, in small letters and without a slash at the end: browsers
+ * send a site's address that way, and it is compared letter for letter.
  *
  * @param list - The list as written.
  * @param ctx - Where a wrong address is reported.
@@ -177,9 +177,9 @@ function wholeNumber(min: number, fallback: number, max = Number.MAX_SAFE_INTEGE
 function readOrigins(list: string, ctx: z.RefinementCtx): string[] {
     const addresses = list
         .split(',')
-        .map((address) => address.trim().replace(/\/$/, ''))
+        .map((address) => address.trim().replace(/\/$/, '').toLowerCase())
         .filter(Boolean);
-    const wrong = addresses.filter((address) => !/^https?:$/.test(URL.parse(address)?.protocol ?? '') || URL.parse(address)?.origin !== address.toLowerCase());
+    const wrong = addresses.filter((address) => !/^https?:$/.test(URL.parse(address)?.protocol ?? '') || URL.parse(address)?.origin !== address);
 
     if (wrong.length > 0)
         ctx.addIssue({ code: 'custom', message: `must be sites' addresses with no path, e.g. https://www.example.com (not ${wrong.join(', ')})` });

@@ -163,11 +163,13 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                 if (ctx.path === '/sign-up/email')
                     checkUser({ ...(ctx.body as UserFields) });
 
-                if (ctx.path === '/email-otp/request-email-change')
+                if (ctx.path === '/email-otp/request-email-change') {
                     await checkEmailChange(ctx);
+                    await limitCodes(ctx.body?.newEmail, secondsUntilNextCode);
+                }
 
                 if (ctx.path === '/email-otp/send-verification-otp')
-                    await limitCodes(ctx.body, secondsUntilNextCode);
+                    await limitCodes(ctx.body?.email, secondsUntilNextCode);
 
                 if (ctx.path === CONFIRM_EMAIL_PATH)
                     await checkConfirmation(ctx);
@@ -309,12 +311,11 @@ async function endReplacedSession(ctx: GenericEndpointContext): Promise<void> {
 /**
  * Limits the codes sent to one address, known or not, so the answer doesn't tell which addresses have an account.
  *
- * @param body - The request's body, unchecked: what isn't an address is left to the library to refuse.
+ * @param email - The address from the request's body, unchecked: what isn't one is left to the library to refuse.
  * @param secondsUntilNext - Counts the address ({@link createAddressLimit}).
  * @throws {APIError} TOO_MANY_REQUESTS (429) past the limit, with the wait in `X-Retry-After`, as the library's own.
  */
-async function limitCodes(body: unknown, secondsUntilNext: (email: string) => Promise<number>): Promise<void> {
-    const { email } = (body ?? {}) as { email?: unknown };
+async function limitCodes(email: unknown, secondsUntilNext: (email: string) => Promise<number>): Promise<void> {
     const waitSeconds = typeof email === 'string' ? await secondsUntilNext(email) : 0;
 
     if (waitSeconds > 0)

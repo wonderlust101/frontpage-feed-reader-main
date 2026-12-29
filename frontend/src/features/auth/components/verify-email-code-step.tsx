@@ -32,6 +32,8 @@ interface VerifyEmailCodeStepProps {
     // Memoized or a constant (useAuthHeading).
     heading: Heading;
     accountReady: boolean;
+    // Somebody typed the address signed out: it may be unknown, or confirmed already, and then no code is sent.
+    mayBeConfirmed: boolean;
     // Where a confirmed reader goes: the front page, the welcome or Settings (verify-email-form.tsx).
     doneHref: Route;
     onChangeEmail: () => void;
@@ -43,6 +45,8 @@ interface CodeStepNoticeProps {
     error: string | undefined;
     attempt: number;
     resentCount: number;
+    // An address that may be confirmed already, so a new code may not come.
+    doubtfulEmail: string | null;
     accountReady: boolean;
 }
 
@@ -55,7 +59,7 @@ interface ResendCodeProps {
 // The "new code sent" notice says "in a minute"; change the two together.
 const RESEND_COOLDOWN_SECONDS = 60;
 
-export function VerifyEmailCodeStep({ email, heading, accountReady, doneHref, onChangeEmail, onNeedsPassword }: VerifyEmailCodeStepProps) {
+export function VerifyEmailCodeStep({ email, heading, accountReady, mayBeConfirmed, doneHref, onChangeEmail, onNeedsPassword }: VerifyEmailCodeStepProps) {
     const descriptionId = useAuthDescriptionId();
     const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
     const [resending, setResending] = useState(false);
@@ -65,6 +69,8 @@ export function VerifyEmailCodeStep({ email, heading, accountReady, doneHref, on
     const [leaving, setLeaving] = useState(false);
     // What a used-up code was refused with (USED_UP_ERRORS).
     const [usedUp, setUsedUp] = useState<string | null>(null);
+    // The right code is called wrong once it has worked: the answer to that try can get lost on a weak connection.
+    const [wasCalledWrong, setWasCalledWrong] = useState(false);
 
     const {
         register,
@@ -117,6 +123,9 @@ export function VerifyEmailCodeStep({ email, heading, accountReady, doneHref, on
             if (failure.code && USED_UP_ERRORS.includes(failure.code))
                 setUsedUp(message);
 
+            if (failure.code === 'INVALID_OTP')
+                setWasCalledWrong(true);
+
             if (failure.code && CODE_ERRORS.includes(failure.code))
                 refuse(message);
             else
@@ -168,7 +177,13 @@ export function VerifyEmailCodeStep({ email, heading, accountReady, doneHref, on
 
     return (
         <form noValidate method="post" onSubmit={submit} className="flex flex-col gap-6">
-            <CodeStepNotice error={errors.root?.message} attempt={attempt + failedResends} resentCount={resentCount} accountReady={accountReady} />
+            <CodeStepNotice
+                error={errors.root?.message}
+                attempt={attempt + failedResends}
+                resentCount={resentCount}
+                doubtfulEmail={mayBeConfirmed || wasCalledWrong ? email : null}
+                accountReady={accountReady}
+            />
 
             <CodeField
                 id="code"
@@ -197,9 +212,17 @@ export function VerifyEmailCodeStep({ email, heading, accountReady, doneHref, on
 }
 
 // One message at a time: an error first, then a resent code, then the welcome straight after sign-up.
-function CodeStepNotice({ error, attempt, resentCount, accountReady }: CodeStepNoticeProps) {
+function CodeStepNotice({ error, attempt, resentCount, doubtfulEmail, accountReady }: CodeStepNoticeProps) {
     if (error)
         return <FormAlert lead="Couldn’t confirm your email." message={error} attempt={attempt} />;
+
+    if (resentCount > 0 && doubtfulEmail) {
+        return (
+            <FormNotice key={resentCount} icon="newsletter" lead="Check your inbox." takesFocus>
+                If {doubtfulEmail} still needs confirming, a new code is on its way. If it’s confirmed already, just sign in.
+            </FormNotice>
+        );
+    }
 
     if (resentCount > 0) {
         return (

@@ -362,6 +362,24 @@ describe('one session per browser', () => {
         expect(await browser.reader()).toBe('doubled@example.com');
     });
 
+    // The library answers "no session" for a read that failed, which here would look like another browser.
+    test('a session read that fails while confirming takes nobody\'s password', async () => {
+        const email = 'unlucky@example.com';
+        const browser = await signedUp(email);
+        const { internalAdapter } = await auth.$context;
+        const read = spyOn(internalAdapter, 'findSession').mockRejectedValue(new Error('connection lost'));
+
+        try {
+            // Thrown on, for the API's own error handler to log and answer 500.
+            await expect(browser.post('email-otp/verify-email', { email, otp: codeFor(email) })).rejects.toThrow('connection lost');
+        } finally {
+            read.mockRestore();
+        }
+
+        expect(await newBrowser().post('sign-in/email', { email, password: PASSWORD })).toBe(200);
+        expect(await browser.reader()).toBe(email);
+    });
+
     test('signing in again leaves one; signing in from another browser leaves both', async () => {
         const browser = await signedUp('again@example.com');
         const phone = newBrowser();

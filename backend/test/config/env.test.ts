@@ -143,6 +143,8 @@ describe('parseEnv in production', () => {
 
     test('a slash after the site\'s address is dropped: browsers send it without, and every call would be refused', () => {
         expect(parseEnv({ WEB_ORIGIN: 'https://www.example.com/, http://localhost:3000/' }).WEB_ORIGINS).toEqual(['https://www.example.com', 'http://localhost:3000']);
+        // Browsers send it in small letters.
+        expect(parseEnv({ WEB_ORIGIN: 'https://WWW.Example.com' }).WEB_ORIGINS).toEqual(['https://www.example.com']);
     });
 
     test.each(['www.example.com', 'https://www.example.com/app', 'https://www.example.com?x=1', 'ftp://example.com', '*'])('refuses %s as a site\'s address', (origin) => {

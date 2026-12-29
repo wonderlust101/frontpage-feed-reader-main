@@ -142,6 +142,18 @@ describe('confirming an email', () => {
         expect(await canSignIn(email, OLD_PASSWORD)).toBe(true);
     });
 
+    test('a new email from an account without a password says so, and where to get one', async () => {
+        const email = 'no-password-yet@example.com';
+
+        await signUpAs(email);
+
+        const { cookie } = await post('email-otp/verify-email', { email, otp: codeTo(email) });
+        const { user } = (await (await fetch(`${server.url}/api/auth/get-session`, { headers: { Cookie: cookie } })).json()) as { user: { id: string } };
+        const answer = await post(`email-otp/request-email-change?reader=${user.id}`, { newEmail: 'moved@example.com', password: OLD_PASSWORD }, cookie);
+
+        expect([answer.status, answer.body.code]).toEqual([400, 'CREDENTIAL_ACCOUNT_NOT_FOUND']);
+    });
+
     test('in another browser: whoever signed up is out, and the owner chooses the password', async () => {
         const email = 'other-browser@example.com';
         const stranger = await signUpAs(email);
@@ -544,6 +556,17 @@ describe('changing the email', () => {
     async function answerOf(res: Response) {
         return { status: res.status, code: ((await res.json()) as { code?: string }).code };
     }
+
+    test('one address gets 5 codes an hour, whichever accounts ask', async () => {
+        const newEmail = newAddress();
+        const statuses: number[] = [];
+
+        for (let i = 0; i < 6; i += 1)
+            statuses.push((await askForCode(await signUp(server.url), { newEmail, password: PASSWORD })).status);
+
+        expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
+        expect(emailsTo(newEmail)).toHaveLength(5);
+    });
 
     test('without the right password no code is sent', async () => {
         const reader = await signUp(server.url);

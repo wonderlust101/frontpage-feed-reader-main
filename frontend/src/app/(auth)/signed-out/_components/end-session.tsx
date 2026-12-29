@@ -65,12 +65,14 @@ export function EndSession({ hasSessionCookie }: { hasSessionCookie: boolean }) 
 
         // A link here sent to someone never signed in: nothing to end, and no notice to give.
         if (!hasSessionCookie) {
+            takeLeftReader();
             loadPage(next);
 
             return;
         }
 
         if (visitedJustNow()) {
+            takeLeftReader();
             loadPage(signInHref(next));
 
             return;
