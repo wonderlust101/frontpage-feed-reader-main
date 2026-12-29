@@ -3,10 +3,11 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import type { FeedRedirect } from '@frontpage/shared';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { applyPermanentRedirect } from '../../../src/modules/feeds/feeds.merge';
 import { feeds } from '../../../src/modules/feeds/feeds.schema';
-import { items } from '../../../src/modules/items/items.schema';
+import { itemReadStates, items } from '../../../src/modules/items/items.schema';
+import { listItems } from '../../../src/modules/items/items.service';
 import { subscriptions } from '../../../src/modules/subscriptions/subscriptions.schema';
 import { newFeed, newUser, uniqueSlug } from '../../helpers/factories';
 import { createTestDb } from '../../helpers/test-db';
@@ -39,6 +40,17 @@ async function urlOf(feedId: string) {
 }
 
 describe('applyPermanentRedirect', () => {
+    test('another port on the same host is another site, and so is another person\'s folder', async () => {
+        for (const [from, to] of [['https://shared.example:8443/feed', 'https://shared.example/feed'], ['https://shared.example/~ada/feed', 'https://shared.example/~bob/feed']] as const) {
+            const stored = await newFeed(testDb.db, { url: from });
+
+            await newFeed(testDb.db, { url: to });
+
+            expect(await redirectStored(stored, from, to)).toEqual({ url: from, movedFrom: null, mergedFeedId: null });
+            await testDb.db.execute(sql`truncate table feeds, users cascade`);
+        }
+    });
+
     test('a permanent redirect to another host leaves the stored feed where it is: no move, no merge', async () => {
         const attackerUrl = 'https://attacker.example/feed';
         const popularUrl = 'https://popular.example/feed';
@@ -91,5 +103,101 @@ describe('applyPermanentRedirect', () => {
 
         expect((await redirectStored(first, withWww, 'https://example.com/feed')).movedFrom).toBe(withWww);
         expect((await redirectStored(second, withoutWww, 'https://www.example.com/rss')).movedFrom).toBe(withoutWww);
+    });
+});
+
+describe('what a merge does to read articles', () => {
+    const FROM = 'http://blog.example/feed';
+    const INTO = 'https://blog.example/feed';
+    // Both copies hold the same articles; the kept one stored them a day later.
+    const EARLIER = new Date('2026-03-01T00:00:00Z');
+    const BETWEEN = new Date('2026-03-01T12:00:00Z');
+    const LATER = new Date('2026-03-02T00:00:00Z');
+    const AFTER = new Date('2026-03-03T00:00:00Z');
+
+    async function twoCopies(guids: string[]) {
+        const from = await newFeed(testDb.db, { url: FROM });
+        const into = await newFeed(testDb.db, { url: INTO });
+
+        for (const [feedId, firstSeenAt] of [[from, EARLIER], [into, LATER]] as const)
+            await testDb.db.insert(items).values(guids.map((guid) => ({ feedId, guid, title: guid, summary: '', contentHtml: '', hasFullContent: false, contentHash: 'h', firstSeenAt })));
+
+        return { from, into };
+    }
+
+    async function follower(feedId: string, readCutoff: Date | null, reader?: string) {
+        const userId = reader ?? (await newUser(testDb.db));
+
+        await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId, feedId, readCutoff });
+
+        return userId;
+    }
+
+    // Marks one article of a feed, as the reader would.
+    async function mark(userId: string, feedId: string, guid: string, isRead: boolean) {
+        const [item] = await testDb.db.select({ id: items.id }).from(items).where(and(eq(items.feedId, feedId), eq(items.guid, guid)));
+
+        await testDb.db.insert(itemReadStates).values({ userId, itemId: item!.id, isRead });
+    }
+
+    // Each article's title and whether the reader has read it, as every list shows it.
+    async function readsOf(userId: string) {
+        const page = await listItems(testDb.db, userId, { scope: { kind: 'all' }, unreadOnly: false, order: 'newest', limit: 50, cursor: null });
+
+        return Object.fromEntries(page.items.map((item) => [item.title, item.isRead]).sort());
+    }
+
+    test('articles read in the copy merged away stay read, unread ones stay unread, and marks win', async () => {
+        const { from } = await twoCopies(['a', 'b', 'c']);
+        // Read everything between the two copies' first fetches.
+        const caughtUp = await follower(from, BETWEEN);
+        const neverRead = await follower(from, null);
+
+        await mark(caughtUp, from, 'b', false);
+        await mark(neverRead, from, 'c', true);
+
+        const before = [await readsOf(caughtUp), await readsOf(neverRead)];
+
+        await redirectStored(from, FROM, INTO);
+
+        expect(before).toEqual([{ a: true, b: false, c: true }, { a: false, b: false, c: true }]);
+        expect([await readsOf(caughtUp), await readsOf(neverRead)]).toEqual(before);
+    });
+
+    test('the kept copy\'s own readers see no change, nor do those who follow both', async () => {
+        const { from, into } = await twoCopies(['a', 'b']);
+        const ofKept = await follower(into, BETWEEN);
+        const ofBoth = await follower(into, BETWEEN);
+
+        await follower(from, AFTER, ofBoth);
+
+        await redirectStored(from, FROM, INTO);
+
+        expect(await readsOf(ofKept)).toEqual({ a: false, b: false });
+        expect(await readsOf(ofBoth)).toEqual({ a: false, b: false });
+    });
+
+    test('an article the kept copy stored first doesn\'t turn read for somebody who hadn\'t read it', async () => {
+        const from = await newFeed(testDb.db, { url: FROM });
+        const into = await newFeed(testDb.db, { url: INTO });
+
+        await testDb.db.insert(items).values([
+            { feedId: from, guid: 'a', title: 'a', summary: '', contentHtml: '', hasFullContent: false, contentHash: 'h', firstSeenAt: LATER },
+            { feedId: into, guid: 'a', title: 'a', summary: '', contentHtml: '', hasFullContent: false, contentHash: 'h', firstSeenAt: EARLIER },
+        ]);
+
+        const reader = await follower(from, BETWEEN);
+
+        await redirectStored(from, FROM, INTO);
+        expect(await readsOf(reader)).toEqual({ a: false });
+    });
+
+    test('a merge that changes nobody\'s view writes no marks', async () => {
+        const { from } = await twoCopies(['a', 'b']);
+
+        await follower(from, AFTER);
+        await redirectStored(from, FROM, INTO);
+
+        expect(await testDb.db.$count(itemReadStates)).toBe(0);
     });
 });

@@ -4,7 +4,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { FeedCacheValidators, FeedErrorCode, NormalizedFeed, NormalizedItem } from '@frontpage/shared';
 import type { Database, Transaction } from '../../db';
 import { findRepeatedBlocks, parseFeedUrl, undescribedImageKeys } from '../../lib/feed';
-import { HttpError, TooManyRequestsError, UnprocessableEntityError } from '../../errors';
+import { HttpError, ServiceUnavailableError, TooManyRequestsError, UnprocessableEntityError } from '../../errors';
 import { isRefusedValue, retryOnClash } from '../../lib/error-code';
 import { items } from '../items/items.schema';
 import { nextFetchAt } from './feeds.backoff';
@@ -66,7 +66,8 @@ export async function ingestFeed(db: Database, url: string, options: IngestOptio
     const outcome = await fetchForIngest(db, feedUrl, stored, settings, options);
 
     try {
-        return await storeOutcome(db, feedUrl, stored, outcome, now);
+        // Another fetch can store the address this feed moved to first; tried again, the move merges into that one.
+        return await retryOnClash(() => storeOutcome(db, feedUrl, stored, outcome, now), 'feeds_url_unique');
     } catch (err) {
         // It fails the same way on every fetch, so the feed's readers are told, and it is fetched less often.
         if (stored && isRefusedValue(err))
@@ -177,7 +178,7 @@ async function recordFailure(db: Database, stored: StoredFeed, err: HttpError, {
  * @param stored - The feed as read before the fetch.
  * @param now - The time of the fetch.
  * @returns The feed's id.
- * @throws {Error} When a concurrent ingest renamed or merged the row away during the fetch.
+ * @throws {ServiceUnavailableError} `busy` (503) when a concurrent ingest renamed or merged the row away during the fetch.
  */
 async function recordNotModified(tx: Transaction, url: string, validators: FeedCacheValidators, stored: StoredFeed, now: Date): Promise<string> {
     const [row] = await tx
@@ -188,7 +189,7 @@ async function recordNotModified(tx: Transaction, url: string, validators: FeedC
 
     // A concurrent ingest can rename or merge the row away between the fetch and this transaction.
     if (!row)
-        throw new Error(`The feed at ${url} changed while it was being ingested`);
+        throw new ServiceUnavailableError('busy', 'The feed changed while it was being fetched');
 
     return row.id;
 }
@@ -245,7 +246,7 @@ async function upsertFeed(tx: Transaction, url: string, feed: NormalizedFeed, va
         .returning({ id: feeds.id });
 
     if (!row)
-        throw new Error(`Storing the feed at ${url} returned no row`);
+        throw new Error(`Storing a feed of ${new URL(url).hostname} returned no row`);
 
     return row.id;
 }

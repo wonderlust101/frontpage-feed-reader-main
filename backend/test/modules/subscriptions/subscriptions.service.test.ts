@@ -9,6 +9,7 @@ import { feeds, items, subscriptions } from '../../../src/db/schema';
 import { iconLink } from '../../../src/modules/images/images.links';
 import { hostLimiter } from '../../../src/modules/feeds/feeds.fetch';
 import { removeSubscriptions } from '../../../src/modules/subscriptions/subscriptions.batch';
+import * as feedsIngest from '../../../src/modules/feeds/feeds.ingest';
 import { listSubscriptions, retrySubscription, subscribe, updateSubscription } from '../../../src/modules/subscriptions/subscriptions.service';
 import { startFeedServer } from '../../helpers/feed-server';
 import { createTestDb } from '../../helpers/test-db';
@@ -531,6 +532,22 @@ describe('listSubscriptions', () => {
     });
 });
 
+describe('subscribing while the feed is merged away', () => {
+    test('is tried again, and follows the feed that is left', async () => {
+        const reader = await newUser(testDb.db);
+        const url = serveFeed('/merged-away.xml', 'Still here');
+        const realIngest = feedsIngest.ingestFeed;
+        // The first fetch's feed is gone by the time the subscription is written.
+        const ingest = spyOn(feedsIngest, 'ingestFeed').mockImplementationOnce(async (...args) => ({ ...(await realIngest(...args)), feedId: SAMPLE_UUID })).mockImplementation(realIngest);
+
+        try {
+            expect((await subscribe(testDb.db, reader, { url }, T1)).subscription.title).toBe('Still here');
+        } finally {
+            ingest.mockRestore();
+        }
+    });
+});
+
 describe('retrySubscription', () => {
     // Subscribes a new reader to a working feed at `path` at T1, then records a background failure on it (2 in a row,
     // next fetch an hour after T1), as the scheduler would. Returns the reader, the subscription and the feed's URL.
@@ -554,6 +571,27 @@ describe('retrySubscription', () => {
             .where(eq(feeds.url, url))
             .then(([row]) => row);
     }
+
+    test('a feed merged into another one the reader follows is answered with that one', async () => {
+        const { reader, subscription, url } = await failingSubscription('/old-home.xml');
+        const kept = await subscribe(testDb.db, reader, { url: serveFeed('/new-home.xml', 'New home') }, T1);
+
+        server.serve('/old-home.xml', null, { status: 301, headers: { Location: '/new-home.xml' } });
+
+        const retried = await retrySubscription(testDb.db, reader, subscription.id, after(MINUTE_MS));
+
+        expect(retried).toMatchObject({ id: kept.subscription.id, lastError: null });
+        expect(await feedRow(url)).toBeUndefined();
+    });
+
+    test('a feed merged into one the reader doesn\'t follow keeps its subscription', async () => {
+        const { reader, subscription } = await failingSubscription('/moving.xml');
+
+        await subscribe(testDb.db, await newUser(testDb.db), { url: serveFeed('/moved-here.xml', 'Moved here') }, T1);
+        server.serve('/moving.xml', null, { status: 301, headers: { Location: '/moved-here.xml' } });
+
+        expect(await retrySubscription(testDb.db, reader, subscription.id, after(MINUTE_MS))).toMatchObject({ id: subscription.id, title: 'Moved here', lastError: null });
+    });
 
     test('a healthy feed is returned as it is, without fetching it', async () => {
         const reader = await newUser(testDb.db);

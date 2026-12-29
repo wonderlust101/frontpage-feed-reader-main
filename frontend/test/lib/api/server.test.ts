@@ -49,7 +49,7 @@ describe('getSession', () => {
         expect(api.requests.map((request) => request.cookie)).toEqual([COOKIE, COOKIE]);
     });
 
-    test("leaves renewing the session to the browser, which is the only one that can keep the new cookie", async () => {
+    test('leaves renewing the session to the browser, which is the only one that can keep the new cookie', async () => {
         api.answer('GET', '/api/auth/get-session', { body: null });
 
         await getSession(COOKIE);

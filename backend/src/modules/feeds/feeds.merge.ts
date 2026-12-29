@@ -55,14 +55,20 @@ export async function applyPermanentRedirect(
 }
 
 /**
- * Whether two URLs are on the same site: the same hostname, ignoring a leading `www.`.
+ * Whether two URLs are on the same site: the same host and port, ignoring a leading `www.`, and on a host with a folder
+ * per person (`/~ada/`) the same person's.
  *
  * @param fromUrl - The URL the feed is stored under.
  * @param toUrl - Where it permanently redirected.
  * @returns True for http → https or `www.` added or removed; false for any other host.
  */
 function isSameSite(fromUrl: string, toUrl: string): boolean {
-    const siteOf = (url: string) => new URL(url).hostname.replace(/^www\./, '');
+    const siteOf = (url: string) => {
+        // `host` has the port only when it isn't the scheme's own, so http → https still matches.
+        const { host, pathname } = new URL(url);
+
+        return `${host.replace(/^www\./, '')}${pathname.match(/^\/~[^/]+/)?.[0] ?? ''}`;
+    };
 
     return siteOf(fromUrl) === siteOf(toUrl);
 }
@@ -72,7 +78,7 @@ function isSameSite(fromUrl: string, toUrl: string): boolean {
  * move over, then the old row is deleted.
  *
  * @remarks Where both feeds hold the same thing (an item guid, a subscription, a bookmark or a read state), `intoId`'s
- * copy wins.
+ * copy wins. No reader's articles change between read and unread.
  * @param tx - Transaction to run in.
  * @param fromId - The feed merged away.
  * @param intoId - The feed kept.
@@ -85,12 +91,24 @@ async function mergeFeeds(tx: Transaction, fromId: string, intoId: string) {
         .where(inArray(feeds.id, [fromId, intoId]))
         .orderBy(feeds.id)
         .for('update');
+    // Then the subscriptions, before any article: marking one read locks the same two in this order.
+    await tx
+        .select({ id: subscriptions.id })
+        .from(subscriptions)
+        .where(inArray(subscriptions.feedId, [fromId, intoId]))
+        .orderBy(subscriptions.feedId, subscriptions.id)
+        .for('update');
 
     // Each item of the old feed whose guid the kept feed also has, paired with the kept feed's copy.
     const duplicateItem = alias(items, 'duplicate_item');
     const keptItem = alias(items, 'kept_item');
     const duplicates = tx
-        .select({ fromItemId: sql<string>`${duplicateItem.id}`.as('from_item_id'), intoItemId: sql<string>`${keptItem.id}`.as('into_item_id') })
+        .select({
+            fromItemId: sql<string>`${duplicateItem.id}`.as('from_item_id'),
+            intoItemId: sql<string>`${keptItem.id}`.as('into_item_id'),
+            fromSeenAt: sql<Date>`${duplicateItem.firstSeenAt}`.as('from_seen_at'),
+            intoSeenAt: sql<Date>`${keptItem.firstSeenAt}`.as('into_seen_at'),
+        })
         .from(duplicateItem)
         .innerJoin(keptItem, and(eq(keptItem.feedId, intoId), eq(keptItem.guid, duplicateItem.guid)))
         .where(eq(duplicateItem.feedId, fromId))
@@ -116,16 +134,32 @@ async function mergeFeeds(tx: Transaction, fromId: string, intoId: string) {
         )
         .onConflictDoNothing();
 
-    // Bookmarks block deleting their item (RESTRICT), so the duplicates' bookmarks go first; read states cascade.
-    await tx.delete(bookmarks).where(inArray(bookmarks.itemId, duplicateItemIds));
-    await tx.delete(items).where(inArray(items.id, duplicateItemIds));
-    await tx.update(items).set({ feedId: intoId }).where(eq(items.feedId, fromId));
-
     const keptSubscription = alias(subscriptions, 'kept_subscription');
     const alsoFollowsKeptFeed = tx
         .select({ id: keptSubscription.id })
         .from(keptSubscription)
         .where(and(eq(keptSubscription.feedId, intoId), eq(keptSubscription.userId, subscriptions.userId)));
+
+    // An unmarked article is read when it was first seen before the reader's cutoff, and the kept copy was seen at another
+    // time. Whoever moves over gets a mark where that would change the answer.
+    const wasRead = sql<boolean>`(${subscriptions.readCutoff} is not null and ${duplicates.fromSeenAt} < ${subscriptions.readCutoff})`;
+    const wouldBeRead = sql<boolean>`(${subscriptions.readCutoff} is not null and ${duplicates.intoSeenAt} < ${subscriptions.readCutoff})`;
+
+    await tx
+        .insert(itemReadStates)
+        .select(
+            tx
+                .select({ userId: subscriptions.userId, itemId: duplicates.intoItemId, isRead: wasRead.as('was_read') })
+                .from(subscriptions)
+                .innerJoin(duplicates, sql`true`)
+                .where(and(eq(subscriptions.feedId, fromId), notExists(alsoFollowsKeptFeed), sql`${wasRead} <> ${wouldBeRead}`)),
+        )
+        .onConflictDoNothing();
+
+    // Bookmarks block deleting their item (RESTRICT), so the duplicates' bookmarks go first; read states cascade.
+    await tx.delete(bookmarks).where(inArray(bookmarks.itemId, duplicateItemIds));
+    await tx.delete(items).where(inArray(items.id, duplicateItemIds));
+    await tx.update(items).set({ feedId: intoId }).where(eq(items.feedId, fromId));
 
     await tx.delete(subscriptions).where(and(eq(subscriptions.feedId, fromId), exists(alsoFollowsKeptFeed)));
     await tx.update(subscriptions).set({ feedId: intoId }).where(eq(subscriptions.feedId, fromId));

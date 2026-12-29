@@ -11,6 +11,7 @@ import { ingestFeed } from '../../../src/modules/feeds/feeds.ingest';
 import { markAllRead } from '../../../src/modules/items/items.read-state';
 import { getItem } from '../../../src/modules/items/items.service';
 import * as feedsFetch from '../../../src/modules/feeds/feeds.fetch';
+import * as feedsMerge from '../../../src/modules/feeds/feeds.merge';
 import * as shortIds from '../../../src/lib/short-id';
 import { ETAG, LAST_MODIFIED, startFeedServer } from '../../helpers/feed-server';
 import { readFixture } from '../../helpers/fixtures';
@@ -442,7 +443,9 @@ describe('304 Not Modified', () => {
 
         expect(fetchUpstream).toHaveBeenCalled();
         expect(err).not.toBeInstanceOf(TypeError);
-        expect((err as Error).message).toBe(`The feed at ${url} changed while it was being ingested`);
+        // Trying again works, and the address, which can hold a private token, isn't in what gets logged.
+        expect(err).toMatchObject({ status: 503, code: 'busy', retryable: true });
+        expect((err as Error).message).not.toContain('/cached.xml');
     });
 
     test('a 304 for a URL with no stored feed is a bad gateway, and nothing is stored', async () => {
@@ -787,6 +790,17 @@ describe('redirects', () => {
 
         expect(result).toMatchObject({ feedId: target.feedId, inserted: 0, movedFrom: null });
         expect(await testDb.db.select({ id: feeds.id }).from(feeds)).toEqual([{ id: target.feedId }]);
+    });
+
+    test('when another fetch stores the new address first, the move is tried again and merges into that one', async () => {
+        const realMove = feedsMerge.applyPermanentRedirect;
+        const move = spyOn(feedsMerge, 'applyPermanentRedirect').mockImplementationOnce(async () => {
+            throw Object.assign(new Error('duplicate key'), { constraint: 'feeds_url_unique' });
+        }).mockImplementation(realMove);
+        const { feedId } = await ingestFeed(testDb.db, `${server.url}/feed.xml`, { now: T1 });
+
+        expect(move).toHaveBeenCalledTimes(2);
+        expect((await itemsOf(feedId)).size).toBeGreaterThan(0);
     });
 
     test('a permanent redirect onto a stored feed merges the old feed into it', async () => {

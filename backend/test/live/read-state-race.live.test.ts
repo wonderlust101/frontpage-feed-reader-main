@@ -10,13 +10,15 @@ import { Pool } from 'pg';
 import type { Database } from '../../src/db';
 import * as schema from '../../src/db/schema';
 import { categories, feeds, items, starterFeeds, subscriptions, users } from '../../src/db/schema';
+import { ConflictError } from '../../src/errors';
 import { hasCode } from '../../src/lib/error-code';
 import { takeLibraryLock } from '../../src/modules/categories/categories.queries';
-import { deleteCategories, restoreCategories } from '../../src/modules/categories/categories.service';
+import { createCategory, deleteCategories, reorderCategories, restoreCategories } from '../../src/modules/categories/categories.service';
 import { setItemsRead } from '../../src/modules/items/items.read-state';
 import { getItem } from '../../src/modules/items/items.service';
 import { moveSubscriptions, removeSubscriptions } from '../../src/modules/subscriptions/subscriptions.batch';
 import { followCatalogueFeeds } from '../../src/modules/subscriptions/subscriptions.catalogue';
+import { updateSubscription } from '../../src/modules/subscriptions/subscriptions.service';
 import { httpErrorFrom } from '../helpers/errors';
 import { newCategory, newFeed, newUser, uniqueSlug } from '../helpers/factories';
 
@@ -93,6 +95,53 @@ describe.skipIf(!process.env.LIVE_FEEDS)('live: two tabs on real Postgres', () =
             expect(stored).toEqual([{ categoryId: null }, { categoryId: null }]);
         });
     });
+
+    test.skipIf(!DATABASE_URL)('filing one feed waits for its category\'s delete before locking the feed, so they can\'t deadlock; then 404', async () => {
+        await withReaderCategoryAndFeeds(async (db, reader, categoryId, subscriptionIds) => {
+            const deleting = await pool.connect();
+            let filing: Promise<unknown> | undefined;
+
+            try {
+                await deleting.query('begin');
+                await deleting.query('select id from categories where id = $1 for update', [categoryId]);
+
+                filing = updateSubscription(db, reader, subscriptionIds[0]!, { categoryId });
+
+                expect(await isBlockedOnLock(pool, filing)).toBe(true);
+                expect(await canLockAtOnce(pool, subscriptionIds)).toBe(true);
+
+                await deleting.query('delete from categories where id = $1', [categoryId]);
+            } finally {
+                await deleting.query('commit');
+                deleting.release();
+            }
+
+            expect(await httpErrorFrom(filing!)).toMatchObject({ status: 404, code: 'category_not_found' });
+        });
+    });
+
+    test.skipIf(!DATABASE_URL)('undoing category deletes while another tab reorders never deadlocks', async () => {
+        const db = drizzle({ client: pool, schema });
+        const reader = await newUser(db);
+
+        try {
+            for (let i = 0; i < 20; i++)
+                await createCategory(db, reader, { name: `Category ${i}`, color: null });
+
+            for (let round = 0; round < 30; round++) {
+                const own = await db.select({ id: categories.id }).from(categories).where(eq(categories.userId, reader)).orderBy(categories.position);
+                const ids = own.map((row) => row.id);
+                const { undo } = await deleteCategories(db, reader, ids.slice(0, 5));
+                const results = await Promise.allSettled([restoreCategories(db, reader, undo!), reorderCategories(db, reader, ids.slice(5).reverse())]);
+
+                // The reorder may find a category back and answer 409; a deadlock would be a Postgres error.
+                expect(results[0].status).toBe('fulfilled');
+                expect(results[1].status === 'fulfilled' || results[1].reason instanceof ConflictError).toBe(true);
+            }
+        } finally {
+            await db.delete(users).where(eq(users.id, reader));
+        }
+    }, 30_000);
 
     test.skipIf(!DATABASE_URL)('a follow waits for the category another tab is adding, then puts the feed in that one', async () => {
         await withReaderAndCatalogue(async (db, reader, feedIds) => {

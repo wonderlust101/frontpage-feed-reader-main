@@ -342,6 +342,8 @@ export async function restoreCategories(db: Database, userId: string, { deleted 
 
         // Then the library lock: a catalogue follow adds the same names in another order, and each would wait for the other.
         await takeLibraryLock(tx, userId);
+        // Every category in id order, as every write locks them: each one put back pushes the ones after it down.
+        await tx.select({ id: categories.id }).from(categories).where(eq(categories.userId, userId)).orderBy(categories.id).for('update');
 
         // Highest position first. Each one pushes the categories at or after its place down one, so restoring B before D
         // in A B C D would push D under C (A B D C). Equal positions (two deletes with a reorder between) go most recent

@@ -109,6 +109,13 @@ export function useRetryFeed(subscriptionId: string, report?: (outcome: RetryOut
 
         const { data, failure } = await send<SubscriptionResponse>('POST', `/api/subscriptions/${subscriptionId}/retry`, undefined, { timeoutMs: RETRY_TIMEOUT_MS });
 
+        // The feed moved to one the reader also follows, and this subscription with it.
+        if (data && data.subscription.id !== subscriptionId) {
+            setState(IDLE);
+
+            return gone();
+        }
+
         if (data) {
             // The card's words change with the answer, not before it.
             if (data.subscription.lastError !== null)

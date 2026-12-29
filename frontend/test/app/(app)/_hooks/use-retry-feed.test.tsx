@@ -351,6 +351,17 @@ describe('useRetryFeed when it fails', () => {
         expect(screen.queryByRole('region')).toBeNull();
     });
 
+    test('a feed merged into another one leaves the page: the list is read again, and no card says "back"', async () => {
+        api.answer('POST', RETRY_PATH, { body: { subscription: OTHER } });
+        api.answer('GET', '/api/subscriptions', { body: { subscriptions: [OTHER] } });
+        renderBox();
+        await pressRetry();
+
+        await waitFor(() => expect(refreshes.count).toBe(1));
+        expect(control?.state).toEqual({ kind: 'idle' });
+        expect(client?.getQueryData(subscriptionsQuery.queryKey)?.subscriptions).toEqual([OTHER]);
+    });
+
     test('any other failure shows "Couldn\'t retry", whose Try again retries', async () => {
         api.answer('POST', RETRY_PATH, { status: 500, body: { error: { code: 'internal', message: 'Oops', retryable: true } } }, { body: { subscription: { ...FAILING, lastError: null } } });
         renderBox();

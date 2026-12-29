@@ -6,7 +6,7 @@ import { parseFeedUrl } from '../../lib/feed';
 import { ConflictError, HttpError, NotFoundError, TooManyRequestsError, WebPageError } from '../../errors';
 import { isConstraintViolation, retryOnClash } from '../../lib/error-code';
 import { pickFreeSlug } from '../../lib/slug';
-import { assertOwnCategory } from '../categories/categories.queries';
+import { assertOwnCategory, lockOwnCategory } from '../categories/categories.queries';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
 import { iconLink } from '../images/images.links';
 import { ingestFeed } from '../feeds/feeds.ingest';
@@ -64,6 +64,8 @@ export const SLUG_UNIQUE_INDEX = 'subscriptions_user_id_slug_unique';
 
 const CATEGORY_FOREIGN_KEY = 'subscriptions_category_id_categories_id_fk';
 
+const FEED_FOREIGN_KEY = 'subscriptions_feed_id_feeds_id_fk';
+
 const DISPLAY_TITLE_ORDER = sql`lower(coalesce(${subscriptions.customTitle}, ${feeds.title}))`;
 
 /**
@@ -101,6 +103,23 @@ export async function listSubscriptions(db: Database, userId: string, now = new 
  * `subscription_limit_reached` (409).
  */
 export async function subscribe(db: Database, userId: string, input: SubscribeRequest, now = new Date(), signal?: AbortSignal): Promise<SubscribeResponse> {
+    // The feed can be merged into another one between its fetch and the subscription; the next try finds that one.
+    return retryOnClash(() => subscribeOnce(db, userId, input, now, signal), FEED_FOREIGN_KEY);
+}
+
+/**
+ * One try at {@link subscribe}.
+ *
+ * @param db - Database to write.
+ * @param userId - The signed-in reader.
+ * @param input - The URL, and the category to file it in.
+ * @param now - The time of the subscribe.
+ * @param signal - Aborts the fetches.
+ * @returns What {@link subscribe} returns.
+ * @throws {HttpError} What {@link subscribe} throws.
+ * @throws {Error} A foreign key error when the feed was deleted before the subscription was written.
+ */
+async function subscribeOnce(db: Database, userId: string, input: SubscribeRequest, now: Date, signal: AbortSignal | undefined): Promise<SubscribeResponse> {
     const url = parseFeedUrl(input.url).href;
     const categoryId = input.categoryId ?? null;
 
@@ -285,7 +304,8 @@ async function storedOrIngestedFeedId(
  * @param userId - The signed-in reader.
  * @param id - The subscription's id.
  * @param now - The time of the retry.
- * @returns The subscription after the fetch; a feed that still fails is answered with its new error, not thrown.
+ * @returns The subscription after the fetch; a feed that still fails is answered with its new error, not thrown. When the
+ * feed turned out to be another one the reader follows, that one's.
  * @throws {NotFoundError} `subscription_not_found` (404) when the subscription isn't the reader's.
  * @throws {TooManyRequestsError} `rate_limited` (429) when the feed's host is busy.
  */
@@ -295,15 +315,21 @@ export async function retrySubscription(db: Database, userId: string, id: string
     if (!subscription.lastError)
         return subscription;
 
+    let keptId = id;
+
     try {
-        await ingestFeed(db, subscription.url, { now, manual: true });
+        const { feedId, mergedFeedId } = await ingestFeed(db, subscription.url, { now, manual: true });
+
+        // Its address moved to a feed the reader may follow already; then this subscription is gone, and that one is left.
+        if (mergedFeedId)
+            keptId = (await findSubscriptionId(db, userId, feedId)) ?? id;
     } catch (err) {
         // ingestFeed has already stored the feed's own failure; a busy host (stored nothing) and bugs still reach the reader.
         if (!(err instanceof HttpError) || err instanceof TooManyRequestsError)
             throw err;
     }
 
-    return findSubscription(db, userId, id, now);
+    return findSubscription(db, userId, keptId, now);
 }
 
 /**
@@ -324,25 +350,46 @@ export async function updateSubscription(
     changes: UpdateSubscriptionRequest,
     now = new Date(),
 ): Promise<SubscriptionDetail> {
-    if (changes.categoryId)
-        await assertOwnCategory(db, userId, changes.categoryId);
+    const { categoryId } = changes;
 
-    const updated = await retryOnClash(async () => {
-        // The slug follows the title the reader sees: a new custom title, or the feed's own once it's cleared.
-        const slug = changes.customTitle === undefined ? undefined : await slugForTitle(db, userId, id, changes.customTitle);
-        const [row] = await db
-            .update(subscriptions)
-            .set({ ...changes, ...(slug && { slug }) })
-            .where(and(eq(subscriptions.id, id), eq(subscriptions.userId, userId)))
-            .returning({ id: subscriptions.id });
+    const updated = await retryOnClash(
+        () =>
+            categoryId
+                ? db.transaction(async (tx) => {
+                        // The category before the feed, as deleting it locks them: the other way round, each would wait for the other.
+                        await lockOwnCategory(tx, userId, categoryId);
 
-        return row;
-    }, SLUG_UNIQUE_INDEX).catch(rethrowCategoryGone);
+                        return applyChanges(tx, userId, id, changes);
+                    })
+                : applyChanges(db, userId, id, changes),
+        SLUG_UNIQUE_INDEX,
+    );
 
     if (!updated)
         throw subscriptionNotFoundError();
 
     return findSubscription(db, userId, updated.id, now);
+}
+
+/**
+ * Writes the changes of {@link updateSubscription} to the reader's subscription.
+ *
+ * @param db - Database, or the transaction that holds the category.
+ * @param userId - The signed-in reader.
+ * @param id - The subscription's id.
+ * @param changes - The changes.
+ * @returns The subscription's id, or undefined when it isn't the reader's.
+ */
+async function applyChanges(db: Database | Transaction, userId: string, id: string, changes: UpdateSubscriptionRequest): Promise<{ id: string } | undefined> {
+    // The slug follows the title the reader sees: a new custom title, or the feed's own once it's cleared.
+    const slug = changes.customTitle === undefined ? undefined : await slugForTitle(db, userId, id, changes.customTitle);
+    const [row] = await db
+        .update(subscriptions)
+        .set({ ...changes, ...(slug && { slug }) })
+        .where(and(eq(subscriptions.id, id), eq(subscriptions.userId, userId)))
+        .returning({ id: subscriptions.id });
+
+    return row;
 }
 
 /**
@@ -354,7 +401,7 @@ export async function updateSubscription(
  * @param customTitle - The new custom title, or null when it's cleared.
  * @returns The slug.
  */
-async function slugForTitle(db: Database, userId: string, id: string, customTitle: string | null): Promise<string> {
+async function slugForTitle(db: Database | Transaction, userId: string, id: string, customTitle: string | null): Promise<string> {
     const [own] = customTitle === null
         ? await db
                 .select({ title: feeds.title })
