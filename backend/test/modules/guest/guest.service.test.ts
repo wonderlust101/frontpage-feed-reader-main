@@ -250,7 +250,8 @@ describe('countGuestItems', () => {
         const stray = await newFeed(countsDb.db);
 
         await countsDb.db.insert(starterFeeds).values({ feedId: stray, categoryId: 'dropped', title: 'Stray', position: 0 });
-        await newGuestItem(countsDb.db, stray, COUNTS_NOW, 1);
+
+        const strayItem = await newGuestItem(countsDb.db, stray, COUNTS_NOW, 1);
 
         try {
             const result = await counts(since(3));
@@ -258,6 +259,9 @@ describe('countGuestItems', () => {
             expect(result.total).toEqual({ items: 3, unread: 1 });
             expect(result.feeds.map((feed) => feed.feedId)).not.toContain(stray);
             expect(result.categories.map((category) => category.categoryId)).not.toContain('dropped');
+            expect((await listGuestItems(countsDb.db, parseGuestListQuery({ limit: '100' }), COUNTS_NOW)).items.map((item) => item.feed.id)).not.toContain(stray);
+            expect(await httpErrorFrom(listGuestItems(countsDb.db, parseGuestListQuery({ feed: stray }), COUNTS_NOW))).toMatchObject({ status: 404, code: 'feed_not_found' });
+            expect(await httpErrorFrom(getGuestItem(countsDb.db, { id: strayItem }, { kind: 'all' }, COUNTS_NOW))).toMatchObject({ status: 404, code: 'item_not_found' });
         } finally {
             await countsDb.db.delete(starterFeeds).where(sql`${starterFeeds.feedId} = ${stray}`);
         }

@@ -1,5 +1,13 @@
 import { UnprocessableEntityError, WebPageError } from '../../errors';
+import { parseFeedDate } from './dates';
 import { findBodyFeedLinks, findFeedLink } from './discover';
+
+interface ItemEnd {
+    /** Where the text after the item starts. */
+    index: number;
+    prefix: string;
+    name: string;
+}
 
 // How far into the document to look for the root element; it's always near the top.
 const HEAD_CHARS = 4096;
@@ -10,36 +18,29 @@ const HTML_SNIFF_CHARS = 2048;
 const TAIL_CHARS = 4096;
 
 /**
- * Keeps only the first `max` items, by a text scan before parsing, because the parser slows down badly on huge feeds.
- * The document is closed again so it stays valid XML.
+ * Keeps only `max` items, by a text scan before parsing, because the parser slows down badly on huge feeds: the first
+ * ones, or the last ones of a feed that lists its oldest first. The document stays valid XML.
  *
  * @remarks Counts what the parser counts: it also reads items with a namespace prefix (`<atom:entry>`) and empty ones
  * (`<item/>`).
  * @param xml - The feed's XML.
  * @param max - How many items to keep.
- * @returns The XML (cut after item `max` when there were more) and whether it was cut.
+ * @returns The XML (without the other items when there were more) and whether it was cut.
  */
 export function limitItems(xml: string, max: number): { xml: string; limited: boolean } {
-    const itemEnd = /<\/([\w.-]+:)?(item|entry)\s*>|<([\w.-]+:)?(item|entry)(?:\s[^<>]*)?\/>/gi;
-    let lastKeptItem: RegExpExecArray | null = null;
+    const { start, ends } = findItems(xml);
+    const lastKept = ends[max - 1];
+    const hasMoreItems = lastKept && /<(?:[\w.-]+:)?(?:item|entry)[\s/>]/i.test(xml.slice(lastKept.index));
 
-    for (let keptCount = 0; keptCount < max; keptCount++) {
-        lastKeptItem = itemEnd.exec(xml);
-
-        if (!lastKeptItem)
-            return { xml, limited: false };
-    }
-
-    const keptXml = xml.slice(0, itemEnd.lastIndex);
-    const hasMoreItems = /<(?:[\w.-]+:)?(?:item|entry)[\s/>]/i.test(xml.slice(itemEnd.lastIndex));
-
-    if (!lastKeptItem || !hasMoreItems)
+    if (!lastKept || !hasMoreItems)
         return { xml, limited: false };
 
-    const prefix = lastKeptItem[1] ?? lastKeptItem[3] ?? '';
-    const isAtom = (lastKeptItem[2] ?? lastKeptItem[4])?.toLowerCase() === 'entry';
+    if (ends.length > max && isOldestFirst(xml, start, ends))
+        return { xml: xml.slice(0, start) + xml.slice(ends[ends.length - max - 1]!.index), limited: true };
 
-    return { xml: `${keptXml}\n${isAtom ? `</${prefix}feed>` : closingRssTag(xml)}\n`, limited: true };
+    const closing = lastKept.name === 'entry' ? `</${lastKept.prefix}feed>` : closingRssTag(xml);
+
+    return { xml: `${xml.slice(0, lastKept.index)}\n${closing}\n`, limited: true };
 }
 
 /**
@@ -86,6 +87,62 @@ export function looksTruncated(xml: string): boolean {
         .toLowerCase();
 
     return !/<\/(rss|feed|rdf:rdf)>\s*$/.test(tail);
+}
+
+/**
+ * Where the document's items are.
+ *
+ * @param xml - The feed's XML.
+ * @returns Where the first item starts, and for each item where it ends, its prefix (`atom:`) and its name.
+ */
+function findItems(xml: string): { start: number; ends: ItemEnd[] } {
+    const tag = /<!\[CDATA\[|<(\/?)([\w.-]+:)?(item|entry)(?:\s[^<>]*)?\/?>/gi;
+    const ends: ItemEnd[] = [];
+    let start = -1;
+
+    for (let match = tag.exec(xml); match; match = tag.exec(xml)) {
+        const [text, slash, prefix = '', name] = match;
+
+        // Text, not markup: an article about RSS can hold "</item>".
+        if (!name) {
+            const textEnd = xml.indexOf(']]>', tag.lastIndex);
+
+            if (textEnd === -1)
+                break;
+
+            tag.lastIndex = textEnd;
+            continue;
+        }
+
+        if (start === -1)
+            start = match.index;
+
+        if (slash || text.endsWith('/>'))
+            ends.push({ index: tag.lastIndex, prefix, name: name.toLowerCase() });
+    }
+
+    return { start, ends };
+}
+
+/**
+ * Whether a feed lists its oldest item first, by the dates of its first, middle and last items. The middle one keeps
+ * an old item pinned to the top from turning a feed around.
+ *
+ * @param xml - The feed's XML.
+ * @param start - Where its first item starts.
+ * @param ends - Where each item ends.
+ * @returns True when all three have a date and each is later than the one before.
+ */
+function isOldestFirst(xml: string, start: number, ends: ItemEnd[]): boolean {
+    const dateOf = (item: number) => {
+        const text = xml.slice(ends[item - 1]?.index ?? start, ends[item]!.index);
+
+        return parseFeedDate(/<(?:[\w.-]+:)?(?:pubDate|published|updated|date)(?:\s[^<>]*)?>(?:<!\[CDATA\[)?([^<\]]+)/i.exec(text)?.[1]);
+    };
+    const [first, middle, last] = [0, Math.floor(ends.length / 2), ends.length - 1].map(dateOf);
+
+    // ISO dates, so they compare as text.
+    return !!first && !!middle && !!last && first < middle && middle < last;
 }
 
 /**

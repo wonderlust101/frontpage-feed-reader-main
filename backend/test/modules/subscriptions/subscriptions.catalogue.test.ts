@@ -92,8 +92,23 @@ describe('followCatalogueFeeds', () => {
 
         expect(science).toMatchObject({ name: 'Science', color: 'aqua' });
         expect(newCategoryIds).toEqual([science!.id]);
-        expect(followed).toMatchObject([{ feedId, categoryId: science!.id, customTitle: expect.any(String), pinPosition: null, layout: null }]);
+        expect(followed).toMatchObject([{ feedId, categoryId: science!.id, customTitle: null, pinPosition: null, layout: null }]);
         expect(await unreadTitles(reader, feedId!)).toEqual(Array.from({ length: 10 }, (_, index) => `Article ${index + 1}`));
+    });
+
+    test("the catalogue's title is stored only when the feed calls itself something else", async () => {
+        const reader = await newUser(testDb.db);
+        const [same, other] = await feedsOf('science', 2);
+
+        await testDb.db.update(feeds).set({ title: 'Its own name' }).where(eq(feeds.id, other!));
+
+        const { subscriptions: followed } = await followCatalogueFeeds(testDb.db, reader, { feedIds: [same!, other!] });
+        const { feeds: entries } = CATALOGUE.find((category) => category.id === 'science')!;
+
+        expect(followed.map(({ title, customTitle }) => [title, customTitle])).toEqual([
+            [entries[0]!.title, null],
+            [entries[1]!.title, entries[1]!.title],
+        ]);
     });
 
     test('two feeds: 3 unread each, however many articles they have', async () => {

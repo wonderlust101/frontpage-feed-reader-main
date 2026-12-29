@@ -43,10 +43,10 @@ export async function lockOwnCategory(tx: Transaction, userId: string, categoryI
 }
 
 /**
- * Takes the reader's library lock, held until the transaction ends: writes that may add several categories (a catalogue
- * follow, undoing a category delete) take turns. An advisory lock, because a category being added has no row to lock.
+ * Takes the reader's library lock, held until the transaction ends: writes that add categories (creating one, a
+ * catalogue follow, undoing a category delete) take turns. An advisory lock, because a category being added has no row to lock.
  *
- * @remarks Goes after the pin lock and before any row. Creating or renaming one category doesn't take it.
+ * @remarks Goes after the pin lock and before any row. Renaming a category doesn't take it.
  * @param tx - Transaction to hold it in.
  * @param userId - The signed-in reader.
  */

@@ -33,8 +33,9 @@ const GUESS_BUDGET_MS = 10_000;
 const MIN_GUESS_MS = Math.min(1_000, GUESS_TIMEOUT_MS);
 
 // The answers that mean "no feed at this address", so the next one is tried. A body link can point at another host, so
-// an address we may not or can't reach counts too, and the budget bounds the time slow ones take.
-const NOT_HERE: ReadonlySet<string> = new Set(['http_4xx', 'not_a_feed', 'parse_error', 'invalid_url', 'blocked_url', 'network', 'timeout']);
+// an address we may not or can't reach counts too, and the budget bounds the time slow ones take. So does one that
+// breaks: the reader never typed it, and its error would hide the feed at the next.
+const NOT_HERE: ReadonlySet<string> = new Set(['http_4xx', 'http_5xx', 'not_a_feed', 'parse_error', 'too_large', 'invalid_url', 'blocked_url', 'network', 'timeout']);
 
 const SUBSCRIPTION_COLUMNS = {
     id: subscriptions.id,

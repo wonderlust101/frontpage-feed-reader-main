@@ -20,7 +20,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Failed checks in a row that make a catalogue feed failing; no time limit, unlike a reader's "needs attention". */
 export const FAILING_AFTER = 5;
+
 const CATALOGUE_CATEGORY_IDS = CATALOGUE.map((category) => category.id);
+
+// Not a row left in a category the catalogue dropped: those stay until the next `seed:guest --apply`.
+const IN_CATALOGUE = inArray(starterFeeds.categoryId, CATALOGUE_CATEGORY_IDS);
+
 // The catalogue's site URLs by feed URL (how the catalogue sync matches feeds), for feeds not refreshed yet.
 const CATALOGUE_SITE_URLS = new Map(CATALOGUE.flatMap((category) => category.feeds.map((feed) => [feed.feedUrl, feed.siteUrl] as const)));
 // By title, not URL: a feed that permanently redirects moves to a new URL, and its starter row keeps the title.
@@ -83,7 +88,7 @@ export async function getGuestItem(db: Database, ref: ItemRef, scope: GuestScope
         .from(items)
         .innerJoin(starterFeeds, eq(starterFeeds.feedId, items.feedId))
         .innerJoin(feeds, eq(feeds.id, items.feedId))
-        .where(and(itemMatch(ref), sql`${items.sortAt} >= ${since.toISOString()}::timestamptz`));
+        .where(and(itemMatch(ref), IN_CATALOGUE, sql`${items.sortAt} >= ${since.toISOString()}::timestamptz`));
     const row = found && withFeedSlug(found);
 
     if (!row)
@@ -113,7 +118,7 @@ export async function getGuestItem(db: Database, ref: ItemRef, scope: GuestScope
  * @throws {NotFoundError} `feed_not_found` (404) when it isn't.
  */
 async function assertCatalogueFeed(db: Database, feedId: string) {
-    const [starter] = await db.select({ feedId: starterFeeds.feedId }).from(starterFeeds).where(eq(starterFeeds.feedId, feedId));
+    const [starter] = await db.select({ feedId: starterFeeds.feedId }).from(starterFeeds).where(and(eq(starterFeeds.feedId, feedId), IN_CATALOGUE));
 
     if (!starter)
         throw new NotFoundError('feed_not_found', 'Feed not found');
@@ -187,7 +192,7 @@ async function selectGuestPage(db: Database, query: GuestListQuery, since: Date)
         .from(starterFeeds)
         .innerJoin(feeds, eq(feeds.id, starterFeeds.feedId))
         .crossJoinLateral(feedItems)
-        .where(guestScopeCondition(query.scope))
+        .where(and(IN_CATALOGUE, guestScopeCondition(query.scope)))
         .orderBy(direction(feedItems.sortAt), direction(feedItems.id))
         .limit(pageSize);
 
@@ -225,8 +230,7 @@ export async function countGuestItems(db: Database, since: Date, now = new Date(
         })
         .from(starterFeeds)
         .leftJoin(items, and(eq(items.feedId, starterFeeds.feedId), sql`${items.sortAt} >= ${windowStart.toISOString()}::timestamptz`))
-        // A starter row left in a category the catalogue dropped is skipped, as the list's 404 for that category does.
-        .where(inArray(starterFeeds.categoryId, CATALOGUE_CATEGORY_IDS))
+        .where(IN_CATALOGUE)
         .groupBy(starterFeeds.feedId)
         .orderBy(starterFeeds.feedId);
 
@@ -265,7 +269,7 @@ export async function listGuestFeeds(db: Database): Promise<GuestFeedSummary[]> 
         })
         .from(starterFeeds)
         .innerJoin(feeds, eq(feeds.id, starterFeeds.feedId))
-        .where(inArray(starterFeeds.categoryId, CATALOGUE_CATEGORY_IDS))
+        .where(IN_CATALOGUE)
         .orderBy(starterFeeds.position, starterFeeds.feedId);
 
     // `position` counts within a category, so the catalogue's category order comes first (the sort is stable).

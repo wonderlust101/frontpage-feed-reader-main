@@ -3,7 +3,7 @@
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { SHORT_ID_PATTERN } from '@frontpage/shared';
-import { eq, sql } from 'drizzle-orm';
+import { desc, eq, sql } from 'drizzle-orm';
 import { bookmarks, feeds, itemReadStates, items, starterFeeds, subscriptions } from '../../../src/db/schema';
 import { databaseNow } from '../../../src/db/time';
 import { HttpError } from '../../../src/errors';
@@ -120,6 +120,40 @@ describe('first ingest', () => {
         const { feedId } = await ingestFeed(testDb.db, `${server.url}/clock.xml`, { now: T1 });
 
         expect([...(await itemsOf(feedId)).values()].every((item) => item.firstSeenAt >= before)).toBe(true);
+    });
+
+    test('new articles are first seen when they are written, not when their transaction began', async () => {
+        server.serve('/feed', rss([POST_A]));
+
+        const { feedId } = await ingestFeed(testDb.db, `${server.url}/feed`, { now: T1 });
+        const [row] = await testDb.db
+            // The feed's row is new too, and its created_at is the transaction's start.
+            .select({ isLater: sql<boolean>`${items.firstSeenAt} > ${feeds.createdAt}` })
+            .from(items)
+            .innerJoin(feeds, eq(feeds.id, items.feedId))
+            .where(eq(items.feedId, feedId));
+
+        expect(row).toEqual({ isLater: true });
+    });
+
+    test("articles without a date are listed in the feed's own order, and later ones go above them", async () => {
+        const undated = (numbers: number[]) => numbers.map((n) => ({ guid: `u${n}`, title: `Undated ${n}` }));
+        const listed = async (feedId: string) => {
+            const rows = await testDb.db.select({ guid: items.guid }).from(items).where(eq(items.feedId, feedId)).orderBy(desc(items.sortAt), desc(items.id));
+
+            return rows.map((item) => item.guid);
+        };
+
+        server.serve('/feed', rss(undated([8, 7, 6, 5, 4, 3, 2, 1])));
+
+        const { feedId } = await ingestFeed(testDb.db, `${server.url}/feed`, { now: T1 });
+
+        expect(await listed(feedId)).toEqual(['u8', 'u7', 'u6', 'u5', 'u4', 'u3', 'u2', 'u1']);
+
+        server.serve('/feed', rss(undated([10, 9, 8, 7, 6, 5, 4, 3])));
+        await ingestFeed(testDb.db, `${server.url}/feed`, { now: T2 });
+
+        expect(await listed(feedId)).toEqual(['u10', 'u9', 'u8', 'u7', 'u6', 'u5', 'u4', 'u3', 'u2', 'u1']);
     });
 
     test('an article stored after a page loaded stays unread after that page\'s "mark all as read"', async () => {

@@ -226,6 +226,17 @@ describe('createCategory', () => {
 
         expect(await httpErrorFrom(createCategory(testDb.db, reader, { name: 'One more' }))).toMatchObject({ status: 409, code: 'category_limit_reached' });
     });
+
+    test('several created at once near the limit → one fits, the others are refused', async () => {
+        const reader = await newUser(testDb.db);
+
+        await fillCategories(reader, MAX_CATEGORIES - 1);
+
+        const results = await Promise.allSettled(['A', 'B', 'C'].map((name) => createCategory(testDb.db, reader, { name })));
+
+        expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected', 'rejected']);
+        expect(await namesInOrder(reader)).toHaveLength(MAX_CATEGORIES);
+    });
 });
 
 describe('ensureCategories', () => {

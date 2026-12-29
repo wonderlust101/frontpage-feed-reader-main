@@ -45,6 +45,30 @@ describe('planCatalogueSync', () => {
         expect(plan.upserts).toHaveLength(3);
     });
 
+    test('a feed that moved to https or to www. is still the catalogue\'s feed', () => {
+        const stored = [
+            { id: '1', url: 'https://www.v.test/rss' },
+            { id: '2', url: 'https://a.test/rss/' },
+            { id: '3', url: 'https://b.test/rss' },
+        ];
+        const starters: StarterRow[] = [
+            { feedId: '1', categoryId: 'tech', title: 'The Verge', position: 0 },
+            { feedId: '2', categoryId: 'tech', title: 'Ars', position: 5 },
+            { feedId: '3', categoryId: 'news', title: 'BBC', position: 0 },
+        ];
+        const catalogue = [{ ...SMALL[0]!, feeds: [feed('The Verge', 'http://v.test/rss'), feed('Ars', 'https://a.test/rss')] }, SMALL[1]!];
+
+        // The one row that changes is written under the feed's stored address.
+        expect(planCatalogueSync(catalogue, stored, starters)).toEqual({ newFeeds: [], upserts: [{ url: 'https://a.test/rss/', categoryId: 'tech', title: 'Ars', position: 1 }], removals: [] });
+    });
+
+    test('a new address in the catalogue is a new feed, even under the old title', () => {
+        const plan = planCatalogueSync([SMALL[1]!], [{ id: '3', url: 'https://b.test/old-rss' }], [{ feedId: '3', categoryId: 'news', title: 'BBC', position: 0 }]);
+
+        expect(plan.newFeeds.map((f) => f.url)).toEqual(['https://b.test/rss']);
+        expect(plan.removals).toEqual([{ feedId: '3', title: 'BBC' }]);
+    });
+
     test('moves a feed to its new category and position', () => {
         const stored = [{ id: '1', url: 'https://v.test/rss' }];
         const starters: StarterRow[] = [{ feedId: '1', categoryId: 'news', title: 'The Verge', position: 5 }];

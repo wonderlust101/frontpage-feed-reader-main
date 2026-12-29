@@ -359,6 +359,19 @@ describe("a page that links no feed: its site's usual feed addresses are tried",
         expect(site.hits['/broken.xml']).toBe(1);
     });
 
+    test.each([
+        ['a server error', '/feed', { status: 500 }, 'broken'],
+        ['a file too large to be a feed', '/feed', {}, 'x'.repeat(5 * 1024 * 1024 + 1)],
+    ])('%s at one usual address → the others are still tried', async (_answer, path, options, body) => {
+        site.serve(path, body, options);
+        site.serve('/feed.xml', rss('Further on'));
+
+        const { subscription } = await subscribe(testDb.db, await newUser(testDb.db), { url: `${site.url}/html` }, T1);
+
+        expect(subscription.url).toBe(`${site.url}/feed.xml`);
+        expect(site.hits[path]).toBe(1);
+    });
+
     test('when the shared guess budget runs out, the search stops with "no feed" instead of trying the rest', async () => {
         const realNow = Date.now.bind(Date);
         // Ten seconds go by as soon as the first guess has been answered.

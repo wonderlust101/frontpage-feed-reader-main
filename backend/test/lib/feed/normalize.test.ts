@@ -788,7 +788,7 @@ describe('limits against hostile or huge feeds', () => {
         expect(performance.now() - started).toBeLessThan(2_000);
         expect(feed.items).toHaveLength(MAX_ITEMS);
         expect(feed.items[0]?.title).toBe('t0');
-        expect(feed.warnings).toContain(`The feed has more than ${MAX_ITEMS} items; only the first ${MAX_ITEMS} were read`);
+        expect(feed.warnings).toContain(`The feed has more than ${MAX_ITEMS} items; only ${MAX_ITEMS} were read`);
         expect(feed.warnings.join(' ')).not.toContain('malformed');
     });
 
@@ -859,6 +859,33 @@ describe('limits against hostile or huge feeds', () => {
 
         expect(performance.now() - started).toBeLessThan(1_000);
         expect(feed.items[0]?.url).toBe('https://e.x/1');
+    });
+
+    // `count` items a day apart, the first one's date first: "p1" is the oldest.
+    const oldestFirst = (count: number) =>
+        Array.from({ length: count }, (_, index) => `<item><title>p${index + 1}</title><guid>${index + 1}</guid><pubDate>${new Date(Date.UTC(2023, 0, index + 1)).toUTCString()}</pubDate></item>`);
+
+    test('a long feed that lists its oldest items first keeps its newest', () => {
+        const feed = normalizeFeed(rss(oldestFirst(MAX_ITEMS + 100).join('')), { url: FEED_URL, now: NOW });
+
+        expect(feed.items).toHaveLength(MAX_ITEMS);
+        expect([feed.items[0]?.title, feed.items.at(-1)?.title]).toEqual([`p${MAX_ITEMS + 100}`, 'p101']);
+        expect(feed.title).toBe('t');
+        expect(feed.warnings).toEqual([`The feed has more than ${MAX_ITEMS} items; only ${MAX_ITEMS} were read`]);
+    });
+
+    test('a long feed that lists its newest items first keeps those, also under an old pinned one', () => {
+        const [pinned, ...rest] = oldestFirst(MAX_ITEMS + 100);
+        const feed = normalizeFeed(rss([pinned, ...rest.reverse()].join('')), { url: FEED_URL, now: NOW });
+
+        expect([feed.items[0]?.title, feed.items.at(-1)?.title]).toEqual([`p${MAX_ITEMS + 100}`, 'p1']);
+    });
+
+    test('an article about RSS, with </item> in its text, is never cut in half', () => {
+        const xml = rss('<item><title>a</title><description><![CDATA[Close it with </item></item> <item/>]]></description></item>'.repeat(3));
+
+        expect(limitItems(xml, 3)).toEqual({ xml, limited: false });
+        expect(normalizeFeed(limitItems(xml, 2).xml, { url: FEED_URL, now: NOW }).warnings.join(' ')).not.toContain('malformed');
     });
 
     test('feeds at or under the limit are untouched', () => {

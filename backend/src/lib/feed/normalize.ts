@@ -564,7 +564,7 @@ function buildWarnings(found: FeedProblems): string[] {
     const warnings: string[] = [];
 
     if (found.itemLimitHit)
-        warnings.push(`The feed has more than ${MAX_ITEMS} items; only the first ${MAX_ITEMS} were read`);
+        warnings.push(`The feed has more than ${MAX_ITEMS} items; only ${MAX_ITEMS} were read`);
 
     if (found.missingDates)
         warnings.push(`${found.missingDates} item(s) have no usable date`);

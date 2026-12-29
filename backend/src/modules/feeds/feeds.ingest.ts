@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { FeedCacheValidators, FeedErrorCode, NormalizedFeed, NormalizedItem } from '@frontpage/shared';
 import type { Database, Transaction } from '../../db';
@@ -24,7 +24,7 @@ type FetchOutcome =
     | { kind: 'fresh'; result: FreshResult; feed: NormalizedFeed }
     | { kind: 'notModified'; result: NotModifiedResult; stored: StoredFeed };
 
-type ItemRow = typeof items.$inferInsert;
+type ItemRow = Omit<typeof items.$inferInsert, 'firstSeenAt'> & { firstSeenAt: SQL };
 
 type IngestSettings = Required<Omit<IngestOptions, 'signal' | 'timeoutMs'>>;
 
@@ -255,9 +255,9 @@ async function upsertFeed(tx: Transaction, url: string, feed: NormalizedFeed, va
  * Upserts the fetched items in one statement, skipping those whose stored hash already matches, then refreshes the
  * feed's latest item time. Past NEW_ITEMS_PER_DAY new ones in a day, only edits are stored.
  *
- * @remarks New items get `first_seen_at` from the column default, Postgres's `now()`: this transaction's start, after
- * the download. The fetch's own time can be up to 15 s earlier, and "mark all as read" would then cover items stored
- * after the reader's page loaded.
+ * @remarks New items get their `first_seen_at` from Postgres's clock as they are written ({@link toItemRow}). The
+ * fetch's own time can be up to 15 s earlier, and "mark all as read" would then cover items stored after the reader's
+ * page loaded.
  * @param tx - Transaction to run in.
  * @param feedId - The feed's id.
  * @param fetched - The fetched items.
@@ -277,7 +277,7 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
     const rows: ItemRow[] = [];
     const newRows: ItemRow[] = [];
 
-    for (const item of fetched) {
+    for (const [position, item] of fetched.entries()) {
         const contentHash = hashItem(item);
         const storedHash = storedHashes.get(item.id);
 
@@ -285,9 +285,9 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
             continue;
 
         if (storedHash === undefined)
-            newRows.push(toItemRow(feedId, item, contentHash));
+            newRows.push(toItemRow(feedId, item, position, contentHash));
         else
-            rows.push(toItemRow(feedId, item, contentHash));
+            rows.push(toItemRow(feedId, item, position, contentHash));
     }
 
     const updated = rows.length;
@@ -391,10 +391,11 @@ function hashItem(item: NormalizedItem): string {
  *
  * @param feedId - The feed's id.
  * @param item - The fetched item.
+ * @param position - Its place in the fetch, 0 for the newest.
  * @param contentHash - Its hash ({@link hashItem}).
- * @returns The row to insert, without `first_seen_at`: the column default sets it ({@link writeItems}).
+ * @returns The row to insert.
  */
-function toItemRow(feedId: string, item: NormalizedItem, contentHash: string): ItemRow {
+function toItemRow(feedId: string, item: NormalizedItem, position: number, contentHash: string): ItemRow {
     return {
         feedId,
         guid: item.id,
@@ -411,6 +412,10 @@ function toItemRow(feedId: string, item: NormalizedItem, contentHash: string): I
         publishedAt: item.publishedAt ? new Date(item.publishedAt) : null,
         updatedAt: item.updatedAt ? new Date(item.updatedAt) : null,
         contentHash,
+        // The insert's own start, not the transaction's (now()): a list loaded between this and the commit misses the item,
+        // and its "mark all as read" covers it. A microsecond apart, so items without a date, which sort by this, keep the
+        // feed's order.
+        firstSeenAt: sql`statement_timestamp() - ${position} * interval '1 microsecond'`,
     };
 }
 
