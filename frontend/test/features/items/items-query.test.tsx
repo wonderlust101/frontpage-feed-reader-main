@@ -175,6 +175,7 @@ describe('itemQuery', () => {
 
         await waitFor(() => expect(result.current.data).toEqual(answer));
         expect(api.requests[0]?.path).toBe('/api/items/a1');
+        expect(api.queries).toEqual(['feed=f1']);
     });
 
     test('reloading the lists reloads cached articles too, so renames and unsubscribes reach them', async () => {

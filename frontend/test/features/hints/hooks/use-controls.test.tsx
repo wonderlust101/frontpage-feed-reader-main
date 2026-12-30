@@ -77,18 +77,22 @@ describe('useControls', () => {
         renderHook(() => useControls('/all', 'front-page'));
 
         const looks = spyOn(document, 'querySelectorAll');
+        // Its own only: a page an earlier test opened may still be waited for (focusPageHeading, 5 seconds).
+        const ownLooks = () => looks.mock.calls.filter(([selector]) => selector === 'main h1').length;
 
         try {
             await change(() => {
                 query('.hint-bubble').style.width = '10px';
                 query('.hint-layer').toggleAttribute('data-away', true);
             });
-            expect(looks).toHaveBeenCalledTimes(0);
+            expect(ownLooks()).toBe(0);
 
             await change(() => query('ul').toggleAttribute('data-changed', true));
-            expect(looks).toHaveBeenCalled();
+            expect(ownLooks()).toBeGreaterThan(0);
         } finally {
             looks.mockRestore();
+            // The restored method stays behind on the document itself, where it would hide the one helpers/popover.ts puts in later.
+            Reflect.deleteProperty(document, 'querySelectorAll');
         }
     });
 

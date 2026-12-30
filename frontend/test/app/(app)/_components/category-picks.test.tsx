@@ -101,6 +101,16 @@ describe('a missing category', () => {
         expect(shown.every((name) => ['Science', 'Sport', 'Travel', 'Words'].includes(name ?? ''))).toBe(true);
     });
 
+    test('with fewer than four others, Shuffle fills up with some of those just shown', () => {
+        seed(NAMES.slice(0, 5));
+        render(<CategoryNotFound />, { wrapper: AsReader });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Shuffle' }));
+
+        expect(new Set(shownNames()).size).toBe(4);
+        expect(shownNames()).toContain('Science');
+    });
+
     test('has no Shuffle when four categories or fewer are all shown', () => {
         seed(NAMES.slice(0, 4));
         render(<CategoryNotFound />, { wrapper: AsReader });

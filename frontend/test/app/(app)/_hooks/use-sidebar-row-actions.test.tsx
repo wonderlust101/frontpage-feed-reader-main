@@ -1,16 +1,17 @@
-// useSidebarRowActions: what a sidebar row does when it's dragged or moved with Alt+↑/↓: pin at a place, unpin, file a
-// feed under another category, reorder. Each is read from the requests sent and what a screen reader hears.
+// useSidebarRowActions: what a sidebar row does when it's dragged, moved with Alt+↑/↓ or picked from its "⋯": pin at a
+// place, unpin, file a feed elsewhere, reorder. Each is read from the requests sent and what a screen reader hears.
 
 import '../../../helpers/navigation';
+import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import { UNCATEGORIZED } from '@frontpage/shared';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { ReaderSession } from '../../../../src/app/(app)/_components/reader-session';
 import { ReaderNavStoreProvider } from '../../../../src/app/(app)/_lib/reader-nav-store';
 import { shellRows, sidebarLookups } from '../../../../src/app/(app)/_lib/sidebar-rows';
-import { SidebarStoreProvider } from '../../../../src/app/(app)/_lib/sidebar-store';
+import { SidebarStoreProvider, useSidebarStore } from '../../../../src/app/(app)/_lib/sidebar-store';
 import { useReaderLibrary } from '../../../../src/app/(app)/_hooks/use-reader-library';
 import { useSidebarRowActions } from '../../../../src/app/(app)/_hooks/use-sidebar-row-actions';
 import type { ShellCategory } from '../../../../src/components/app-shell/nav-entries';
@@ -72,7 +73,7 @@ function renderActions({ lists = { categories: CATEGORY_LIST, subscriptions: SUB
             const lookups = sidebarLookups(state.categories, feeds);
             const actions = useSidebarRowActions({ library, rows, lookups, sort, isTipDue: false, changeSort: () => {}, showOnRow, startRename: () => {} });
 
-            return { ...actions, rows, feedback: useFeedbackStore() };
+            return { ...actions, rows, feedback: useFeedbackStore(), sidebar: useSidebarStore() };
         },
         { wrapper: Session },
     );
@@ -216,5 +217,71 @@ describe('useSidebarRowActions: menus', () => {
         expect(result.current.rowMenu(row('Design'), 'categories')).not.toBeNull();
         expect(result.current.rowMenu(row('CSS-Tricks'), 'categories')).not.toBeNull();
         expect(result.current.rowMenu(uncategorized, 'categories')).toBeNull();
+    });
+
+    // Its "⋯", open.
+    function openMenu(actions: ReturnType<typeof renderActions>, name: string, group: 'categories' | 'pinned' = 'categories') {
+        render(actions.result.current.rowMenu(actions.row(name, group), group));
+        act(() => screen.getByRole('button', { name: `Actions for ${name}` }).click());
+    }
+
+    const pick = (item: string | RegExp) => act(async () => screen.getByRole('menuitem', { name: item }).click());
+
+    test('a pinned category offers Unpin, which unpins it', async () => {
+        api.answer('POST', '/api/pins/delete', { status: 204 });
+
+        const actions = renderActions({ lists: withPins() });
+
+        openMenu(actions, 'Film', 'pinned');
+        expect(screen.queryByRole('menuitem', { name: 'Pin to Top' })).toBeNull();
+        await pick('Unpin');
+
+        expect(sent()).toEqual(['POST /api/pins/delete {"pins":[{"type":"category","id":"film"}]}']);
+        expect(actions.said()).toBe('Unpinned Film.');
+    });
+
+    test('any other offers Pin to Top, said once it holds', async () => {
+        api.answer('POST', '/api/pins', { held: true, body: {} });
+
+        const actions = renderActions({ lists: withPins() });
+
+        openMenu(actions, 'Design');
+        await pick('Pin to Top');
+        expect(sent()).toEqual(['POST /api/pins {"pins":[{"type":"category","id":"design"}]}']);
+        expect(actions.said()).toBe('');
+
+        await act(async () => api.release());
+        expect(actions.said()).toBe('Pinned Design.');
+    });
+
+    test('Move to Category files a feed there', async () => {
+        api.answer('PUT', '/api/subscriptions/category', { body: {} });
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+        openMenu(renderActions(), 'CSS-Tricks');
+        await pick('Move to Category');
+        await act(async () => screen.getByRole('menuitemradio', { name: 'Film' }).click());
+
+        await waitFor(() => expect(sent()[0]).toBe('PUT /api/subscriptions/category {"ids":["s-css"],"categoryId":"film"}'));
+    });
+
+    test('Mark as Read marks only that feed', async () => {
+        api.answer('POST', '/api/items/mark-all-read', { body: { markedCount: 2, asOf: '2026-12-05T10:00:00.000Z', undo: null, counts: { feeds: [] } } });
+        openMenu(renderActions(), 'CSS-Tricks');
+        await pick(/^Mark 2 as Read/);
+
+        await waitFor(() => expect(api.requests[0]).toMatchObject({ path: '/api/items/mark-all-read', body: { feed: 'f-css' } }));
+    });
+
+    test('Delete and Unsubscribe ask first, each about its own row', async () => {
+        const actions = renderActions();
+
+        openMenu(actions, 'Film');
+        await pick('Delete Category…');
+        expect(actions.result.current.sidebar.getState().deleting?.id).toBe('film');
+
+        openMenu(actions, 'CSS-Tricks');
+        await pick('Unsubscribe…');
+        expect(actions.result.current.sidebar.getState().unsubscribing?.id).toBe('s-css');
+        expect(sent()).toEqual([]);
     });
 });

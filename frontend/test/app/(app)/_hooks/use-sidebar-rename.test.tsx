@@ -14,7 +14,7 @@ import { SidebarStoreProvider, useSidebarStore } from '../../../../src/app/(app)
 import { useReaderLibrary } from '../../../../src/app/(app)/_hooks/use-reader-library';
 import { useSidebarRename } from '../../../../src/app/(app)/_hooks/use-sidebar-rename';
 import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
-import { readerCategoryHref } from '../../../../src/lib/routes';
+import { readerCategoryHref, readerFeedHref } from '../../../../src/lib/routes';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { CATEGORY_LIST, recordingFocus, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
 
@@ -29,6 +29,7 @@ beforeEach(() => {
 afterEach(() => api.restore());
 
 const DESIGN_ROW = { id: 'design', href: readerCategoryHref('design'), name: 'Design', color: '' };
+const CSS_ROW = { id: 'f-css', href: readerFeedHref('f-css'), name: 'CSS-Tricks', color: '' };
 
 function Session({ children }: { children: ReactNode }) {
     return (
@@ -76,7 +77,7 @@ describe('useSidebarRename', () => {
 });
 
 describe('the sidebar row editor', () => {
-    function renderEditor(showSaved: (href: string, message: string) => void = () => {}) {
+    function renderEditor(showSaved: (href: string, message: string) => void = () => {}, row = DESIGN_ROW) {
         function Host() {
             const library = useReaderLibrary(recordingFocus().focus).library;
             const lookups = sidebarLookups(library.categories.state.categories, library.subscriptions.state.subscriptions);
@@ -84,10 +85,10 @@ describe('the sidebar row editor', () => {
 
             return (
                 <>
-                    <button type="button" onClick={() => startRename(DESIGN_ROW, 'categories')}>
+                    <button type="button" onClick={() => startRename(row, 'categories')}>
                         Rename
                     </button>
-                    {renameForm(DESIGN_ROW, 'categories')}
+                    {renameForm(row, 'categories')}
                 </>
             );
         }
@@ -99,7 +100,7 @@ describe('the sidebar row editor', () => {
         );
         act(() => screen.getByRole('button', { name: 'Rename' }).click());
 
-        return screen.getByRole<HTMLInputElement>('textbox', { name: 'Rename Design' });
+        return screen.getByRole<HTMLInputElement>('textbox', { name: `Rename ${row.name}` });
     }
 
     test('opens in the row’s place with its name, selected, and its colour', () => {
@@ -144,5 +145,47 @@ describe('the sidebar row editor', () => {
         expect(reopened.value).toBe('Craft');
         expect(reopened.getAttribute('aria-invalid')).toBe('true');
         expect(document.getElementById(reopened.getAttribute('aria-describedby') ?? '')?.textContent).toBe('You already have a category called that.');
+    });
+
+    describe('for a feed', () => {
+        const saved = (customTitle: string | null) => ({ body: { subscription: { ...SUBSCRIPTION_LIST.subscriptions[0]!, customTitle, title: customTitle ?? 'CSS-Tricks' } } });
+        const sent = () => api.requests.filter((request) => request.method === 'PATCH').map(({ path, body }) => ({ path, body }));
+
+        async function save(field: HTMLInputElement, title: string) {
+            fireEvent.change(field, { target: { value: title } });
+            await act(async () => fireEvent.submit(field.closest('form') as HTMLFormElement));
+        }
+
+        test('its own title is saved, and the row says so', async () => {
+            api.answer('PATCH', '/api/subscriptions/s-css', saved('CSS news'));
+
+            const showSaved = jest.fn();
+
+            await save(renderEditor(showSaved, CSS_ROW), 'CSS news');
+
+            await waitFor(() => expect(sent()).toEqual([{ path: '/api/subscriptions/s-css', body: { customTitle: 'CSS news' } }]));
+            expect(showSaved).toHaveBeenCalledWith('f-css', 'Renamed to CSS news.', 'categories:f-css', CSS_ROW.href);
+        });
+
+        test('emptied, it goes back to the title its site gives', async () => {
+            api.answer('PATCH', '/api/subscriptions/s-css', saved(null));
+
+            const showSaved = jest.fn();
+
+            await save(renderEditor(showSaved, CSS_ROW), '');
+
+            await waitFor(() => expect(sent()).toEqual([{ path: '/api/subscriptions/s-css', body: { customTitle: null } }]));
+            expect(showSaved).toHaveBeenCalledWith('f-css', 'Back to its own title.', 'categories:f-css', CSS_ROW.href);
+        });
+
+        test('refused by the server, the editor is back with what was typed and why', async () => {
+            api.answer('PATCH', '/api/subscriptions/s-css', { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } });
+            await save(renderEditor(undefined, CSS_ROW), 'CSS news');
+
+            const reopened = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Rename CSS-Tricks' });
+
+            expect(reopened.value).toBe('CSS news');
+            expect(document.getElementById(reopened.getAttribute('aria-describedby') ?? '')?.textContent).toMatch(/hiccup on our side/);
+        });
     });
 });

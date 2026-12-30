@@ -23,6 +23,7 @@ describe('nextUnread', () => {
     });
 
     test('Uncategorized comes last, never after itself', () => {
+        expect(nextUnread(inCategory('a'), list({ a: 0, b: 1 }, 2))?.href).toBe<unknown>('/category/b');
         expect(nextUnread(inCategory('a'), list({ a: 0 }, 2))?.href).toBe<unknown>('/category/uncategorized');
         expect(nextUnread(inCategory(UNCATEGORIZED), list({ a: 0 }, 2))).toBeUndefined();
     });

@@ -2,7 +2,7 @@
 
 import { withDom } from '../../../helpers/dom';
 import { useQuery, type QueryClient } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
@@ -136,7 +136,7 @@ describe('MarkAllRead', () => {
             show({ kind: 'all' }, 'Front Page', waiting);
             fireEvent.click(button()!);
 
-            expect(screen.getByRole('heading', { name: title, hidden: true })).toBeTruthy();
+            expect(screen.getByRole('dialog', { name: title })).toBeTruthy();
             expect(screen.getByText('In every feed you follow. New articles that aren’t on the page yet stay unread.')).toBeTruthy();
         });
     });
@@ -144,13 +144,16 @@ describe('MarkAllRead', () => {
     test('All Items asks first, and marks only on confirm', () => {
         show({ kind: 'all' }, 'Front Page');
 
+        // Always on the page, closed: found as a reader finds it, not with `hidden`, or the button could do nothing.
+        expect(screen.queryByRole('dialog')).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: /^Mark 4 as Read/ }));
         expect(read.markedAll).toEqual([]);
-        expect(screen.getByRole('heading', { name: 'Mark All 4 Unread Articles as Read?', hidden: true }).textContent).toBe('Mark All 4 Unread Articles as Read?');
+
+        const box = within(screen.getByRole('dialog', { name: 'Mark All 4 Unread Articles as Read?' }));
 
         // Nothing is lost (Undo follows), so its confirm is the primary button, not the red one kept for deletes.
-        expect(screen.getByRole('button', { name: 'Mark as Read', hidden: true }).className).not.toContain('error');
-        fireEvent.click(screen.getByRole('button', { name: 'Mark as Read', hidden: true }));
+        expect(box.getByRole('button', { name: 'Mark as Read' }).className).not.toContain('error');
+        fireEvent.click(box.getByRole('button', { name: 'Mark as Read' }));
 
         expect(read.markedAll).toEqual([{ scope: { kind: 'all' }, name: 'Front Page', marking: 4 }]);
     });

@@ -69,7 +69,7 @@ describe('FrontPageNews', () => {
         await waitFor(() => expect(api.requests.some((request) => request.path === '/api/subscriptions/delete')).toBe(true));
     });
 
-    test('is gone once the front page has been open', async () => {
+    test('is gone once a list has been open', async () => {
         api.answer('POST', '/api/subscriptions/catalogue', { body: { subscriptions: [NASA], newCategoryIds: [], newSubscriptionIds: ['s-nasa'] } });
 
         const page = render(<Screen followed={[]} />);

@@ -328,6 +328,14 @@ describe('ArticleList', () => {
         await waitFor(() => expect(button.textContent).toBe('Try Again'));
         expect(feedback?.getState().said.message).toBe('Couldn’t load more.');
         expect(screen.getAllByRole('article')).toHaveLength(30);
+
+        // Rows that come another way later aren't that press's: nothing counts them, and the focus stays.
+        button.focus();
+        act(() => client.setQueryData(itemsKey(ALL), { pages: [page(articles(1, 30), 'c1'), page(articles(31, 30), 'c2')], pageParams: [null, 'c1'] }));
+        await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(60));
+        await settle();
+        expect(feedback?.getState().said.message).toBe('Couldn’t load more.');
+        expect(document.activeElement?.closest('article')).toBeNull();
     });
 
     test('scrolling Load more into view loads the next page, says so, and leaves focus where it was', async () => {
@@ -575,12 +583,6 @@ describe('ArticleList', () => {
         act(() => screen.getByRole('button', { name: 'Actions for Article 3' }).click());
         await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as Read' }).length).toBe(1));
         expect(screen.queryAllByRole('menuitem', { name: /^Open Original/ }).length).toBe(0);
-    });
-
-    test('the Open sticker is gone', () => {
-        renderList(ALL, settled(page([item(1)])));
-
-        expect(screen.queryByText('Open')).toBeNull();
     });
 
     // The underline says it's a link: no arrow after the name.

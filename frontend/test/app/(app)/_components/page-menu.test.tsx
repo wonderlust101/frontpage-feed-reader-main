@@ -134,6 +134,12 @@ describe('PageMenu', () => {
         act(() => screen.getByRole('menuitem', { name: 'Pin to Top' }).click());
 
         await waitFor(() => expect(api.requests.find((request) => request.path === '/api/pins')?.body).toEqual({ pins: [{ type: 'category', id: 'design' }] }));
+
+        api.answer('POST', '/api/pins/delete', { status: 204 });
+        open('Design');
+        act(() => screen.getByRole('menuitem', { name: 'Unpin' }).click());
+
+        await waitFor(() => expect(api.requests.at(-1)).toMatchObject({ path: '/api/pins/delete', body: { pins: [{ type: 'category', id: 'design' }] } }));
     });
 
     test('Unsubscribe opens the sidebar confirm for that feed; Delete the category one', () => {

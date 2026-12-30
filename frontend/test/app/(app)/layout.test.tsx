@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import type { ReactElement } from 'react';
 import type { DayOptions } from '../../../src/features/items/day-groups';
 import type { GuestLists } from '../../../src/features/guest/guest-library';
-import { stubApi, type ApiStub } from '../../helpers/api';
+import { stubApi, type ApiStub, type StubAnswer } from '../../helpers/api';
 import '../../helpers/navigation';
 import { request } from '../../helpers/request-headers';
 
@@ -155,5 +155,31 @@ describe('app layout', () => {
         const shell = (await reader.type(reader.props)) as ReactElement<{ lists: Promise<{ verifyFor: string | null }> }>;
 
         expect((await shell.props.lists).verifyFor).toBe(verifyFor);
+    });
+
+    // One cache per account: another reader in the same tab must never see this one's lists.
+    describe('the key a reader’s lists are kept under', () => {
+        async function readerKey(session: StubAnswer) {
+            request.cookie = 'better-auth.session_token=abc';
+            api.answer('GET', '/api/auth/get-session', session);
+            api.answer('GET', /^\/api\/(categories|subscriptions|preferences)$/, {}, {}, {});
+
+            const reader = await shellFor();
+            const shell = (await reader.type(reader.props)) as ReactElement<{ lists: Promise<{ readerKey: string }> }>;
+
+            return (await shell.props.lists).readerKey;
+        }
+
+        test('is the account’s own', async () => {
+            expect(await readerKey({ body: { session: {}, user: { id: 'reader-a', name: 'Ada', email: 'ada@example.com', emailVerified: true } } })).toBe('reader-a');
+        });
+
+        test('is a new one each time while the account isn’t known', async () => {
+            const [first, second] = [await readerKey({ status: 500 }), await readerKey({ status: 500 })];
+
+            expect(first).toStartWith('unknown:');
+            expect(second).toStartWith('unknown:');
+            expect(second).not.toBe(first);
+        });
     });
 });

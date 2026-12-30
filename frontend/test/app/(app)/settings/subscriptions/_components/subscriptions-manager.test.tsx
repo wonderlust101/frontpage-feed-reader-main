@@ -2,7 +2,7 @@
 // focused, the URL is cleaned, and the highlight goes once the reader moves on. Rename from a row's ⋯ saves in place.
 
 import '../../../../../helpers/popover';
-import { navigations, search, trackNavigations } from '../../../../../helpers/navigation';
+import { navigations, replacements, search, trackNavigations } from '../../../../../helpers/navigation';
 import { withDom } from '../../../../../helpers/dom';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
@@ -152,7 +152,8 @@ describe('?feed=', () => {
         expect(screen.getByRole('searchbox', { name: 'Search feeds and categories' }).closest('.md\\:invisible')).toBeNull();
         expect(screen.queryByRole('button', { name: 'Clear the Selection' })).toBeNull();
         expect(screen.getByText('Showing UX Collective in Settings')).toBeTruthy();
-        expect(navigations).toEqual([CLEAN_URL]);
+        // In place of this address: Back leaves Settings, not to the same page with the feed marked again.
+        expect(replacements).toEqual([CLEAN_URL]);
         // The URL clean-up doesn't take the highlight away.
         expect(row.hasAttribute('data-arrived')).toBe(true);
     });

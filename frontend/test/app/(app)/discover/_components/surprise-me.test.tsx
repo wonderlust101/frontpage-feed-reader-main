@@ -47,8 +47,12 @@ describe('SurpriseMe', () => {
 
     test('with nowhere to go it stays', () => {
         render(<DiscoverStoreProvider><SurpriseMe /></DiscoverStoreProvider>);
-        fireEvent.click(screen.getByRole('button', { name: 'Surprise Me' }));
 
-        expect(document.activeElement).not.toBeNull();
+        const button = screen.getByRole('button', { name: 'Surprise Me' });
+
+        button.focus();
+        fireEvent.click(button);
+
+        expect(document.activeElement === button).toBe(true);
     });
 });

@@ -5,7 +5,7 @@
 import '../../../helpers/navigation';
 import { nameIgnoringSpaces, withDom } from '../../../helpers/dom';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, setSystemTime, spyOn, test } from 'bun:test';
 import { AddFeedDialog, type AddedFeed } from '../../../../src/app/(app)/_components/add-feed-dialog';
 import { ShellFeedback } from '../../../../src/app/(app)/_components/shell-feedback';
 import { useReaderLibrary } from '../../../../src/app/(app)/_hooks/use-reader-library';
@@ -13,6 +13,7 @@ import type { FeedReplace } from '../../../../src/app/(app)/_lib/replace-feed';
 import { ShellToastHost } from '../../../../src/components/app-shell/shell-toast';
 import { announcementText, useFeedback } from '../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../helpers/api';
+import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 import { path, trackNavigations } from '../../../helpers/navigation';
 import { CATEGORY_LIST, found, navigations, ReaderScreen, recordingFocus, subscription } from '../../../helpers/reader';
 
@@ -37,6 +38,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    restoreGlobals();
     setSystemTime();
     api.restore();
     path.name = '/all';
@@ -78,6 +80,8 @@ const button = (name: string | RegExp) => screen.getByRole('button', { name });
 
 const said = () => screen.getByTestId('said').textContent;
 const replaceBox = () => screen.queryByRole<HTMLInputElement>('checkbox', { name: /^Replace CSS-Tricks/ });
+
+const SLOW = 'Some sites are slow. Still looking.';
 
 function answerAdded() {
     api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: null } });
@@ -192,6 +196,44 @@ describe('AddFeedDialog', () => {
         expect(button('Add Feed')).toBeTruthy();
 
         expect(escape()).toBe(true);
+    });
+
+    test.each([
+        ['closed', () => fireEvent(screen.getByRole('dialog'), new Event('close'))],
+        ['left', (view: ReturnType<typeof open>) => view.rerender(<p>Elsewhere</p>)],
+    ])('%s while it searches, the search stops: nothing is added after the reader gave up', async (_, leave) => {
+        const stopped = spyOn(AbortController.prototype, 'abort');
+
+        api.answer('POST', '/api/subscriptions', { held: true, status: 201, body: { subscription: NNG, foundOn: null } });
+
+        const view = open(null);
+
+        await addFeed('nngroup.com');
+        stopped.mockClear();
+        await act(async () => void leave(view));
+        expect(stopped).toHaveBeenCalledTimes(1);
+        stopped.mockRestore();
+
+        await act(async () => api.release());
+        expect(screen.queryByRole('heading', { name: 'NN/g latest articles' })).toBeNull();
+    });
+
+    test('a search that takes long says so', async () => {
+        let isSlow: () => void = () => {};
+        const { setTimeout: later } = globalThis;
+
+        // Only the 8 seconds are run by hand.
+        setGlobal('setTimeout', (run: () => void, wait?: number) => (wait === 8_000 ? ((isSlow = run), 0) : later(run, wait)));
+        api.answer('POST', '/api/subscriptions', { held: true, status: 422, body: { error: { code: 'no_feed_found', message: '', retryable: false } } });
+        open(null);
+
+        await addFeed('nngroup.com');
+        expect(screen.queryByText(SLOW)).toBeNull();
+        act(() => isSlow());
+        expect(screen.getByText(SLOW)).toBeTruthy();
+
+        await act(async () => api.release());
+        expect(screen.queryByText(SLOW)).toBeNull();
     });
 
     test('an empty address asks for one, without a request', async () => {
@@ -389,9 +431,7 @@ describe('AddFeedDialog', () => {
         api.answer('GET', '/api/items', { body: FIRST_PAGE });
 
         // happy-dom runs animation frames only once the test is idle, which waitFor never is: frames run on a timer here.
-        const frame = globalThis.requestAnimationFrame;
-
-        globalThis.requestAnimationFrame = (callback) => Number(setTimeout(() => callback(performance.now()), 16));
+        setGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => Number(setTimeout(() => callback(performance.now()), 16)));
         open(null);
 
         await addFeed('nngroup.com');
@@ -408,7 +448,6 @@ describe('AddFeedDialog', () => {
         await waitFor(() => expect(document.activeElement === page.querySelector('h1')).toBe(true));
         page.remove();
         history.replaceState(null, '', '/all');
-        globalThis.requestAnimationFrame = frame;
     });
 
     test('Undo takes the feed back and returns to the form with its address', async () => {
@@ -429,6 +468,22 @@ describe('AddFeedDialog', () => {
         await act(async () => fireEvent.click(button('Cancel')));
 
         expect(closed).toEqual([[]]);
+    });
+
+    test('pressed twice, Undo asks once', async () => {
+        answerAdded();
+        api.answer('POST', '/api/subscriptions/delete', { held: true, body: { undo: null } });
+        open(null);
+
+        await addFeed('nngroup.com');
+        await act(async () => {
+            fireEvent.click(button('Undo, remove NN/g latest articles'));
+            fireEvent.click(button('Undo, remove NN/g latest articles'));
+        });
+        await act(async () => api.release());
+
+        expect(api.requests.filter((request) => request.path === '/api/subscriptions/delete')).toHaveLength(1);
+        expect(said()).toBe('Removed NN/g latest articles.');
     });
 
     test('Undo that fails keeps the card and says why', async () => {

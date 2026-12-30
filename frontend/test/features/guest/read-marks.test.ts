@@ -302,5 +302,10 @@ describe('guestUnread', () => {
         const marks = state({ marks: { a: mark(FEED_A, '2026-12-18T09:00:00.000Z'), b: mark(FEED_A, '2026-12-18T09:10:00.000Z') } });
 
         expect(guestUnread({ [START]: counts({ [FEED_A]: 1 }) }, marks, NOW)?.feeds[0]?.unread).toBe(0);
+
+        // All 100 are unread since the cut-off, and one from before it was marked unread.
+        const kept = state({ cutoffs: { 'c/world-news': '2026-12-18T10:00:00.000Z' }, marks: { a: mark(FEED_A, '2026-12-18T09:00:00.000Z', false) } });
+
+        expect(guestUnread({ [START]: counts({}), '2026-12-18T10:00:00.000Z': counts({ [FEED_A]: 100 }) }, kept, NOW)?.feeds[0]?.unread).toBe(100);
     });
 });
