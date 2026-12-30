@@ -5,10 +5,11 @@
 
 import type { SessionUser } from '@frontpage/shared';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { readEmailChange } from '@/features/auth/email-storage';
 import { useSessionUser } from '@/features/auth/hooks/use-session-user';
 import { ACCOUNT_PAGE } from '@/lib/routes';
+import { EachVisit } from '../../../_components/each-visit';
 import { DeleteAccountRow } from './delete-account-row';
 import { DevicesRow } from './devices-row';
 import { EmailRow } from './email-row';
@@ -20,17 +21,7 @@ import { PasswordRow } from './password-row';
 type RowName = 'name' | 'email' | 'password';
 
 export function AccountLedger({ user }: { user: SessionUser }) {
-    const [isLeft, setIsLeft] = useState(false);
-
-    // Before the browser paints, so nobody sees the page without its rows.
-    useLayoutEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- being shown again draws nothing by itself; on the first visit this changes nothing
-        setIsLeft(false);
-
-        return () => setIsLeft(true);
-    }, []);
-
-    return isLeft ? null : <Rows user={user} />;
+    return <EachVisit><Rows user={user} /></EachVisit>;
 }
 
 function Rows({ user }: { user: SessionUser }) {

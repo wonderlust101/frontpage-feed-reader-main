@@ -4,7 +4,7 @@
 // articles. It holds the title's ref, which can't cross from the server page, so Back to top can focus the title.
 
 import type { ItemListResponse } from '@frontpage/shared';
-import { Suspense, useId, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
+import { Suspense, useId, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { Capsule } from '@/components/ui/capsule';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { dayStripe } from '@/features/items/components/date-heading';
@@ -65,6 +65,13 @@ export function ListFrame(props: ListFrameProps) {
     // The browser's cookie wins over a page cached before the filter last changed.
     const [unreadOnly, setUnreadOnly] = useState(() => readUnreadOnlyCookie() ?? serverUnreadOnly);
     const filterNoteId = useId();
+
+    // Again each time the list shows: Next keeps it while the reader sets the filter on another.
+    useLayoutEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- only a list shown again can find another value
+        setUnreadOnly((shown) => readUnreadOnlyCookie() ?? shown);
+    }, []);
+
     // The folders follow a recoloured category, and the empty state a renamed list, as the header does.
     const { title: liveTitle, color: liveColor } = useListTitle(scope, { title, color });
     // From the lists the server seeded, so its HTML is already in the page's layout, skeleton included.

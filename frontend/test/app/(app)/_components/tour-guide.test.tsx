@@ -47,7 +47,8 @@ describe('a page’s steps', () => {
     test('Next goes from one to the next, each with its number', async () => {
         await openPage('/all');
         await press('Show Me Around');
-        expect(text()).toContain('This Dot Means New');
+        // The first tour in this file: the guide's code is still on its way.
+        await waitFor(() => expect(text()).toContain('This Dot Means New'));
         expect(text()).toContain('1 of 3');
         expect(document.activeElement === bubble()).toBe(true);
 

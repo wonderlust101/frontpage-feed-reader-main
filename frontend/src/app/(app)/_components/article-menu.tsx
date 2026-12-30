@@ -48,7 +48,11 @@ export function ArticleMenu({ item, onToggleRead, feedHref, categoryHref, trigge
 
         const timer = setTimeout(() => setIsCopied(false), COPIED_MS);
 
-        return () => clearTimeout(timer);
+        return () => {
+            clearTimeout(timer);
+            // Left meanwhile, the page would show it again on return.
+            setIsCopied(false);
+        };
     }, [isCopied]);
 
     const toggle: RowAction[] = onToggleRead ? [{

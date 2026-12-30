@@ -307,6 +307,20 @@ describe('ReaderListPage', () => {
         expect(screen.getByRole('heading', { level: 3, name: 'Unread, Styling scrollbars' }).textContent).toContain('Styling scrollbars');
     });
 
+    test('a list shown again follows the Unread filter as it was last set, on whichever list', async () => {
+        api.answer('GET', '/api/items', ...Array.from({ length: 2 }, () => ({ body: { items: [], nextCursor: null, asOf: new Date().toISOString() } })));
+
+        const first = firstPage();
+        const { rerender } = render(page({ kind: 'all' }, 'Front Page', first));
+
+        rerender(page({ kind: 'all' }, 'Front Page', first, false));
+        document.cookie = 'frontpage-unread-only=1; path=/';
+        rerender(page({ kind: 'all' }, 'Front Page', first));
+
+        expect(screen.getByRole('button', { name: 'Show unread only' }).getAttribute('aria-pressed')).toBe('true');
+        await screen.findByRole('heading', { name: 'You’ve Read Everything' });
+    });
+
     test('with Media set, the server draws the list in Media: its skeleton too, whether the first page is in or not', () => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: { preferences: { layout: 'media', uncategorizedLayout: null, isLayoutPicked: true, seen: [] } } });
 

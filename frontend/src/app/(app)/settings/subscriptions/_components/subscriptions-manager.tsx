@@ -7,7 +7,7 @@ import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
 import type { Route } from 'next';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { use, useDeferredValue, useEffect, useEffectEvent, useRef } from 'react';
+import { use, useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { needsAttention } from '@/app/(app)/_lib/feed-status';
 import { focusHeadingIfLost } from '@/app/(app)/_lib/focus-page-heading';
@@ -60,10 +60,28 @@ import { ListHead } from './list-head';
 import { ROW_KEYS_HINT, ROW_KEYS_HINT_ID } from '../_hooks/use-row-keys';
 
 // The page's UI state lives in a store made here, for as long as the page is mounted (and while Next keeps it hidden),
-// as the state it replaces did.
+// as the state it replaces did. A link to other rows than the reader left here starts it anew: their search could hide
+// those rows, and a tick out of sight would be moved or unsubscribed with them.
 export function SubscriptionsManager() {
+    const address = useSearchParams().toString();
+    const leftAt = useRef(address);
+    const [visit, setVisit] = useState(0);
+    const comeBack = useEffectEvent(() => {
+        if (leftAt.current !== address)
+            setVisit(visit + 1);
+    });
+    const leave = useEffectEvent(() => {
+        leftAt.current = address;
+    });
+
+    useLayoutEffect(() => {
+        comeBack();
+
+        return () => leave();
+    }, []);
+
     return (
-        <SettingsStoreProvider>
+        <SettingsStoreProvider key={visit}>
             <Manager />
         </SettingsStoreProvider>
     );

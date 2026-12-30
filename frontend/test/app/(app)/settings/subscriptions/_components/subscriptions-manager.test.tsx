@@ -6,6 +6,7 @@ import { navigations, search, trackNavigations } from '../../../../../helpers/na
 import { withDom } from '../../../../../helpers/dom';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { Activity } from 'react';
 import type { CategoryListResponse, PageLayout, PreferencesResponse, SubscriptionListResponse } from '@frontpage/shared';
 import { ReaderSession } from '../../../../../../src/app/(app)/_components/reader-session';
 import { StartLayoutContext } from '../../../../../../src/app/(app)/_lib/resolve-layout';
@@ -85,6 +86,56 @@ describe('lists that didn’t load', () => {
         await screen.findByRole('heading', { name: 'Your Feeds Didn’t Show Up' });
         expect(screen.queryByText(/0 feeds/)).toBeNull();
         expect(screen.queryByRole('checkbox')).toBeNull();
+    });
+});
+
+// Next keeps the page while the reader is elsewhere.
+describe('back on the page', () => {
+    const lists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES };
+    const box = () => screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search feeds and categories' });
+
+    const ticked = () => screen.getAllByRole<HTMLInputElement>('checkbox').filter((row) => row.checked);
+
+    // Leaves with a feed ticked and a search typed, and comes back to `address`.
+    function leaveAndReturn(address: Record<string, string>) {
+        search.params = new URLSearchParams({ view: 'feeds' });
+
+        const page = (mode: 'visible' | 'hidden') => (
+            <Activity mode={mode}>
+                <ReaderSession lists={lists}>
+                    <StartLayoutContext value="list">
+                        <FeedbackProvider><SharedLibrary><SubscriptionsManager /></SharedLibrary></FeedbackProvider>
+                    </StartLayoutContext>
+                </ReaderSession>
+            </Activity>
+        );
+        const { rerender } = render(page('visible'));
+
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select CSS-Tricks' }));
+        fireEvent.change(box(), { target: { value: 'css' } });
+        // The next page's address, which the hidden page sees too.
+        search.params = new URLSearchParams();
+        rerender(page('hidden'));
+        search.params = new URLSearchParams(address);
+        rerender(page('visible'));
+    }
+
+    test('their search and their ticks are still there', () => {
+        leaveAndReturn({ view: 'feeds' });
+
+        expect(box().value).toBe('css');
+        expect(ticked()).toHaveLength(1);
+    });
+
+    // A search could hide the rows it is about, and a tick out of sight would be moved or unsubscribed with them.
+    test.each([
+        ['a filter', { view: 'feeds', status: 'attention' }],
+        ['Move Feeds Here', { view: 'feeds', into: 'design' }],
+    ])('a link to other rows (%s) starts the page anew', async (_, address) => {
+        leaveAndReturn(address);
+
+        await waitFor(() => expect(box().value).toBe(''));
+        expect(screen.queryByRole('button', { name: 'Clear the Selection' })).toBeNull();
     });
 });
 

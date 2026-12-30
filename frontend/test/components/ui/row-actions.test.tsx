@@ -7,6 +7,7 @@ import { resetMedia, setMedia } from '../../helpers/media';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, jest, test } from 'bun:test';
 import Link from 'next/link';
+import { Activity } from 'react';
 import { moveActions, RowActions, type RowAction } from '../../../src/components/ui/row-actions';
 
 withDom();
@@ -124,6 +125,31 @@ describe('RowActions with a mouse', () => {
         expect(press('Escape')).toBe(false);
         await waitFor(() => expect(document.activeElement).toBe(item('Reorder')));
         expect(panel().matches(':popover-open')).toBe(true);
+    });
+
+    // Next hides the page they leave, and the page's template closes its menus.
+    test('left open in a submenu as the reader leaves the page, it opens on its first list again', async () => {
+        const groups: RowAction[][] = [[
+            { kind: 'item', key: 'rename', label: 'Rename', onSelect: () => {} },
+            { kind: 'submenu', key: 'reorder', label: 'Reorder', items: moveActions({ onMove: () => {}, first: true, last: false }, false) },
+        ]];
+        const page = (mode: 'visible' | 'hidden') => <Activity mode={mode}><RowActions label="Actions for Design" groups={groups} /></Activity>;
+        const { container, rerender } = render(page('visible'));
+
+        await openMenu();
+        act(() => item('Reorder').click());
+        await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'Back' })).not.toBeNull());
+
+        const panel = container.querySelector<HTMLElement>('[popover]')!;
+
+        rerender(page('hidden'));
+        // The browser tells of the close once the page is hidden.
+        act(() => panel.hidePopover());
+        rerender(page('visible'));
+
+        await openMenu();
+        expect(item('Rename')).toBeTruthy();
+        await waitFor(() => expect(document.activeElement === item('Rename')).toBe(true));
     });
 
     test('Escape in the first list is left to the browser, which closes the popover', async () => {
