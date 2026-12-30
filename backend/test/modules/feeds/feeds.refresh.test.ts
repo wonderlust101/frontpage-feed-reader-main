@@ -230,6 +230,28 @@ describe('claims', () => {
         expect(paths.map((path, i) => (server.hits[path] ?? 0) - before[i]!)).toEqual(paths.map(() => 1));
     });
 
+    // PGlite runs one query at a time, so the test above can't show what two servers do: the claim must skip a feed another holds.
+    test('a claim skips a feed another server is claiming', async () => {
+        await followedFeed('/feed.xml');
+        testDb.queries.length = 0;
+        await refreshAt(T1);
+
+        expect(testDb.queries[0]).toContain('for update skip locked');
+    });
+
+    test('a burst and a reader’s retry of the same feed at once store each article once', async () => {
+        const feedId = await followedFeed('/both.xml');
+        const post = (id: string) => `<item><guid>${id}</guid><title>Post ${id}</title><description>About it.</description></item>`;
+
+        server.serve('/both.xml', `<rss version="2.0"><channel><title>Both</title><link>https://both.example/</link>${post('a')}${post('b')}</channel></rss>`);
+
+        const [burst, retry] = await Promise.all([refreshAt(T1), feedsIngest.ingestFeed(testDb.db, `${server.url}/both.xml`, { now: T1, manual: true })]);
+
+        expect(burst).toEqual({ ...NOTHING, fetched: 1 });
+        expect(retry.feedId).toBe(feedId);
+        expect(await testDb.db.$count(items, eq(items.feedId, feedId))).toBe(2);
+    });
+
     test('when claiming fails (database down), the burst logs it once and returns', async () => {
         const logged = spyOn(logger, 'error');
         const closedDb = await createTestDb();

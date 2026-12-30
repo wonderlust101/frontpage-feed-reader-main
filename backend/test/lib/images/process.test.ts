@@ -1,11 +1,12 @@
 // The image pipeline on inputs built here with sharp and SVG strings, so there are no fixture files.
 
 import { describe, expect, spyOn, test } from 'bun:test';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import sharp from 'sharp';
 import { ICON_SIZE, MAX_ANIMATION_TOTAL_PIXELS, prepareFullImage, prepareIcon, prepareThumbnail } from '../../../src/lib/images/process';
 import { httpErrorFrom } from '../../helpers/errors';
-
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47];
 
 // A PNG of one solid colour.
 async function solidPng(width: number, height: number, color = '#c03030'): Promise<Buffer> {
@@ -265,12 +266,17 @@ describe('prepareIcon', () => {
     });
 
     test('an SVG cannot read local files', async () => {
-        const icon = await prepareIcon(svg(64, 64, '<image href="file:///etc/hostname" width="64" height="64"/>'));
+        const folder = mkdtempSync(join(tmpdir(), 'frontpage-svg-'));
+        const picture = join(folder, 'red.png');
 
-        if (icon) {
-            const { data } = await sharp(icon.bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+        try {
+            writeFileSync(picture, await solidPng(64, 64));
 
-            expect(data.filter((_, i) => i % 4 === 3).every((alpha) => alpha === 0)).toBe(true);
+            // Read, it would be a red square; nothing drawn is no icon.
+            expect(await prepareIcon(svg(64, 64, `<image href="file://${picture}" width="64" height="64"/>`))).toBeNull();
+            expect(await prepareIcon(await solidPng(64, 64))).not.toBeNull();
+        } finally {
+            rmSync(folder, { recursive: true });
         }
     });
 
@@ -290,30 +296,33 @@ describe('prepareIcon', () => {
         const source = ico([
             { width: 16, height: 16, frame: await solidPng(16, 16) },
             { width: 64, height: 64, frame: await solidPng(64, 64) },
+            { width: 32, height: 32, frame: await solidPng(32, 32) },
         ]);
 
-        expect(await sharp(await iconBytes(source)).metadata()).toMatchObject({ width: ICON_SIZE, height: ICON_SIZE });
+        expect((await prepareIcon(source))?.side).toBe(64);
     });
 
     test('an ICO width byte of 0 means 256', async () => {
-        const source = ico([{ width: 0, height: 0, frame: await solidPng(256, 256) }]);
-        const frame = source.subarray(6 + 16);
+        // Taken for 0, the 256 px frame would lose to the 32 px one.
+        const source = ico([
+            { width: 32, height: 32, frame: bmpFrame(32) },
+            { width: 0, height: 0, frame: bmpFrame(256) },
+        ]);
 
-        expect([...frame.subarray(0, 4)]).toEqual(PNG_SIGNATURE);
-        expect(await prepareIcon(source)).not.toBeNull();
+        expect((await prepareIcon(source))?.side).toBe(256);
     });
 
     test('an ICO with thousands of entries reads at most 16', async () => {
-        const source = ico(
-            [{ width: 64, height: 64, frame: await solidPng(64, 64) }],
-            Array.from({ length: 2000 }, () => 0),
-        );
-        const rssBefore = process.memoryUsage().rss;
-        const started = performance.now();
+        const frames = [{ width: 16, height: 16, frame: await solidPng(16, 16) }, { width: 64, height: 64, frame: await solidPng(64, 64) }];
+        // 2,000 entries: the small frame each time, but for one place.
+        const sizeWithLargeAt = async (place: number) => {
+            const entries = Array.from({ length: 2000 }, (_, index) => (index + 1 === place ? 1 : 0));
 
-        expect(await prepareIcon(source)).not.toBeNull();
-        expect(performance.now() - started).toBeLessThan(1000);
-        expect(process.memoryUsage().rss - rssBefore).toBeLessThan(200 * 1024 * 1024);
+            return (await prepareIcon(ico(frames, entries)))?.side;
+        };
+
+        expect(await sizeWithLargeAt(16)).toBe(64);
+        expect(await sizeWithLargeAt(17)).toBe(16);
     });
 
     test('a BMP frame in an ICO is decoded', async () => {
@@ -428,18 +437,31 @@ describe('prepareFullImage', () => {
 });
 
 describe('processing time', () => {
-    test('every pipeline is given a 10 second limit, and a run that hits it is not_an_image (thumbnail) or null (icon)', async () => {
-        const source = await solidPng(200, 200);
+    test('every step that draws is given a 10 second limit: one for a thumbnail, three for an icon', async () => {
         const timeout = spyOn(sharp.prototype, 'timeout');
+        // Not solid, so it is measured, drawn and set in its frame.
+        const mark = svg(64, 64, '<circle cx="32" cy="32" r="20" fill="#c03030"/>');
+
+        try {
+            await prepareThumbnail(mark);
+            expect(timeout.mock.calls).toEqual([[{ seconds: 10 }]]);
+            timeout.mockClear();
+            expect(await prepareIcon(mark)).not.toBeNull();
+            expect(timeout.mock.calls).toEqual([[{ seconds: 10 }], [{ seconds: 10 }], [{ seconds: 10 }]]);
+        } finally {
+            timeout.mockRestore();
+        }
+    });
+
+    test('a run that hits the limit is not_an_image (thumbnail) or null (icon)', async () => {
+        const source = await solidPng(200, 200);
         const toBuffer = spyOn(sharp.prototype, 'toBuffer').mockRejectedValue(new Error('timeout: processing took more than 10 seconds'));
 
         try {
             expect(await httpErrorFrom(prepareThumbnail(source))).toMatchObject({ status: 422, code: 'not_an_image' });
             expect(await prepareIcon(source)).toBeNull();
-            expect(timeout).toHaveBeenCalledWith({ seconds: 10 });
         } finally {
             toBuffer.mockRestore();
-            timeout.mockRestore();
         }
     });
 });

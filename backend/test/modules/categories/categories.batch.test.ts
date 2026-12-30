@@ -161,7 +161,7 @@ describe('restoreCategories', () => {
         // PGlite has one connection, so the deadlock itself can't happen here; test/live/read-state-race.live.test.ts has it.
         const locks = testDb.queries.flatMap((query, index) => (query.includes('pg_advisory_xact_lock') ? [index] : []));
 
-        expect(locks).toHaveLength(2);
+        expect(locks.map((index) => testDb.queries[index]!.split(' -- ')[1])).toEqual([`pins:${reader}`, `library:${reader}`]);
         expect(locks[1]).toBeLessThan(testDb.queries.findIndex((query) => query.startsWith('insert into "categories"')));
     });
 

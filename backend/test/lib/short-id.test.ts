@@ -1,6 +1,6 @@
 // createShortId: the 8-character base58 id in every article address.
 
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { SHORT_ID_PATTERN } from '@frontpage/shared';
 import { createShortId } from '../../src/lib/short-id';
 
@@ -14,16 +14,24 @@ describe('createShortId', () => {
         expect(new Set(ids).size).toBe(1000);
     });
 
-    test('uses every character about equally (no modulo bias)', () => {
-        const counts = new Map<string, number>();
+    // 232 is 4 × 58: the 24 bytes from there up would give the first 24 characters a fifth chance.
+    test('gives every character the same number of bytes: those from 232 up are skipped', () => {
+        const bytes = Array.from({ length: 256 }, (_, index) => 255 - index);
+        const random = spyOn(crypto, 'getRandomValues').mockImplementation(((into: Uint8Array) => {
+            into.set(bytes.splice(0, into.length));
 
-        for (let i = 0; i < 7250; i++)
-            for (const char of createShortId())
-                counts.set(char, (counts.get(char) ?? 0) + 1);
+            return into;
+        }) as typeof crypto.getRandomValues);
 
-        const seen = [...counts.values()];
+        try {
+            const characters = Array.from({ length: 232 / 8 }, createShortId).join('');
+            const counts = new Map([...characters].map((character) => [character, characters.split(character).length - 1]));
 
-        expect(counts.size).toBe(58);
-        expect(Math.max(...seen) / Math.min(...seen)).toBeLessThan(1.5);
+            expect(bytes).toEqual([]);
+            expect(counts.size).toBe(58);
+            expect(new Set(counts.values())).toEqual(new Set([4]));
+        } finally {
+            random.mockRestore();
+        }
     });
 });

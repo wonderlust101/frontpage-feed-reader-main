@@ -25,14 +25,18 @@ function expectHttpError(fn: () => unknown, code: HttpError['code']) {
 // A real feed's own habit that the normalizer reports as a warning, by fixture slug: what expectCleanFeed lets through.
 const FEED_QUIRKS: Record<string, RegExp> = {
     'simon-willison-s-weblog': /duplicate item/,
-    'sky-sports': /no usable date/,
 };
 
-// Asserts a feed is complete and safe: titled items with ids, URLs and valid ISO dates, short summaries, no scripts, newest first.
-// `quirk` is a warning the feed is allowed to have; "no usable date" also lets some of its items be undated.
-function expectCleanFeed(feed: NormalizedFeed, quirk?: RegExp) {
-    const mayBeUndated = quirk?.test('no usable date') ?? false;
+// How many of a feed's items have a date nobody can read, by fixture slug. Sky Sports writes one in "BST", which is two zones.
+const UNDATED: Record<string, number> = { 'sky-sports': 1 };
 
+// Asserts a feed is complete and safe: titled items with ids, URLs and valid ISO dates, short summaries, no scripts, newest first.
+// `slug` finds what the feed is allowed: a warning (FEED_QUIRKS), undated items (UNDATED).
+function expectCleanFeed(feed: NormalizedFeed, slug = '') {
+    const undated = UNDATED[slug] ?? 0;
+    const quirk = undated > 0 ? /no usable date/ : FEED_QUIRKS[slug];
+
+    expect(feed.items.filter((item) => !item.publishedAt)).toHaveLength(undated);
     expect(feed.title.trim()).not.toBe('');
     expect(['rss2', 'atom', 'rss1']).toContain(feed.format);
     expect(() => new URL(feed.siteUrl)).not.toThrow();
@@ -52,9 +56,6 @@ function expectCleanFeed(feed: NormalizedFeed, quirk?: RegExp) {
         expect(item.title.trim()).not.toBe('');
         expect(item.title).not.toMatch(/<[a-z/][^>]*>|&[a-z]+;|&#\d+;/i);
         expect(item.url).toMatch(/^https?:\/\//);
-
-        if (!mayBeUndated)
-            expect(item.publishedAt).not.toBeNull();
 
         if (item.publishedAt)
             expect(new Date(item.publishedAt).toISOString()).toBe(item.publishedAt);
@@ -108,7 +109,7 @@ describe('curated feeds', () => {
         const xml = decodeFeed(readFixture(`curated/${fixture.file}`), fixture.contentType);
         const feed = normalizeFeed(xml, { url: fixture.feedUrl });
 
-        expectCleanFeed(feed, FEED_QUIRKS[fixture.slug]);
+        expectCleanFeed(feed, fixture.slug);
         expect(feed.url).toBe(fixture.feedUrl);
     });
 

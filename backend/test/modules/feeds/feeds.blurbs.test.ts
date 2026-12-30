@@ -209,6 +209,14 @@ describe('which items a pass claims', () => {
         expect(new Set(hits).size).toBe(hits.length);
     });
 
+    test('a claim skips articles another server is claiming', async () => {
+        await itemOf(await feedOf(), '/claimed');
+        testDb.queries.length = 0;
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect(testDb.queries[0]).toContain('for update skip locked');
+    });
+
     test("a description repeated across a feed's pages is the site's tagline: taken off, remembered, never stored again", async () => {
         const feedId = await feedOf();
         const day = (n: number) => ({ firstSeenAt: new Date(NOW.getTime() - n * DAY_MS) });

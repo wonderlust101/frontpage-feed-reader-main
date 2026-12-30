@@ -57,6 +57,22 @@ async function pinnedOf(userId: string): Promise<(PinTarget & { pinPosition: num
     return pins.sort((a, b) => a.pinPosition - b.pinPosition || a.type.localeCompare(b.type) || a.id.localeCompare(b.id));
 }
 
+// Two tabs at once would give two pins one place. The lock itself needs two connections; that it is taken first shows here.
+test.each([
+    ['pinning', pinTargets],
+    ['unpinning', unpinTargets],
+    ['reordering', reorderPins],
+])('%s takes the reader’s pin lock before anything else', async (_name, change) => {
+    const reader = await newUser(testDb.db);
+    const design = await newCategory(testDb.db, reader, 'Design');
+
+    await pinTargets(testDb.db, reader, [category(design)]);
+    testDb.queries.length = 0;
+    await change(testDb.db, reader, [category(design)]);
+
+    expect(testDb.queries[0]).toEndWith(`-- pins:${reader}`);
+});
+
 describe('pinTargets', () => {
     test('pins categories and feeds after the last pin, in the order sent', async () => {
         const reader = await newUser(testDb.db);

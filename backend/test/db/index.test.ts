@@ -24,6 +24,7 @@ describe('createDatabase', () => {
         const { db, close } = createDatabase('postgres://reader:secret@localhost:1/frontpage');
 
         expect(typeof db.select).toBe('function');
+        expect('$client' in db && db.$client instanceof Pool ? db.$client.totalCount : null).toBe(0);
         await close();
     });
 

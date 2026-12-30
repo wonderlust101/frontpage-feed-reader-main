@@ -281,7 +281,32 @@ describe('re-fetching', () => {
         expect(after.firstSeenAt).toEqual(before.firstSeenAt);
     });
 
-    test('a change to any stored field, not just the text, counts as an edit', async () => {
+    const FIELDS = { title: 'Post', link: 'https://ingest.example/a', author: 'Ada', description: 'About it.', content: '<p>The body.</p>', image: 'https://ingest.example/a.png', comments: 'https://talk.example/a', date: 'Mon, 01 Dec 2025 09:00:00 GMT', updated: '2025-12-01T10:00:00Z' };
+
+    test.each([
+        ['title', 'Post, corrected'],
+        ['link', 'https://ingest.example/a-moved'],
+        ['author', 'Grace'],
+        ['description', 'More about it.'],
+        // As long as it was: a longer one would also count as the full article.
+        ['content', '<p>The text.</p>'],
+        ['image', 'https://ingest.example/b.png'],
+        ['comments', 'https://talk.example/b'],
+        ['date', 'Tue, 02 Dec 2025 09:00:00 GMT'],
+        ['updated', '2025-12-05T10:00:00Z'],
+    ] as const)('an article with only its %s changed counts as edited', async (field, value) => {
+        const feed = (fields: typeof FIELDS) => `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Fields</title><link>https://ingest.example/</link><item><guid>a</guid><title>${fields.title}</title><link>${fields.link}</link><dc:creator>${fields.author}</dc:creator><description>${fields.description}</description><content:encoded><![CDATA[${fields.content}]]></content:encoded><media:content url="${fields.image}" medium="image"/><comments>${fields.comments}</comments><pubDate>${fields.date}</pubDate><atom:updated>${fields.updated}</atom:updated></item></channel></rss>`;
+        const url = `${server.url}/fields.xml`;
+
+        server.serve('/fields.xml', feed(FIELDS));
+        await ingestFeed(testDb.db, url, { now: T1 });
+        expect((await ingestFeed(testDb.db, url, { now: T1 })).unchanged).toBe(1);
+
+        server.serve('/fields.xml', feed({ ...FIELDS, [field]: value }));
+        expect((await ingestFeed(testDb.db, url, { now: T2 })).updated).toBe(1);
+    });
+
+    test('a date that moved is stored', async () => {
         server.serve('/date-edit.xml', rss([POST_A]));
 
         const url = `${server.url}/date-edit.xml`;

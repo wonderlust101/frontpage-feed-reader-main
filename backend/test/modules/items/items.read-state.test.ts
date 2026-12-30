@@ -13,7 +13,7 @@ import { getItem } from '../../../src/modules/items/items.service';
 import type { ItemScope } from '../../../src/modules/items/items.types';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
-import { SAMPLE_UUID, newCategory, newFeed, newUser, uniqueSlug } from '../../helpers/factories';
+import { SAMPLE_UUID, followManyFeeds, newCategory, newFeed, newUser, uniqueSlug } from '../../helpers/factories';
 
 const NOW = new Date('2026-03-10T12:00:00.000Z');
 const BASE_MS = Date.parse('2026-03-01T10:00:00.000Z');
@@ -374,6 +374,14 @@ describe('markAllRead', () => {
 
         expect(result.undo).toBeNull();
         expect(await marksOf(reader)).toEqual([]);
+    });
+
+    test(`more than ${MAX_UNDO_ENTRIES} feeds → undo is null too: sent back, it would be refused`, async () => {
+        const reader = await newUser(testDb.db);
+
+        await followManyFeeds(testDb.db, reader, MAX_UNDO_ENTRIES + 1);
+
+        expect((await markAllRead(testDb.db, reader, { scope: { kind: 'all' }, asOf: null })).undo).toBeNull();
     });
 });
 

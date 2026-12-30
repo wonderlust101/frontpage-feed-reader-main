@@ -618,6 +618,14 @@ describe('which feeds a pass claims', () => {
         expect((await feedRow(recent)).iconCheckedAt!.getTime()).toBeLessThan(Date.now() - DAY_MS);
     });
 
+    test('skips feeds another server is claiming', async () => {
+        await followedFeed();
+        testDb.queries.length = 0;
+        await refreshDueIcons(testDb.db);
+
+        expect(testDb.queries[0]).toContain('for update skip locked');
+    });
+
     test('claims at most limit feeds', async () => {
         for (let i = 0; i < 3; i++)
             await followedFeed();
