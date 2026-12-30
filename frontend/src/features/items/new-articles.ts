@@ -1,5 +1,5 @@
-// What a list on screen is missing: how many articles of a later read of its start ("the look") are new to it, those
-// taking their places in the list, and the words for it.
+// What a list on screen is missing, going by a later read of it ("the look", newItemsQuery: the list's start, whole, then only
+// what arrived since): how many are new to it, those taking their places in it, and the words for it.
 
 import { ITEM_PAGE_SIZE, type ItemListResponse, type ItemSummary } from '@frontpage/shared';
 import type { ListData } from './read-state';
@@ -11,51 +11,62 @@ export interface NewArticles { count: number; hasMore: boolean }
 const SAVING_MS = 60_000;
 
 // null when there are none.
-export function newArticles(list: ListData, look: ItemListResponse): NewArticles | null {
+export function newArticles(list: ListData, look: ListData): NewArticles | null {
     const count = newArticleIds(list, look).length;
 
-    return count === 0 ? null : { count: Math.min(count, ITEM_PAGE_SIZE), hasMore: count > ITEM_PAGE_SIZE || goesOn(count, look) };
+    return count === 0 ? null : { count: Math.min(count, ITEM_PAGE_SIZE), hasMore: count > ITEM_PAGE_SIZE || goesOn(look) };
 }
 
-// How many there are. null: not known, as the look is new to its end and there is more after it.
-export function waitingArticles(list: ListData, look: ItemListResponse): number | null {
-    const count = newArticleIds(list, look).length;
-
-    return goesOn(count, look) ? null : count;
+// How many there are. null: not known, as more arrived than the look read.
+export function waitingArticles(list: ListData, look: ListData): number | null {
+    return goesOn(look) ? null : newArticleIds(list, look).length;
 }
 
-function goesOn(count: number, look: ItemListResponse): boolean {
-    return count === look.items.length && look.nextCursor !== null;
+function goesOn(look: ListData): boolean {
+    return look.pages.at(-1)?.nextCursor !== null;
 }
 
 // New: unread, not in the list, and first seen since it was read. An older unread one can move up (the Unread filter), and
 // isn't. None in a look from before the list was read.
-export function newArticleIds(list: ListData, look: ItemListResponse): string[] {
+export function newArticleIds(list: ListData, look: ListData): string[] {
     const asOf = list.pages[0]?.asOf;
+    const lookAsOf = look.pages[0]?.asOf;
 
-    if (asOf === undefined || Date.parse(look.asOf) <= Date.parse(asOf))
+    if (asOf === undefined || lookAsOf === undefined || Date.parse(lookAsOf) <= Date.parse(asOf))
         return [];
 
     const shown = shownIds(list);
     // Further down than the list is loaded, one saved as it was read may only be on a page to come: no minute's grace there.
     const since = (item: ItemSummary) => Date.parse(asOf) - (isPastLoaded(item, list) ? 0 : SAVING_MS);
 
-    return look.items.filter((item) => !item.isRead && !shown.has(item.id) && Date.parse(item.firstSeenAt) > since(item)).map((item) => item.id);
+    return look.pages
+        .flatMap((page) => page.items)
+        .filter((item) => !item.isRead && !shown.has(item.id) && Date.parse(item.firstSeenAt) > since(item))
+        .map((item) => item.id);
 }
 
 // The list with the look's articles in their places. What the list had stays, as it is there: it may have been marked since.
-// A new one further down than the list is loaded takes it as far as the look goes, so that every one counted is put in.
-// A list loaded further than the look reads ends with it, and Load more goes on from there: past it there may be late
-// articles nobody has counted, which "Mark as read" would then mark unseen.
-export function withNewArticles(list: ListData, look: ItemListResponse): ListData {
+// A new one further down than the list is loaded takes it as far as the look's start goes; one further down than that waits
+// for Load more, as the look hasn't what comes between. A list loaded further than a look that didn't read every arrival
+// ends with it, and Load more goes on from there: past it there may be late articles nobody has counted, which "Mark as
+// read" would then mark unseen.
+export function withNewArticles(list: ListData, look: ListData): ListData {
+    const [start] = look.pages;
+
+    if (!start)
+        return list;
+
     const shown = shownIds(list);
-    const end = look.nextCursor === null ? undefined : look.items.at(-1);
     const pages: ItemListResponse[] = [];
     const newIds = new Set(newArticleIds(list, look));
-    const goesDeeper = look.items.some((item) => newIds.has(item.id) && isPastLoaded(item, list));
+    const goesDeeper = start.items.some((item) => newIds.has(item.id) && isPastLoaded(item, list));
+    const read = goesDeeper ? [start] : look.pages;
+    const items = read.flatMap((page) => page.items);
+    const nextCursor = read.at(-1)?.nextCursor ?? null;
+    const end = nextCursor === null ? undefined : items.at(-1);
     // A row past the look's end is cut below: its article counts as not shown, as a new date may have moved it into the look.
     const cut = new Set(list.pages.flatMap((page) => page.items).filter((item) => end && isOlder(item, end)).map((item) => item.id));
-    let added = look.items.filter((item) => !shown.has(item.id) || cut.has(item.id));
+    let added = items.filter((item) => !shown.has(item.id) || cut.has(item.id));
 
     for (const page of list.pages) {
         const last = page.items.at(-1);
@@ -63,8 +74,9 @@ export function withNewArticles(list: ListData, look: ItemListResponse): ListDat
         const takesRest = page.nextCursor === null || (goesDeeper && page === list.pages.at(-1));
         const here = added.filter((item) => takesRest || (last !== undefined && !isOlder(item, last)));
 
-        if (end && (takesRest || (last !== undefined && !isOlder(end, last)))) {
-            pages.push({ ...page, items: merged(page.items, here).filter((item) => !isOlder(item, end)), nextCursor: look.nextCursor });
+        // Where the two end at one time, whichever the server puts first: past the other's cursor, what's between would be lost.
+        if (end && (takesRest || (last !== undefined && byNewest(end, last) <= 0))) {
+            pages.push({ ...page, items: merged(page.items, here).filter((item) => !isOlder(item, end)), nextCursor });
             break;
         }
 
@@ -72,7 +84,7 @@ export function withNewArticles(list: ListData, look: ItemListResponse): ListDat
         added = added.filter((item) => !here.includes(item));
     }
 
-    return { pages: pages.map((page, index) => (index === 0 ? { ...page, asOf: look.asOf } : page)), pageParams: list.pageParams.slice(0, pages.length) };
+    return { pages: pages.map((page, index) => (index === 0 ? { ...page, asOf: start.asOf } : page)), pageParams: list.pageParams.slice(0, pages.length) };
 }
 
 export function newArticlesCount({ count, hasMore }: NewArticles): string {
@@ -87,6 +99,14 @@ export function newArticlesSpoken(news: NewArticles): string {
     return `${newArticlesCount(news)} new ${news.count === 1 ? 'article' : 'articles'}`;
 }
 
+// Once Show is pressed. `further`: how many of them wait for Load more, further down.
+export function newArticlesShown(news: NewArticles, further: number): string {
+    if (further === 0)
+        return `${newArticlesSpoken(news)} loaded.`;
+
+    return `${newArticlesSpoken(news)}, ${further === news.count ? '' : `${further.toLocaleString()} `}further down the list.`;
+}
+
 function isPastLoaded(item: ItemSummary, list: ListData): boolean {
     const page = list.pages.at(-1);
     const last = page?.items.at(-1);
@@ -94,7 +114,7 @@ function isPastLoaded(item: ItemSummary, list: ListData): boolean {
     return page !== undefined && page.nextCursor !== null && last !== undefined && isOlder(item, last);
 }
 
-function shownIds(list: ListData): Set<string> {
+export function shownIds(list: ListData): Set<string> {
     return new Set(list.pages.flatMap((page) => page.items.map((item) => item.id)));
 }
 
@@ -120,5 +140,5 @@ function isOlder(a: ItemSummary, b: ItemSummary): boolean {
 
 // The server's order.
 function byNewest(a: ItemSummary, b: ItemSummary): number {
-    return Date.parse(b.sortAt) - Date.parse(a.sortAt) || (a.id < b.id ? 1 : -1);
+    return Date.parse(b.sortAt) - Date.parse(a.sortAt) || (a.id === b.id ? 0 : a.id < b.id ? 1 : -1);
 }

@@ -19,6 +19,8 @@ export interface ItemListQuery {
     order: ItemOrder;
     limit: number;
     cursor: ItemCursor | null;
+    /** Only items first seen after this, whatever their date; every item when left out. */
+    since?: Date | undefined;
 }
 
 export interface MarkAllReadCommand {

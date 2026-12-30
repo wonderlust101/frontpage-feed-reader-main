@@ -81,7 +81,7 @@ export const uuid = z.guid({ error: 'Invalid id' }).toLowerCase();
 
 // UTC with up to microseconds (27 characters), the form the API sends; real dates only (no Feb 30), and no year 0000,
 // which Postgres can't store.
-const utcTimestamp = z.iso.datetime().max(27).refine((value) => !value.startsWith('0000'), 'year 0000 does not exist');
+export const utcTimestamp = z.iso.datetime().max(27).refine((value) => !value.startsWith('0000'), 'year 0000 does not exist');
 
 // The read marks an undo puts back (mark-all's, and removed feeds'): at most MAX_UNDO_ENTRIES, each item once.
 const undoMarks = z
