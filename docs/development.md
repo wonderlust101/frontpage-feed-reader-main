@@ -75,7 +75,7 @@ You can also `cd frontend` or `cd backend` and use their own scripts directly. T
 ```bash
 bun run test            # from the repo root (or `bun test` inside backend/)
 bun run test:watch      # re-run on save
-bun run test:live       # opt-in: hit the real curated feeds over the network
+bun run test:live       # opt-in: hit the real curated feeds over the network (weekly on GitHub)
 bun run fixtures:feeds  # re-download the curated feed snapshots used by the tests
 ```
 

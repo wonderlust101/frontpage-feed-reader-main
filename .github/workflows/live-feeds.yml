@@ -1,0 +1,30 @@
+# Reads every feed of the guest catalogue as the server does. Apart from CI, which must never depend on somebody else's
+# server: a failure here is news about a feed, to check by hand first.
+name: Live feeds
+on:
+  # Mondays. GitHub only runs a schedule, or a run by hand, from the default branch.
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+  # When the list of feeds or these tests change.
+  pull_request:
+    paths:
+      - .github/workflows/live-feeds.yml
+      - backend/test/live/**
+      - packages/shared/data/frontpage-sample-feeds.json
+
+# Nothing here writes to the repository.
+permissions:
+  contents: read
+
+jobs:
+  feeds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun run test:live
