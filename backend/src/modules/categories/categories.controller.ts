@@ -1,5 +1,5 @@
 import type {
-    CategoryListResponse,
+    CategoriesResponse,
     CategoryResponse,
     DeleteCategoriesResponse,
     RestoreCategoriesResponse,
@@ -20,7 +20,7 @@ import { parseCategoryId, parseCategoryRef } from './categories.validation';
  * @returns The handler; it answers with each category with its unread count, Uncategorized's count, each
  * feed's and the totals.
  */
-export function listCategoriesController(db: Database): ApiHandler<CategoryListResponse> {
+export function listCategoriesController(db: Database): ApiHandler<CategoriesResponse> {
     return async (_req, res) => {
         const list = await listCategories(db, currentUser(res).id);
 

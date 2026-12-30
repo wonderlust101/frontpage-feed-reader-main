@@ -2,7 +2,7 @@
 // Components, reading headers outside one is a build error.
 
 import 'server-only';
-import { UNCATEGORIZED, type Category, type CategoryListResponse } from '@frontpage/shared';
+import { UNCATEGORIZED, type CategoriesResponse, type Category } from '@frontpage/shared';
 import { cacheLife } from 'next/cache';
 import { headers } from 'next/headers';
 import { cache } from 'react';
@@ -10,7 +10,7 @@ import { getCategories, getCategory } from '@/lib/api/server';
 import { UNCATEGORIZED_NAME } from './reader-categories';
 
 // null when the API can't answer: the layout must never throw, because (app)/error.tsx doesn't cover it.
-export const readCategories = cache(async (): Promise<CategoryListResponse | null> => {
+export const readCategories = cache(async (): Promise<CategoriesResponse | null> => {
     'use cache: private';
 
     cacheLife('reader');

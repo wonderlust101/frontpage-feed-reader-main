@@ -8,7 +8,6 @@ import { Activity } from 'react';
 import { CountsLine } from '../../../../src/app/(app)/_components/counts-line';
 import { seedReaderCache } from '../../../../src/app/(app)/_components/reader-session';
 import { UnreadCountContext } from '../../../../src/app/(app)/_lib/unread-count';
-import { itemCountsQuery } from '../../../../src/features/items/items-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { CATEGORY_LIST, PREFERENCES, ReaderQueries, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
@@ -17,12 +16,13 @@ withDom();
 let client: QueryClient;
 
 function seed(unreadTotal: number) {
-    seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+    const categories = { ...CATEGORY_LIST, unreadTotal, counts: { total: { items: 214, unread: 12 }, categories: [], feeds: [] } };
+
+    seedReaderCache(client, { categories, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 }
 
 beforeEach(() => {
     client = createQueryClient();
-    client.setQueryData(itemCountsQuery.queryKey, { total: { items: 214, unread: 12 }, categories: [], feeds: [] });
     seed(12);
 });
 

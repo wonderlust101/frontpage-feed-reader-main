@@ -91,6 +91,7 @@ describe('listCategories', () => {
             unreadTotal: 4,
             // Each feed also has one read item.
             itemTotal: 6,
+            counts: expect.objectContaining({ total: { items: 6, unread: 4 } }),
         });
     });
 
@@ -107,6 +108,7 @@ describe('listCategories', () => {
             feeds: [expect.objectContaining({ unread: 2 })],
             unreadTotal: 2,
             itemTotal: 3,
+            counts: expect.objectContaining({ total: { items: 3, unread: 2 } }),
         });
     });
 
@@ -124,6 +126,8 @@ describe('listCategories', () => {
 
         expect(list.unreadTotal).toBe(counts.total.unread);
         expect(list.itemTotal).toBe(counts.total.items);
+        // The whole answer of that route comes along, so the site needs no second request for it.
+        expect(list.counts).toEqual(counts);
         expect(listed).toEqual(counted);
         // Each followed feed's unread count, the same as GET /api/items/counts has; together they make the total.
         expect(list.feeds).toEqual(counts.feeds.map(({ feedId, unread }) => ({ feedId, unread })));
@@ -143,6 +147,7 @@ describe('listCategories', () => {
             feeds: [],
             unreadTotal: 0,
             itemTotal: 0,
+            counts: { total: { items: 0, unread: 0 }, categories: [], feeds: [] },
         });
     });
 });

@@ -5,9 +5,9 @@ import {
     MAX_CATEGORIES,
     UNCATEGORIZED,
     slugify,
+    type CategoriesResponse,
     type Category,
     type CategoryColor,
-    type CategoryListResponse,
     type CreateCategoryRequest,
     type UpdateCategoryRequest,
 } from '@frontpage/shared';
@@ -42,9 +42,10 @@ export const CATEGORY_COLUMNS = {
  * @param db - Database to read.
  * @param userId - The signed-in reader.
  * @returns The categories in sidebar order with their unread counts (a category created between the two queries
- * shows 0), Uncategorized's count (null when no feed lacks a category), each feed's unread count and the totals.
+ * shows 0), Uncategorized's count (null when no feed lacks a category), each feed's unread count, the totals and
+ * the counts they come from.
  */
-export async function listCategories(db: Database, userId: string): Promise<CategoryListResponse> {
+export async function listCategories(db: Database, userId: string): Promise<CategoriesResponse> {
     const [counts, rows] = await Promise.all([
         countItems(db, userId),
         db.select(CATEGORY_COLUMNS).from(categories).where(eq(categories.userId, userId)).orderBy(categories.position, categories.id),
@@ -59,6 +60,7 @@ export async function listCategories(db: Database, userId: string): Promise<Cate
         feeds: counts.feeds.map(({ feedId, unread }) => ({ feedId, unread })),
         unreadTotal: counts.total.unread,
         itemTotal: counts.total.items,
+        counts,
     };
 }
 

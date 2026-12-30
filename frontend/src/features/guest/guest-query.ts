@@ -53,13 +53,6 @@ export function guestSinceQuery(since: string) {
     });
 }
 
-// The shell alone writes the counts (useGuestLibrary, from guestSinceQuery's answers and the marks): this read never fetches.
-export const guestCountsQuery = queryOptions({
-    queryKey: ITEM_COUNTS_KEY,
-    queryFn: (): Promise<ItemCountsResponse> => Promise.reject(new Error('The guest shell writes the counts')),
-    enabled: false,
-});
-
 // The catalogue doesn't change during a visit, so it and the lists built from it are never read again.
 export const guestFeedsQuery = queryOptions({
     queryKey: GUEST_FEEDS_KEY,

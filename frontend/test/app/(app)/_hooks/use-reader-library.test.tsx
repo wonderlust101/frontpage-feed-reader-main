@@ -2,7 +2,7 @@
 // joins the same toast, and a rename in one shows in the other.
 
 import { withDom } from '../../../helpers/dom';
-import type { CategoriesUndo } from '@frontpage/shared';
+import type { CategoriesUndo, ItemCountsResponse } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -130,7 +130,7 @@ describe('useReaderLibrary keeps the article lists in step', () => {
         await act(async () => void (await result.current.library.subscriptions.move([found(SUBSCRIPTION_LIST.subscriptions[0])], 'film')));
 
         await waitFor(() => expect(result.current.client.isFetching()).toBe(0));
-        expect(result.current.client.getQueryState(ITEM_COUNTS_KEY)?.isInvalidated).toBe(true);
+        expect(result.current.client.getQueryData<ItemCountsResponse>(ITEM_COUNTS_KEY)).toEqual(CATEGORY_LIST.counts);
         expect(result.current.client.getQueryState([...ITEMS_KEY, 'feed', 'f1'])?.isInvalidated).toBe(true);
     });
 });

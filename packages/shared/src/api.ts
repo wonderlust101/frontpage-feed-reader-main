@@ -247,6 +247,12 @@ export interface CategoryListResponse {
     itemTotal: number;
 }
 
+// GET /api/categories: the list, and the counts its numbers come from (GET /api/items/counts's answer), so a page that
+// needs both asks once.
+export interface CategoriesResponse extends CategoryListResponse {
+    counts: ItemCountsResponse;
+}
+
 export interface CategoryResponse {
     category: Category;
 }

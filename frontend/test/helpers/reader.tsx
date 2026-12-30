@@ -1,7 +1,7 @@
 // Renders the signed-in reader's library hook the way the shell does: inside a reader session seeded from fixtures.
 // Call withDom() in the test file first.
 
-import type { CategoryListResponse, PreferencesResponse, Subscription, SubscriptionListResponse } from '@frontpage/shared';
+import type { CategoriesResponse, CategoryListResponse, PreferencesResponse, Subscription, SubscriptionListResponse } from '@frontpage/shared';
 import { QueryClientProvider, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import { useEffect, type ReactNode } from 'react';
@@ -20,7 +20,7 @@ import { trackNavigations } from './navigation';
 
 export { navigations } from './navigation';
 
-export const CATEGORY_LIST: CategoryListResponse = {
+export const CATEGORY_LIST: CategoriesResponse = {
     categories: [
         { id: 'design', slug: 'design', name: 'Design', color: 'sky', position: 0, pinPosition: null, layout: null, unread: 3 },
         { id: 'film', slug: 'film', name: 'Film', color: null, position: 1, pinPosition: null, layout: null, unread: 0 },
@@ -33,6 +33,19 @@ export const CATEGORY_LIST: CategoryListResponse = {
     ],
     unreadTotal: 4,
     itemTotal: 10,
+    counts: {
+        total: { items: 10, unread: 4 },
+        categories: [
+            { categoryId: 'design', items: 7, unread: 3 },
+            { categoryId: 'film', items: 0, unread: 0 },
+            { categoryId: null, items: 3, unread: 1 },
+        ],
+        feeds: [
+            { feedId: 'f-css', categoryId: 'design', items: 5, unread: 2 },
+            { feedId: 'f-ux', categoryId: 'design', items: 2, unread: 1 },
+            { feedId: 'f-misc', categoryId: null, items: 3, unread: 1 },
+        ],
+    },
 };
 
 // The feedback store of the library rendered last, for shownToast() and announced().

@@ -68,6 +68,12 @@ function renderHeader(props: HeaderProps, counts: ItemCountsResponse = COUNTS) {
     return render(header(props));
 }
 
+const listsWith = (unreadTotal: number) => ({
+    categories: { ...CATEGORY_LIST, unreadTotal, counts: COUNTS },
+    subscriptions: SUBSCRIPTION_LIST,
+    preferences: PREFERENCES,
+});
+
 const CATEGORY_LIST_KEY = categoriesQuery.queryKey;
 const FEED = { kind: 'feed', id: 'f1', slug: 'f1' } as const;
 const ERROR_STATUS = feedStatus({ ...subscription('s1', 'f1', 'Broken', null), health: 'error' });
@@ -166,17 +172,17 @@ describe('ListHeader', () => {
         } as HTMLElement['animate'];
 
         try {
-            seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 0 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+            seedReaderCache(client, listsWith(0));
 
             const opened = renderHeader({ scope: { kind: 'all' }, title: 'Front Page', color: 'var(--color-field-lemon)' });
 
             expect(animated).toEqual([]);
             opened.unmount();
 
-            seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+            seedReaderCache(client, listsWith(12));
             renderHeader({ scope: { kind: 'all' }, title: 'Front Page', color: 'var(--color-field-lemon)' });
 
-            const allRead = { categories: { ...CATEGORY_LIST, unreadTotal: 0 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES };
+            const allRead = listsWith(0);
 
             act(() => seedReaderCache(client, allRead));
 
@@ -185,7 +191,7 @@ describe('ListHeader', () => {
             animated.length = 0;
 
             // Nor does one Next kept, caught up while the reader was elsewhere.
-            seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+            seedReaderCache(client, listsWith(12));
 
             // The same element each time: hidden, the page is drawn by nothing but its own news.
             const page = header({ scope: { kind: 'all' }, title: 'Front Page', color: 'var(--color-field-lemon)' });
@@ -209,17 +215,14 @@ describe('ListHeader', () => {
     });
 
     test('while the counts load, a placeholder holds the line', async () => {
-        const api = stubApi();
-
-        api.answer('GET', '/api/items/counts', { held: true, body: COUNTS });
+        client.removeQueries({ queryKey: itemCountsQuery.queryKey });
 
         const { container } = render(header({ scope: { kind: 'category', id: 'design', slug: 'design' }, title: 'Design', color: 'sky' }));
 
         expect(container.querySelector('header > div > p > span')?.getAttribute('aria-hidden')).toBe('true');
 
-        api.release();
+        act(() => void client.setQueryData(itemCountsQuery.queryKey, COUNTS));
         await waitFor(() => expect(container.querySelector('header > div > p')?.textContent).toBe('3 unread · 40 articles'));
-        api.restore();
     });
 
     test('while the unread counts load, a placeholder holds the line, never "All caught up"', () => {
@@ -387,7 +390,6 @@ describe('ListHeader', () => {
         const page = { items: [{ id: 'a1', sortAt: '2026-11-02T12:00:00.000Z' }], nextCursor: null, asOf: '2026-11-03T00:00:00.000Z' };
 
         api.answer('GET', '/api/items', { body: page }, { body: page });
-        api.answer('GET', '/api/items/counts', { body: COUNTS });
 
         function List() {
             useInfiniteQuery(itemsQuery(FEED, null));

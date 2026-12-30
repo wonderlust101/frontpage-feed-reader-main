@@ -178,7 +178,7 @@ function goOffline() {
 function answerRetryWorks(held = false) {
     api.answer('POST', '/api/subscriptions/s-css/retry', { held, body: { subscription: SUBSCRIPTION_LIST.subscriptions[0] } });
     answerEmpty();
-    api.answer('GET', '/api/items/counts', { body: COUNTS });
+    api.answer('GET', '/api/categories', { body: { ...CATEGORY_LIST, counts: COUNTS } });
 }
 
 // The sidebar's counts here say otherwise, so an empty list asks again, and again if it's shown again.
@@ -264,7 +264,15 @@ describe('ReaderListPage', () => {
         jest.useFakeTimers({ now: new Date('2026-12-27T12:00:00.000Z') });
         api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
         renderPage({ kind: 'all' }, 'Front Page');
-        await act(async () => jest.advanceTimersByTime(ARTICLE_CHECK_MS));
+        await act(async () => {
+            jest.advanceTimersByTime(ARTICLE_CHECK_MS);
+
+            // The answer lands in promises and the cache tells its readers from a timer: both run dry before the clock goes.
+            for (let turn = 0; turn < 20; turn += 1) {
+                await Promise.resolve();
+                jest.advanceTimersByTime(0);
+            }
+        });
 
         expect(api.requests.map((request) => request.path)).toEqual(['/api/categories']);
     });
@@ -408,7 +416,7 @@ describe('ReaderListPage', () => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
         api.answer('POST', '/api/subscriptions/s-css/retry', { body: { subscription: { ...SUBSCRIPTION_LIST.subscriptions[0], health: 'stale' } } });
         answerEmpty();
-        api.answer('GET', '/api/items/counts', { body: COUNTS });
+        api.answer('GET', '/api/categories', { body: { ...CATEGORY_LIST, counts: COUNTS } });
         renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
         await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Check Again' })));
 
