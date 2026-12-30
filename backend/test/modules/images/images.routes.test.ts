@@ -219,14 +219,16 @@ describe('GET /api/images/thumbnail', () => {
         expect(hits.get('/big-remembered.png')).toBe(1);
     });
 
-    test('a too-large source answers 422', async () => {
-        const big = Buffer.alloc(10 * 1024 * 1024 + 1);
-
-        routes.set('/big.png', (_req, res) => {
-            res.type('png').send(big);
+    // It may be back in a moment, so it is asked again each time.
+    test('a source whose server fails answers 502, and is not remembered as missing', async () => {
+        routes.set('/down.png', (_req, res) => {
+            res.status(500).end();
         });
 
-        await expectError(await getProxied('thumbnail', '/big.png'), 422, 'too_large');
+        await expectError(await getProxied('thumbnail', '/down.png'), 502, 'http_5xx');
+        servePng('/down.png');
+        expect((await getProxied('thumbnail', '/down.png')).status).toBe(200);
+        expect(hits.get('/down.png')).toBe(2);
     });
 });
 

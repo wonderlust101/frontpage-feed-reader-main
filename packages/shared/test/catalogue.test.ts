@@ -2,10 +2,10 @@
 
 import { describe, expect, test } from 'bun:test';
 import data from '../data/frontpage-sample-feeds.json';
+import { CATEGORY_COLORS } from '../src/api';
 import { CATALOGUE, MOODS } from '../src/catalogue';
 import { SLUG_PATTERN, slugify } from '../src/slug';
 
-const PRESETS = ['coral', 'sky', 'leaf', 'lilac', 'tangerine', 'aqua', 'rose'];
 const feedUrls = CATALOGUE.flatMap((category) => category.feeds.map((feed) => feed.feedUrl));
 
 describe('CATALOGUE', () => {
@@ -50,7 +50,9 @@ describe('CATALOGUE', () => {
 
     test('presets are known colours and neighbours differ', () => {
         CATALOGUE.forEach((category, i) => {
-            expect(PRESETS).toContain(category.preset);
+            // What a followed feed's category is made with (subscriptions.catalogue.ts takes this test's word for it).
+            expect(CATEGORY_COLORS).toContain(category.preset as (typeof CATEGORY_COLORS)[number]);
+            expect(category.preset).not.toBe('lemon');
             expect(category.preset).not.toBe(CATALOGUE[i + 1]?.preset);
         });
     });

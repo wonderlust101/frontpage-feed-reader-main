@@ -314,6 +314,17 @@ describe('removeSubscriptions', () => {
         expect(await subscriptionsOf(reader)).toEqual([]);
         expect(await marksOf(reader)).toEqual([]);
     });
+
+    test('more than MAX_UNDO_ENTRIES feeds: undo is null too', async () => {
+        const reader = await newUser(testDb.db);
+
+        await followManyFeeds(testDb.db, reader, MAX_UNDO_ENTRIES + 1);
+
+        const ids = (await subscriptionsOf(reader)).map((row) => row.id);
+
+        expect(await removeSubscriptions(testDb.db, reader, ids)).toEqual({ undo: null });
+        expect(await subscriptionsOf(reader)).toEqual([]);
+    });
 });
 
 describe('removeSubscriptions with emptyCategoryIds', () => {

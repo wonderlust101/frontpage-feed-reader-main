@@ -1,6 +1,8 @@
 // The guest list against in-memory Postgres (PGlite): the 30-day window, scopes, the catalogue's titles and paging.
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import http from 'node:http';
+import https from 'node:https';
 import { sql } from 'drizzle-orm';
 import { GUEST_WINDOW_DAYS } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
@@ -183,8 +185,16 @@ describe('getGuestItem', () => {
     test('reads the body from the feed: no article page is fetched', async () => {
         const id = await newGuestItem(testDb.db, techFeed, NOW, 2);
 
-        // The URL is unreachable and the test app blocks the network, so a download would fail or differ.
-        expect((await read(id)).item.contentHtml).toContain('The whole article.');
+        const downloads = [spyOn(https, 'get'), spyOn(http, 'get')];
+
+        try {
+            expect((await read(id)).item.contentHtml).toContain('The whole article.');
+
+            for (const download of downloads)
+                expect(download).not.toHaveBeenCalled();
+        } finally {
+            downloads.forEach((download) => download.mockRestore());
+        }
     });
 
     test('guest item from a non-catalogue feed is 404, even when a reader follows it', async () => {

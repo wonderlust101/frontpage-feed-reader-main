@@ -5,7 +5,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { and, eq, sql } from 'drizzle-orm';
 import { MAX_SUBSCRIPTIONS } from '@frontpage/shared';
-import { feeds, items, subscriptions } from '../../../src/db/schema';
+import { categories, feeds, items, subscriptions } from '../../../src/db/schema';
 import { iconLink } from '../../../src/modules/images/images.links';
 import { hostLimiter } from '../../../src/modules/feeds/feeds.fetch';
 import { removeSubscriptions } from '../../../src/modules/subscriptions/subscriptions.batch';
@@ -211,6 +211,23 @@ describe('subscribe', () => {
 
         expect(err).toMatchObject({ status: 404, code: 'category_not_found' });
         expect(server.hits['/nowhere.xml']).toBeUndefined();
+    });
+
+    test('a category deleted while the feed downloads → 404 category_not_found, and nothing is followed', async () => {
+        const reader = await newUser(testDb.db);
+        const design = await newCategory(testDb.db, reader, 'Design');
+        const { acquire } = hostLimiter;
+
+        spyOn(hostLimiter, 'acquire').mockImplementation(async (...args) => {
+            await testDb.db.delete(categories).where(eq(categories.id, design));
+
+            return acquire(...args);
+        });
+
+        const err = await httpErrorFrom(subscribe(testDb.db, reader, { url: serveFeed('/deleted-meanwhile.xml', 'Design'), categoryId: design }, T1));
+
+        expect(err).toMatchObject({ status: 404, code: 'category_not_found' });
+        expect(await listSubscriptions(testDb.db, reader)).toEqual([]);
     });
 });
 

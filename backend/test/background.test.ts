@@ -69,10 +69,11 @@ describe('startBackgroundJobs', () => {
 
     test('stop() waits for the burst in progress, and no burst starts after it', async () => {
         const slow = await followedFeed('/slow', new Date());
+        const before = server.hits['/slow'] ?? 0;
         const jobs = startBackgroundJobs(testDb.db, { tickMs: 20 });
 
         // The burst is fetching /slow, which only fails when the 500 ms test timeout passes.
-        await waitFor(() => (server.hits['/slow'] ?? 0) > 0);
+        await waitFor(() => (server.hits['/slow'] ?? 0) > before);
         await jobs.stop();
 
         expect((await feedRow(slow)).lastErrorCode).toBe('timeout');

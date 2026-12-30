@@ -122,7 +122,12 @@ describe('deleteReader', () => {
         await testDb.db.execute(sql`create table blocker (user_id text references users (id) on delete restrict)`);
         await testDb.db.execute(sql`insert into blocker values (${reader.id})`);
 
-        await expect(deleteReader(testDb.db, reader)).rejects.toThrow();
+        try {
+            await expect(deleteReader(testDb.db, reader)).rejects.toThrow();
+        } finally {
+            // Another test expects no such table.
+            await testDb.db.execute(sql`drop table blocker`);
+        }
 
         expect(await testDb.db.select().from(users).where(eq(users.id, reader.id))).toHaveLength(1);
         expect(await testDb.db.select().from(sessions).where(eq(sessions.userId, reader.id))).toHaveLength(1);

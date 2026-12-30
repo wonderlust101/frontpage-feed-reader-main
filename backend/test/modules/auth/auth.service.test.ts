@@ -141,11 +141,11 @@ describe('production cookies and rate limits', () => {
         const responses = [];
 
         for (let i = 0; i < 4; i += 1)
-            responses.push(await prodAuth.handler(signInRequest('ada@example.com', '203.0.113.10')));
+            responses.push(await prodAuth.handler(signInRequest('nobody@example.com', '203.0.113.10')));
 
         expect(responses.map((res) => res.status)).toEqual([401, 401, 401, 429]);
         expect(responses[3]?.headers.get('X-Retry-After')).toMatch(/^\d+$/);
-        expect((await prodAuth.handler(signInRequest('ada@example.com', '203.0.113.11'))).status).toBe(401);
+        expect((await prodAuth.handler(signInRequest('nobody@example.com', '203.0.113.11'))).status).toBe(401);
     });
 
     test('session checks are never rate-limited, even from one IP (the site servers)', async () => {
@@ -663,6 +663,34 @@ describe('password changed notice', () => {
         await auth.api.changePassword({ body: { currentPassword: PASSWORD, newPassword: NEW_PASSWORD }, headers: new Headers({ cookie }) });
 
         expect(noticesTo('unverified-notice@example.com')).toBe(0);
+    });
+
+    // Every other test hands in a sender of its own; this is the real one, with a mail service that refuses.
+    test("an email the mail service refuses never fails the reader's request, and is logged without the address", async () => {
+        const logged = spyOn(logger, 'error');
+        const send = spyOn(globalThis, 'fetch').mockImplementation((async () => new Response('no', { status: 500 })) as unknown as typeof fetch);
+
+        Object.assign(env, { RESEND_API_KEY: 'a-made-up-key', EMAIL_FROM: 'Frontpage <hello@example.com>' });
+
+        try {
+            const signedUp = await createAuth(testDb.db).api.signUpEmail({ body: { email: 'refused-mail@example.com', password: PASSWORD, name: 'Ada' } });
+
+            expect(signedUp.user.email).toBe('refused-mail@example.com');
+
+            const messages = () => logged.mock.calls.map(([, message]) => message);
+
+            // Nobody waits for the email, the request least of all.
+            for (let tries = 0; tries < 200 && !messages().includes('Email failed'); tries++)
+                await Bun.sleep(5);
+
+            expect(messages()).toContain('Email failed');
+            expect(send.mock.calls[0]?.[0]).toBe('https://api.resend.com/emails');
+            expect(JSON.stringify(logged.mock.calls)).not.toContain('refused-mail@example.com');
+        } finally {
+            Object.assign(env, { RESEND_API_KEY: undefined, EMAIL_FROM: undefined });
+            send.mockRestore();
+            logged.mockRestore();
+        }
     });
 
     test("an email that fails never fails the reader's request", async () => {

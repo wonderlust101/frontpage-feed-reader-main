@@ -2,7 +2,7 @@
 // answers with its status, headers and body shape. What the services do is in subscriptions.service.test.ts,
 // subscriptions.batch.test.ts and subscriptions.catalogue.test.ts.
 
-import { afterAll, beforeAll, describe, expect, mock, spyOn, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } from 'bun:test';
 import type { RequestHandler } from 'express';
 import type {
     CategoryListResponse,
@@ -13,6 +13,7 @@ import type {
     SubscriptionListResponse,
     SubscriptionResponse,
 } from '@frontpage/shared';
+import { env } from '../../../src/config/env';
 import { starterFeeds } from '../../../src/db/schema';
 import { hostLimiter } from '../../../src/modules/feeds/feeds.fetch';
 import { subscriptionsRouter } from '../../../src/modules/subscriptions/subscriptions.routes';
@@ -31,6 +32,10 @@ let upstream: ReturnType<typeof startFeedServer>;
 beforeAll(async () => {
     server = await startTestApp();
     upstream = startFeedServer();
+});
+
+afterEach(() => {
+    mock.restore();
 });
 
 afterAll(async () => {
@@ -153,13 +158,33 @@ describe('/api/subscriptions signed in', () => {
         expect(await res.json()).toMatchObject({ subscription: { url: `${upstream.url}/feed.xml` }, foundOn: `${upstream.url}/blog` });
     });
 
+    test('POST / whose search takes longer than three downloads may → 504 timeout, and nothing is followed', async () => {
+        const reader = await signUp(server.url);
+        const { acquire } = hostLimiter;
+
+        spyOn(hostLimiter, 'acquire').mockImplementation(async (host, maxWaitMs, signal) => {
+            await Bun.sleep(env.FEED_FETCH_TIMEOUT_MS * 3 + 50);
+
+            return acquire(host, maxWaitMs, signal);
+        });
+
+        const res = await reader.send('POST', '/api/subscriptions', { url: `${upstream.url}/feed.xml?slow-search` });
+
+        expect(res.status).toBe(504);
+        expect(await res.json()).toMatchObject({ error: { code: 'timeout', message: 'Finding the feed took too long' } });
+        expect(await (await reader.get('/api/subscriptions')).json()).toEqual({ subscriptions: [] });
+    });
+
     test('POST / that the reader cancels → the download stops and nothing is followed', async () => {
         const reader = await signUp(server.url);
         const cancel = new AbortController();
         const acquire = hostLimiter.acquire;
 
+        const waiting = Promise.withResolvers<void>();
+
         // Holds the download back 300 ms (under the tests' 500 ms fetch timeout), so the cancel lands while it waits.
         spyOn(hostLimiter, 'acquire').mockImplementation(async (host, maxWaitMs, signal) => {
+            waiting.resolve();
             await Bun.sleep(300);
 
             return acquire(host, maxWaitMs, signal);
@@ -168,13 +193,12 @@ describe('/api/subscriptions signed in', () => {
         // A query string makes it a feed no earlier test stored, so it's downloaded, not reused.
         const subscribing = reader.send('POST', '/api/subscriptions', { url: `${upstream.url}/feed.xml?cancelled` }, cancel.signal).catch(() => 'cancelled');
 
-        await Bun.sleep(100);
+        await waiting.promise;
         cancel.abort();
 
         expect(await subscribing).toBe('cancelled');
         // Wait past the hold, so a subscribe that kept going would have been saved by now.
         await Bun.sleep(500);
-        mock.restore();
         expect(await (await reader.get('/api/subscriptions')).json()).toEqual({ subscriptions: [] });
     });
 
