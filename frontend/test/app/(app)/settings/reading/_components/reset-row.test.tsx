@@ -3,6 +3,7 @@
 import { withDom } from '../../../../../helpers/dom';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'bun:test';
+import { UNDO_WINDOW_MS } from '../../../../../../src/components/feedback/toast-queue';
 import { ResetRow } from '../../../../../../src/app/(app)/settings/reading/_components/reset-row';
 import { useReadingSettings } from '../../../../../../src/features/preferences/hooks/use-reading-settings';
 import { READING_DEFAULTS } from '../../../../../../src/features/preferences/reading-settings';
@@ -45,6 +46,8 @@ describe('ResetRow', () => {
         expect(result.current.values).toEqual(READING_DEFAULTS);
         expect(document.documentElement.dataset.motion).toBeUndefined();
         expect(screen.getByTestId('toast').textContent).toBe('Reset Typeface, Line spacing, and Motion back to default.');
+        // As long as for the other changes to several things at once.
+        expect(screen.getByTestId('toast').dataset.window).toBe(String(UNDO_WINDOW_MS));
         expect(screen.getByText('Everything’s set to default.')).toBeDefined();
 
         fireEvent.click(screen.getByRole('button', { name: 'Undo' }));

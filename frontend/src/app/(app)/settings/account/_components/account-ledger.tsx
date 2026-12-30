@@ -21,22 +21,30 @@ import { PasswordRow } from './password-row';
 
 type RowName = 'name' | 'email' | 'password';
 
-export function AccountLedger({ user }: { user: SessionUser }) {
-    return <EachVisit><Rows user={user} /></EachVisit>;
+interface AccountLedgerProps {
+    user: SessionUser;
+    // A code for a new email is on its way, by the cookie the server reads (email-storage.ts).
+    isCodeWaiting: boolean;
 }
 
-function Rows({ user }: { user: SessionUser }) {
+export function AccountLedger(props: AccountLedgerProps) {
+    return <EachVisit><Rows {...props} /></EachVisit>;
+}
+
+function Rows({ user, isCodeWaiting }: AccountLedgerProps) {
     const reader = useSessionUser(user);
-    const [openRow, setOpenRow] = useState<RowName | null>(null);
+    // The address a code was sent to, from sessionStorage, which has no change events in a tab: read again as the page is
+    // shown. Not known (undefined) until the page the server drew is live.
+    const changingTo = useSyncExternalStore(subscribeToNothing, () => readEmailChange(reader.id), () => undefined);
+    // Loaded again while a code waits: open from the first paint, so nothing moves. In a tab that doesn't know the address the
+    // form stays, on its first step.
+    const [openRow, setOpenRow] = useState<RowName | null>(changingTo === undefined && isCodeWaiting ? 'email' : null);
     const [isSaving, setIsSaving] = useState(false);
     // Ctrl K's "Change Email", "Change Password" and "Delete Account" (lib/routes.ts), which can come while this page is
     // already open. The server opens the row too, so nothing moves as the page comes alive.
     const asked = useSearchParams().get('open');
     const [lastAsked, setLastAsked] = useState<string | null>(null);
     const [isDeleteAsked, setIsDeleteAsked] = useState(false);
-    // The address a code was sent to, from sessionStorage, which has no change events in a tab: read again as the page is
-    // shown. Not known (undefined) until the page the server drew is live.
-    const changingTo = useSyncExternalStore(subscribeToNothing, () => readEmailChange(reader.id), () => undefined);
     const [hasResumed, setHasResumed] = useState(false);
 
     if (asked !== lastAsked) {

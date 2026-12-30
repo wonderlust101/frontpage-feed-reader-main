@@ -176,6 +176,50 @@ describe('where the code step leads', () => {
     });
 });
 
+// Confirming empties what this tab remembers and signs the reader in, and the session is read again before the next page loads.
+describe('from the right code until the next page shows', () => {
+    const page = () => (
+        <AuthStepProvider>
+            <AuthHeading {...VERIFY_EMAIL_HEADINGS.default} />
+            <VerifyEmailForm />
+        </AuthStepProvider>
+    );
+    const shown = () => [
+        screen.getByRole('heading', { level: 1 }).textContent,
+        screen.getByRole('heading', { level: 1 }).nextElementSibling?.textContent,
+        screen.queryByLabelText('Code') !== null,
+        screen.queryByText('One last step: enter the code we emailed you.') !== null,
+        screen.queryByRole('button', { name: 'Send Code' }) !== null,
+    ];
+
+    test.each([
+        ['typed', false],
+        ['pasted', true],
+    ])('a %s code: the code step stays as it was, and a later visit asks to send a new one', async (_how, isPasted) => {
+        window.history.replaceState(null, '', '/verify-email?from=sign-up');
+        authSession.answer = { data: { user: { email: 'ada@example.com', emailVerified: false } }, error: null };
+
+        const view = render(page());
+        const before = shown();
+
+        expect(before.slice(2)).toEqual([true, true, false]);
+
+        await act(async () => void fireEvent.input(screen.getByLabelText('Code'), { target: { value: '123456' }, inputType: isPasted ? 'insertFromPaste' : 'insertText' }));
+
+        if (!isPasted)
+            await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Confirm Email' })));
+
+        await waitFor(() => expect(fullLoads).toEqual(['/welcome']));
+
+        authSession.answer = { data: { user: { email: 'ada@example.com', emailVerified: true } }, error: null };
+        view.rerender(page());
+
+        expect(shown()).toEqual(before);
+        expect(screen.getByRole('button', { name: 'Checking…' }).getAttribute('aria-busy')).toBe('true');
+        expect(readPendingEmail()).toBeNull();
+    });
+});
+
 describe('confirming in a browser that didn’t sign up', () => {
     const passwordField = () => screen.getByLabelText<HTMLInputElement>('Password');
 

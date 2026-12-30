@@ -60,9 +60,28 @@ export function firstPageAsOf(client: QueryClient, scope: ScopeIds): string | un
 }
 
 // `asOf`: the server marks only what it had by then, so an article that came later stays unread on a page still loading.
-export function markCachedScope(client: QueryClient, scope: ScopeIds, asOf?: string): void {
-    nowAndOnceLoaded(client, () => changeCached<ListData>(client, ITEMS_KEY, (data) => withScopeRead(data, scope, asOf)));
-    changeCached<ItemResponse>(client, ITEM_KEY, (response) => withItemRead(response, idsInScope(response, scope), true));
+// Returns the articles that were unread until now, which a page still loading adds to: what a refused mark puts back.
+export function markCachedScope(client: QueryClient, scope: ScopeIds, asOf?: string): Set<string> {
+    const wereUnread = new Set<string>();
+    const note = (item: { id: string; isRead: boolean } | null) => void (item && !item.isRead && wereUnread.add(item.id));
+
+    nowAndOnceLoaded(client, () => changeCached<ListData>(client, ITEMS_KEY, (data) => {
+        const changed = withScopeRead(data, scope, asOf);
+
+        // Only the rows that change are new objects.
+        data.pages.forEach((page, at) => page.items.forEach((item, row) => changed.pages[at]?.items[row] !== item && note(item)));
+
+        return changed;
+    }));
+    changeCached<ItemResponse>(client, ITEM_KEY, (response) => {
+        const ids = idsInScope(response, scope);
+
+        [response.item, response.newer, response.older].forEach((item) => item && ids.has(item.id) && note(item));
+
+        return withItemRead(response, ids, true);
+    });
+
+    return wereUnread;
 }
 
 // A page or a reload on its way lands on a copy of the list from before the change, so the change is laid over it again,

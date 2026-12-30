@@ -56,9 +56,9 @@ function count(feedId: string, categoryId: string | null, unread: number): FeedI
 }
 
 // Design's list cached with ONE and TWO unread, first read at `asOf`.
-function seedList(client: ReturnType<typeof renderReaderLibrary>['client'], asOf = '2026-12-01T09:00:00.000Z') {
+function seedList(client: ReturnType<typeof renderReaderLibrary>['client'], asOf = '2026-12-01T09:00:00.000Z', items = [ONE, TWO]) {
     client.setQueryData<InfiniteData<ItemListResponse, string | null>>(itemsKey({ kind: 'category', id: 'design' }), {
-        pages: [{ items: [ONE, TWO], nextCursor: null, asOf, hasPictures: null }],
+        pages: [{ items, nextCursor: null, asOf, hasPictures: null }],
         pageParams: [null],
     });
 }
@@ -372,6 +372,40 @@ describe('markAllRead', () => {
 
         expect(shownToast()).toMatchObject({ tone: 'error', lead: 'Couldn’t mark as read', name: 'Everything in CSS-Tricks' });
         expect(shownToast()?.onRetry).toBeFunction();
+    });
+
+    test('a failure brings back what was unread at once, though the lists can’t be read again', async () => {
+        api.answer('POST', '/api/items/mark-all-read', { held: true, ...FAILED });
+        api.answer('GET', '/api/items', FAILED);
+
+        const { result, client } = renderReaderLibrary();
+
+        seedList(client, undefined, [ONE, { ...TWO, isRead: true }]);
+        await act(async () => void result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design'));
+        expect(readStates(client)).toEqual([true, true]);
+
+        await act(async () => api.release());
+        await waitFor(() => expect(shownToast()?.tone).toBe('error'));
+        expect(readStates(client)).toEqual([false, true]);
+    });
+
+    test('a failure leaves what the reader marked meanwhile as they marked it', async () => {
+        const saved = (id: string) => ({ body: { updated: [id], counts: { feeds: [] } } });
+
+        api.answer('POST', '/api/items/mark-all-read', { held: true, ...FAILED });
+        api.answer('PUT', '/api/items/read', saved('1'), saved('1'));
+
+        const { result, client } = renderReaderLibrary();
+
+        seedList(client);
+        await act(async () => void result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design'));
+        // Unread, and read again after all.
+        await act(async () => void result.current.setRead([{ ...ONE, isRead: true }], false));
+        await act(async () => void result.current.setRead([ONE], true));
+
+        await act(async () => api.release());
+        await waitFor(() => expect(shownToast()?.tone).toBe('error'));
+        expect(readStates(client)).toEqual([true, false]);
     });
 
     test('a categories read already on its way never brings back the counts from before', async () => {

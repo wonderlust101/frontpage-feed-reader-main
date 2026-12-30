@@ -165,10 +165,12 @@ describe('the list\'s keys', () => {
         expect(document.activeElement).toBe(link(/^Design/));
         press('End');
         expect(document.activeElement).toBe(link(/^World news/));
-        press('ArrowDown');
+        // Taken by the list there too (false): left to the browser, they would scroll it.
+        expect(press('ArrowDown')).toBe(false);
         expect(document.activeElement).toBe(link(/^World news/));
         press('Home');
         expect(document.activeElement).toBe(link(/^Front Page/));
+        expect(press('ArrowUp')).toBe(false);
     });
 
     test('→ unfolds a folded category', () => {

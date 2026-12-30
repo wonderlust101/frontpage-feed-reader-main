@@ -7,7 +7,8 @@ import { stubApi, type ApiStub } from '../../../../../helpers/api';
 import { search, trackNavigations } from '../../../../../helpers/navigation';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { readEmailChange, rememberEmailChange } from '../../../../../../src/features/auth/email-storage';
+import { EMAIL_CHANGE_COOKIE, forgetEmailChange, readEmailChange, rememberEmailChange, takeEmailChange } from '../../../../../../src/features/auth/email-storage';
+import { readBrowserCookie } from '../../../../../../src/lib/browser-cookie';
 
 withDom();
 
@@ -36,6 +37,7 @@ beforeEach(() => {
 // What it remembers would open the row in the next test, another file's too.
 afterEach(() => {
     api.restore();
+    forgetEmailChange();
     sessionStorage.clear();
     Date.now = realNow;
 });
@@ -253,10 +255,36 @@ describe('open from the start', () => {
 
         const { html } = renderAccountPage({ isReloaded: true });
 
-        // The server can't know: the browser has to find the page it drew.
-        expect(html).not.toContain('email-steps');
+        // Open from the first paint, so the rows below stay where they are; which step it is, only this tab knows.
+        expect(html).toContain('data-step="ask"');
+        expect(html).not.toContain('new@example.com');
         expect(screen.getByText('We sent a 6-digit code to new@example.com. It expires in 10 minutes.')).toBeTruthy();
         expect(hasFocus(code())).toBe(true);
+    });
+
+    test('the cookie the server goes by says whose code is waiting, not where it went, and goes with it', () => {
+        // An ended cookie reads as '' here; a browser drops it.
+        const cookie = () => readBrowserCookie(EMAIL_CHANGE_COOKIE) || null;
+
+        rememberEmailChange(ADA.id, 'new@example.com');
+        expect(cookie()).toBe(ADA.id);
+
+        const putBack = takeEmailChange();
+
+        expect(cookie()).toBeNull();
+        putBack();
+        expect(cookie()).toBe(ADA.id);
+        forgetEmailChange();
+        expect(cookie()).toBeNull();
+    });
+
+    test('a code on its way from another tab: the form is open there too, and stays, on its first step', () => {
+        rememberEmailChange(ADA.id, 'new@example.com');
+        sessionStorage.clear();
+        renderAccountPage({ isReloaded: true });
+
+        expect(newEmail().value).toBe('');
+        expect(isClosed()).toBe(false);
     });
 
     // Or the rows below would jump as the page comes alive.

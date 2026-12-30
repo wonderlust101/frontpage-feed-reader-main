@@ -37,6 +37,8 @@ interface VerifyEmailCodeStepProps {
     // Where a confirmed reader goes: the front page, the welcome or Settings (verify-email-form.tsx).
     doneHref: Route;
     onChangeEmail: () => void;
+    // The right code: `doneHref` loads next.
+    onConfirmed: () => void;
     // The right code, in a browser that didn't sign up: the account needs a password, saved with this token.
     onNeedsPassword: (token: string) => void;
 }
@@ -59,7 +61,8 @@ interface ResendCodeProps {
 // The "new code sent" notice says "in a minute"; change the two together.
 const RESEND_COOLDOWN_SECONDS = 60;
 
-export function VerifyEmailCodeStep({ email, heading, accountReady, mayBeConfirmed, doneHref, onChangeEmail, onNeedsPassword }: VerifyEmailCodeStepProps) {
+export function VerifyEmailCodeStep(props: VerifyEmailCodeStepProps) {
+    const { email, heading, accountReady, mayBeConfirmed, doneHref, onChangeEmail, onConfirmed, onNeedsPassword } = props;
     const descriptionId = useAuthDescriptionId();
     const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
     const [resending, setResending] = useState(false);
@@ -143,6 +146,7 @@ export function VerifyEmailCodeStep({ email, heading, accountReady, mayBeConfirm
         }
 
         // A full load: Next may hold pages fetched while signed out, and the last reader's hidden pages.
+        onConfirmed();
         setLeaving(true);
         loadPage(doneHref);
     }

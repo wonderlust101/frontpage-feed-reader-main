@@ -40,8 +40,9 @@ export function usePins({ readEntries, place, reload }: PinsOptions) {
         toasts.fail(failure, { lead, reason: pinErrorMessage(failure), retry });
     }
 
-    // Resolves to whether they are pinned now (a drag that pins at a place reorders only after that).
-    const pin = async (targets: PinTarget[]): Promise<boolean> => {
+    // Resolves to whether they are pinned now. `order`: every pin as it should stand with these in it. It shows at once, but
+    // the server puts a new pin last and reorders only pins it has, so it is sent once they are saved.
+    const pin = async (targets: PinTarget[], order?: PinTarget[]): Promise<boolean> => {
         const entries = readEntries();
         const placements = pinPlacements(entries, targets);
 
@@ -57,13 +58,22 @@ export function usePins({ readEntries, place, reload }: PinsOptions) {
 
         place(placements);
 
+        const saved = pinnedOrder(readEntries());
+
+        if (order)
+            show(order);
+
         const { failure } = await send('POST', '/api/pins', targets);
 
-        if (!failure)
+        if (!failure) {
+            if (order?.some((target, index) => !saved[index] || pinKey(target) !== pinKey(saved[index])))
+                void reorder(order, saved);
+
             return true;
+        }
 
         place(placements.map((placement) => ({ ...placement, pinPosition: null })));
-        showFailure('Not pinned', failure, () => void pin(targets));
+        showFailure('Not pinned', failure, () => void pin(targets, order));
 
         return false;
     };
@@ -86,10 +96,11 @@ export function usePins({ readEntries, place, reload }: PinsOptions) {
         showFailure('Still pinned', failure, () => void unpin(targets));
     };
 
-    // `order` is every pin in its new order; the positions follow it from 0, as the server numbers them.
-    const reorder = async (order: PinTarget[]) => {
+    // `order` is every pin in its new order; the positions follow it from 0, as the server numbers them. `saved` is the order
+    // the server has now, where that isn't the one showing.
+    const reorder = async (order: PinTarget[], saved: PinTarget[] = pinnedOrder(readEntries())) => {
         if (moves.current.count === 0)
-            moves.current.saved = pinnedOrder(readEntries());
+            moves.current.saved = saved;
 
         moves.current.count += 1;
         show(order);

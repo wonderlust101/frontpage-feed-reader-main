@@ -34,6 +34,8 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
     const queue = useRef<Promise<unknown>>(Promise.resolve());
     // The feeds of each mark still on its way.
     const marking = useRef(new Set<Set<string>>());
+    // The articles each mark of a whole list, still on its way, turned read: a refusal puts them back.
+    const listMarks = useRef(new Set<Set<string>>());
 
     function send<T>(method: Method, path: string, body: unknown): Promise<RequestResult<T>> {
         const next = queue.current.then(() => write<T>(method, path, body));
@@ -62,6 +64,9 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
             return true;
 
         const feeds = new Set(changing.map((item) => item.feed.id));
+
+        // The reader's own word on them now, whatever becomes of the list's.
+        listMarks.current.forEach((ids) => changing.forEach((item) => ids.delete(item.id)));
 
         marking.current.add(feeds);
 
@@ -135,12 +140,17 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         const asOf = firstPageAsOf(client, scope);
         const body = { ...scopeRequest(scope), ...(asOf && { asOf }) } satisfies MarkAllReadRequest;
 
-        markCachedScope(client, scope, asOf);
+        const wereUnread = markCachedScope(client, scope, asOf);
+
+        listMarks.current.add(wereUnread);
 
         const { data, failure } = await send<MarkAllReadResponse>('POST', '/api/items/mark-all-read', body);
 
+        listMarks.current.delete(wereUnread);
+
         if (failure) {
-            // Which rows were unread before isn't kept: the lists are read again.
+            markCachedItems(client, wereUnread, false);
+            // The answer may be all that got lost, and the mark saved.
             void reloadList(client, ITEMS_KEY);
             showFailure('Couldn’t mark as read', `Everything ${inList(name)}`, failure, () => void markAllRead(scope, name, refocus, marking));
 

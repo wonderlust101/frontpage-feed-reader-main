@@ -73,6 +73,56 @@ describe('pins', () => {
         expect(shownToast()).toMatchObject({ tone: 'error', lead: 'Not pinned' });
     });
 
+    describe('pinned at a place', () => {
+        const design = { type: 'category' as const, id: 'design' };
+        const film = { type: 'category' as const, id: 'film' };
+        const places = (library: ReaderLibrary) => library.categories.state.categories.map((category) => category.pinPosition);
+
+        // Film is pinned; Design is put before it.
+        function pinFirst() {
+            const { result } = renderReaderLibrary({ categories: FILM_PINNED, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+
+            act(() => void result.current.pins.pin([design], [design, film]));
+
+            return result;
+        }
+
+        test('it is there at once, and the order is sent once the pin is saved', async () => {
+            api.answer('POST', '/api/pins', { held: true, body: {} });
+            api.answer('PUT', '/api/pins/order', { status: 204 });
+
+            const result = pinFirst();
+
+            await waitFor(() => expect(places(result.current)).toEqual([0, 1]));
+            expect(api.requests.map((request) => request.path)).toEqual(['/api/pins']);
+
+            await act(async () => api.release());
+            await waitFor(() => expect(api.requests.map((request) => request.path)).toEqual(['/api/pins', '/api/pins/order']));
+            expect(api.requests[1]?.body).toEqual({ pins: [design, film] });
+            expect(places(result.current)).toEqual([0, 1]);
+        });
+
+        test('when only the order is refused, it goes to the end, where the server has it', async () => {
+            api.answer('POST', '/api/pins', { body: {} });
+            api.answer('PUT', '/api/pins/order', FAILED);
+
+            const result = pinFirst();
+
+            await waitFor(() => expect(shownToast()).toMatchObject({ tone: 'error', lead: 'Not moved' }));
+            expect(places(result.current)).toEqual([1, 0]);
+        });
+
+        test('when the pin is refused, no order is sent and the others stay as they were', async () => {
+            api.answer('POST', '/api/pins', FAILED);
+
+            const result = pinFirst();
+
+            await waitFor(() => expect(shownToast()).toMatchObject({ tone: 'error', lead: 'Not pinned' }));
+            expect(places(result.current).map((place) => place !== null)).toEqual([false, true]);
+            expect(api.requests).toHaveLength(1);
+        });
+    });
+
     test('an unpin that fails says so, and Try Again sends it again', async () => {
         api.answer('POST', '/api/pins/delete', FAILED, { status: 204 });
 

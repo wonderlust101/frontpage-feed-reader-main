@@ -60,7 +60,7 @@ export function ShellNav({ account }: { account: ReactNode }) {
         <div className="flex flex-1 flex-col gap-5">
             {/* Where the header's logo is: past the close button, which sits where the menu button was. The strip sticks to the
                 top (reaching over the drawer's top padding) so the list scrolls under it, never under the close button. */}
-            <div ref={topRef} className="sticky -top-2.5 z-10 -mx-3 -mt-2.5 bg-panel px-3 pt-2.5">
+            <div ref={topRef} data-over-list className="sticky -top-2.5 z-10 -mx-3 -mt-2.5 bg-panel px-3 pt-2.5">
                 <Link href={homeHref} className="ml-14 flex max-[24.375rem]:ml-12 sm:ml-17 min-h-11 w-fit items-center rounded-control px-3">
                     <Logo size="md" />
                 </Link>
@@ -97,7 +97,7 @@ export function ShellNav({ account }: { account: ReactNode }) {
             <div aria-hidden="true" className="hidden flex-none [dialog[data-toast]_&]:block [dialog[data-toast]_&]:h-[calc(var(--toast-room,5.5rem)-1rem)]" />
             {/* Stuck to the drawer's foot while the list scrolls behind it: for a guest it holds the one sign-up offer. The
                 negative offset and margin reach over the drawer's bottom padding, so no list shows under it. */}
-            <div ref={accountRef} data-account="row" className={`sticky -bottom-4 -mb-4 border-t border-edge bg-panel pt-3 pb-4 ${foot ? '' : 'mt-auto'}`}>
+            <div ref={accountRef} data-account="row" data-over-list className={`sticky -bottom-4 -mb-4 border-t border-edge bg-panel pt-3 pb-4 ${foot ? '' : 'mt-auto'}`}>
                 {account}
             </div>
         </div>
