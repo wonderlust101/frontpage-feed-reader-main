@@ -235,12 +235,12 @@ export function batchLimitHint({ feeds }: SelectionSummary): string | null {
     return `You can move or unsubscribe from up to ${MAX_SUBSCRIPTION_BATCH.toLocaleString('en')} feeds at a time. Deselect a few to carry on.`;
 }
 
+// Each view's rows; the other views' are empty.
+interface ViewRows { groups: LibraryGroup[]; categoryList: CategoryRow[]; feedList: Subscription[] }
+
 // The row keys on screen in a view, in order (only that view's rows are given). All's are its feeds: a heading's box
 // picks its group, and categories are picked in the Categories view.
-export function shownRowKeys(
-    view: ManagerView,
-    rows: { groups: LibraryGroup[]; categoryList: CategoryRow[]; feedList: Subscription[] },
-): string[] {
+export function shownRowKeys(view: ManagerView, rows: ViewRows): string[] {
     switch (view) {
         case 'all':
             return rows.groups.flatMap((group) => group.feeds.map((feed) => feedKey(feed.id)));
@@ -248,6 +248,20 @@ export function shownRowKeys(
             return rows.categoryList.map((row) => categoryKey(row.category.id));
         case 'feeds':
             return rows.feedList.map((feed) => feedKey(feed.id));
+    }
+}
+
+// How much a view lists ("12 feeds · 3 categories"), and once a search or filter narrows it, out of how many ("2 of 5 feeds").
+export function listCountLabel(view: ManagerView, rows: ViewRows, totals: { categories: number; feeds: number }, isNarrowed: boolean): string {
+    const countOf = (shown: number, total: number, one: string, many: string) => (isNarrowed ? `${shown.toLocaleString('en')} of ${plural(total, one, many)}` : plural(shown, one, many));
+
+    switch (view) {
+        case 'all':
+            return `${countOf(rows.groups.reduce((total, group) => total + group.feeds.length, 0), totals.feeds, 'feed', 'feeds')} · ${countOf(rows.groups.filter((group) => group.category).length, totals.categories, 'category', 'categories')}`;
+        case 'categories':
+            return countOf(rows.categoryList.length, totals.categories, 'category', 'categories');
+        case 'feeds':
+            return countOf(rows.feedList.length, totals.feeds, 'feed', 'feeds');
     }
 }
 

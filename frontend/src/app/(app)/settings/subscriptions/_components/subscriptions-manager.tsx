@@ -7,11 +7,10 @@ import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
 import type { Route } from 'next';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { use, useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { use, useDeferredValue, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { needsAttention } from '@/app/(app)/_lib/feed-status';
 import { focusHeadingIfLost } from '@/app/(app)/_lib/focus-page-heading';
-import { focusWhenShown } from '@/app/(app)/_lib/focus-when-shown';
 import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
 import { fieldOrNone } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
@@ -27,6 +26,7 @@ import {
     feedRows,
     filterNames,
     libraryGroups,
+    listCountLabel,
     managerSearch,
     parseManagerQuery,
     selectionLabel,
@@ -38,8 +38,8 @@ import {
 import { categoryKey, feedKey, focusLibraryRow } from '../_lib/focus-library-row';
 import { layoutSources, resolveLayout, StartLayoutContext } from '../../../_lib/resolve-layout';
 import { useScreenLibrary } from '../../../_lib/shared-library';
-import { plural } from '../../_lib/plural';
 import { SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
+import { useManagerArrival } from '../_hooks/use-manager-arrival';
 import { useManagerRename } from '../_hooks/use-manager-rename';
 import { useManagerRowActions } from '../_hooks/use-manager-row-actions';
 import { useSelectMode } from '../_hooks/use-select-mode';
@@ -249,45 +249,7 @@ function Manager() {
         }
     }
 
-    // A link with ?feed= opens on that feed: tinted, centred and its "⋯" focused, not selected, so the toolbar stays.
-    // The URL then drops it, so a refresh doesn't do it again; an effect event, so the lists changing later don't either.
-    const openOnFeed = useEffectEvent((id: string) => {
-        const key = feedKey(id);
-        const feed = feeds.find((entry) => entry.id === id);
-
-        if (feed) {
-            actions.clearSelection();
-            actions.setSearch('');
-            actions.setArrived(key);
-            focusWhenShown([`[data-row-key="${CSS.escape(key)}"] .row-menu-trigger`], {
-                onFound: (trigger) => {
-                    trigger.closest('[data-row-key]')?.scrollIntoView({ block: 'center' });
-                    trigger.focus({ preventScroll: true });
-                },
-            });
-            actions.announce(`Showing ${feed.title} in Settings`);
-        }
-
-        setQuery(query);
-    });
-
-    useEffect(() => {
-        if (query.feed && subscriptions.state.status !== 'loading' && categories.state.status !== 'loading')
-            openOnFeed(query.feed);
-    }, [query.feed, subscriptions.state.status, categories.state.status]);
-
-    // A new view lists other rows, so nothing picked in the last one stays picked out of sight, however the view changed
-    // (a tab, the sheet, a "2 feeds" link, Back). A ref, not the first render, so a page Next hides and shows keeps it.
-    const shownView = useRef(query.view);
-
-    useEffect(() => {
-        if (shownView.current === query.view)
-            return;
-
-        shownView.current = query.view;
-        actions.setArrived(null);
-        actions.clearSelection();
-    }, [query.view, actions]);
+    useManagerArrival(library, query, setQuery);
 
     // Rows come and go with the library, not with a search, filter or view: a table can't lay a deleted row over the
     // others, so the rest slide up into its place.
@@ -298,12 +260,7 @@ function Manager() {
     // A search or filter says how far it narrowed the list ("2 of 5 feeds"); hidden behind the selection bar, it is the
     // one sign the list is filtered.
     const isNarrowed = isSearching || (query.view === 'feeds' && (query.category !== null || query.status !== 'all'));
-    const countOf = (shown: number, total: number, one: string, many: string) => (isNarrowed ? `${shown.toLocaleString('en')} of ${plural(total, one, many)}` : plural(shown, one, many));
-    const listCount = {
-        all: `${countOf(groups.reduce((total, group) => total + group.feeds.length, 0), feeds.length, 'feed', 'feeds')} · ${countOf(groups.filter((group) => group.category).length, allCategories.length, 'category', 'categories')}`,
-        categories: countOf(categoryList.length, allCategories.length, 'category', 'categories'),
-        feeds: countOf(feedList.length, feeds.length, 'feed', 'feeds'),
-    }[query.view];
+    const listCount = listCountLabel(query.view, { groups, categoryList, feedList }, { categories: allCategories.length, feeds: feeds.length }, isNarrowed);
 
     useSayCount(`${deferredSearch}|${query.category}|${query.status}`, listCount, actions.announce);
 

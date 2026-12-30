@@ -4,9 +4,8 @@
 // rename, recolor, pin, arrange, delete with Undo); docs/interface.md, "The sidebar", describes each.
 
 import { UNCATEGORIZED, type CategoryColor, type PageLayout } from '@frontpage/shared';
-import { useQueryClient } from '@tanstack/react-query';
-import { usePathname, useRouter } from 'next/navigation';
-import { startTransition, use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
+import { startTransition, use, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { FailedMenuRows } from '@/components/feedback/failed-rows';
@@ -26,11 +25,9 @@ import { leastUsedField } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, type SidebarSort } from '@/features/categories/sidebar-sort';
 import { readerDayOptions, type DayOptions } from '@/features/items/day-groups';
 import { dayOptionsCookie } from '@/features/items/day-options';
-import type { ItemScope } from '@/features/items/items-query';
 import { SortMenu } from '@/features/categories/components/sort-menu';
 import { CHANGE_EMAIL_HREF, CHANGE_PASSWORD_HREF, DELETE_ACCOUNT_HREF, DISCOVER_PAGE, isDiscoverPath, isSettingsPath, READER_HOME, readerCategoryHref, SETTINGS_HOME, WELCOME_PAGE } from '@/lib/routes';
-import { addFeedCommand, AddFeedButton, AddFeedContext, AddFeedDialog, type AddFeedOptions, type OpenAddFeed } from './add-feed';
-import type { AddedFeed } from './add-feed-dialog';
+import { addFeedCommand, AddFeedButton, AddFeedContext } from './add-feed';
 import { ArrangeTip } from './arrange-tip';
 import { FrontPageNews } from './front-page-news';
 import { ReaderProviders } from './reader-providers';
@@ -42,12 +39,12 @@ import { markArrangeTipSeen } from '../_lib/arrange-tip';
 import { focusPageHeading } from '../_lib/focus-page-heading';
 import { categoryRowKeys, focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
 import { layoutCommands } from '../_lib/layout-commands';
-import { replaceFeed, type FeedReplace } from '../_lib/replace-feed';
-import { backTarget, SettingsBackContext } from '../_lib/settings-back';
+import { SettingsBackContext } from '../_lib/settings-back';
 import { SETTINGS_PLACES, SETTINGS_RAIL } from '../_lib/settings-places';
 import { SETTINGS_SECTIONS, settingsSectionAt } from '../_lib/settings-sections';
 import { READER_SECTIONS } from '../_lib/shell-sections';
 import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
+import { useAddFeed } from '../_hooks/use-add-feed';
 import { useArrangeTip } from '../_hooks/use-arrange-tip';
 import { useDiscoverSearch } from '../_hooks/use-discover-search';
 import { useKeepsUncategorized } from '../_hooks/use-keeps-uncategorized';
@@ -57,6 +54,7 @@ import { useReaderLibrary } from '../_hooks/use-reader-library';
 import { LibrarySourceContext } from '../_lib/library-source';
 import { READER_SOURCE } from '../_lib/reader-source';
 import { StartLayoutContext } from '../_lib/resolve-layout';
+import { useSettingsBack } from '../_hooks/use-settings-back';
 import { useSidebarRename } from '../_hooks/use-sidebar-rename';
 import { useShownReader } from '../_hooks/use-shown-reader';
 import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
@@ -82,11 +80,6 @@ interface ReaderShellProps {
 
 // With what was followed on Discover, on the front page's tab.
 const SECTIONS = READER_SECTIONS.map((section) => (section.href === READER_HOME ? { ...section, sticker: <FrontPageNews /> } : section));
-
-// `key`: a new one on each open, so the dialog starts afresh.
-interface AddFeedOpen extends AddFeedOptions {
-    key: number;
-}
 
 export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const initial = use(lists);
@@ -128,7 +121,6 @@ function ReaderShellContent({ account, readerKey, readerName, verifyFor, childre
     useShownReader(readerKey, readerName);
 
     const sidebar = useSidebarStore();
-    const client = useQueryClient();
     // Made once for every screen in the shell. The sidebar's actions put focus on its own rows; Settings binds its own.
     const { library, shared } = useReaderLibrary({
         categories: (ids) => focusCategoryRow(...ids.flatMap(categoryRowKeys), READER_HOME),
@@ -138,11 +130,7 @@ function ReaderShellContent({ account, readerKey, readerName, verifyFor, childre
     const store = library.categories;
     const feedback = useFeedbackActions();
     const pathname = usePathname();
-    const router = useRouter();
     const isSettings = isSettingsPath(pathname);
-    // The reader page open before Settings, for Settings' way back; a Settings page loaded first starts at All Items.
-    const [readerPath, setReaderPath] = useState(() => (isSettings ? READER_HOME : pathname));
-    const [readerScope, setReaderScope] = useState<ItemScope | null>(null);
     const { state } = store;
     const { actions } = sidebar.getState();
     const { sort, isCreating, createDraft, expanded, saved } = useSidebar(
@@ -156,9 +144,7 @@ function ReaderShellContent({ account, readerKey, readerName, verifyFor, childre
     );
     // The touch tip on moving a row, until the first move (or its close).
     const isTipDue = useArrangeTip();
-    // The add-feed dialog, while open: a new key each time, so it opens fresh.
-    const [addFeed, setAddFeed] = useState<AddFeedOpen | null>(null);
-    const openAddFeed: OpenAddFeed = (options) => setAddFeed((open) => ({ key: (open?.key ?? 0) + 1, ...options }));
+    const { openAddFeed, addFeedDialog } = useAddFeed(library);
     const discover = useDiscoverSearch(openAddFeed, library.subscriptions.state.subscriptions.map((feed) => feed.feedId));
     // Ctrl K sets the layout of the list on screen, or of the list an open article is in.
     const listScope = usePathScope(pathname);
@@ -185,31 +171,6 @@ function ReaderShellContent({ account, readerKey, readerName, verifyFor, childre
             feedback.announce(message);
     }
 
-    // Feeds added in the dialog: their categories open and their rows say so for a moment (the dialog announced each). A
-    // broken feed replaced goes now, so its toast's Undo is in reach outside the dialog.
-    function showAdded(added: AddedFeed[], replace?: FeedReplace) {
-        const [first, ...others] = added.map((feed) => feed.feedId);
-
-        setAddFeed(null);
-        // The dialog gave focus back to the button that opened it; when that button has gone (an empty category's Add feed,
-        // once the category has articles), focus goes to the page's heading rather than nowhere.
-        requestAnimationFrame(() => {
-            if (document.activeElement === document.body)
-                document.querySelector<HTMLElement>('main h1[tabindex="-1"]')?.focus();
-        });
-
-        if (replace)
-            void replaceFeed(replace, library.subscriptions, (href) => router.replace(href));
-
-        if (!first)
-            return;
-
-        for (const { categoryId } of added)
-            actions.expand(categoryId ?? UNCATEGORIZED);
-
-        actions.showOnRow({ id: first, word: 'Added', others });
-    }
-
     // The email and password forms and the Delete account row take the focus themselves.
     function afterJump(href: string) {
         openFresh(href);
@@ -225,18 +186,10 @@ function ReaderShellContent({ account, readerKey, readerName, verifyFor, childre
         focusCategoryRow(...focusAt);
     }
 
-    if (!isSettings && pathname !== readerPath)
-        setReaderPath(pathname);
-
-    // That page's list by id, so Back still finds it after a rename in Settings changes its slug.
-    if (!isSettings && listScope && listScope !== readerScope && JSON.stringify(listScope) !== JSON.stringify(readerScope))
-        setReaderScope(listScope);
-
     const keepsUncategorized = useKeepsUncategorized(state.uncategorized !== null, pathname === readerCategoryHref(UNCATEGORIZED));
     const feeds = library.subscriptions.state.subscriptions;
     const { openFresh, onLinkClick } = useOpenFresh({ categories: state.categories, feeds });
-    const articleTitle = (scope: ItemScope, shortId: string) => client.getQueryData(READER_SOURCE.item(scope, shortId).queryKey)?.item.title;
-    const back = backTarget(readerPath, { categories: state.categories, feeds, articleTitle }, readerScope);
+    const back = useSettingsBack(pathname, listScope, { categories: state.categories, feeds });
     const backPlace: RailPlace = { href: back.href, name: `Back to ${back.label}`, color: 'var(--color-field-lemon)', icon: 'back' };
     const settingsRail = { label: 'Settings pages', back: backPlace, places: SETTINGS_RAIL, current: settingsSectionAt(pathname)?.href ?? pathname };
     const filed = saved?.filed;
@@ -404,16 +357,7 @@ function ReaderShellContent({ account, readerKey, readerName, verifyFor, childre
                             </AppShell>
                         </div>
                     </SettingsBackContext>
-                    {addFeed && (
-                        <AddFeedDialog
-                            key={addFeed.key}
-                            library={library}
-                            categoryId={addFeed.categoryId}
-                            startAddress={addFeed.address}
-                            replaces={addFeed.replaces}
-                            onClosed={showAdded}
-                        />
-                    )}
+                    {addFeedDialog}
                 </AddFeedContext>
                 <SidebarDialogs library={library} rows={rows} />
             </ArrangeKitContext>

@@ -19,7 +19,7 @@ export interface BackTarget {
     color: string | null;
 }
 
-interface BackLists {
+export interface BackLists {
     categories: readonly { id: string; slug: string; name: string; color: string | null }[];
     feeds: readonly { feedId: string; slug: string; title: string; categoryId: string | null }[];
     // An article's title as the reader last saw it, if it is still at hand.
