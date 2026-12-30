@@ -20,12 +20,12 @@ export function ComponentsSection() {
         <DocSection
             id="components"
             title="Components"
-            intro="Controls are softly rounded ink outlines; color appears only for categories and for Frontpage’s own Lemon. Each component below is the one the app uses, in its real states."
+            intro="Controls are softly rounded ink outlines; color appears only for categories and for Frontpage’s own Lemon. Each component below is the project’s own code, in its real states."
         >
             <div className="grid gap-14 2xl:grid-cols-2 2xl:gap-x-10">
                 <Specimen
                     title="Buttons"
-                    description="One Lemon primary per action context, a solid block: a 2px ink edge on a 3px side, ink in light and its own colour in shadow in dark. Under a pointer it lifts 1px, and pressing sinks it flat. Disabled, it gives up its Lemon. The red destructive fill is only a destructive dialog’s confirm, never beside a Lemon button."
+                    description="One Lemon primary per action context: flat, with a 2px ink edge. Under a mouse it rises 1px onto a 2px slab and darkens a touch, and pressing sinks it back. Disabled, it gives up its Lemon. The red destructive fill is only a destructive dialog’s confirm, never beside a Lemon button."
                 >
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-6">
                         <Button>Add Feed</Button>

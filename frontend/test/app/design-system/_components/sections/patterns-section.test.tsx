@@ -9,6 +9,16 @@ import { PatternsSection } from '../../../../../src/app/design-system/_component
 withDom();
 
 describe('PatternsSection', () => {
+    // A sample has no page of its own: its link would lead away, to "missing".
+    test('no sample leads to an article or a feed of the app', () => {
+        render(<PatternsSection />);
+
+        const links = [...document.querySelectorAll('a')].map((link) => link.getAttribute('href') ?? '');
+
+        expect(links.length).toBeGreaterThan(10);
+        expect(links.filter((href) => /^\/(all|feed|category)\//.test(href) || href.includes('css-tricks.com'))).toEqual([]);
+    });
+
     test('the article view demo adds no h1 to the page', () => {
         render(<PatternsSection />);
 

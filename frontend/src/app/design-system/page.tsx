@@ -41,7 +41,7 @@ export default function DesignSystemPage() {
                     </main>
                 </div>
                 <footer className="mx-auto w-full max-w-page border-t border-rule-soft px-gutter py-8 text-meta text-muted">
-                    Frontpage design system · Sources and categories from the guest sample feeds; item titles are illustrative.
+                    Frontpage design system · Categories from the guest feeds; articles and some feeds are made up for this page.
                 </footer>
             </div>
         </HeroChoiceProvider>

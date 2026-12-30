@@ -15,14 +15,14 @@ export function ColorSection() {
             <Specimen
                 title="Field Palette"
                 stage="none"
-                description="Flat and unmodulated. All eight go to categories, Lemon included, as many as a reader likes on each, and No color, a neutral stone, is where every new category starts. Every field keeps one color in both themes. Lemon is a warm gold rather than an acid yellow, so the hero sits as comfortably on the paper ground as on the dark one."
+                description="Flat and unmodulated. All eight go to categories, Lemon included, as many as a reader likes on each, and a new category starts on the one used least so far. No color, a neutral stone, is there for whoever wants none. Every field keeps one color in both themes. Lemon is a warm gold rather than an acid yellow, so the hero sits as comfortably on the paper ground as on the dark one."
             >
                 <FieldPalette />
             </Specimen>
 
             <Specimen
                 title="Any Topic, Any Number"
-                description="The guest feeds happen to be about tech. A reader’s own categories work the same way: any color, shared if they like, or No color until they choose. No color is a field like the others, so an uncolored category looks just as finished."
+                description="The guest feeds go from news and food to games. A reader’s own categories work the same way: any color, shared if they like, or No color. No color is a field like the others, so an uncolored category looks just as finished."
             >
                 <div className="flex flex-wrap items-center gap-2">
                     {READER_CATEGORIES.map((topic) => (
