@@ -9,7 +9,8 @@ import { withinLimits } from './html-limits';
 import { isRdf, limitItems, looksTruncated, rejectNonFeeds } from './raw-xml';
 import { COMMENTS_LABEL, READ_MORE_LABEL } from './boilerplate';
 import { withoutRepeatedSentences } from './repeats';
-import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, openingNote, sanitizeFeedHtml, truncate, withoutLeads } from './sanitize';
+import { sanitizeFeedHtml } from './sanitize';
+import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, openingNote, truncate, withoutLeads } from './text';
 import { hasNothingToRead, textWithCaptions } from './nothing-to-read';
 import { resolveUrl } from './urls';
 

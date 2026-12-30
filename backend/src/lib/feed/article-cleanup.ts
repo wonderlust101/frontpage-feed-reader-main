@@ -3,7 +3,8 @@
 import { DomUtils, parseDocument } from 'htmlparser2';
 import { BYLINE_LINE, CLUTTER_LINE, DATELINE_LINE, FOOTER_BLOCKS, FOOTER_SENTENCE, isReadMoreLabel } from './boilerplate';
 import { fingerprint } from './repeats';
-import { htmlToText, isFragment, isNestedDeeperThan, MAX_NESTING } from './sanitize';
+import { isFragment } from './sanitize';
+import { htmlToText, isNestedDeeperThan, MAX_NESTING } from './text';
 
 type Document = ReturnType<typeof parseDocument>;
 

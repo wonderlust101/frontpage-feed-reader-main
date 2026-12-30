@@ -1,17 +1,7 @@
 import { and, eq, exists, gt, inArray, isNotNull, isNull, lte, ne, or, type SQL, sql } from 'drizzle-orm';
 import type { Database } from '../../db';
 import { env } from '../../config/env';
-import {
-    SUMMARY_MAX,
-    decodeFeed,
-    excerpt,
-    fetchFeed,
-    findImageAlts,
-    findLeadParagraph,
-    findPageDescription,
-    undescribedImageKeys,
-    withoutTitle,
-} from '../../lib/feed';
+import { decodeFeed, fetchFeed, findImageAlts, pageBlurb, pageLead, undescribedImageKeys } from '../../lib/feed';
 import { runWorkers } from '../../lib/run-workers';
 import { items } from '../items/items.schema';
 import { hostLimiter } from './feeds.fetch';
@@ -161,12 +151,6 @@ async function fillSummary(db: Database, item: ClaimedItem, found: PageFindings 
 
 const BUSY = Symbol('busy');
 
-// A description that only says who wrote it where ("A Blog post by Arm on Hugging Face").
-const BYLINE_ONLY = /^An? [\p{L} -]{1,30} by .{1,60} on [^.]{1,40}\.?$/u;
-
-// The site's name before or after the title ("Nature - …", "… | The Verge"). Not a colon after it: that starts a subtitle.
-const SITE_NAME_AROUND = [/^[^-–—|:·]{1,30} [-–—|:·] /, / [-–—|·] [^-–—|:·]{1,30}$/];
-
 // Site-wide texts a feed's pages gave (taglines, a paragraph every page opens with), remembered newest last. A site has
 // one or two; past this many the oldest is forgotten, so the column stays small.
 const SITE_TEXTS_MAX = 5;
@@ -238,39 +222,6 @@ async function hasPageCopy(db: Database, item: ClaimedItem, text: string): Promi
  */
 function pageCopies(item: ClaimedItem, text: string): SQL | undefined {
     return and(eq(items.feedId, item.feedId), eq(items.summary, text), isNotNull(items.pageCheckedAt));
-}
-
-/**
- * The summary an article's page gives: its description, without GitHub's stock sentence, as an excerpt. A description
- * that only says who wrote it where, or only repeats the title (alone or with the site's name), is no summary. One that
- * starts with the title is kept whole: the title is often the sentence's subject ("Gemini Titanium is our new model").
- *
- * @param pageHtml - The page, or its start, decoded.
- * @param title - The item's title.
- * @returns The summary, or null when the page gives none.
- */
-export function pageBlurb(pageHtml: string, title: string): string | null {
-    // GitHub's own sentence says nothing about the repository; what's before it does.
-    const text = findPageDescription(pageHtml)?.replace(/ ?Contribute to \S+ development by creating an account on GitHub\.$/, '');
-
-    if (!text || BYLINE_ONLY.test(text) || !withoutTitle(text, title) || SITE_NAME_AROUND.some((site) => !withoutTitle(text.replace(site, ''), title)))
-        return null;
-
-    return excerpt(text, SUMMARY_MAX) || null;
-}
-
-/**
- * The summary an article's page gives in its first real paragraph, as an excerpt; null when it has none or the
- * paragraph only repeats the title.
- *
- * @param pageHtml - The page, or its start, decoded.
- * @param title - The item's title.
- * @returns The summary, or null.
- */
-export function pageLead(pageHtml: string, title: string): string | null {
-    const lead = findLeadParagraph(pageHtml);
-
-    return lead && withoutTitle(lead, title) ? excerpt(lead, SUMMARY_MAX) || null : null;
 }
 
 /**

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { findRepeatedBlocks } from '../../src/lib/feed/article-cleanup';
 import { decodeFeed } from '../../src/lib/feed/decode';
 import { normalizeFeed } from '../../src/lib/feed/normalize';
-import { htmlToText } from '../../src/lib/feed/sanitize';
+import { htmlToText } from '../../src/lib/feed/text';
 import { prepareArticleHtml } from '../../src/modules/images/images.links';
 import type { CuratedFixture } from '../../src/scripts/snapshot-feeds';
 import { FIXTURES_DIR, readFixture } from '../helpers/fixtures';
