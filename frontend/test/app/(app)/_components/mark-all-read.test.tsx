@@ -75,7 +75,7 @@ describe('MarkAllRead', () => {
         container.remove();
     });
 
-    test('a guest is asked about the Front Page and this device, as they follow no feeds', async () => {
+    test('a guest is asked about this page and device, as they follow no feeds', async () => {
         const guest = createQueryClient({ isGuest: true });
 
         guest.setQueryData(['categories'], CATEGORY_LIST);
@@ -88,7 +88,7 @@ describe('MarkAllRead', () => {
         );
         fireEvent.click(await screen.findByRole('button', { name: /as Read/ }));
 
-        expect(screen.getByText('Everything on the Front Page, on this device.')).toBeTruthy();
+        expect(screen.getByText('Everything here, on this device.')).toBeTruthy();
     });
 
     test('the count is exact, never capped as the sidebar pills are', () => {

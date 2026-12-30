@@ -10,7 +10,7 @@ type Row = [string, FeedErrorCode, number | null, boolean, 'failing' | 'address'
 const ROWS: Row[] = [
     ['timeout', 'timeout', null, true, 'failing', 'This Site Isn’t Answering', 'unreachable', /We’ll keep checking/],
     ['network', 'network', null, true, 'failing', 'This Site Isn’t Answering', 'unreachable', /We’ll keep checking/],
-    ['http_5xx', 'http_5xx', 503, true, 'failing', 'This Site Is Having Problems', 'passing', /on the site’s side/],
+    ['http_5xx', 'http_5xx', 503, true, 'failing', 'This Site Is Having Problems', 'passing', /can’t send its feed/],
     ['404', 'http_4xx', 404, false, 'address', 'This Feed Needs a New Address', 'failed', /won’t fix itself/],
     ['410', 'http_4xx', 410, false, 'address', 'This Feed Needs a New Address', 'failed', /won’t fix itself/],
     ['401', 'http_4xx', 401, false, 'failing', 'This Feed Is Private Now', 'failed', /won’t send it to us/],

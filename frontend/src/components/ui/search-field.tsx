@@ -38,7 +38,7 @@ export function SearchField({ id, label, value, onChange, className = '', ...inp
                         onChange('');
                         inputRef.current?.focus();
                     }}
-                    className="absolute right-1 grid size-9 place-items-center rounded-toggle hover:bg-ground-2"
+                    className="absolute right-1 grid size-9 place-items-center rounded-toggle hover:bg-ink/6 pointer-coarse:right-0 pointer-coarse:size-11"
                 >
                     <Icon name="close" size="action" label="Clear Search" />
                 </button>

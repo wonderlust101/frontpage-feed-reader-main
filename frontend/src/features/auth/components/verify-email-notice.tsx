@@ -49,7 +49,7 @@ export function VerifyEmailNotice({ userId, onClosed }: { userId: string; onClos
                     type="button"
                     onClick={dismiss}
                     aria-label="Dismiss email reminder"
-                    className={`${SQUARE} col-start-3 row-start-1 -mr-1 rounded-toggle hover:bg-ink/10 @min-[32em]:col-start-4 @min-[32em]:row-span-2`}
+                    className={`${SQUARE} col-start-3 row-start-1 -mr-1 rounded-toggle hover:bg-ink/6 @min-[32em]:col-start-4 @min-[32em]:row-span-2`}
                 >
                     <Icon name="dismiss" size="action" />
                 </button>

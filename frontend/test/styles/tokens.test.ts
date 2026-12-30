@@ -5,9 +5,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Only the base block: the high-contrast blocks further down re-declare some tokens.
-const BASE = readFileSync(join(import.meta.dir, '../../src/styles/tokens.css'), 'utf8')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .split('@media')[0] ?? '';
+const SHEET = readFileSync(join(import.meta.dir, '../../src/styles/tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const BASE = SHEET.split('@media')[0] ?? '';
 
 function token(name: string): { light: string; dark: string } {
     const value = new RegExp(`--color-${name}:\\s*([^;]+);`).exec(BASE)?.[1]?.trim() ?? '';
@@ -53,6 +52,20 @@ const PAIRS: [string, string, number][] = [
     ['warning', 'workspace', 4.5],
     ['success', 'workspace', 4.5],
 ];
+
+// High contrast promises 7:1. Its two blocks are the setting's and the system's.
+describe('high contrast', () => {
+    const blocks = [...SHEET.matchAll(/\{([^{}]*--color-warning:\s*light-dark\(#6b4000[^{}]*)\}/g)].map(([, block]) => block ?? '');
+
+    test.each(['destructive', 'success-fill'])('on-ink on %s reaches 7:1, set by the reader or by the system', (fill) => {
+        const fills = blocks.map((block) => new RegExp(`--color-${fill}:\\s*(#[0-9a-f]{6});`).exec(block)?.[1] ?? '');
+
+        expect(fills).toHaveLength(2);
+
+        for (const hex of fills)
+            expect(contrast(token('on-ink').light, hex)).toBeGreaterThanOrEqual(7);
+    });
+});
 
 describe('token contrast', () => {
     for (const [text, surface, minimum] of PAIRS) {

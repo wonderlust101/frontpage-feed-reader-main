@@ -58,7 +58,7 @@ export function CategoryPicks() {
                     <button
                         type="button"
                         onClick={shuffle}
-                        className="-my-2 ml-auto flex h-9 items-center gap-1.5 rounded-toggle px-2 font-body text-ui font-semibold tracking-normal text-ink-2 hover:bg-ink/8 hover:text-ink pointer-coarse:h-11"
+                        className="-my-2 ml-auto flex h-9 items-center gap-1.5 rounded-toggle px-2 font-body text-ui font-semibold tracking-normal text-ink-2 hover:bg-ink/6 hover:text-ink pointer-coarse:h-11"
                     >
                         <Icon name="shuffle" size="inline" />
                         Shuffle

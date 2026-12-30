@@ -54,7 +54,7 @@ const COPY = {
     http_5xx: {
         headline: 'This Site Is Having Problems',
         tone: 'passing',
-        line: 'The problem is on the site’s side. These usually get fixed soon, and we’ll keep checking.',
+        line: 'The site can’t send its feed. These usually get fixed soon, and we’ll keep checking.',
         what: 'The site has a problem, so it couldn’t send its feed.',
     },
     not_a_feed: {
@@ -91,7 +91,7 @@ const GONE = {
 } satisfies Copy;
 const PRIVATE = {
     headline: 'This Feed Is Private Now',
-    line: 'The site made it private, so it won’t send it to us. If there’s a public feed, add that one instead.',
+    line: 'The site won’t send it to us anymore. If there’s a public feed, add that one instead.',
     what: 'The site made this feed private, so it won’t send it to us.',
 } satisfies Copy;
 const SLOW_DOWN = {

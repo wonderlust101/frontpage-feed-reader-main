@@ -207,7 +207,7 @@ describe('FeedProblemBox', () => {
         const { rerender } = render(box(FAILING));
 
         expect(screen.getByText('Trying Again Soon').className).toContain('bg-workspace text-warning');
-        expect(screen.getByText(/on the site’s side/)).toBeTruthy();
+        expect(screen.getByText(/can’t send its feed/)).toBeTruthy();
 
         rerender(box({ ...FAILING, lastError: { code: 'timeout', message: 'Timed out', upstreamStatus: null, retryable: true } }));
         expect(screen.getByText('Can’t Reach').className).toContain('bg-workspace text-warning');

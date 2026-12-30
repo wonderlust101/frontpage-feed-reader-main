@@ -115,7 +115,7 @@ export function AuthGuestLink({ show }: { show: boolean }) {
         <div className="mt-8 border-t border-rule-soft pt-5 text-ink-2 lg:mt-10">
             <p className="text-ui">
                 Just looking?{' '}
-                <TextLink href={READER_HOME} className="text-ink">
+                <TextLink href={READER_HOME} className="text-ink pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-3">
                     Read as a Guest
                 </TextLink>
             </p>
