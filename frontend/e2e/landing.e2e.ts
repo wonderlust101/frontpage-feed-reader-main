@@ -31,6 +31,26 @@ test('the keyboard always lands on something in sight, and never in a picture', 
     expect(stops).not.toContain('a picture');
 });
 
+// Firefox scrolls to nothing that shows even in part, and the last buttons are tall: their name was left under the bar.
+for (const [width, height] of [[1024, 500], [390, 560]] as const)
+    test(`going back up by keyboard, the last buttons' names stay clear of the bar at ${width} × ${height}`, EVERY_BROWSER, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await openLanding(page);
+        await page.getByRole('contentinfo').getByRole('link').last().focus();
+
+        const door = page.locator('.landing-door').filter({ hasText: 'Try It Now' });
+
+        for (let presses = 0; presses < 30 && !(await door.evaluate((link) => link === document.activeElement)); presses++)
+            await page.keyboard.press('Shift+Tab');
+
+        await expect(door).toBeFocused();
+        await expect.poll(async () => {
+            const [bar, name] = await Promise.all([page.locator('.landing-sticky').boundingBox(), door.locator('strong').boundingBox()]);
+
+            return name!.y - (bar!.y + bar!.height);
+        }).toBeGreaterThanOrEqual(0);
+    });
+
 test('wakes every picture when it comes near, without moving anything', EVERY_BROWSER, async ({ page }) => {
     await page.setViewportSize(PHONE);
     await openLanding(page);
