@@ -89,6 +89,11 @@ const eslintConfig = defineConfig([
         rules: { '@typescript-eslint/consistent-type-definitions': ['error', 'interface'] },
     },
     {
+        // What the React Compiler can't take on yet, it leaves out without a word: the component then redraws all of itself.
+        files: ['src/**'],
+        rules: { 'react-hooks/todo': 'error', 'react-hooks/invariant': 'error' },
+    },
+    {
         rules: { 'import/no-restricted-paths': ['error', { basePath: import.meta.dirname, zones: [...FEATURE_ZONES, DESIGN_SYSTEM_ZONE] }] },
     },
     {

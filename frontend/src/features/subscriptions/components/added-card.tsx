@@ -35,12 +35,16 @@ interface AddedCardProps {
 // Underlined text inside a line of text, with a hit area 24px or more tall (WCAG 2.5.8) that doesn't change the line.
 const INLINE_ACTION = "relative rounded-sm font-semibold text-ink-2 underline decoration-1 underline-offset-2 after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:text-ink";
 
+// What a description has to say beyond the title, in letters: "Latest articles from " is less.
+const LEAST_NEWS = 25;
+
 export function AddedCard(props: AddedCardProps) {
     const { titleId, startRef, feedId, title, description, category, details, health, healthLabel, undoProblem, replaces } = props;
     const { onStartReading, onAddAnother, onUndo, onDone } = props;
     const fold = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ');
     // Many feeds' descriptions only repeat the title ("Recent content in …"); those add nothing.
-    const showsDescription = Boolean(description?.trim()) && !fold(description ?? '').includes(fold(title));
+    const [told, named] = [fold(description ?? ''), fold(title)];
+    const showsDescription = told !== '' && (!told.includes(named) || told.length - named.length >= LEAST_NEWS);
 
     return (
         <div className="flex flex-col">
@@ -55,9 +59,9 @@ export function AddedCard(props: AddedCardProps) {
             {/* What was added comes in line by line, 30ms apart (added-line); Undo and the buttons never move. */}
             <p className="added-line mt-5 text-ui text-ink">
                 Added to your feeds, filed under{' '}
-                <span className="inline-flex h-[1lh] items-center align-top whitespace-nowrap">
+                <span className="inline-flex min-h-[1lh] max-w-full items-center align-top">
                     <FieldDot color={category.color} />
-                    <strong className="font-semibold">{category.name}</strong>.
+                    <strong className="min-w-0 font-semibold wrap-anywhere">{category.name}</strong>.
                 </span>
             </p>
             {replaces && (

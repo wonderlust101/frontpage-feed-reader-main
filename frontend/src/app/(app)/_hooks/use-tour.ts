@@ -23,6 +23,12 @@ export function useTour() {
     const { tour, done, isWhole, finished, story, ended, hasMoved } = useTourState((state) => state);
     const { has, mark } = useSeen();
 
+    // Not saved, it is still over for this visit.
+    function remember(hint: Hint) {
+        store.setState(({ ended }) => ({ ended: [...ended, hint] }));
+        void mark(hint);
+    }
+
     // From the store, not the last render: two events can follow each other at once.
     function send(event: TourEvent) {
         const before = store.getState();
@@ -38,14 +44,20 @@ export function useTour() {
             remember(hint);
     }
 
-    // Not saved, it is still over for this visit.
-    function remember(hint: Hint) {
-        store.setState(({ ended }) => ({ ended: [...ended, hint] }));
-        void mark(hint);
-    }
-
     function isSeen(hint: Hint): boolean {
         return ended.includes(hint) || has(hint);
+    }
+
+    // Whether the tour has something to show there.
+    function canReach(stop: NextStop): boolean {
+        switch (stop) {
+            case 'article':
+                return store.getState().story !== null || firstStory() !== null;
+            case 'subscriptions':
+                return (client.getQueryData(READER_SOURCE.subscriptions.queryKey)?.subscriptions.length ?? 0) >= FEEDS_NEEDED.subscriptions;
+            default:
+                return true;
+        }
     }
 
     // On from a step, or past a page with none: `controls` as they were before it was done.
@@ -59,18 +71,6 @@ export function useTour() {
     // as only then it tells whether there is a story to open.
     function pagesAhead(controls: readonly string[] | null): number {
         return 1 + ROUTE.filter((stop) => !isSeen(HINT_OF[stop]) && (!controls || canReach(stop))).length;
-    }
-
-    // Whether the tour has something to show there.
-    function canReach(stop: NextStop): boolean {
-        switch (stop) {
-            case 'article':
-                return store.getState().story !== null || firstStory() !== null;
-            case 'subscriptions':
-                return (client.getQueryData(READER_SOURCE.subscriptions.queryKey)?.subscriptions.length ?? 0) >= FEEDS_NEEDED.subscriptions;
-            default:
-                return true;
-        }
     }
 
     return {

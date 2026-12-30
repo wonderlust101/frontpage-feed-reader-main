@@ -220,6 +220,16 @@
     --density: 1.35;
 }
 
+/* Arial at Atkinson's own width and height, until it has loaded, so no line wraps anew. */
+@font-face {
+    font-family: 'Atkinson Fallback';
+    src: local('Arial');
+    size-adjust: 99.4%;
+    ascent-override: 99%;
+    descent-override: 31.8%;
+    line-gap-override: 0%;
+}
+
 :root[data-reading-face='atkinson'] {
     --reading-face: var(--font-atkinson);
 }

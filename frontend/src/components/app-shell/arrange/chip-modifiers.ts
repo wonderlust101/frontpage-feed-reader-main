@@ -3,6 +3,9 @@
 import type { Modifier } from '@dnd-kit/core';
 import { picked, pointer } from './drag-session';
 
+const CHIP_OFFSET = 36;
+const SCREEN_MARGIN = 8;
+
 // A feed's chip rides just under the pointer, so the category row it would land on stays in view, lit.
 // Near the screen's foot, where it would run off, it rides just above instead.
 const BELOW_THE_POINTER: Modifier = ({ transform, draggingNodeRect: rect }) => {
@@ -19,8 +22,6 @@ const BELOW_THE_POINTER: Modifier = ({ transform, draggingNodeRect: rect }) => {
     return { ...transform, y: runsOff ? above : below };
 };
 
-const CHIP_OFFSET = 36;
-
 // The chip stays on screen, where a pointer or a thumb near an edge would carry it off, so what's carried can still be
 // read; its left and top edges win on a screen too small for both. It is measured where the overlay sets it down (its
 // box's top and left) at the chip's own size: the box measured at the pickup may be from before the feed lists folded,
@@ -36,9 +37,6 @@ const ON_SCREEN: Modifier = ({ transform, draggingNodeRect }) => {
         ? { left: parseFloat(box.style.left), top: parseFloat(box.style.top), width: chip.offsetWidth, height: chip.offsetHeight }
         : draggingNodeRect;
 
-    if (!rect)
-        return transform;
-
     const right = window.innerWidth - SCREEN_MARGIN - (rect.left + rect.width);
     const bottom = window.innerHeight - SCREEN_MARGIN - (rect.top + rect.height);
 
@@ -48,8 +46,6 @@ const ON_SCREEN: Modifier = ({ transform, draggingNodeRect }) => {
         y: Math.max(SCREEN_MARGIN - rect.top, Math.min(transform.y, bottom)),
     };
 };
-
-const SCREEN_MARGIN = 8;
 
 const AT_THE_PICKUP: Modifier = ({ transform }) => ({ ...transform, x: transform.x + picked.reach });
 

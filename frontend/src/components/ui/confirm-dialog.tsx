@@ -61,10 +61,10 @@ export function ConfirmDialog({ open, title, children, confirmLabel, onConfirm, 
             }}
             className="pop-dialog m-auto w-[min(32rem,calc(100vw-2rem))] rounded-stage border-[1.5px] border-ink bg-ground p-6 text-ink shadow-slab backdrop:bg-on-field/45 md:p-8"
         >
-            <h2 id={titleId} className="type-headline">
+            <h2 id={titleId} className="type-headline wrap-anywhere">
                 {title}
             </h2>
-            <div id={textId} className="mt-3 text-ui text-ink-2">{children}</div>
+            <div id={textId} className="mt-3 text-ui text-ink-2 wrap-anywhere">{children}</div>
             {/* Cancel takes focus, so Enter never confirms by accident; the confirm still comes first, on top on phones. */}
             <div className={`mt-8 ${ACTION_ROW}`}>
                 <Button variant={tone} className={ACTION_BUTTON} onClick={onConfirm}>

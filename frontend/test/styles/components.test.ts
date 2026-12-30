@@ -119,6 +119,21 @@ describe('speed', () => {
     });
 });
 
+describe('touch', () => {
+    // A phone keeps :hover on what was tapped last, so the look would stay after the finger has gone.
+    test('a mouse-over look is only for what can hover', () => {
+        const PAUSES_A_MESSAGE = '.toast-timer';
+        const stuck = SHEETS.flatMap(({ file, blocks }) =>
+            blocks
+                .filter(({ prelude, path }) => prelude.includes(':hover') && !prelude.includes(PAUSES_A_MESSAGE) && !path.some((outer) => outer.includes('hover: hover')))
+                // With less motion these only stop a move.
+                .filter(({ prelude, path }) => ![...path, prelude].some((part) => part.includes("data-motion='reduce'") || part.includes('prefers-reduced-motion: reduce')))
+                .map(({ prelude }) => `${file}: ${prelude}`));
+
+        expect(stuck).toEqual([]);
+    });
+});
+
 describe('reduced motion', () => {
     test('every prefers-reduced-motion: reduce rule has a data-motion twin with the same body', () => {
         const rules = SHEETS.flatMap(({ file, blocks }) =>

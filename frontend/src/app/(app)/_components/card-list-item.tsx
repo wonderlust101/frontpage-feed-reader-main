@@ -44,7 +44,7 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
             variant={isBand ? 'band' : 'picture'}
             status={<ReadDot isRead={item.isRead} />}
             actions={<ArticleMenu item={item} onToggleRead={onToggleRead} feedHref={scope.kind === 'feed' ? undefined : readerFeedHref(feedSlug)} categoryHref={categoryHref} />}
-            // All Items names each card's category under its feed (F28), by more than its picture's tint, as a link like the
+            // All Items names each card's category under its feed, by more than its picture's tint, as a link like the
             // feed's (out of the Tab order too; its ⋯ holds Go to category). Its dot is centred in the feed icon's width (1.5em),
             // so the two names start together, and its hit area reaches up to meet the feed link's: the gap opens neither.
             category={
@@ -55,7 +55,7 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
                     </Link>
                 )
             }
-            // A band is the pattern, whatever the article holds (E1), on a text feed's page only; elsewhere an article with no
+            // A band is the pattern, whatever the article holds, on a text feed's page only; elsewhere an article with no
             // picture keeps the 3:2 box, filled with its pattern, so a row's titles line up. No colour draws the ink-line pattern.
             picture={<ItemPicture src={isBand ? null : item.imageUrl} seed={item.id} color={field.id === 'none' ? null : field.color} sticker={sticker} ratio={isBand ? '9/2' : '3/2'} priority={priority} stickerSize="card" sizes={CARD_PICTURE_SIZES} />}
         >

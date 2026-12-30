@@ -1,5 +1,6 @@
 // A feed's icon on paper, or its letter on its category's color.
 
+import { firstLetter } from '@/lib/first-letter';
 import { FeedIcon } from './feed-icon';
 
 const SIZES = {
@@ -28,5 +29,5 @@ export function FeedTile({ initial, color, size, iconUrl, loading }: { initial: 
 
 // The first character of the title, or a dot for a title of only spaces.
 export function feedInitial(title: string): string {
-    return title.trim().charAt(0).toUpperCase() || '·';
+    return firstLetter(title) || '·';
 }

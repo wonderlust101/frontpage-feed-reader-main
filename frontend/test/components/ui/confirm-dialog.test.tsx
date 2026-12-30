@@ -43,6 +43,14 @@ describe('ConfirmDialog', () => {
     });
 
     // Next hides the page they leave: the box would stay over the next one, and block it.
+    // A feed without a title is named by its address: one word, wider than a phone's dialog.
+    test('a long word in the title or the text breaks', () => {
+        renderDialog();
+
+        for (const text of ['Delete Design?', 'Its feeds move to Uncategorized.'])
+            expect(screen.getByText(text).className).toContain('wrap-anywhere');
+    });
+
     // The focus opens past the text, on Cancel: what will happen is the box's description.
     test('its text is read out with its title', () => {
         renderDialog();

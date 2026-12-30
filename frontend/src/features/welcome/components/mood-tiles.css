@@ -270,7 +270,9 @@
         :where(:root:not([data-motion='reduce'])) .mood-tile:active {
             scale: 0.985;
         }
+    }
 
+    @media (prefers-reduced-motion: no-preference) and (hover: hover) {
         :where(:root:not([data-motion='reduce'])) .mood-tile:hover .mood-sticker {
             scale: 1.05;
         }

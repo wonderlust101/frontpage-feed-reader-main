@@ -219,6 +219,22 @@ async function scrollSettled(page: Page) {
 }
 
 // Past the sample, its story over and its extra length gone.
+// One each is a lot of memory on a phone.
+test('the stickers give up their graphics layers while they are out of sight', async ({ page }) => {
+    const layer = () => page.locator('.landing-piece').first().evaluate((piece) => getComputedStyle(piece).willChange);
+
+    await openMoving(page);
+    expect(await layer()).toBe('transform');
+
+    await goPast(page);
+    await expect.poll(layer).toBe('auto');
+
+    // They come back with the hero.
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await expect.poll(() => stickersInSight(page)).toBeGreaterThan(3);
+    expect(await layer()).toBe('transform');
+});
+
 async function goPast(page: Page) {
     await page.locator('.landing-section-title').evaluate((title) => title.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await expect.poll(() => isWritten(page), { timeout: LANDED_WITHIN }).toBe(true);

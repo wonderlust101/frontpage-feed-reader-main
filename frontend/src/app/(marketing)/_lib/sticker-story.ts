@@ -311,8 +311,13 @@ export function startStickerStory(pin: HTMLElement): () => void {
         // Near the sample there are none in the corners, or they would be seen leaving with the hero.
         const atHome = isStill ? 1 : Math.min(clamp((view.holdsAt - scrollY) / FAR_ENOUGH), clamp((clock - backSince) / COME_BACK));
 
+        const isAway = flight.isDone && atHome === 0;
+
         for (const [index, element] of pieces.entries()) {
             const piece = placed[index];
+
+            // No layer of its own while there is nothing to see.
+            element.style.willChange = isAway ? 'auto' : '';
 
             if (!piece) {
                 element.style.opacity = '0';

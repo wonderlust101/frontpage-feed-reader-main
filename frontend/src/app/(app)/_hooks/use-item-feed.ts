@@ -5,9 +5,12 @@
 
 import { UNCATEGORIZED, type ItemSummary } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
-import { fieldOrNone } from '@/features/categories/fields';
-import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
+import { createContext, use } from 'react';
+import { fieldOrNone, type Field } from '@/features/categories/fields';
 import { useLibrarySource } from '../_lib/library-source';
+
+// The colors a guest chose on this device, by category, read once by their shell; a reader has none.
+export const GuestFieldsContext = createContext<Record<string, Field>>({});
 
 export function useItemFeed(item: ItemSummary) {
     const source = useLibrarySource();
@@ -23,8 +26,7 @@ export function useItemFeed(item: ItemSummary) {
             return found && { id: found.id, slug: found.slug, name: found.name, color: found.color };
         },
     });
-    // A guest's colour choices on this device; a reader's are the account's, in the category itself.
-    const [guestFields] = useGuestCategoryFields();
+    const guestFields = use(GuestFieldsContext);
     const preset = fieldOrNone(category?.color);
     const chosen = (source.isGuest && category && guestFields[category.id]) || preset;
     // The source's colour (a guest's CSS variable, as the list header's), and the id of the choice, so No color is ink.

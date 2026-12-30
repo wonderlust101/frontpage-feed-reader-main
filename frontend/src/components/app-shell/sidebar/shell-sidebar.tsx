@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { DESKTOP } from '@/lib/breakpoints';
+import { firstLetter } from '@/lib/first-letter';
 import { HOME_NAME } from '@/lib/home-name';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import type { RailPlace } from '../nav-entries';
@@ -128,7 +129,7 @@ function RailNav({ label, back, places, current }: NonNullable<ShellData['rail']
                     <Icon name={place.icon} />
                 ) : (
                     <span aria-hidden="true" className="field-dot fill-edge grid size-5 place-items-center rounded-full font-display text-meta leading-none font-bold text-on-field" style={{ background: place.color }}>
-                        {place.name.charAt(0).toUpperCase()}
+                        {firstLetter(place.name)}
                     </span>
                 )}
             </Link>

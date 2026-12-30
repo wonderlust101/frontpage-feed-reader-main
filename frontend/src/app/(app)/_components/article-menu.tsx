@@ -10,7 +10,7 @@ import { StatusPill } from '@/components/ui/status-pill';
 import { isWebUrl, siteHost } from '@/lib/web-url';
 import { useReadActions } from '../_lib/shared-library';
 
-// `feedHref`, `categoryHref`: a card's feed and category, whose links in the card are the mouse's alone (G15); none where
+// `feedHref`, `categoryHref`: a card's feed and category, whose links in the card are the mouse's alone; none where
 // the card doesn't show them.
 interface ArticleMenuProps {
     item: ItemSummary;

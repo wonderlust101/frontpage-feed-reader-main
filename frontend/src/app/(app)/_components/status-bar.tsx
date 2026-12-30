@@ -9,7 +9,7 @@ import { PageBar } from '@/components/feedback/page-bar';
 import { useOnline } from '@/lib/hooks/use-online';
 import { busyAtLeast } from '@/lib/min-busy';
 import { ITEM_COUNTS_KEY } from '@/lib/query/keys';
-import { SETTINGS_HOME } from '@/lib/routes';
+import { READING_PAGE, SETTINGS_HOME } from '@/lib/routes';
 import { focusHeadingIfLost, focusPageHeading } from '../_lib/focus-page-heading';
 import { ListRefreshContext } from '../_lib/list-refresh';
 import { LocalTime } from './local-time';
@@ -120,7 +120,8 @@ export function StatusBar() {
     if (!online)
         return !isOfflineClosed && (
             <PageBar icon="offline" title="You’re offline" onClose={() => close(() => setIsOfflineClosed(true))}>
-                {pathname.startsWith(SETTINGS_HOME) ? 'Changes won’t save until you’re back' : 'You can read what’s already loaded'}
+                {/* The Reading page's settings are kept on the device, so those still save. */}
+                {pathname.startsWith(SETTINGS_HOME) && pathname !== READING_PAGE ? 'Changes won’t save until you’re back' : 'You can read what’s already loaded'}
             </PageBar>
         );
 

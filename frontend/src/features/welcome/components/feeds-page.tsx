@@ -23,7 +23,8 @@ export function FeedsPage({ categories, picks, onChange, onOpened }: FeedsPagePr
     const sheet = useRef<HTMLDivElement>(null);
     const [lastOpened, setLastOpened] = useState<MoodId | null>(null);
     const moods = MOODS.filter((mood) => picks.moods.includes(mood.id));
-    const at = Math.max(0, moods.findIndex((mood) => mood.id === lastOpened));
+    const found = moods.findIndex((mood) => mood.id === lastOpened);
+    const at = Math.max(0, found);
     const openMood = moods[at]!.id;
     const next = moods[at + 1];
 

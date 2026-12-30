@@ -243,6 +243,23 @@ describe('ArticleRow', () => {
         expect(renderRow().container.querySelector('[lang]')).toBeNull();
     });
 
+    // These languages put no spaces between words, so a whole paragraph would count as one.
+    test.each([
+        ['Japanese', '新しい駅が春に開業し、街の中心まで十分で行けるようになります。'],
+        ['Chinese', '新车站将于春季启用，十分钟即可到达市中心。'],
+        ['Thai', 'สถานีใหม่จะเปิดในฤดูใบไม้ผลิ และใช้เวลาสิบนาทีถึงใจกลางเมือง'],
+    ])('a summary in %s shows', (_, summary) => {
+        renderRow({ summary });
+
+        expect(screen.getByText(summary)).toBeTruthy();
+    });
+
+    test.each(['Comments', 'Continue reading', '続きを読む'])('a link’s label (%s) is no summary', (summary) => {
+        renderRow({ summary });
+
+        expect(screen.queryByText(summary)).toBeNull();
+    });
+
     test('an excerpt equal to the title is hidden', () => {
         const { container } = renderRow({ summary: '  styling SCROLLBARS ' });
 

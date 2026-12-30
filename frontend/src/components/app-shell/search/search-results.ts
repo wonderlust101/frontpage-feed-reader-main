@@ -3,6 +3,7 @@
 import type { Route } from 'next';
 import { feedInitial } from '@/components/ui/feed-tile';
 import type { IconName } from '@/components/ui/icon';
+import { firstLetter } from '@/lib/first-letter';
 import type { ShellCategory, ShellView } from '../nav-entries';
 
 export interface SearchResults {
@@ -91,7 +92,7 @@ export function buildResultGroups(input: ResultInput): ResultGroup[] {
         title: article.title,
         detail: article.source,
         aside: article.time,
-        lead: { initial: article.source.charAt(0) },
+        lead: { initial: firstLetter(article.source) },
     }));
 
     const matchedSources = searchResults
@@ -132,6 +133,6 @@ function sourceOption(source: Omit<SearchSource, 'categoryHref'>): UnnumberedOpt
         href: source.href,
         title: source.name,
         detail: source.detail,
-        lead: source.color ? { tile: feedInitial(source.name), color: source.color, iconUrl: source.iconUrl } : { initial: source.name.charAt(0) },
+        lead: source.color ? { tile: feedInitial(source.name), color: source.color, iconUrl: source.iconUrl } : { initial: firstLetter(source.name) },
     };
 }

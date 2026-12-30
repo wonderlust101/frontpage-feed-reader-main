@@ -110,6 +110,11 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
     const nested = groups.flat().flatMap((action) => (action.kind === 'submenu' ? [action, ...action.items] : [action]));
     const step = nested.find((action) => action.key === view && (action.kind === 'submenu' || action.kind === 'panel'));
 
+    function goBack() {
+        leftStep.current = view;
+        setView('menu');
+    }
+
     // Escape in a later step (Reorder ›, the colour grid) goes back to the first, as ← does; in the first it closes.
     function backOnEscape(event: KeyboardEvent<HTMLDivElement>) {
         if (event.key !== 'Escape' || view === (startOn ?? 'menu'))
@@ -120,9 +125,10 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
         goBack();
     }
 
-    function goBack() {
-        leftStep.current = view;
-        setView('menu');
+    // "⋯" has no tab stop, so focus the browser hands back to it goes to its row instead.
+    function returnToRow(trigger: Element | null) {
+        if (triggerTabIndex === -1 && trigger && document.activeElement === trigger)
+            trigger.closest('li')?.querySelector<HTMLElement>('a[data-row-link]')?.focus();
     }
 
     function handleOpenChange(open: boolean) {
@@ -133,12 +139,6 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
 
         setView(startOn ?? 'menu');
         returnToRow(bodyRef.current?.closest('[popover]')?.previousElementSibling ?? null);
-    }
-
-    // "⋯" has no tab stop, so focus the browser hands back to it goes to its row instead.
-    function returnToRow(trigger: Element | null) {
-        if (triggerTabIndex === -1 && trigger && document.activeElement === trigger)
-            trigger.closest('li')?.querySelector<HTMLElement>('a[data-row-link]')?.focus();
     }
 
     function afterSheetClosed() {

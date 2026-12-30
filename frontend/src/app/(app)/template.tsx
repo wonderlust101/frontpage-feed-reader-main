@@ -68,7 +68,7 @@ export default function AppTemplate({ children }: { children: ReactNode }) {
         // The first page of a visit holds still, though content on it still fades in over its skeleton.
         let played = arrival === 'none' || play();
         const observer = new MutationObserver((records) => {
-            played ||= play();
+            played = played || play();
 
             const swapped = new Set(records.filter((record) => [...record.removedNodes].some(isSkeleton)).map((record) => record.target));
             const landed = records

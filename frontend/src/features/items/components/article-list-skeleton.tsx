@@ -15,7 +15,7 @@ const BAR = 'ghost-bar block rounded-tag bg-skeleton';
 
 // A ghost title is two lines, as most real titles are, so the rows below don't jump when they arrive; then each card's
 // picture box and summary lines at the real one's line height: a band's summary shows at every width, a picture card's
-// only from 15em (E6).
+// only from 15em.
 export const GHOST_TITLE = 'type-title flex h-[2lh] flex-col justify-evenly';
 const TITLE_LINES = ['w-11/12', 'w-2/5'];
 // A List row from 48em gives its title the wide column, where most titles take one line (measured on The Verge and

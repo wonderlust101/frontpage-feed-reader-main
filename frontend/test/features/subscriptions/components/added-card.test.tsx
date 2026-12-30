@@ -43,6 +43,21 @@ describe('AddedCard', () => {
         expect(screen.getByText('Design and front-end articles')).toBeTruthy();
     });
 
+    // Many sites start their description with their own name.
+    test('a description that says more than the title it mentions shows', () => {
+        const text = 'Articles on Smashing covers design systems, accessibility and CSS.';
+
+        card(text);
+        expect(screen.getByText(text)).toBeTruthy();
+    });
+
+    test('a long category name may break, so the card never runs over', () => {
+        card(null);
+
+        expect(screen.getByText('Design').className).toContain('wrap-anywhere');
+        expect(screen.getByText('Design').parentElement?.className).not.toContain('whitespace-nowrap');
+    });
+
     test('a feed replacing a broken one says so from the start; without one, nothing', () => {
         card(null);
         expect(screen.queryByText(/^Replaces/)).toBeNull();

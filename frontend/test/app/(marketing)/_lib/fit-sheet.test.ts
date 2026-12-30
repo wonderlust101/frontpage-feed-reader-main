@@ -1,7 +1,11 @@
 // How large the sample sheet is drawn and how many stories it shows: as large as the width allows, then as many as fit.
 
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 import { fitSheet } from '../../../../src/app/(marketing)/_lib/fit-sheet';
+import { PHONE } from '../../../../src/app/(marketing)/_lib/phone';
+import { resetMedia, setMedia } from '../../../helpers/media';
+
+afterEach(() => resetMedia());
 
 // A screen with room for a sheet this tall, where a story is 100px and everything else 300px, all of it scaled.
 const roomFor = (height: number) => (scale: number, stories: number) => (300 + stories * 100) * scale <= height;
@@ -31,6 +35,16 @@ describe('fitSheet', () => {
     });
 
     test('leaves a phone’s sheet alone', () => {
-        expect(fitSheet(760, () => true)).toEqual({ scale: 1, stories: 2 });
+        setMedia(PHONE, true);
+
+        expect(fitSheet(755, () => true)).toEqual({ scale: 1, stories: 2 });
+        expect(fitSheet(775, () => true)).toEqual({ scale: 1, stories: 2 });
+    });
+
+    // A classic scrollbar takes about 15px of the page's width, but none of what the style sheet asks.
+    test('fits the sheet in a window whose page alone is as narrow as a phone', () => {
+        setMedia(PHONE, false);
+
+        expect(fitSheet(755, roomFor(5000))).toEqual({ scale: 1, stories: 6 });
     });
 });

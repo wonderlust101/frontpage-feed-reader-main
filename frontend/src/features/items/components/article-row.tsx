@@ -33,7 +33,7 @@ interface ArticleRowTextProps {
 
 // Shared with the skeleton, so loading rows keep the real row's columns. Every density has the time: in its own column on a
 // wide row, else on its own line above the title, where its right padding keeps it clear of the menu.
-// From 34em to 48em the time leads the byline line instead (F15), so the title keeps the width.
+// From 34em to 48em the time leads the byline line instead, so the title keeps the width.
 export const ROW_GRID = 'grid grid-cols-[minmax(0,1fr)] @min-[48em]:grid-cols-[9.5em_minmax(0,1fr)]';
 // Mid-width, the time cell is read but not shown (out of the grid), and BylineTime shows it.
 export const ROW_TIME_MID = '@min-[34em]:@max-[48em]:sr-only';
@@ -209,11 +209,16 @@ export function NoOriginalNote({ className = '' }: { className?: string }) {
     return <p className={`text-meta text-muted ${className}`}>No link to the original</p>;
 }
 
+// Japanese, Chinese, Thai and their neighbours, which put no spaces between words.
+const UNSPACED = /[\p{sc=Hani}\p{sc=Hira}\p{sc=Kana}\p{sc=Thai}\p{sc=Laoo}\p{sc=Khmr}\p{sc=Mymr}]/u;
+// Shorter than this there is a label too, as on Discover (discover/story.ts).
+const LEAST_UNSPACED = 12;
+
 // The article's summary, or null when it has none, only repeats the title, or is a link's label rather than a summary
 // (Hacker News sends "Comments"): under three words says nothing a row needs.
 export function articleExcerpt(item: ItemSummary): string | null {
     const excerpt = item.summary.trim();
-    const isLabel = excerpt.split(/\s+/).length < 3;
+    const isLabel = excerpt.split(/\s+/).length < 3 && !(UNSPACED.test(excerpt) && excerpt.length >= LEAST_UNSPACED);
 
     return excerpt !== '' && !isLabel && excerpt.toLowerCase() !== item.title.trim().toLowerCase() ? excerpt : null;
 }

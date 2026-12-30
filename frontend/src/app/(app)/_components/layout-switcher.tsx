@@ -43,7 +43,7 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
     }
 
     // The checked layout pressed again changes nothing on a page that already owns it; on one using its parent's, it keeps
-    // that layout as the page's own (R16), which drops the "from" line. On a new reader's Front Page, it picks the layout.
+    // that layout as the page's own, which drops the "from" line. On a new reader's Front Page, it picks the layout.
     function choose(next: PageLayout) {
         if (next === layout && own !== null)
             return;

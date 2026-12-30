@@ -83,6 +83,12 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
     // The marked result keeps its id as the list under it changes, so a screen reader hears nothing by itself.
     useSayCount(`${trimmedQuery}|${scopeHref}`, count, setSaidCount);
 
+    // Selects the last query, so typing starts a new search.
+    function openPalette() {
+        dialogRef.current?.showModal();
+        inputRef.current?.select();
+    }
+
     useEffect(() => {
         function openOnShortcut(event: globalThis.KeyboardEvent) {
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
@@ -106,12 +112,6 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
         if (!hasNotice && dialogRef.current?.open && (document.activeElement === null || document.activeElement === document.body))
             inputRef.current?.focus();
     }, [hasNotice]);
-
-    // Selects the last query, so typing starts a new search.
-    function openPalette() {
-        dialogRef.current?.showModal();
-        inputRef.current?.select();
-    }
 
     function openResult(option: ResultOption) {
         dialogRef.current?.close();

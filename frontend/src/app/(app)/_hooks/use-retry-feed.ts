@@ -161,11 +161,9 @@ export function useRetryFeed(subscriptionId: string, report?: (outcome: RetryOut
 
         inFlight.current = true;
 
-        try {
-            await attempt();
-        } finally {
+        await attempt().finally(() => {
             inFlight.current = false;
-        }
+        });
     };
 
     return { state, retry, dismiss: () => setState(IDLE) };

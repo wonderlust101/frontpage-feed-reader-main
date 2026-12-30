@@ -47,7 +47,7 @@ export function SectionBar() {
         }
 
         function onScroll() {
-            frame ||= requestAnimationFrame(update);
+            frame = frame || requestAnimationFrame(update);
         }
 
         update();

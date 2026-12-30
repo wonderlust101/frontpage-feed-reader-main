@@ -9,6 +9,12 @@ describe('feedInitial', () => {
         expect(feedInitial('  élan vital')).toBe('É');
     });
 
+    test('an emoji stays whole, a joined one and a flag too', () => {
+        expect(feedInitial('🎮 Games')).toBe('🎮');
+        expect(feedInitial('👩‍🍳 Cooking')).toBe('👩‍🍳');
+        expect(feedInitial('🇨🇦 News')).toBe('🇨🇦');
+    });
+
     test('a dot for a title of only spaces', () => {
         expect(feedInitial('   ')).toBe('·');
     });
