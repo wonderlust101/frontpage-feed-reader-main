@@ -77,10 +77,15 @@ export function SignInForm({ next, arrival }: SignInFormProps) {
         const { failure } = await authRequest((fetchOptions) => authClient.signIn.email(values, fetchOptions));
 
         if (failure) {
-            resetField('password');
+            const isWrong = failure.code === 'INVALID_EMAIL_OR_PASSWORD';
+
+            // Only a wrong password is emptied: a lost connection wasn't its fault.
+            if (isWrong)
+                resetField('password');
+
             setAttemptFailed(true);
             setUnverifiedEmail(failure.code === 'EMAIL_NOT_VERIFIED' ? values.email : null);
-            setWrongCredentials(failure.code === 'INVALID_EMAIL_OR_PASSWORD');
+            setWrongCredentials(isWrong);
             setError('root', { message: authErrorMessage(failure) });
 
             return;

@@ -20,8 +20,12 @@ function picker(saves?: 'on-pick' | 'on-change') {
     return { onChange };
 }
 
-// What an arrow key does in a browser: the next radio is checked, with no pointer press first.
-const arrowTo = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
+// What an arrow key does in a browser: the next radio takes the focus and a click, while the key is down.
+function arrowTo(name: string) {
+    fireEvent.keyDown(screen.getByRole('radio', { checked: true }), { key: 'ArrowRight' });
+    fireEvent.click(screen.getByRole('radio', { name }));
+    fireEvent.keyUp(screen.getByRole('radio', { name }), { key: 'ArrowRight' });
+}
 
 describe('FieldPicker', () => {
     test('as a menu, arrowing to a colour doesn’t save it; Enter does', () => {
@@ -32,6 +36,18 @@ describe('FieldPicker', () => {
 
         fireEvent.keyDown(screen.getByRole('radio', { name: 'Leaf' }), { key: 'Enter' });
         expect(onChange).toHaveBeenCalledWith('leaf');
+    });
+
+    // Voice control and screen readers press a control with a click alone: no pointer, no key.
+    test('as a menu, a click from any tool saves, after an arrow key too', () => {
+        const { onChange } = picker();
+
+        fireEvent.click(screen.getByRole('radio', { name: 'Sky' }));
+        expect(onChange).toHaveBeenCalledWith('sky');
+
+        arrowTo('Leaf');
+        fireEvent.click(screen.getByRole('radio', { name: 'Leaf' }));
+        expect(onChange).toHaveBeenLastCalledWith('leaf');
     });
 
     test('in a form, arrowing to a colour is the choice', () => {

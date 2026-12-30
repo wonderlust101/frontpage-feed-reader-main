@@ -123,7 +123,6 @@ describe('PageMenu', () => {
         open('Design');
         act(() => screen.getByRole('menuitem', { name: 'Change Color' }).click());
         fireEvent.click(screen.getByRole('radio', { name: 'Leaf' }));
-        fireEvent.keyDown(screen.getByRole('radio', { name: 'Leaf' }), { key: 'Enter' });
 
         await waitFor(() => expect(api.requests.find((request) => request.method === 'PATCH')?.body).toEqual({ color: 'leaf' }));
     });

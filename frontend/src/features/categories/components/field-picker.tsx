@@ -1,6 +1,6 @@
 'use client';
 
-// Native radios. In a menu, arrows move without saving and Enter, Space or a click saves, so reaching a colour doesn't
+// Native radios. In a menu, arrows move without saving and Enter, Space or any click saves, so reaching a colour doesn't
 // save the ones on the way (WCAG 3.2.2); in a form (`saves="on-change"`) the checked swatch is the value.
 
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
@@ -29,9 +29,9 @@ export function FieldPicker({ name, legend, value, onChange, disabled = false, s
     const hintId = useId();
     // The swatch the arrow keys have moved to, not yet saved.
     const [moved, setMoved] = useState<FieldId | null>(null);
-    // A press with a pointer saves the swatch it lands on (the one already chosen too, which makes no change); a change
-    // from the arrow keys only moves.
-    const isPointer = useRef(false);
+    // An arrow key clicks the swatch it moves to, and that click only moves. Every other one saves (the swatch already chosen
+    // too, which makes no change): a pointer's, and the bare click of voice control or a screen reader.
+    const isArrowDown = useRef(false);
     const isMenu = saves === 'on-pick';
     const shown = moved ?? value;
 
@@ -41,7 +41,7 @@ export function FieldPicker({ name, legend, value, onChange, disabled = false, s
     }
 
     function saveOnKey(event: KeyboardEvent<HTMLFieldSetElement>) {
-        isPointer.current = false;
+        isArrowDown.current = event.key.startsWith('Arrow');
 
         if ((event.key !== 'Enter' && event.key !== ' ') || !(event.target instanceof HTMLInputElement))
             return;
@@ -56,7 +56,8 @@ export function FieldPicker({ name, legend, value, onChange, disabled = false, s
             disabled={disabled}
             aria-describedby={isMenu ? hintId : undefined}
             onKeyDown={saveOnKey}
-            onPointerDown={() => (isPointer.current = true)}
+            onKeyUp={() => (isArrowDown.current = false)}
+            onPointerDown={() => (isArrowDown.current = false)}
             className="min-w-0"
         >
             <legend className="sr-only">Color for {legend}</legend>
@@ -79,8 +80,8 @@ export function FieldPicker({ name, legend, value, onChange, disabled = false, s
                             name={name}
                             value={field.id}
                             checked={shown === field.id}
-                            onChange={() => (isMenu ? !isPointer.current && setMoved(field.id) : save(field.id))}
-                            onClick={() => isMenu && isPointer.current && save(field.id)}
+                            onChange={() => (isMenu ? isArrowDown.current && setMoved(field.id) : save(field.id))}
+                            onClick={() => isMenu && !isArrowDown.current && save(field.id)}
                             aria-label={field.name}
                             className="sr-only"
                         />

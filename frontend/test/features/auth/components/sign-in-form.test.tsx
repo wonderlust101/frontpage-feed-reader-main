@@ -44,6 +44,20 @@ describe('SignInForm', () => {
         expect(navigations).toEqual([]);
     });
 
+    test('only a wrong password is emptied: a failure that isn’t its fault keeps it for the next try', async () => {
+        authServer.answer = { data: null, error: { status: 503 } };
+
+        const view = signIn();
+        const password = () => (view.container.querySelector('#password') as HTMLInputElement).value;
+
+        await view.findByText('Couldn’t sign you in.');
+        expect(password()).toBe('correct horse battery staple 42');
+
+        authServer.answer = { data: null, error: { status: 401, code: 'INVALID_EMAIL_OR_PASSWORD' } };
+        fireEvent.submit(view.getByRole('button', { name: 'Sign In' }).closest('form') as HTMLFormElement);
+        await waitFor(() => expect(password()).toBe(''));
+    });
+
     test('refused twice, the alert never leaves the form, and the second one takes focus again', async () => {
         authServer.answer = { data: null, error: { status: 401, code: 'INVALID_EMAIL_OR_PASSWORD' } };
 

@@ -21,6 +21,7 @@ interface ConfirmDialogProps {
 // Every way of closing other than confirm calls `onCancel`.
 export function ConfirmDialog({ open, title, children, confirmLabel, onConfirm, onCancel, tone = 'destructive' }: ConfirmDialogProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
+    const cancelRef = useRef<HTMLButtonElement>(null);
     const titleId = useId();
 
     useEffect(() => {
@@ -28,6 +29,8 @@ export function ConfirmDialog({ open, title, children, confirmLabel, onConfirm, 
 
         if (open && !dialog?.open) {
             dialog?.showModal();
+            // By hand: the browser would pick the first button, the confirm, and React's autoFocus does nothing in a dialog.
+            cancelRef.current?.focus();
         } else if (!open && dialog?.open) {
             dialog.close();
         }
@@ -64,7 +67,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel, onConfirm, 
                 <Button variant={tone} className={ACTION_BUTTON} onClick={onConfirm}>
                     {confirmLabel}
                 </Button>
-                <Button variant="secondary" className={ACTION_BUTTON} onClick={onCancel} autoFocus>
+                <Button variant="secondary" className={ACTION_BUTTON} onClick={onCancel} ref={cancelRef}>
                     Cancel
                 </Button>
             </div>
