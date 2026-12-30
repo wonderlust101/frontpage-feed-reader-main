@@ -1,7 +1,7 @@
 'use client';
 
 // The kit's row hooks as fixed functions, so the React Compiler can compile the rows that call them: each calls the hook
-// of the kit the shell provides, which a page sets once and never swaps. No dnd-kit here, so guests still load none.
+// of the kit the shell provides, which a page sets once and never swaps.
 
 import { use } from 'react';
 import type { ShellCategory } from '../../nav-entries';

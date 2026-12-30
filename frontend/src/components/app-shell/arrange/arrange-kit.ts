@@ -1,7 +1,7 @@
 'use client';
 
-// What the category list needs to drag rows, behind a context, so dnd-kit ships only where a shell provides it (the
-// signed-in reader's DRAG_KIT); without it, as for a guest, rows hold still and the list carries none of that code.
+// What the category list needs to drag rows, behind a context: only a shell that provides it (the signed-in reader's
+// DRAG_KIT) has rows that move. A guest's hold still, though the code comes along: both shells ship together (FRR-133).
 
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import { createContext, type ComponentType, type CSSProperties, type ReactNode } from 'react';
