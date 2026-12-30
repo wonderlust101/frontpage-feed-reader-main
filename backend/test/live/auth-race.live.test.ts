@@ -1,5 +1,5 @@
-// An account taken back while whoever took it keeps sending requests, on real Postgres: PGlite has one connection, so there
-// the two can't truly run at once. Local Docker db only, never Neon:
+// An account taken back, or its password reset, while somebody with the old password keeps sending requests, on real Postgres:
+// PGlite has one connection, so there the two can't truly run at once. Local Docker db only, never Neon:
 //   RACE_TEST_DATABASE_URL=postgres://frontpage:frontpage@localhost:5432/frontpage bun run test:race
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -18,7 +18,7 @@ const ROUNDS = 25;
 const PASSWORD = 'correct horse battery staple';
 const THIEFS_PASSWORD = 'a password only the thief knows';
 
-describe.skipIf(!process.env.LIVE_FEEDS)('live: taking an account back on real Postgres', () => {
+describe.skipIf(!process.env.LIVE_FEEDS)('live: keeping somebody out on real Postgres', () => {
     const sentEmails: Email[] = [];
     const run = crypto.randomUUID().slice(0, 8);
     let database: ReturnType<typeof createDatabase>;
@@ -53,6 +53,31 @@ describe.skipIf(!process.env.LIVE_FEEDS)('live: taking an account back on real P
     }
 
     const mailTo = (to: string, pattern: RegExp) => sentEmails.filter((email) => email.to === to).flatMap(({ text }) => pattern.exec(text)?.[1] ?? []);
+
+    test.skipIf(!DATABASE_URL)('a reset leaves out whoever still has the old password, whatever they had on its way', async () => {
+        for (let round = 0; round < ROUNDS; round++) {
+            const email = `reset-${round}-${run}@example.com`;
+            const id = (await post('auth/sign-up/email', { email, password: PASSWORD, name: 'Ada' })).body.user!.id;
+            const other = (await post('auth/sign-in/email', { email, password: PASSWORD })).cookie;
+
+            await post('auth/request-password-reset', { email });
+
+            const token = mailTo(email, /reset-password\?token=([\w-]+)/).at(-1);
+            const rush = [
+                ...[0, 15, 30, 45].map((ms) => Bun.sleep(ms).then(() => post('auth/sign-in/email', { email, password: PASSWORD }))),
+                post(`auth/change-password?reader=${id}`, { currentPassword: PASSWORD, newPassword: THIEFS_PASSWORD, revokeOtherSessions: true }, other),
+            ];
+
+            // At another point of theirs each round.
+            await Bun.sleep(round * 5);
+            expect((await post('auth/reset-password', { newPassword: 'one the owner picks', token })).status).toBe(200);
+            await Promise.all(rush);
+
+            expect(await database.db.select().from(sessions).where(eq(sessions.userId, id))).toEqual([]);
+            expect((await post('auth/sign-in/email', { email, password: 'one the owner picks' })).status).toBe(200);
+            expect((await post('auth/sign-in/email', { email, password: THIEFS_PASSWORD })).status).toBe(401);
+        }
+    }, 60_000);
 
     test.skipIf(!DATABASE_URL)('whatever was on its way, the owner has the account and nobody else a way in', async () => {
         for (let round = 0; round < ROUNDS; round++) {

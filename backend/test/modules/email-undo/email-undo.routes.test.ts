@@ -7,6 +7,7 @@ import { eq, like, sql } from 'drizzle-orm';
 import { logger } from '../../../src/config/logger';
 import type { Email } from '../../../src/lib/email';
 import { sessions, users, verifications } from '../../../src/modules/auth/auth.schema';
+import { holdNextQuery } from '../../helpers/hold-query';
 import { SITE_ORIGIN, startTestApp, type TestApp } from '../../helpers/test-app';
 
 const PASSWORD = 'correct horse battery staple';
@@ -81,35 +82,6 @@ async function robbedReader(name: string, { isConfirmed = true } = {}) {
 async function moveEmail(id: string, cookie: string, newEmail: string, password = PASSWORD) {
     expect((await post(`auth/email-otp/request-email-change?reader=${id}`, { newEmail, password }, cookie)).status).toBe(200);
     expect((await post(`auth/email-otp/change-email?reader=${id}`, { newEmail, otp: codeTo(newEmail) }, cookie)).status).toBe(200);
-}
-
-// Holds the next query like this one until `release`, as a slow moment would. What runs inside a transaction isn't held, and
-// a request that never asks it just ends.
-async function holdNext(isHeld: (text: string, values: unknown[]) => boolean, start: () => Promise<unknown>) {
-    const { $client: client } = server.db as unknown as { $client: { query: (text: string, values: unknown[], options: unknown) => Promise<unknown> } };
-    const original = client.query;
-    const gate = Promise.withResolvers<void>();
-    const reached = Promise.withResolvers<void>();
-
-    client.query = async (text, values, options) => {
-        if (isHeld(text, values ?? [])) {
-            client.query = original;
-            reached.resolve();
-            await gate.promise;
-        }
-
-        return original.call(client, text, values, options);
-    };
-
-    const running = start();
-
-    await Promise.race([reached.promise, running]);
-
-    return { release: () => {
-        gate.resolve();
-
-        return running;
-    } };
 }
 
 describe('POST /api/email-undo', () => {
@@ -391,7 +363,7 @@ describe('a request the take-back overtakes', () => {
         await moveEmail(id, thief, 'thief-late-1@example.com');
         await post(`auth/email-otp/request-email-change?reader=${id}`, { newEmail: next, password: PASSWORD }, thief);
 
-        const held = await holdNext(lastLookFor(next), () => post(`auth/email-otp/change-email?reader=${id}`, { newEmail: next, otp: codeTo(next) }, thief));
+        const held = await holdNextQuery(server.db, lastLookFor(next), () => post(`auth/email-otp/change-email?reader=${id}`, { newEmail: next, otp: codeTo(next) }, thief));
         const undone = await undo(undoTokenTo(email));
 
         expect(await held.release()).toMatchObject({ status: 401 });
@@ -406,7 +378,7 @@ describe('a request the take-back overtakes', () => {
         await moveEmail(id, thief, 'thief-late-4@example.com');
         await post(`auth/email-otp/request-email-change?reader=${id}`, { newEmail: next, password: PASSWORD }, thief);
 
-        const held = await holdNext(lastLookFor(next), () => post(`auth/email-otp/change-email?reader=${id}`, { newEmail: next, otp: codeTo(next) }, thief));
+        const held = await holdNextQuery(server.db, lastLookFor(next), () => post(`auth/email-otp/change-email?reader=${id}`, { newEmail: next, otp: codeTo(next) }, thief));
 
         await moveEmail(id, owner, email);
 
@@ -422,7 +394,7 @@ describe('a request the take-back overtakes', () => {
         await moveEmail(id, owner, email);
         await post(`auth/email-otp/request-email-change?reader=${id}`, { newEmail: next, password: PASSWORD }, thief);
 
-        const held = await holdNext(lastLookFor(next), () => post(`auth/email-otp/change-email?reader=${id}`, { newEmail: next, otp: codeTo(next) }, thief));
+        const held = await holdNextQuery(server.db, lastLookFor(next), () => post(`auth/email-otp/change-email?reader=${id}`, { newEmail: next, otp: codeTo(next) }, thief));
 
         expect((await undo(undoTokenTo(email))).status).toBe(200);
         expect(await held.release()).toMatchObject({ status: 401 });
@@ -431,7 +403,7 @@ describe('a request the take-back overtakes', () => {
 
     test('moving the email leaves nothing to write once the link is out', async () => {
         const { id, email, thief } = await robbedReader('one-step');
-        const held = await holdNext((text) => text.startsWith('update "users"'), () => moveEmail(id, thief, 'thief-late-8@example.com'));
+        const held = await holdNextQuery(server.db, (text) => text.startsWith('update "users"'), () => moveEmail(id, thief, 'thief-late-8@example.com'));
 
         expect((await undo(undoTokenTo(email))).status).toBe(200);
         await held.release();
@@ -443,7 +415,7 @@ describe('a request the take-back overtakes', () => {
 
         await moveEmail(id, thief, 'thief-late-10@example.com');
 
-        const held = await holdNext((text, values) => text.startsWith('delete from "verifications"') && values.includes(id), () => moveEmail(id, thief, 'thief-late-9@example.com'));
+        const held = await holdNextQuery(server.db, (text, values) => text.startsWith('delete from "verifications"') && values.includes(id), () => moveEmail(id, thief, 'thief-late-9@example.com'));
         const undone = await undo(undoTokenTo(email));
 
         await held.release();
@@ -456,7 +428,7 @@ describe('a request the take-back overtakes', () => {
 
         await moveEmail(id, thief, inbox);
 
-        const held = await holdNext((text, values) => text.startsWith('insert into "verifications"') && values.some((value) => String(value).startsWith('reset-password:')), () => post('auth/request-password-reset', { email: inbox }));
+        const held = await holdNextQuery(server.db, (text, values) => text.startsWith('insert into "verifications"') && values.some((value) => String(value).startsWith('reset-password:')), () => post('auth/request-password-reset', { email: inbox }));
 
         expect((await undo(undoTokenTo(email))).status).toBe(200);
         await held.release();
@@ -472,11 +444,11 @@ describe('a request the take-back overtakes', () => {
 
         await moveEmail(id, thief, inbox);
 
-        const held = await holdNext((text) => text.startsWith('insert into "sessions"'), () => start(id, inbox, thief));
+        const held = await holdNextQuery(server.db, (text) => text.startsWith('insert into "sessions"'), () => start(id, inbox, thief));
 
         expect((await undo(undoTokenTo(email))).status).toBe(200);
 
-        const late = await held.release() as Awaited<ReturnType<typeof post>>;
+        const late = await held.release();
 
         expect(late.status).toBe(401);
         expect(await isSignedIn(late.cookie)).toBe(false);

@@ -2,13 +2,15 @@
 // down) reaches our error handler. What it does (codes, resets, cookies, rate limits) is in auth.service.test.ts.
 
 import { connect } from 'node:net';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, setSystemTime, test } from 'bun:test';
-import { eq, like } from 'drizzle-orm';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test';
+import { eq, like, sql } from 'drizzle-orm';
 import { createApp } from '../../../src/app';
+import { logger } from '../../../src/config/logger';
 import type { Email } from '../../../src/lib/email';
 import { users, verifications } from '../../../src/modules/auth/auth.schema';
 import { SITE_PATHS } from '../../../src/modules/auth/auth.routes';
 import { createAuth } from '../../../src/modules/auth/auth.service';
+import { holdNextQuery } from '../../helpers/hold-query';
 import { recordOutput, type RecordedOutput } from '../../helpers/output';
 import { signIn, signUp, SITE_ORIGIN, startTestApp, type ApiClient, type TestApp } from '../../helpers/test-app';
 import { createTestDb } from '../../helpers/test-db';
@@ -190,6 +192,115 @@ describe('confirming an email', () => {
         expect((await post('email-otp/verify-email', { email, otp: wrong })).body.code).toBe('INVALID_OTP');
         expect(await isSignedIn(cookie)).toBe(true);
         expect(await canSignIn(email, OLD_PASSWORD)).toBe(true);
+    });
+});
+
+// Each takes a moment to check the old password, and the new one is saved meanwhile.
+describe('a sign-in with the old password, while it is being changed', () => {
+    const isSessionInsert = (text: string) => text.startsWith('insert into "sessions"');
+    const isPasswordUpdate = (text: string) => text.startsWith('update "accounts"');
+
+    async function reader(name: string) {
+        const email = `${name}@example.com`;
+        const { cookie } = await signUpAs(email);
+        const { user } = (await (await fetch(`${server.url}/api/auth/get-session`, { headers: { Cookie: cookie } })).json()) as { user: { id: string } };
+
+        return { email, cookie, id: user.id };
+    }
+
+    const ways = [
+        ['with a reset link', async ({ email }: { email: string }) => {
+            await post('request-password-reset', { email });
+
+            const token = sentEmails.filter(({ to }) => to === email).at(-1)!.text.match(/token=([\w-]+)/)![1];
+
+            return () => post('reset-password', { newPassword: NEW_PASSWORD, token });
+        }],
+        ['in Settings, signing the others out', async ({ id, cookie }: { id: string; cookie: string }) =>
+            () => post(`change-password?reader=${id}`, { currentPassword: OLD_PASSWORD, newPassword: NEW_PASSWORD, revokeOtherSessions: true }, cookie)],
+    ] as const;
+
+    test.each(ways)('%s: refused when it ends after the change', async (_way, prepare) => {
+        const account = await reader(`late-${crypto.randomUUID()}`);
+        const change = await prepare(account);
+        const held = await holdNextQuery(server.db, isSessionInsert, () => post('sign-in/email', { email: account.email, password: OLD_PASSWORD }));
+
+        expect((await change()).status).toBe(200);
+
+        const late = await held.release();
+
+        expect([late.status, late.body.code]).toEqual([401, 'INVALID_EMAIL_OR_PASSWORD']);
+        expect(await isSignedIn(late.cookie)).toBe(false);
+        expect(await canSignIn(account.email, NEW_PASSWORD)).toBe(true);
+    });
+
+    // Everybody is signed out just before the new password is saved: this one came in between.
+    test.each(ways)('%s: signed out again when it ends just before', async (_way, prepare) => {
+        const account = await reader(`between-${crypto.randomUUID()}`);
+        const held = await holdNextQuery(server.db, isPasswordUpdate, await prepare(account));
+        const between = await post('sign-in/email', { email: account.email, password: OLD_PASSWORD });
+
+        expect(between.status).toBe(200);
+
+        const changed = await held.release();
+
+        expect(changed.status).toBe(200);
+        expect(await isSignedIn(between.cookie)).toBe(false);
+
+        // The browser that changed it in Settings stays signed in.
+        if (changed.cookie)
+            expect(await isSignedIn(changed.cookie)).toBe(true);
+    });
+
+    test('a change in Settings that was under way does not overwrite the password from a reset link', async () => {
+        const account = await reader('overwritten');
+        const other = await post('sign-in/email', { email: account.email, password: OLD_PASSWORD });
+        const reset = await ways[0][1](account);
+        const held = await holdNextQuery(server.db, isPasswordUpdate, () =>
+            post(`change-password?reader=${account.id}`, { currentPassword: OLD_PASSWORD, newPassword: 'chosen by somebody else', revokeOtherSessions: true }, other.cookie));
+
+        expect((await reset()).status).toBe(200);
+
+        const late = await held.release();
+
+        expect(late.status).toBe(400);
+        expect(await isSignedIn(late.cookie)).toBe(false);
+        expect(await canSignIn(account.email, NEW_PASSWORD)).toBe(true);
+        expect(await canSignIn(account.email, 'chosen by somebody else')).toBe(false);
+    });
+
+    test('in Settings, leaving the others signed in: they stay', async () => {
+        const { id, email, cookie } = await reader('others-stay');
+        const other = await post('sign-in/email', { email, password: OLD_PASSWORD });
+
+        expect((await post(`change-password?reader=${id}`, { currentPassword: OLD_PASSWORD, newPassword: NEW_PASSWORD, revokeOtherSessions: false }, cookie)).status).toBe(200);
+        expect([await isSignedIn(cookie), await isSignedIn(other.cookie)]).toEqual([true, true]);
+    });
+
+    test('when they can’t be signed out again, the change still answers success', async () => {
+        const account = await reader('sweep-fails');
+        const change = await ways[0][1](account);
+        const logged = spyOn(logger, 'error').mockImplementation(() => {});
+
+        await server.db.execute(sql`create function refuse() returns trigger language plpgsql as $$ begin raise exception 'refused'; end $$`);
+
+        try {
+            // Only from the new password on: signing out before it must still work.
+            await server.db.execute(sql`create function refuse_later() returns trigger language plpgsql as $$ begin
+                create trigger refuse before delete on sessions execute function refuse();
+                return new;
+            end $$`);
+            await server.db.execute(sql`create trigger refuse_later after update on accounts for each row execute function refuse_later()`);
+
+            expect((await change()).status).toBe(200);
+            expect(logged).toHaveBeenCalledWith({ error: expect.any(String) }, 'Other sessions not ended');
+        } finally {
+            await server.db.execute(sql`drop function refuse_later cascade`);
+            await server.db.execute(sql`drop function refuse cascade`);
+            logged.mockRestore();
+        }
+
+        expect(await canSignIn(account.email, NEW_PASSWORD)).toBe(true);
     });
 });
 

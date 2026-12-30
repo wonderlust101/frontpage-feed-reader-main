@@ -77,7 +77,7 @@ export async function cancelEmailCodes(database: Database, readerId: string): Pr
  * @param password - What was sent; anything. One too long to be a password is wrong without the slow hashing.
  * @returns True when it matches.
  */
-async function isPassword(ctx: GenericEndpointContext, readerId: string, password: unknown): Promise<boolean> {
+export async function isPassword(ctx: GenericEndpointContext, readerId: string, password: unknown): Promise<boolean> {
     if (typeof password !== 'string' || password.length > MAX_PASSWORD_LENGTH)
         return false;
 
