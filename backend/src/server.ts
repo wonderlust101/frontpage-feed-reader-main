@@ -1,11 +1,11 @@
 // The composition root: the database, auth and app are created here, once; everything else receives what it needs.
 
 import { createApp } from './app';
+import { startBackgroundJobs, type BackgroundJobs } from './background';
 import { env } from './config/env';
 import { logger } from './config/logger';
 import { checkDatabase, createDatabase } from './db';
 import { createAuth } from './modules/auth/auth.service';
-import { startFeedScheduler, type FeedScheduler } from './modules/feeds/feeds.scheduler';
 import { exitOnCrash, shutdown } from './server-lifecycle';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -41,10 +41,10 @@ const server = app.listen(env.PORT, async (err) => {
     logger.info({ status, ...(error && { error }) }, 'Database checked');
 });
 
-let scheduler: FeedScheduler | undefined;
+let jobs: BackgroundJobs | undefined;
 
 if (env.FEED_REFRESH_ENABLED) {
-    scheduler = startFeedScheduler(db);
+    jobs = startBackgroundJobs(db);
     logger.info({ tickMinutes: env.FEED_REFRESH_TICK_MINUTES }, 'Feed refresh on');
 } else {
     logger.info('Feed refresh off (FEED_REFRESH_ENABLED is not true)');
@@ -54,7 +54,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     process.on(signal, () => {
         logger.info({ signal }, 'Shutting down');
 
-        void shutdown(server, { stopScheduler: scheduler?.stop, closeDatabase });
+        void shutdown(server, { stopJobs: jobs?.stop, closeDatabase });
 
         setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
     });

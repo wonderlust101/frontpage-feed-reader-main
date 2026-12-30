@@ -7,9 +7,9 @@ import { exitOnCrash, shutdown } from '../src/server-lifecycle';
 const server = { close: (done: () => void) => done() };
 
 // Runs shutdown and resolves with the exit code it chose.
-function exitCodeOf(closeDatabase: () => Promise<void>, stopScheduler?: () => Promise<void>): Promise<number> {
+function exitCodeOf(closeDatabase: () => Promise<void>, stopJobs?: () => Promise<void>): Promise<number> {
     return new Promise((resolve) => {
-        shutdown(server, { stopScheduler, closeDatabase }, resolve);
+        shutdown(server, { stopJobs, closeDatabase }, resolve);
     });
 }
 
@@ -49,13 +49,13 @@ describe('shutdown', () => {
 
     test('stops the scheduler at once, and closes the database only after its burst has finished', async () => {
         let finishBurst = () => {};
-        const stopScheduler = mock(() => new Promise<void>((resolve) => {
+        const stopJobs = mock(() => new Promise<void>((resolve) => {
             finishBurst = resolve;
         }));
         const closeDatabase = mock(() => Promise.resolve());
-        const exitCode = exitCodeOf(closeDatabase, stopScheduler);
+        const exitCode = exitCodeOf(closeDatabase, stopJobs);
 
-        expect(stopScheduler).toHaveBeenCalledTimes(1);
+        expect(stopJobs).toHaveBeenCalledTimes(1);
 
         await Bun.sleep(10);
         expect(closeDatabase).not.toHaveBeenCalled();
