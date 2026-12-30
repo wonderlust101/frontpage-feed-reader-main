@@ -53,13 +53,83 @@ describe('recolor', () => {
         const before = design(result.current);
 
         act(() => void result.current.categories.recolor(before, 'lemon'));
-        await act(async () => result.current.categories.recolor(design(result.current), 'rose'));
+        await act(async () => void result.current.categories.recolor(design(result.current), 'rose'));
         await act(async () => api.release());
 
         await waitFor(() => expect(shownToast()?.tone).toBe('error'));
         expect(design(result.current)).toMatchObject({ color: 'rose' });
         expect(shownToast()).toMatchObject({ message: 'Design is still Sky, not Lemon.' });
         expect(shownToast()?.onRetry).toBeFunction();
+    });
+});
+
+describe('two quick changes', () => {
+    const REFUSED = { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } };
+
+    test('both colors refused: it is back to the saved one, not to the first of the two', async () => {
+        api.answer('PATCH', '/api/categories/design', { held: true, ...REFUSED }, REFUSED, REFUSED);
+
+        const { result, client } = renderReaderLibrary();
+
+        await act(async () => void result.current.categories.recolor(design(result.current), 'lemon'));
+        await waitFor(() => expect(design(result.current).color).toBe('lemon'));
+        await act(async () => void result.current.categories.recolor(design(result.current), 'rose'));
+        await act(async () => api.release());
+        await waitFor(() => expect(client.isMutating()).toBe(0));
+
+        await waitFor(() => expect(design(result.current).color).toBe('sky'));
+        expect(shownToast()?.message).toBe('Design is still Sky, not Rose.');
+
+        // Tried again, and refused again.
+        await act(async () => shownToast()?.onRetry?.());
+        await waitFor(() => expect(api.requests).toHaveLength(3));
+        await waitFor(() => expect(design(result.current).color).toBe('sky'));
+    });
+
+    test('the first saved, the second refused: it is back to the first', async () => {
+        api.answer('PATCH', '/api/categories/design', { held: true, body: { category: {} } }, REFUSED);
+
+        const { result } = renderReaderLibrary();
+
+        await act(async () => void result.current.categories.recolor(design(result.current), 'lemon'));
+        await act(async () => void result.current.categories.recolor(design(result.current), 'rose'));
+        await act(async () => api.release());
+
+        await waitFor(() => expect(shownToast()?.message).toBe('Design is still Lemon, not Rose.'));
+        expect(design(result.current).color).toBe('lemon');
+    });
+
+    test('the second color is sent once the first has answered, so the last one picked is the one kept', async () => {
+        api.answer('PATCH', '/api/categories/design', { held: true, body: { category: {} } }, { body: { category: {} } });
+
+        const { result } = renderReaderLibrary();
+        const sent = () => api.requests.map((request) => request.body);
+
+        await act(async () => void result.current.categories.recolor(design(result.current), 'lemon'));
+        await act(async () => void result.current.categories.recolor(design(result.current), 'rose'));
+        expect(sent()).toEqual([{ color: 'lemon' }]);
+
+        await act(async () => api.release());
+        await waitFor(() => expect(sent()).toEqual([{ color: 'lemon' }, { color: 'rose' }]));
+    });
+
+    test('both names refused: the saved name is back, and the second is told why', async () => {
+        const taken = { status: 409, body: { error: { code: 'category_name_taken', message: '', retryable: false } } };
+
+        api.answer('PATCH', '/api/categories/design', { held: true, ...taken }, taken);
+
+        const { result } = renderReaderLibrary();
+        let second: Promise<unknown> | undefined;
+
+        await act(async () => void result.current.categories.rename(design(result.current), 'Craft'));
+        await waitFor(() => expect(design(result.current).name).toBe('Craft'));
+        await act(async () => {
+            second = result.current.categories.rename(design(result.current), 'Crafts');
+        });
+        await act(async () => api.release());
+
+        expect(await second).toMatchObject({ message: 'You already have a category called that.' });
+        await waitFor(() => expect(design(result.current).name).toBe('Design'));
     });
 });
 

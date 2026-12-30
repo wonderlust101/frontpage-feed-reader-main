@@ -53,7 +53,9 @@ export function withNewArticles(list: ListData, look: ItemListResponse): ListDat
     const pages: ItemListResponse[] = [];
     const newIds = new Set(newArticleIds(list, look));
     const goesDeeper = look.items.some((item) => newIds.has(item.id) && isPastLoaded(item, list));
-    let added = look.items.filter((item) => !shown.has(item.id));
+    // A row past the look's end is cut below: its article counts as not shown, as a new date may have moved it into the look.
+    const cut = new Set(list.pages.flatMap((page) => page.items).filter((item) => end && isOlder(item, end)).map((item) => item.id));
+    let added = look.items.filter((item) => !shown.has(item.id) || cut.has(item.id));
 
     for (const page of list.pages) {
         const last = page.items.at(-1);

@@ -354,4 +354,18 @@ describe('setPageLayouts', () => {
         await waitFor(() => expect(categoryLayout(result.current.client, 'photos')).toBe('cards'));
         expect(patches().slice(before)).toEqual([{ path: '/api/categories/photos', body: { layout: 'cards' } }]);
     });
+
+    test('a page that is gone is named as that, and the lists are read again', async () => {
+        api.answer('PATCH', '/api/categories/photos', GONE_CATEGORY);
+        api.answer('PATCH', '/api/categories/design', {});
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+
+        const { result } = render({ photos: 'media' });
+
+        await act(async () => result.current.library.setPageLayouts([DESIGN, PHOTOS], 'cards', '2 pages now show Cards.'));
+
+        expect(toast(result)?.message).toBe('1 page is back on its layout. That category doesn’t exist anymore.');
+        await waitFor(() => expect(api.requests.filter((request) => request.method === 'GET').map((request) => request.path).sort()).toEqual(['/api/categories', '/api/subscriptions']));
+    });
 });

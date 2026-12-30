@@ -8,7 +8,7 @@ import { act, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { itemsKey } from '../../../../src/features/items/items-query';
 import { newItemsKey } from '../../../../src/lib/query/keys';
-import { stubApi, type ApiStub } from '../../../helpers/api';
+import { stubApi, type ApiStub, type StubAnswer } from '../../../helpers/api';
 import { MESSAGE_WINDOW_MS, UNDO_WINDOW_MS } from '../../../../src/components/feedback/toast-queue';
 import { renderReaderLibrary, shownToast } from '../../../helpers/reader';
 
@@ -83,6 +83,59 @@ describe('setRead', () => {
         await act(async () => api.release());
         await waitFor(() => expect(result.current.categories.state.unreadTotal).toBe(2));
         expect(result.current.categories.state.categories[0]?.unread).toBe(1);
+    });
+
+    describe('two marks in a row', () => {
+        const unread = (library: ReturnType<typeof renderReaderLibrary>) => library.result.current.categories.state.categories[0]?.unread;
+
+        // Design has 3 unread: 2 in CSS-Tricks, 1 in UX Collective.
+        async function markBoth(second: StubAnswer) {
+            api.answer('PUT', '/api/items/read', { held: true, body: { updated: ['1'], counts: { feeds: [count('f-css', 'design', 1)] } } }, { held: true, ...second });
+
+            const library = renderReaderLibrary();
+
+            seedList(library.client);
+            await act(async () => void library.result.current.setRead([ONE], true));
+            await act(async () => void library.result.current.setRead([TWO], true));
+            await waitFor(() => expect(unread(library)).toBe(1));
+            await act(async () => api.releaseNext());
+            await waitFor(() => expect(api.requests).toHaveLength(2));
+
+            return library;
+        }
+
+        test('the first answer doesn’t bring back what the second has taken off', async () => {
+            const library = await markBoth({ body: { updated: ['2'], counts: { feeds: [count('f-css', 'design', 0)] } } });
+
+            expect(unread(library)).toBe(1);
+            await act(async () => api.releaseNext());
+            await waitFor(() => expect(library.client.isMutating()).toBe(0));
+            expect(unread(library)).toBe(1);
+        });
+
+        test('the second refused, the count is what the server has', async () => {
+            const library = await markBoth(FAILED);
+
+            await act(async () => api.releaseNext());
+            await waitFor(() => expect(shownToast()?.tone).toBe('error'));
+            expect(unread(library)).toBe(2);
+        });
+
+        test('one of another feed still settles on its own count', async () => {
+            const OTHER = article('3', 'f-ux', 'design');
+
+            api.answer('PUT', '/api/items/read', { held: true, body: { updated: ['1'], counts: { feeds: [count('f-css', 'design', 7)] } } }, { held: true, body: { updated: ['3'], counts: { feeds: [count('f-ux', 'design', 0)] } } });
+
+            const library = renderReaderLibrary();
+
+            await act(async () => void library.result.current.setRead([ONE], true));
+            await act(async () => void library.result.current.setRead([OTHER], true));
+            await act(async () => api.releaseNext());
+
+            // The server's 7 in CSS-Tricks, and none in UX Collective by this tab's guess.
+            await waitFor(() => expect(unread(library)).toBe(7));
+            await act(async () => api.releaseNext());
+        });
     });
 
     test('an article already in that state sends nothing', async () => {

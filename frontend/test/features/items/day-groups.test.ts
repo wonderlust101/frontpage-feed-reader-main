@@ -131,6 +131,9 @@ describe('agoOf', () => {
     test('says how long ago in words, never a clock time the full date already has', () => {
         expect(agoOf('2026-12-04T14:59:00Z', friday, edmonton)).toBe('2h ago');
         expect(agoOf('2026-12-03T21:05:00Z', friday, edmonton)).toBe('yesterday');
+        // Days on the calendar, not blocks of 24 hours: Wednesday at 11 at night, and Thursday just after midnight.
+        expect(agoOf('2026-12-03T06:00:00Z', new Date('2026-12-04T15:00:00Z'), edmonton)).toBe('2 days ago');
+        expect(agoOf('2026-12-03T07:30:00Z', new Date('2026-12-04T20:00:00Z'), edmonton)).toBe('yesterday');
         expect(agoOf('2026-12-01T21:05:00Z', friday, edmonton)).toBe('3 days ago');
         expect(agoOf('2026-11-27T17:00:00Z', friday, edmonton)).toBe('last week');
         expect(agoOf('2026-10-04T17:00:00Z', friday, edmonton)).toBe('2 months ago');

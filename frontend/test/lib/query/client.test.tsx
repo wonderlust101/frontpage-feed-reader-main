@@ -8,8 +8,9 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { apiQuery, RequestError } from '../../../src/lib/api/browser';
 import { createQueryClient, holdEndingSession, reloadList } from '../../../src/lib/query/client';
-import { CATEGORIES_KEY, PREFERENCES_KEY, PREFERENCES_ONLY } from '../../../src/lib/query/keys';
+import { CATEGORIES_KEY, ITEMS_KEY, PREFERENCES_KEY, PREFERENCES_ONLY } from '../../../src/lib/query/keys';
 import { useListWrite } from '../../../src/lib/hooks/use-list-write';
+import { inTurn } from '../../../src/lib/in-turn';
 import { stubApi, type ApiStub } from '../../helpers/api';
 import { navigations, trackNavigations } from '../../helpers/navigation';
 
@@ -175,6 +176,40 @@ describe('no read during a write', () => {
         expect(reads()).toBe(0);
         expect(client.getQueryState(CATEGORIES_KEY)?.isInvalidated).toBeTrue();
         await act(async () => api.release());
+    });
+
+    // The article lists never read again on a return to the tab, so one held back would stay as it was.
+    test('an article list held back is read once the last of the writes that wait for each other has ended', async () => {
+        const LISTS = { queryKey: [...ITEMS_KEY, 'all'], queryFn: () => apiQuery('/api/items'), staleTime: Infinity, refetchOnWindowFocus: false };
+
+        api.answer('PATCH', '/api/categories/design', { held: true, body: {} }, { held: true, body: {} });
+        api.answer('GET', '/api/items', { body: { pages: [] } });
+        client.setQueryData(LISTS.queryKey, { pages: [] });
+
+        const { result } = renderHook(() => ({ list: useQuery(LISTS), send: useListWrite([CATEGORIES_KEY]) }), { wrapper });
+        const write = () => inTurn('test', () => result.current.send('PATCH', '/api/categories/design', {}));
+
+        act(() => {
+            void write();
+            void write();
+        });
+        await waitFor(() => expect(client.isMutating()).toBe(1));
+        // Asked for twice: read once.
+        await act(async () => void (await Promise.all([reloadList(client, ITEMS_KEY), reloadList(client, ITEMS_KEY)])));
+        await act(async () => {
+            api.releaseNext();
+            await settle();
+        });
+        expect(reads()).toBe(0);
+
+        await act(async () => {
+            api.releaseNext();
+            await settle();
+        });
+        await waitFor(() => expect(reads()).toBe(1));
+        await act(async () => settle());
+        expect(reads()).toBe(1);
+        expect(client.getQueryState(LISTS.queryKey)?.isInvalidated).toBe(false);
     });
 
     // Following a feed on Discover also closes the tip there, and its new category must still be read.

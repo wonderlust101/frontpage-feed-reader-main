@@ -2,7 +2,7 @@
 // render it), then gives up; asked only if focus was lost, it gives up once something else has it.
 
 import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
-import { focusPageHeading } from '../../../../src/app/(app)/_lib/focus-page-heading';
+import { focusHeadingIfLost, focusPageHeading } from '../../../../src/app/(app)/_lib/focus-page-heading';
 
 let clock = 0;
 const now = spyOn(performance, 'now').mockImplementation(() => clock);
@@ -90,6 +90,37 @@ describe('focusPageHeading', () => {
 
         await frame();
         expect(document.activeElement === heading).toBe(true);
+    });
+});
+
+describe('focusHeadingIfLost', () => {
+    async function pressed(goesAfter: number) {
+        history.replaceState(null, '', '/feed/again');
+
+        const heading = drawPage('Again');
+        const button = document.createElement('button');
+
+        document.body.append(button);
+        button.focus();
+        focusHeadingIfLost();
+
+        for (let drawn = 0; drawn < goesAfter; drawn += 1)
+            await frame();
+
+        button.remove();
+        await frame();
+        await frame();
+
+        return document.activeElement === heading;
+    }
+
+    // On a slow device the button is still there a few frames after its answer.
+    test.each([0, 1, 4])('the pressed button gone %p frames later, the title has the focus', async (frames) => {
+        expect(await pressed(frames)).toBe(true);
+    });
+
+    test('a button that stays keeps it, also when it goes much later', async () => {
+        expect(await pressed(30)).toBe(false);
     });
 });
 

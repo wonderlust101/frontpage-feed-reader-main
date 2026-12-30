@@ -2,8 +2,8 @@
 // or another's, over its cached lists and articles.
 
 import type { FeedItemCount, ItemListResponse, ItemResponse, ItemSummary } from '@frontpage/shared';
-import type { QueryClient, QueryKey } from '@tanstack/react-query';
-import { ITEM_KEY, ITEMS_KEY, NEW_ITEMS_KEY } from '@/lib/query/keys';
+import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query';
+import { ITEM_KEY, ITEMS_KEY, itemsKey, NEW_ITEMS_KEY } from '@/lib/query/keys';
 import type { ScopeIds } from './items-query';
 import { isInScope, withItemRead, withReadMarks, withScopeRead, type ListData } from './read-state';
 
@@ -46,6 +46,17 @@ export function cachedIsRead(client: QueryClient, itemId: string): boolean | und
     const listed = client.getQueriesData<ListData>({ queryKey: ITEMS_KEY }).flatMap(([, data]) => data?.pages.flatMap((page) => page.items) ?? []);
 
     return [...opened, ...listed].find((item) => item?.id === itemId)?.isRead;
+}
+
+// When the server read this list. The one on screen counts, if this one is: the other side of its Unread filter may still be
+// cached, read at another time.
+export function firstPageAsOf(client: QueryClient, scope: ScopeIds): string | undefined {
+    const cache = client.getQueryCache();
+    const key = { queryKey: itemsKey(scope) };
+    const asOfs = [...cache.findAll({ ...key, type: 'active' }), ...cache.findAll(key)]
+        .map((query) => (query.state.data as InfiniteData<ItemListResponse> | undefined)?.pages[0]?.asOf);
+
+    return asOfs.find((asOf) => asOf !== undefined);
 }
 
 // `asOf`: the server marks only what it had by then, so an article that came later stays unread on a page still loading.

@@ -22,10 +22,12 @@ import {
     type UpdateSubscriptionRequest,
 } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { UNDO_WINDOW_MS, type NewToast } from '@/components/feedback/toast-queue';
 import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
 import type { RequestFailure } from '@/lib/api/browser';
 import { inTurn } from '@/lib/in-turn';
+import { createLastSaved } from '@/lib/last-saved';
 import { joinNames, MAX_NAMED } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { SUBSCRIPTIONS_KEY, SUBSCRIPTIONS_ONLY } from '@/lib/query/keys';
@@ -74,6 +76,8 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
     // Still failed while Try Again reads it, so the error on screen stays put instead of flashing the skeleton.
     const state = data ?? (errorUpdatedAt > 0 ? LOAD_FAILED : LOADING);
     const write = useListWrite(SUBSCRIPTIONS_ONLY);
+    const [savedCategories] = useState(() => createLastSaved<string | null>());
+    const [savedTitles] = useState(() => createLastSaved<Pick<Subscription, 'customTitle' | 'title'>>());
 
     // A change shows at once, in every view of the list.
     function dispatch(action: ReaderSubscriptionsAction) {
@@ -168,21 +172,26 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
 
         // Resolves to whether the move was saved. Each subscription's `categoryId` is where it is now, for the rollback.
         const moveTo = async (subscriptions: Subscription[], categoryId: string | null): Promise<boolean> => {
-            const previous = subscriptions.map(({ id, categoryId: from }) => ({ id, categoryId: from }));
+            const ids = subscriptions.map((subscription) => subscription.id);
 
-            dispatch({ type: 'moved', ids: previous.map((entry) => entry.id), categoryId });
+            subscriptions.forEach((subscription) => savedCategories.begin(subscription.id, subscription.categoryId));
+            dispatch({ type: 'moved', ids, categoryId });
 
-            const { failure } = await send('PUT', '/category', { ids: previous.map((entry) => entry.id), categoryId } satisfies MoveSubscriptionsRequest);
+            // Not in turn, as a rename is: a later move's message would take the place of this one's refusal.
+            const { failure } = await send('PUT', '/category', { ids, categoryId } satisfies MoveSubscriptionsRequest);
 
             if (!failure) {
+                ids.forEach((id) => savedCategories.saved(id, categoryId));
                 onCountsChanged?.();
 
                 return true;
             }
 
-            dispatch({ type: 'moveFailed', attempted: categoryId, previous });
+            const saved = subscriptions.map((subscription) => ({ ...subscription, categoryId: savedCategories.refused(subscription.id) }));
 
-            showFailure('Couldn’t move', feedNames(subscriptions), failure, () => void moveTo(subscriptions, categoryId), () => focus.feeds(subscriptions));
+            dispatch({ type: 'moveFailed', attempted: categoryId, previous: saved });
+
+            showFailure('Couldn’t move', feedNames(subscriptions), failure, () => void moveTo(saved, categoryId), () => focus.feeds(saved));
 
             return false;
         };
@@ -363,6 +372,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
             const customTitle = customTitleOf(subscription, title);
             const attempted = customTitle ?? subscription.feedTitle;
 
+            savedTitles.begin(subscription.id, { customTitle: subscription.customTitle, title: subscription.title });
             dispatch({ type: 'retitled', id: subscription.id, customTitle, title: attempted });
 
             // One retitle of a feed at a time, so the last slug applied is the newest (as category renames).
@@ -371,7 +381,9 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
             );
 
             if (failure) {
-                dispatch({ type: 'retitleSettled', id: subscription.id, attempted, customTitle: subscription.customTitle, title: subscription.title });
+                const savedTitle = savedTitles.refused(subscription.id);
+
+                dispatch({ type: 'retitleSettled', id: subscription.id, attempted, ...savedTitle });
 
                 // The session ended: the reader is on their way to sign in, so there is nothing to reopen.
                 if (failure.status === 401)
@@ -384,11 +396,12 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
 
                 // A newer rename has taken this one's place: it is the one the reader is waiting on, so this refusal is moot.
                 const showing = client.getQueryData(subscriptionsQuery.queryKey)?.subscriptions.find((entry) => entry.id === subscription.id);
-                const isBack = showing?.title === subscription.title;
+                const isBack = showing?.title === savedTitle.title;
 
                 return isBack ? subscriptionErrorMessage(failure) : undefined;
             }
 
+            savedTitles.saved(subscription.id, { customTitle: data.subscription.customTitle, title: data.subscription.title });
             dispatch({
                 type: 'retitleSettled',
                 id: subscription.id,

@@ -5,7 +5,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, type MouseEvent } from 'react';
 import { QuietBar, QuietRetryButton } from '@/components/feedback/quiet-bar';
-import { focusPageHeading } from '../_lib/focus-page-heading';
+import { focusHeadingIfLost } from '../_lib/focus-page-heading';
 import { isPlainClick } from '../_lib/plain-click';
 import { useHideBrokenImages } from '../_hooks/use-hide-broken-images';
 
@@ -20,7 +20,7 @@ export function ArticleBody({ html, language }: { html: string; language?: strin
     // Once they are all here the note goes, and its button with it: focus goes to the title rather than nowhere.
     async function loadPictures() {
         await pictures.retry();
-        requestAnimationFrame(() => focusPageHeading({ href: window.location.pathname, onlyIfLost: true }));
+        focusHeadingIfLost();
     }
 
     // A code block or table wider than the column scrolls inside its own box. Chromium lets the keyboard reach such a
@@ -90,7 +90,7 @@ export function ArticleBody({ html, language }: { html: string; language?: strin
         if (!link || !isPlainClick(event))
             return;
 
-        const id = decodeURIComponent(link.hash.slice(1));
+        const id = decoded(link.hash.slice(1));
         // Looked up in this body only: Next keeps a visited article mounted but hidden, and its "fn1" would come first.
         const target = id ? [...(ref.current?.querySelectorAll<HTMLElement>('[id]') ?? [])].find((element) => element.id === id) : undefined;
 
@@ -147,4 +147,13 @@ export function ArticleBody({ html, language }: { html: string; language?: strin
             <div ref={ref} className="article-body" dir="auto" lang={language ?? undefined} onClick={jumpInPage} dangerouslySetInnerHTML={{ __html: html }} />
         </>
     );
+}
+
+// The id an in-page link names. One with a stray "%" can't be decoded, and stands for itself.
+function decoded(id: string): string {
+    try {
+        return decodeURIComponent(id);
+    } catch {
+        return id;
+    }
 }

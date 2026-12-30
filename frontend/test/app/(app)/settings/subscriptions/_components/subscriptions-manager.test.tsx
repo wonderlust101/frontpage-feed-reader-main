@@ -245,6 +245,36 @@ describe('?into=', () => {
         expect(screen.queryByText(/to move into/)).toBeNull();
     });
 
+    describe('feeds filed into it', () => {
+        async function file(leave: () => void) {
+            api.answer('PUT', '/api/subscriptions/category', { held: true, status: 204 });
+            api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+            open('', LISTS, { into: 'film' });
+            fireEvent.click(await screen.findByRole('checkbox', { name: 'Select CSS-Tricks' }));
+            act(() => screen.getByRole('button', { name: 'Move To' }).click());
+            act(() => screen.getByRole('menuitem', { name: 'Film' }).click());
+            await waitFor(() => expect(api.requests.some((request) => request.method === 'PUT')).toBe(true));
+            navigations.length = 0;
+            leave();
+            await act(async () => api.release());
+        }
+
+        afterEach(() => history.replaceState(null, '', '/all'));
+
+        test('end the note', async () => {
+            await file(() => history.replaceState(null, '', '/settings/subscriptions'));
+
+            await waitFor(() => expect(navigations).toEqual([CLEAN_URL]));
+        });
+
+        test('leave a reader who has gone on where they are', async () => {
+            await file(() => history.replaceState(null, '', '/all'));
+            await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+
+            expect(navigations).toEqual([]);
+        });
+    });
+
     test('Clear drops into from the URL and focuses the heading', async () => {
         open('', LISTS, { into: 'design' });
         fireEvent.click(await screen.findByRole('button', { name: 'Clear' }));

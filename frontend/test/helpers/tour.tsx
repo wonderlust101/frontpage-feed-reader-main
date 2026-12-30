@@ -6,6 +6,9 @@ import './popover';
 import type { Hint } from '@frontpage/shared';
 import { act, render, screen } from '@testing-library/react';
 import type { MouseEvent, ReactNode } from 'react';
+// The guides, which the app loads once one is due: here from the start, so the first press in a file doesn't wait for them.
+import '../../src/app/(app)/_components/tip-guide';
+import '../../src/app/(app)/_components/tour-guide';
 import { FollowButton } from '../../src/app/(app)/_components/follow-button';
 import { ReaderVerifyNotice } from '../../src/app/(app)/_components/reader-verify-notice';
 import { TourNote } from '../../src/app/(app)/_components/tour-note';

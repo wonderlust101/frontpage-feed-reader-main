@@ -14,6 +14,9 @@ let memoryRaw: string | null = null;
 
 let cached: { raw: string | null; choices: FieldChoices } = { raw: null, choices: NO_CHOICES };
 
+// False once a save fails (a full quota): storage then holds an older value, so memory is the truth until a save works.
+let storageWritable = true;
+
 // `presets` are fields categories start with before the reader chooses; without one a category has "No color".
 export function useCategoryFields<Id extends string>(
     categoryIds: readonly Id[],
@@ -53,7 +56,8 @@ function readChoices(): FieldChoices {
     let raw = memoryRaw;
 
     try {
-        raw = localStorage.getItem(CATEGORY_FIELDS_KEY);
+        if (storageWritable)
+            raw = localStorage.getItem(CATEGORY_FIELDS_KEY);
     } catch {
         // Blocked storage: this visit's in-memory copy stands in.
     }
@@ -84,8 +88,10 @@ function storeChoice(id: string, fieldId: FieldId) {
 
     try {
         localStorage.setItem(CATEGORY_FIELDS_KEY, memoryRaw);
+        storageWritable = true;
     } catch {
-        // Storage can be unavailable in private windows; the in-memory copy still holds for this visit.
+        // Storage can be unavailable in private windows or full; the in-memory copy still holds for this visit.
+        storageWritable = false;
     }
 
     applyCategoryFields({ [id]: fieldId });

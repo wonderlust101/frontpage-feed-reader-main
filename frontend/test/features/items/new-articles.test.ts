@@ -121,6 +121,18 @@ describe('withNewArticles', () => {
         expect(withNewArticles(shown, later).pages[0]?.items.map(({ id, isRead }) => [id, isRead])).toEqual([['n1', false], ['a', true], ['b', false]]);
     });
 
+    // Its publisher gave it a new date, so it belongs near the top now. The old row is past where the look ends.
+    test('an article far down that got a new date moves up, and is never lost', () => {
+        const old = (id: string, day: string) => item(id, `2026-12-${day}T12:00:00.000Z`);
+        const shown = list(page([old('d', '26'), old('c', '25')], 'c1'), page([old('b', '20'), old('moved', '19')], 'c2'));
+        const later = look([{ ...item('n1', AFTER) }, { ...old('moved', '19'), sortAt: AFTER }, old('d', '26'), old('c', '25')], 'more');
+
+        const { pages } = withNewArticles(shown, later);
+
+        expect(pages.flatMap((entry) => entry.items.map(({ id }) => id))).toEqual(['n1', 'moved', 'd', 'c']);
+        expect(pages.at(-1)?.nextCursor).toBe('more');
+    });
+
     // Newest first, as the server sorts them.
     const at = (id: string, hour: number, isRead = false) => item(id, `2026-12-27T${String(hour).padStart(2, '0')}:00:00.000Z`, isRead);
     const ids = (data: ReturnType<typeof withNewArticles>) => data.pages.map((entry) => entry.items.map(({ id }) => id));

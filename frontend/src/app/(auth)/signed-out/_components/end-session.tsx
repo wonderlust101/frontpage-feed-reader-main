@@ -5,6 +5,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
+import { authRequest } from '@/features/auth/auth-request';
 import { safeNextPath } from '@/features/auth/redirect-target';
 import { setSignedOutFlag } from '@/features/auth/signed-out-flag';
 import { loadPage } from '@/lib/full-page-load';
@@ -35,17 +36,18 @@ function visitedJustNow(): boolean {
 async function endDeadSession(): Promise<boolean> {
     try {
         const { authClient } = await import('@/features/auth/auth-client');
-        const live = await authClient.getSession().then(({ data }) => Boolean(data?.user), () => false);
+        const session = await authRequest((fetchOptions) => authClient.getSession(undefined, fetchOptions));
 
-        if (live)
+        // No answer isn't "nobody": the session may be alive.
+        if (session.failure || session.data?.user)
             return false;
 
         // Nobody is signed in, so the next page has nobody else to name.
         takeLeftReader();
 
-        const { error } = await authClient.signOut();
+        const { failure } = await authRequest((fetchOptions) => authClient.signOut({ fetchOptions }));
 
-        return !error;
+        return !failure;
     } catch {
         // Offline or refused: the page still loads.
         return false;

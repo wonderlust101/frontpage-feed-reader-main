@@ -51,6 +51,23 @@ describe('move', () => {
         expect(feed(result.current, 's-ux').categoryId).toBeNull();
     });
 
+    test('moved twice and refused both times, a feed is back where the server has it', async () => {
+        api.answer('PUT', '/api/subscriptions/category', { held: true, ...SERVER_ERROR }, { held: true, ...SERVER_ERROR });
+
+        const { result, client } = renderReaderLibrary();
+
+        await act(async () => void result.current.subscriptions.move([feed(result.current, 's-css')], 'film'));
+        await waitFor(() => expect(feed(result.current, 's-css').categoryId).toBe('film'));
+        await act(async () => void result.current.subscriptions.move([feed(result.current, 's-css')], null));
+        await waitFor(() => expect(client.isMutating()).toBe(2));
+        await act(async () => api.releaseNext());
+        await waitFor(() => expect(client.isMutating()).toBe(1));
+        await act(async () => api.releaseNext());
+
+        await waitFor(() => expect(client.isMutating()).toBe(0));
+        await waitFor(() => expect(feed(result.current, 's-css').categoryId).toBe('design'));
+    });
+
     test("the move toast's Undo sends each feed back to its own category", async () => {
         api.answer('PUT', '/api/subscriptions/category', { status: 204 }, { status: 204 }, { status: 204 });
 
@@ -290,6 +307,23 @@ describe('rename', () => {
 });
 
 describe('rename, twice in a row', () => {
+    test('both titles refused: the saved one is back, and the second is told why', async () => {
+        api.answer('PATCH', '/api/subscriptions/s-css', { held: true, ...SERVER_ERROR }, SERVER_ERROR);
+
+        const { result } = renderReaderLibrary();
+        let second: Promise<unknown> | undefined;
+
+        await act(async () => void result.current.subscriptions.rename(feed(result.current, 's-css'), 'Tricks'));
+        await waitFor(() => expect(feed(result.current, 's-css').title).toBe('Tricks'));
+        await act(async () => {
+            second = result.current.subscriptions.rename(feed(result.current, 's-css'), 'CSS');
+        });
+        await act(async () => api.release());
+
+        expect(await second).toBeString();
+        await waitFor(() => expect(feed(result.current, 's-css')).toMatchObject({ title: 'CSS-Tricks', customTitle: null }));
+    });
+
     test("the second retitle of a feed waits for the first one's answer, so the newest slug is the one kept", async () => {
         const css = found(SUBSCRIPTION_LIST.subscriptions[0]);
         const saved = (title: string, slug: string) => ({ held: true, body: { subscription: { ...css, customTitle: title, title, slug } } });

@@ -10,7 +10,14 @@ export function safeNextPath(next: string | null | undefined): string {
     if (!next?.startsWith('/'))
         return READER_HOME;
 
-    const url = new URL(next, SAME_SITE_BASE);
+    let url: URL;
+
+    try {
+        url = new URL(next, SAME_SITE_BASE);
+    } catch {
+        // "//[" is no address at all.
+        return READER_HOME;
+    }
 
     if (url.origin !== SAME_SITE_BASE || url.pathname.startsWith('//'))
         return READER_HOME;
