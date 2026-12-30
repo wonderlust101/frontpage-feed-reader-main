@@ -1,26 +1,17 @@
-import { GUEST_WINDOW_DAYS, ITEM_PAGE_SIZE, MAX_ITEM_PAGE_SIZE } from '@frontpage/shared';
+import { GUEST_WINDOW_DAYS } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { env } from '../../config/env';
-import { BadRequestError, NotFoundError } from '../../errors';
+import { NotFoundError } from '../../errors';
 import { parseInput, requireId } from '../../lib/validation';
-import { decodeCursor } from '../items/items.cursor';
+import { ONE_SCOPE, PAGE_SHAPE, parseCursor, SCOPE_SHAPE } from '../items/items.validation';
 import type { GuestListQuery, GuestScope } from './guest.types';
 
-// Digits only, so "1.5", "1e2", "-1", " 5" and "" are refused.
-const WHOLE_NUMBER = /^\d+$/;
+// As the reader's lists (items.validation.ts), without `unread`: a guest's reads are on the device.
+const listQuery = z.object({ ...SCOPE_SHAPE, ...PAGE_SHAPE }).refine(...ONE_SCOPE);
 
-// Unknown parameters are dropped; one sent twice arrives as a list and is refused.
-const listQuery = z
-    .object({
-        feed: z.string().optional(),
-        category: z.string().optional(),
-        order: z.enum(['newest', 'oldest']).default('newest'),
-        limit: z.string().regex(WHOLE_NUMBER, 'must be a whole number').transform(Number).pipe(z.int().min(1).max(MAX_ITEM_PAGE_SIZE)).default(ITEM_PAGE_SIZE),
-        cursor: z.string().optional(),
-    })
-    .refine((query) => query.feed === undefined || query.category === undefined, 'Filter by feed or by category, not both');
+const scopeQuery = z.object(SCOPE_SHAPE).refine(...ONE_SCOPE);
 
 const CATEGORY_IDS = new Set(CATALOGUE.map((category) => category.id));
 
@@ -36,18 +27,11 @@ const CATEGORY_IDS = new Set(CATALOGUE.map((category) => category.id));
  */
 export function parseGuestListQuery(query: unknown): GuestListQuery {
     const { feed, category, order, limit, cursor } = parseInput(listQuery, query);
-    const decoded = cursor === undefined ? null : decodeCursor(cursor);
-
-    if (cursor !== undefined && decoded?.order !== order)
-        throw new BadRequestError('bad_request', 'cursor: not valid for this list; load the first page again');
+    const decoded = parseCursor(cursor, order);
 
     // Last, so that every 400 above wins over its 404s.
     return { scope: toScope(feed, category), order, limit, cursor: decoded };
 }
-
-const scopeQuery = z
-    .object({ feed: z.string().optional(), category: z.string().optional() })
-    .refine((query) => query.feed === undefined || query.category === undefined, 'Filter by feed or by category, not both');
 
 /**
  * Checks GET /api/guest/items/:id's query: the list the reader came from.

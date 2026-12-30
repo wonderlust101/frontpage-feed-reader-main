@@ -43,9 +43,20 @@ export async function countItems(db: Database, userId: string): Promise<ItemCoun
         db.select({ id: categories.id }).from(categories).where(eq(categories.userId, userId)).orderBy(categories.position, categories.id),
     ]);
 
+    return sumCounts(feedCounts, readerCategories.map((category) => category.id));
+}
+
+/**
+ * Adds up feeds' counts per category and in total. A guest's counts use it too.
+ *
+ * @param feedCounts - Each feed's counts, with its category.
+ * @param categoryIds - The categories to answer with, in order, even with nothing in them.
+ * @returns The total; each category in that order, then any other one a feed is in (Uncategorized); and the feeds as given.
+ */
+export function sumCounts(feedCounts: ItemCountsResponse['feeds'], categoryIds: readonly string[]): ItemCountsResponse {
     const total: ItemCount = { ...EMPTY_COUNT };
     // A Map keeps insertion order: the categories first, then Uncategorized (null), added only when a feed has no category.
-    const byCategory = new Map<string | null, ItemCount>(readerCategories.map((category) => [category.id, EMPTY_COUNT]));
+    const byCategory = new Map<string | null, ItemCount>(categoryIds.map((id) => [id, EMPTY_COUNT]));
 
     for (const feed of feedCounts) {
         const sum = byCategory.get(feed.categoryId) ?? EMPTY_COUNT;

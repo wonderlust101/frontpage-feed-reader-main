@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import type { ItemDetail, ItemListResponse, ItemNeighbour, ItemResponse, ItemSummary } from '@frontpage/shared';
 import type { Database } from '../../db';
 import { databaseNow, microsecondUtcText } from '../../db/time';
@@ -17,6 +17,7 @@ import type { ItemListQuery, ItemRef, ItemScope } from './items.types';
 
 type PageRow = Awaited<ReturnType<typeof selectPage>>[number];
 type SummaryRow = Omit<PageRow, 'cursorSortAt'>;
+type ListColumn = keyof typeof SUMMARY_COLUMNS | 'isRead';
 
 // How each order sorts, and which side of the cursor the next page is on.
 export const KEYSET = {
@@ -51,6 +52,20 @@ export const SUMMARY_COLUMNS = {
     isLinkOnly: items.isLinkOnly,
     discussionUrl: items.discussionUrl,
 };
+
+/**
+ * What a page selects from the LATERAL subquery that reads each feed's items: every {@link SUMMARY_COLUMNS} column, the
+ * read state, and the sort time as the cursor needs it. The reader's and the guest's pages share it.
+ *
+ * @param feedItems - The subquery, which selected SUMMARY_COLUMNS and `isRead`.
+ * @returns Its columns, for the outer select.
+ */
+export function pageColumns<Items extends Record<ListColumn, SQLWrapper>>(feedItems: Items): Pick<Items, ListColumn> & { cursorSortAt: SQL<string> } {
+    const names = [...Object.keys(SUMMARY_COLUMNS), 'isRead'] as ListColumn[];
+    const columns = Object.fromEntries(names.map((name) => [name, feedItems[name]])) as Pick<Items, ListColumn>;
+
+    return { ...columns, cursorSortAt: microsecondUtcText(feedItems.sortAt) };
+}
 
 /**
  * One page of the reader's items, by keyset pagination.
@@ -214,21 +229,7 @@ function selectPerFeed(db: Database, userId: string, query: ItemListQuery) {
     return db
         .select({
             ...FEED_COLUMNS,
-            id: feedItems.id,
-            shortId: feedItems.shortId,
-            title: feedItems.title,
-            url: feedItems.url,
-            author: feedItems.author,
-            summary: feedItems.summary,
-            imageUrl: feedItems.imageUrl,
-            publishedAt: feedItems.publishedAt,
-            sortAt: feedItems.sortAt,
-            firstSeenAt: feedItems.firstSeenAt,
-            hasFullContent: feedItems.hasFullContent,
-            isLinkOnly: feedItems.isLinkOnly,
-            discussionUrl: feedItems.discussionUrl,
-            isRead: feedItems.isRead,
-            cursorSortAt: microsecondUtcText(feedItems.sortAt),
+            ...pageColumns(feedItems),
         })
         .from(subscriptions)
         .innerJoin(feeds, eq(feeds.id, subscriptions.feedId))

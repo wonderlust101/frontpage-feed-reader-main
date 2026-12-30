@@ -1,5 +1,5 @@
 import { and, count, eq, inArray, sql } from 'drizzle-orm';
-import type { GuestFeedSummary, ItemCount, ItemCountsResponse, ItemOrder, ItemListResponse, ItemResponse } from '@frontpage/shared';
+import type { GuestFeedSummary, ItemCountsResponse, ItemOrder, ItemListResponse, ItemResponse } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { GUEST_WINDOW_DAYS, slugify } from '@frontpage/shared';
 import type { Database } from '../../db';
@@ -12,8 +12,8 @@ import { FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
 import { resolveUrl } from '../../lib/feed/urls';
 import { encodeCursor } from '../items/items.cursor';
 import { items } from '../items/items.schema';
-import { feedHasPictures, KEYSET, SUMMARY_COLUMNS, toItemDetail, toItemNeighbour, toItemSummary } from '../items/items.service';
-import { itemMatch } from '../items/items.queries';
+import { feedHasPictures, KEYSET, pageColumns, SUMMARY_COLUMNS, toItemDetail, toItemNeighbour, toItemSummary } from '../items/items.service';
+import { itemMatch, sumCounts } from '../items/items.queries';
 import type { ItemRef } from '../items/items.types';
 import type { GuestListQuery, GuestScope } from './guest.types';
 
@@ -31,6 +31,17 @@ const IN_CATALOGUE = inArray(starterFeeds.categoryId, CATALOGUE_CATEGORY_IDS);
 const CATALOGUE_SITE_URLS = new Map(CATALOGUE.flatMap((category) => category.feeds.map((feed) => [feed.feedUrl, feed.siteUrl] as const)));
 // By title, not URL: a feed that permanently redirects moves to a new URL, and its starter row keeps the title.
 const CATALOGUE_DESCRIPTIONS = new Map(CATALOGUE.flatMap((category) => category.feeds.map((feed) => [feed.title, feed.description] as const)));
+
+// A feed under its catalogue title, as the reader's list has it under theirs.
+const FEED_COLUMNS = {
+    feedId: feeds.id,
+    feedTitle: feeds.title,
+    feedLanguage: feeds.language,
+    customTitle: starterFeeds.title,
+    iconHash: feeds.iconHash,
+    categoryId: starterFeeds.categoryId,
+    ...FEED_HEALTH_COLUMNS,
+};
 
 /**
  * One page of the guest catalogue's items, by keyset pagination: the last 30 days of every catalogue feed (or one
@@ -72,13 +83,7 @@ export async function getGuestItem(db: Database, ref: ItemRef, scope: GuestScope
     const since = new Date(now.getTime() - GUEST_WINDOW_DAYS * DAY_MS);
     const [found] = await db
         .select({
-            feedId: feeds.id,
-            feedTitle: feeds.title,
-            feedLanguage: feeds.language,
-            customTitle: starterFeeds.title,
-            iconHash: feeds.iconHash,
-            categoryId: starterFeeds.categoryId,
-            ...FEED_HEALTH_COLUMNS,
+            ...FEED_COLUMNS,
             ...SUMMARY_COLUMNS,
             isRead: sql<boolean>`false`,
             contentHtml: items.contentHtml,
@@ -173,28 +178,8 @@ async function selectGuestPage(db: Database, query: GuestListQuery, since: Date)
 
     const rows = await db
         .select({
-            feedId: feeds.id,
-            feedTitle: feeds.title,
-            feedLanguage: feeds.language,
-            customTitle: starterFeeds.title,
-            iconHash: feeds.iconHash,
-            categoryId: starterFeeds.categoryId,
-            ...FEED_HEALTH_COLUMNS,
-            id: feedItems.id,
-            shortId: feedItems.shortId,
-            title: feedItems.title,
-            url: feedItems.url,
-            author: feedItems.author,
-            summary: feedItems.summary,
-            imageUrl: feedItems.imageUrl,
-            publishedAt: feedItems.publishedAt,
-            sortAt: feedItems.sortAt,
-            firstSeenAt: feedItems.firstSeenAt,
-            hasFullContent: feedItems.hasFullContent,
-            isLinkOnly: feedItems.isLinkOnly,
-            discussionUrl: feedItems.discussionUrl,
-            isRead: feedItems.isRead,
-            cursorSortAt: microsecondUtcText(feedItems.sortAt),
+            ...FEED_COLUMNS,
+            ...pageColumns(feedItems),
         })
         .from(starterFeeds)
         .innerJoin(feeds, eq(feeds.id, starterFeeds.feedId))
@@ -241,18 +226,7 @@ export async function countGuestItems(db: Database, since: Date, now = new Date(
         .groupBy(starterFeeds.feedId)
         .orderBy(starterFeeds.feedId);
 
-    const total: ItemCount = { items: 0, unread: 0 };
-    const byCategory = new Map<string | null, ItemCount>(CATALOGUE_CATEGORY_IDS.map((id) => [id, { items: 0, unread: 0 }]));
-
-    for (const feed of feedCounts) {
-        const sum = byCategory.get(feed.categoryId) ?? { items: 0, unread: 0 };
-
-        byCategory.set(feed.categoryId, { items: sum.items + feed.items, unread: sum.unread + feed.unread });
-        total.items += feed.items;
-        total.unread += feed.unread;
-    }
-
-    return { total, categories: [...byCategory].map(([categoryId, sum]) => ({ categoryId, ...sum })), feeds: feedCounts };
+    return sumCounts(feedCounts, CATALOGUE_CATEGORY_IDS);
 }
 
 /**
