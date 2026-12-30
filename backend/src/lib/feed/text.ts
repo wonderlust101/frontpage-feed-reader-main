@@ -330,8 +330,8 @@ export function excerpt(text: string, max: number): string {
             trimmed = trimmed.replace(tail, '').trimEnd();
     }
 
-    if (bracketed && trimmed && !SENTENCE_END.test(trimmed))
-        trimmed = `${trimmed}…`;
+    if (bracketed)
+        trimmed = markIfCut(trimmed);
 
     trimmed = withoutLeads(trimmed);
 
@@ -366,10 +366,23 @@ export function excerpt(text: string, max: number): string {
         whole += sentence;
     }
 
-    if (whole.trim().length >= MIN_SENTENCE_EXCERPT)
-        return whole.trim();
+    whole = whole.trim();
+
+    // One the author put inside a quote can end up last here.
+    if (whole.length >= MIN_SENTENCE_EXCERPT)
+        return BRACKETED_CUT.test(whole) ? markIfCut(whole.replace(BRACKETED_CUT, '').trimEnd()) : whole;
 
     return cutBySource && body.length < max ? `${body}…` : truncate(body, max);
+}
+
+/**
+ * Marks text that lost its "[…]" as cut, unless it ends with a whole sentence.
+ *
+ * @param text - The text before the "[…]", trimmed.
+ * @returns The text, with "…" when it was cut mid-sentence.
+ */
+function markIfCut(text: string): string {
+    return text && !SENTENCE_END.test(text) ? `${text}…` : text;
 }
 
 /**
