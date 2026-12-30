@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CategoryFilter } from '@/features/categories/components/category-filter';
+import { Capsule } from '@/components/ui/capsule';
 import { CATEGORIES } from '../../_data/sample-data';
 
 export function CategoryFilterDemo() {
@@ -11,5 +11,13 @@ export function CategoryFilterDemo() {
         setSelected((current) => (current.includes(id) ? current.filter((value) => value !== id) : [...current, id]));
     }
 
-    return <CategoryFilter categories={CATEGORIES} selected={selected} onToggle={toggle} />;
+    return (
+        <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-3">
+            {CATEGORIES.map((category) => (
+                <Capsule key={category.id} field={category.field} on={selected.includes(category.id)} onClick={() => toggle(category.id)}>
+                    {category.name}
+                </Capsule>
+            ))}
+        </div>
+    );
 }

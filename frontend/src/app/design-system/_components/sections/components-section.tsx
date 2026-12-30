@@ -114,7 +114,7 @@ export function ComponentsSection() {
 
                 <Specimen
                     title="Choices and Fields"
-                    description="Checkboxes for settings saved together, a switch for one that applies at once, a native select for a short list, and search with a clear button. All share the 1.5px ink edge."
+                    description="Checkboxes for settings saved together, a native select for a short list, and search with a clear button. All share the 1.5px ink edge."
                 >
                     <FormControlsDemo />
                 </Specimen>

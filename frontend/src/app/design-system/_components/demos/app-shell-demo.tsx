@@ -16,9 +16,9 @@ import { ShellHeader } from '@/components/app-shell/shell-header';
 import { ShellNav } from '@/components/app-shell/sidebar/shell-nav';
 import { ShellSidebar } from '@/components/app-shell/sidebar/shell-sidebar';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { FieldTitle } from '@/components/ui/field-title';
 import { Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
+import { SEGMENT, SEGMENT_OFF, SEGMENT_ON, SEGMENTS } from '@/components/ui/segments';
 import { Toast } from '@/components/feedback/toast';
 import { ACCOUNT_FEATURE_VIEWS } from '@/features/auth/account-features';
 import { AccountMenu } from '@/features/auth/components/account-menu';
@@ -31,7 +31,6 @@ import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/com
 import { isNameTaken, leastUsedField, type CreateDraft } from '@/features/categories/reader-categories';
 import { BRAND_FIELD, categoryFieldById, fieldOrNone, NO_FIELD, type FieldId } from '@/features/categories/fields';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
-import { ChoiceControl } from '@/features/preferences/components/choice-control';
 import { HOME_KEYWORDS, HOME_NAME } from '@/lib/home-name';
 import { deleteCategory, updateCategory, type Library, type LibraryCategory } from '../../_data/demo-library';
 import { CATEGORIES, getCategory, READER_CATEGORIES, SAMPLE_ITEMS, SAMPLE_READER } from '../../_data/sample-data';
@@ -235,9 +234,16 @@ export function AppShellDemo() {
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="max-w-xs">
-                <ChoiceControl name="shell-demo-mode" legend="Show the Shell" options={MODE_OPTIONS} value={mode} onChange={setMode} />
-            </div>
+            <fieldset>
+                <legend className="mb-1.5 text-meta font-semibold text-ink-2">Show the Shell</legend>
+                <div className={`${SEGMENTS} w-fit`}>
+                    {MODE_OPTIONS.map(({ value, label }) => (
+                        <button key={value} type="button" aria-pressed={mode === value} onClick={() => setMode(value)} className={`${SEGMENT} ${mode === value ? SEGMENT_ON : SEGMENT_OFF}`}>
+                            {label}
+                        </button>
+                    ))}
+                </div>
+            </fieldset>
             <ShellPathname>
                 <ShellProvider
                     homeHref={shell.homeHref}
@@ -261,9 +267,7 @@ export function AppShellDemo() {
                             <ShellSidebar id={PANEL_ID} action={shell.sidebarAction} className="relative hidden lg:flex" />
                             <div className="min-w-0 flex-1 overflow-y-auto px-5 pt-8 pb-10 sm:px-8">
                                 <p className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
-                                    <FieldTitle color={shell.titleColor} className="type-display underline-offset-[0.14em]">
-                                        {shell.title}
-                                    </FieldTitle>
+                                    <span className="type-display">{shell.title}</span>
                                     <span className="text-ui font-semibold text-ink-2">{shell.summary}</span>
                                 </p>
                                 <div className="mt-6">

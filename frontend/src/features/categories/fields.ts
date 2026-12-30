@@ -12,9 +12,6 @@ export interface Field {
     onColor: string;
 }
 
-// A category as the capsule filter and switch draw it.
-export interface CapsuleCategory { id: string; name: string; field: Pick<Field, 'id' | 'color' | 'onColor'> }
-
 export type FieldChoices = Record<string, FieldId>;
 
 const ON_FIELD = 'var(--color-on-field)';

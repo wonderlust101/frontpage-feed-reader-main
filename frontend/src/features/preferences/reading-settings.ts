@@ -13,8 +13,6 @@ export type TextValues = Pick<ReadingValues, TextSetting>;
 // In the table's order, which is the order every list of settings reads in.
 export const READING_SETTING_KEYS = ['size', 'face', 'spacing', 'length', 'theme', 'contrast', 'motion', 'room'] as const satisfies readonly ReadingSettingKey[];
 
-export const TEXT_SETTINGS = ['size', 'face', 'spacing', 'length'] as const satisfies readonly TextSetting[];
-
 export const READING_DEFAULTS: ReadingValues = { size: 'auto', face: 'auto', spacing: 'auto', length: 'auto', theme: 'auto', contrast: 'auto', motion: 'auto', room: 'auto' };
 
 export function changedSettings(values: ReadingValues): ReadingSettingKey[] {

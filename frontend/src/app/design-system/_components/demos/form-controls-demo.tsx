@@ -4,10 +4,8 @@ import { useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { SearchField } from '@/components/ui/search-field';
 import { Select } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
 
 export function FormControlsDemo() {
-    const [hideRead, setHideRead] = useState(true);
     const [query, setQuery] = useState('container queries');
 
     return (
@@ -15,7 +13,6 @@ export function FormControlsDemo() {
             <div className="flex flex-col gap-3">
                 <Checkbox id="digest-weekly" label="Weekly highlights" hint="A digest of the week’s most-read items, every Monday." defaultChecked />
                 <Checkbox id="digest-summaries" label="Summarize long articles" hint="Adds an AI summary above articles over 8 minutes." />
-                <Switch label="Hide read items" on={hideRead} onChange={setHideRead} className="mt-2 w-full max-w-xs" />
             </div>
             <div className="flex flex-col gap-6">
                 <Select id="refresh-interval" label="Check feeds" defaultValue="30">
