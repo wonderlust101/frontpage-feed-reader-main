@@ -4,7 +4,7 @@
 import { withDom } from '../../helpers/dom';
 import { focusManager, QueryClientProvider, useQuery, type QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { apiQuery, RequestError } from '../../../src/lib/api/browser';
 import { createQueryClient, holdEndingSession, reloadList } from '../../../src/lib/query/client';
@@ -63,6 +63,29 @@ describe('reads that fail', () => {
         await client.fetchQuery(READ).catch(() => null);
 
         expect(reads()).toBe(1);
+    });
+
+    test('a read that got no answer in time is not tried again: the reader has waited long enough to be told', async () => {
+        const timeout = spyOn(AbortSignal, 'timeout').mockImplementation(() => AbortSignal.abort());
+
+        api.answer('GET', '/api/categories', { body: LIST }, { body: LIST }, { body: LIST });
+
+        try {
+            const error = await client.fetchQuery(READ).catch((caught: unknown) => caught);
+
+            // Still one that Try Again can put right.
+            expect(error instanceof RequestError && error.failure.retryable).toBe(true);
+            expect(reads()).toBe(1);
+        } finally {
+            timeout.mockRestore();
+        }
+    });
+
+    test('a dropped connection is tried twice more', async () => {
+        api.answer('GET', '/api/categories', { networkError: true }, { networkError: true }, { body: LIST });
+
+        expect(await client.fetchQuery(READ)).toEqual(LIST);
+        expect(reads()).toBe(3);
     });
 
     test('an offline read fails at once', async () => {

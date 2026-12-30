@@ -11,6 +11,8 @@ export interface RequestFailure {
     code?: ApiErrorCode;
     retryable: boolean;
     offline?: boolean;
+    // It was given up on, after its time limit.
+    timedOut?: true;
     // Seconds the API asked to wait, from a 429's Retry-After.
     retryAfterSeconds?: number;
     // The reader's existing subscription an `already_subscribed` points at.
@@ -78,7 +80,9 @@ export async function apiRequest<T>(method: Method, path: string, body?: unknown
 
         return { data: null, failure };
     } catch {
-        return { data: null, failure: { status: 0, retryable: true, offline: typeof navigator !== 'undefined' && navigator.onLine === false } };
+        const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+
+        return { data: null, failure: { status: 0, retryable: true, offline, ...(timeout.aborted && { timedOut: true }) } };
     }
 }
 

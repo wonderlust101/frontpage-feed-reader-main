@@ -127,6 +127,23 @@ describe('apiRequest limits', () => {
         expect(failure?.retryAfterSeconds).toBe(5);
     });
 
+    test('says when it was the wait that ended it, not whoever asked', async () => {
+        // As a real fetch: it answers nothing, and ends when its signal does.
+        globalThis.fetch = ((_url: string, { signal }: RequestInit) =>
+            new Promise((_resolve, reject) => {
+                if (signal!.aborted)
+                    reject(signal!.reason as Error);
+
+                signal!.addEventListener('abort', () => reject(signal!.reason as Error));
+            })) as typeof fetch;
+
+        const late = await apiRequest('GET', '/api/x', undefined, undefined, { timeoutMs: 1 });
+        const cancelled = await apiRequest('GET', '/api/x', undefined, AbortSignal.abort());
+
+        expect(late.failure).toMatchObject({ status: 0, retryable: true, timedOut: true });
+        expect(cancelled.failure?.timedOut).toBeUndefined();
+    });
+
     test('a longer timeout is used when asked for', async () => {
         const realTimeout = AbortSignal.timeout;
         const asked: number[] = [];
