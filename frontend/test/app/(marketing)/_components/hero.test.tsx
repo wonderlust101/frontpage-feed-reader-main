@@ -32,7 +32,7 @@ describe('Hero', () => {
 
         expect(waysIn(page)).toEqual([
             ['Try It Now', READER_HOME],
-            ['Create an Account', '/sign-up'],
+            ['Create Account', '/sign-up'],
         ]);
     });
 

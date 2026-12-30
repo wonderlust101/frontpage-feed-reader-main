@@ -310,17 +310,15 @@ describe('from page to page', () => {
         expect(saved(api)).toEqual(['tour-front-page']);
     });
 
-    test('or that leaves by itself', async () => {
+    // It has the focus, so it never goes while it is being read.
+    test('that stays for as long as the reader does', async () => {
         await atTheQuestion();
         jest.useFakeTimers();
 
         try {
             act(() => screen.getByRole('button', { name: 'That’s Enough' }).click());
-            act(() => void jest.advanceTimersByTime(STOPPED_MS - 1));
+            act(() => void jest.advanceTimersByTime(60_000));
             expect(bubbleTitle()).toBe('No Problem!');
-
-            act(() => void jest.advanceTimersByTime(1));
-            expect(bubble()).toBeNull();
         } finally {
             jest.useRealTimers();
         }

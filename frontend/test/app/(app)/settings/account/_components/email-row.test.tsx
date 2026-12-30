@@ -76,10 +76,10 @@ describe('closed', () => {
         renderAccountPage();
 
         expect(row('Email').textContent).toContain('ada@example.com');
-        expect(emailRow().getByText('Email verified').closest('p')?.querySelector('svg')).toBeTruthy();
+        expect(emailRow().getByText('Email confirmed').closest('p')?.querySelector('svg')).toBeTruthy();
         expect(emailRow().getAllByRole('button').map((button) => button.textContent)).toEqual(['Change Email']);
         expect(emailRow().queryByRole('link')).toBeNull();
-        expect(emailRow().queryByText(/^Verify it/)).toBeNull();
+        expect(emailRow().queryByText(/^Confirm it/)).toBeNull();
     });
 
     test('a long address may break before the @, never first in the middle of a word', () => {
@@ -91,12 +91,12 @@ describe('closed', () => {
     test('an unverified email says so in words with an icon, and can be verified or, next, changed', () => {
         renderAccountPage({ user: NOT_VERIFIED });
 
-        expect(emailRow().getByText('Not verified').closest('p')?.querySelector('svg')).toBeTruthy();
-        expect(emailRow().getByRole('link', { name: 'Verify Email' }).getAttribute('href')).toBe('/verify-email?from=settings');
-        expect(emailRow().queryByText('Email verified')).toBeNull();
-        expect(emailRow().getByText('Verify it so we can reach you, like when you forget your password.')).toBeTruthy();
+        expect(emailRow().getByText('Not confirmed').closest('p')?.querySelector('svg')).toBeTruthy();
+        expect(emailRow().getByRole('link', { name: 'Confirm Email' }).getAttribute('href')).toBe('/verify-email?from=settings');
+        expect(emailRow().queryByText('Email confirmed')).toBeNull();
+        expect(emailRow().getByText('Confirm it so we can reach you, like when you forget your password.')).toBeTruthy();
         // In the order Tab follows.
-        expect([...row('Email').querySelectorAll('.ledger-pair > :is(a, button)')].map((element) => element.textContent)).toEqual(['Verify Email', 'Change Email']);
+        expect([...row('Email').querySelectorAll('.ledger-pair > :is(a, button)')].map((element) => element.textContent)).toEqual(['Confirm Email', 'Change Email']);
     });
 });
 
@@ -179,7 +179,7 @@ describe('closed for another row', () => {
         close();
 
         expect(emailRow().getByText('Code sent to new@example.com')).toBeTruthy();
-        expect(emailRow().getByText('Not verified')).toBeTruthy();
+        expect(emailRow().getByText('Not confirmed')).toBeTruthy();
 
         fireEvent.click(openButton());
         expect(hasFocus(code())).toBe(true);
@@ -219,7 +219,7 @@ describe('changed', () => {
         // The code proved the new address: nothing is left to verify.
         expect(emailRow().getAllByRole('button').map((button) => button.textContent)).toEqual(['Change Email']);
         expect(emailRow().queryByRole('link')).toBeNull();
-        expect(emailRow().queryByText('Email verified')).toBeNull();
+        expect(emailRow().queryByText('Email confirmed')).toBeNull();
         expect(hasFocus(openButton())).toBe(true);
         expect(said).toEqual(['Email changed to new@example.com.']);
     });
@@ -229,7 +229,7 @@ describe('changed', () => {
         fireEvent.click(openButton());
         fireEvent.click(emailRow().getByRole('button', { name: 'Cancel' }));
 
-        expect(emailRow().getByText('Email verified')).toBeTruthy();
+        expect(emailRow().getByText('Email confirmed')).toBeTruthy();
         expect(emailRow().queryByText('Changed just now')).toBeNull();
     });
 });
@@ -352,7 +352,7 @@ describe('left before the answer came', () => {
 
         expect(isClosed()).toBe(true);
         expect(row('Email').textContent).toContain('new@example.com');
-        expect(emailRow().getByText('Email verified')).toBeTruthy();
+        expect(emailRow().getByText('Email confirmed')).toBeTruthy();
     });
 
     test('the address was taken: a toast says so, and the row is closed', async () => {

@@ -63,7 +63,7 @@ export function useFollow(feed: FollowableFeed): Follow {
     async function announce(isWanted: boolean, reloaded: Promise<void>) {
         // An undo needs nothing from the reload.
         if (!isWanted && !listed()) {
-            toasts.announce(`Unfollowed ${feed.title}.`);
+            toasts.announce(`Unsubscribed from ${feed.title}.`);
 
             return;
         }

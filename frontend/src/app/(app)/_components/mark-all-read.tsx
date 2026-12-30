@@ -64,6 +64,8 @@ export function MarkAllRead({ scope, name, waiting = 0 }: MarkAllReadProps) {
     // '': some, how many isn't known.
     const count = isLost ? 'All ' : waiting === null ? '' : `${Math.max(marking, 1).toLocaleString()} `;
 
+    const where = source.isGuest ? 'on the Front Page, on this device' : 'in every feed you follow';
+
     return (
         <>
             {/* Idle, it keeps its place, invisible (and out of the Tab order), so nothing beside it moves. */}
@@ -85,7 +87,7 @@ export function MarkAllRead({ scope, name, waiting = 0 }: MarkAllReadProps) {
             </button>
             {isLive && scope.kind === 'all' && createPortal(
                 <ConfirmDialog open={isConfirming} title={`Mark ${waiting === 0 ? 'All ' : ''}${isLost ? '' : count}Unread Articles as Read?`} confirmLabel="Mark as Read" tone="primary" onConfirm={confirm} onCancel={() => setIsConfirming(false)}>
-                    {waiting === 0 ? 'Everything in every feed you follow.' : 'In every feed you follow. New articles that aren’t on the page yet stay unread.'}
+                    {waiting === 0 ? `Everything ${where}.` : `${where[0]?.toUpperCase()}${where.slice(1)}. New articles that aren’t on the page yet stay unread.`}
                 </ConfirmDialog>,
                 document.body,
             )}

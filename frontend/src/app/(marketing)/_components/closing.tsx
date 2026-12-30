@@ -31,7 +31,7 @@ export function Closing() {
                     <>
                         <Door href={READER_HOME} name="Try It Now" line={`We’ve already added ${REAL_FEEDS} real feeds, so there’s plenty to read. You don’t need an account.`} />
                         {/* Only Try It Now is fetched ahead: it is what most people press, and a phone pays for each. */}
-                        <Door href="/sign-up" prefetch={false} name="Create an Account" line="Add the sites you like, and we’ll remember what you’ve read on every device." />
+                        <Door href="/sign-up" prefetch={false} name="Create Account" line="Add the sites you like, and we’ll remember what you’ve read on every device." />
                     </>
                 }
                 // Not fetched ahead, for the reason in reader-link.tsx.

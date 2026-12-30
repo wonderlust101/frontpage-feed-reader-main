@@ -22,14 +22,14 @@ function renderStatus(user: SessionUser, client = createQueryClient()) {
 test('a verified email is said plainly', () => {
     const { container } = renderStatus(ADA);
 
-    expect(container.textContent).toBe('Email verified');
+    expect(container.textContent).toBe('Email confirmed');
     expect(container.querySelector('.text-warning')).toBeNull();
 });
 
 test('an unverified one is said in the warning tone, with its icon', () => {
     renderStatus(NOT_VERIFIED);
 
-    const line = screen.getByText('Email not verified');
+    const line = screen.getByText('Email not confirmed');
 
     expect(line.classList.contains('text-warning')).toBe(true);
     expect(line.querySelector('svg') !== null).toBe(true);
@@ -41,5 +41,5 @@ test('an email changed, and so verified, in this tab counts over the page’s ol
 
     client.setQueryData<SessionUser>(sessionUserKey(ADA.id), { ...ADA, email: 'new@example.com' });
 
-    expect(renderStatus(NOT_VERIFIED, client).container.textContent).toBe('Email verified');
+    expect(renderStatus(NOT_VERIFIED, client).container.textContent).toBe('Email confirmed');
 });

@@ -9,14 +9,14 @@ import { buttonClassName } from '@/components/ui/button';
 import { FormSkeleton } from '@/components/ui/form-skeleton';
 import { AuthHeading, AuthPanelText } from '@/features/auth/components/auth-step-frame';
 import { ResetPasswordForm } from '@/features/auth/components/reset-password-form';
-import { RESET_PASSWORD_HEADINGS } from '@/features/auth/headings';
+import { RESET_PASSWORD_HEADINGS, type Heading } from '@/features/auth/headings';
 import { AuthFrame } from '../_components/auth-frame';
 import { AUTH_PANELS } from '../_data/panels';
 
 type ResetPageProps = Pick<PageProps<'/reset-password'>, 'searchParams'>;
 
 export async function generateMetadata({ searchParams }: ResetPageProps): Promise<Metadata> {
-    const heading = (await readToken(searchParams)) ? RESET_PASSWORD_HEADINGS.choose : RESET_PASSWORD_HEADINGS.expired;
+    const heading = await readHeading(searchParams);
 
     return { title: heading.title, referrer: 'no-referrer', robots: { index: false } };
 }
@@ -51,16 +51,21 @@ async function readToken(searchParams: ResetPageProps['searchParams']): Promise<
     return typeof token === 'string' && token && !error ? token : null;
 }
 
-async function ResetPanelText({ searchParams }: ResetPageProps) {
-    const token = await readToken(searchParams);
+async function readHeading(searchParams: ResetPageProps['searchParams']): Promise<Heading> {
+    if (await readToken(searchParams))
+        return RESET_PASSWORD_HEADINGS.choose;
 
-    return <AuthPanelText {...(token ? AUTH_PANELS.resetPassword : RESET_PASSWORD_HEADINGS.expired.panel)} />;
+    return (await searchParams).error ? RESET_PASSWORD_HEADINGS.expired : RESET_PASSWORD_HEADINGS.reloaded;
+}
+
+async function ResetPanelText({ searchParams }: ResetPageProps) {
+    const { panel } = await readHeading(searchParams);
+
+    return <AuthPanelText {...(panel ?? AUTH_PANELS.resetPassword)} />;
 }
 
 async function ResetHeading({ searchParams }: ResetPageProps) {
-    const token = await readToken(searchParams);
-
-    return <AuthHeading {...(token ? RESET_PASSWORD_HEADINGS.choose : RESET_PASSWORD_HEADINGS.expired)} />;
+    return <AuthHeading {...(await readHeading(searchParams))} />;
 }
 
 // The heading and panel already say what went wrong, so no error box repeats it a third time.

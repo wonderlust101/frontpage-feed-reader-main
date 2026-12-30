@@ -14,7 +14,7 @@ describe('AccountPictureLink', () => {
         const [link, ...others] = (await renderPage(<AccountPictureLink />)).querySelectorAll('a');
 
         expect(others).toHaveLength(0);
-        expect([link?.textContent.replace('Opening…', ''), link?.getAttribute('href')]).toEqual(['Create an Account', '/sign-up']);
+        expect([link?.textContent.replace('Opening…', ''), link?.getAttribute('href')]).toEqual(['Create Account', '/sign-up']);
         expect([link?.tabIndex, link?.getAttribute('aria-hidden')]).toEqual([-1, 'true']);
     });
 

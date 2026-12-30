@@ -59,6 +59,14 @@ test('a used link says so, offers a new one, and keeps the password, which wasn�
     expect(navigations).toEqual([]);
 });
 
+test('any other failure offers no new link, which wouldn’t help', async () => {
+    authServer.answer = { data: null, error: { status: 429 } };
+    await save('a brand new password');
+
+    expect(await screen.findByText(/Couldn’t change your password/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Get a New Link' })).toBeNull();
+});
+
 test('opening the page leaves the focus alone', async () => {
     render(<ResetPasswordForm token="t0ken" />);
     await act(async () => Bun.sleep(5));

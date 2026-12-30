@@ -224,7 +224,7 @@ export const bubble = () => document.querySelector<HTMLElement>('.hint-bubble');
 export const bubbleSays = () => bubble()?.closest('[popover]')?.previousElementSibling?.textContent ?? null;
 export const bubbleTitle = () => bubble()?.querySelector('strong')?.textContent ?? null;
 export const note = () => screen.queryByRole('region', { name: 'Tour' });
-export const emailNotice = () => screen.queryByRole('region', { name: 'Email verification' });
+export const emailNotice = () => screen.queryByRole('region', { name: 'Email confirmation' });
 
 // What was sent to the account, as each hint was saved.
 export const saved = (api: ApiStub) => api.requests.filter(({ path: at }) => at === '/api/preferences').map(({ body }) => (body as { seen: Hint[] }).seen).flat();

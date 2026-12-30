@@ -41,6 +41,8 @@ export const RESET_PASSWORD_HEADINGS = {
         description: 'No harm done. Grab a fresh one and you’ll be back in a moment.',
         panel: { headline: 'Links Go\nStale.', line: 'Your feeds don’t. Grab a fresh link.' },
     },
+    // Without a token: loaded again after the form took it out of the address. The link in the email may still work.
+    reloaded: { title: 'Open Your Link Again', description: 'This page forgets the link once it’s open. Go back to our email and press it again, or get a new one.' },
 } satisfies Record<string, Heading>;
 
 export const VERIFY_EMAIL_HEADINGS = {

@@ -38,7 +38,7 @@ export function AccountOffer({ className = '' }: { className?: string }) {
             </ul>
             <p className="mt-2 text-ui">
                 <Link href="/sign-up" className={`inline-flex min-h-6 items-center ${LINK}`}>
-                    Create an Account
+                    Create Account
                 </Link>
             </p>
             <p className="mt-1 text-meta text-ink-2">

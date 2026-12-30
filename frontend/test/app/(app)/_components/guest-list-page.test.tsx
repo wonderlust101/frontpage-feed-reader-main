@@ -146,7 +146,7 @@ describe('GuestListPage', () => {
         answerCounts();
         await show(guestPage({ scope: WORLD_NEWS }));
 
-        expect(menuItems('World News')).toEqual(['Change Color', 'Listfrom Front Page', 'Media', 'Cards', 'Create an Account']);
+        expect(menuItems('World News')).toEqual(['Change Color', 'Listfrom Front Page', 'Media', 'Cards', 'Create Account']);
     });
 
     // A menu item, so the arrows reach it; the note describes it, and its width is the menu's own (it never widens it).
@@ -155,7 +155,7 @@ describe('GuestListPage', () => {
         await show(guestPage({ scope: WORLD_NEWS }));
         menuItems('World News');
 
-        const link = screen.getByRole('menuitem', { name: 'Create an Account' });
+        const link = screen.getByRole('menuitem', { name: 'Create Account' });
         const note = document.getElementById(link.getAttribute('aria-describedby') ?? '');
 
         expect(link.getAttribute('href')).toBe('/sign-up');
@@ -174,7 +174,7 @@ describe('GuestListPage', () => {
         act(() => screen.getByRole('button', { name: 'Actions for World News' }).click());
         await waitFor(() => expect(document.querySelector('dialog[open]') !== null).toBeTrue());
 
-        const link = screen.getByRole('menuitem', { name: 'Create an Account' });
+        const link = screen.getByRole('menuitem', { name: 'Create Account' });
 
         // Kept from navigating (happy-dom has no router); the link's own click handler still runs.
         link.addEventListener('click', (event) => event.preventDefault(), { once: true });
@@ -187,7 +187,7 @@ describe('GuestListPage', () => {
         answerCounts();
         await show(guestPage({ scope: { kind: 'feed', id: FEED_A.id, slug: FEED_A.id }, title: 'BBC News' }));
 
-        expect(menuItems('BBC News')).toEqual(['Listfrom World News', 'Media', 'Cards', 'Create an Account']);
+        expect(menuItems('BBC News')).toEqual(['Listfrom World News', 'Media', 'Cards', 'Create Account']);
     });
 
     test('a category the feed list has no feed for waits calmly, with nothing a reader adds or moves', async () => {

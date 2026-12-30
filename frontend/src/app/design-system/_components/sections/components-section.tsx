@@ -81,7 +81,7 @@ export function ComponentsSection() {
                 </Specimen>
 
                 <Specimen
-                    title="Verify-Email Notice"
+                    title="Confirm-Email Notice"
                     description="Above the home’s title until the reader verifies or dismisses it: a Lemon mail tile, then an outlined link, since Add feed is the Lemon action. Stacked under 32em of its own text, on one row from there."
                 >
                     {/* Inert: Dismiss here would write the real cookie, over a reader's own. */}
