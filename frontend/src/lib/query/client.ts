@@ -3,15 +3,19 @@
 
 import 'client-only';
 import { QueryCache, QueryClient } from '@tanstack/react-query';
-import { RequestError } from '../api/browser';
+import { RequestError, type RequestFailure } from '../api/browser';
 import { endSession } from '../full-page-load';
 import { CATEGORIES_KEY, ITEM_KEY, ITEMS_KEY, PREFERENCES_KEY, type ListKey } from './keys';
 
 export const STALE_MS = 30_000;
 
 // A read that fails for a reason that can pass (a 5xx, a dropped connection) is tried this many more times. Offline it
-// fails at once, so the reader sees why without waiting out the retries.
+// fails at once, and after its time limit too: the reader has waited 10 seconds by then, and three times that says less.
 const READ_RETRIES = 2;
+
+function canPassSoon({ retryable, offline, timedOut }: RequestFailure): boolean {
+    return retryable && !offline && !timedOut;
+}
 
 // How many deletes of the account hold back the 401 rule, per cache. A count, because two can overlap.
 const holds = new WeakMap<QueryClient, number>();
@@ -32,8 +36,7 @@ export function createQueryClient({ isGuest = false }: { isGuest?: boolean } = {
                 refetchOnMount: isQuiet,
                 refetchOnWindowFocus: isQuiet,
                 refetchOnReconnect: isQuiet,
-                retry: (failureCount, error) =>
-                    failureCount < READ_RETRIES && error instanceof RequestError && error.failure.retryable && !error.failure.offline,
+                retry: (failureCount, error) => failureCount < READ_RETRIES && error instanceof RequestError && canPassSoon(error.failure),
             },
             // A write fails at once offline and is never repeated on its own: the reader decides (Try again).
             mutations: { networkMode: 'always', retry: false },
