@@ -58,8 +58,8 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 │       │   ├── health/       #   GET /api/health (routes → controller)
 │       │   ├── feeds/        #   every download (feeds.fetch.ts: per-host limit), ingestion (feeds.ingest.ts, redirects in feeds.merge.ts), health rule (feeds.health.ts), background refresh (feeds.refresh.ts, feeds.backoff.ts; feeds.blurbs.ts reads articles' pages) + "feeds", "starter_feeds" tables
 │       │   ├── items/        #   /api/items (routes → controller → validation + cursor → service, read-state writes; read rule and counts in items.queries.ts) + "items", "item_read_states" tables
-│       │   ├── categories/   #   /api/categories (routes → controller → validation → service; ownership checks in categories.queries.ts) + "categories" table
-│       │   ├── subscriptions/#   /api/subscriptions (routes → controller → validation → service; batch move, remove and restore in subscriptions.batch.ts; following catalogue feeds in subscriptions.catalogue.ts; follow check in subscriptions.queries.ts) + "subscriptions" table
+│       │   ├── categories/   #   /api/categories (routes → controller → validation → service; deleting several and Undo in categories.batch.ts; ownership checks in categories.queries.ts) + "categories" table
+│       │   ├── subscriptions/#   /api/subscriptions (routes → controller → validation → service; batch move, remove and restore in subscriptions.batch.ts; following catalogue feeds in subscriptions.catalogue.ts; finding a site's feed in subscriptions.discover.ts; follow check in subscriptions.queries.ts) + "subscriptions" table
 │       │   ├── guest/        #   /api/guest (routes → controller → validation → service): the guest catalogue's feeds, articles, counts and Discover answer, no sign-in; the catalogue sync behind `seed:guest` (guest.catalogue.ts)
 │       │   ├── images/       #   /api/images (routes → controller → validation → service): article pictures and feed icons through our own server; the icon pass (images.icons.ts) and picture sizes (images.sizes.ts) + "feed_icons", "image_thumbnails", "image_sizes" tables
 │       │   ├── pins/         #   /api/pins (routes → controller → service; the pin lock in pins.queries.ts); no table: a pin_position column on "categories" and "subscriptions"
@@ -67,7 +67,7 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 │       │   ├── devices/      #   /api/devices (routes → controller → validation → service; a browser's name in devices.name.ts); no table: reads and deletes "sessions"
 │       │   └── bookmarks/    #   "bookmarks" table
 │       ├── db/               # createDatabase() (index.ts), the database clock (time.ts) + schema registry (schema.ts re-exports every module's tables)
-│       ├── lib/              # framework-free helpers used across modules: feed/ (fetch, decode, raw-xml scans, normalize, sanitize), images/, email, logger, slugs and short ids, validation (parseInput, requireId)
+│       ├── lib/              # framework-free helpers used across modules: feed/ (fetch, decode, raw-xml scans, normalize, sanitize, text), images/, email, logger, slugs and short ids, validation (parseInput, requireId)
 │       ├── types/            # backend-only types shared across modules, e.g. api-request.ts (ApiRequest); API types go in packages/shared
 │       └── scripts/          # one-off scripts run with `bun src/scripts/<name>.ts` (e.g. seeding)
 ├── docs/                     # how it works and why (start at the README), and reports/ on feed quality; the challenge's spec, guidance and brief stay local (git-ignored)
