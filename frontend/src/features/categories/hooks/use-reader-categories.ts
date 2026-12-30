@@ -19,10 +19,12 @@ import {
     type UpdateCategoryRequest,
 } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { UNDO_WINDOW_MS, type NewToast } from '@/components/feedback/toast-queue';
 import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
 import type { RequestFailure } from '@/lib/api/browser';
 import { inTurn } from '@/lib/in-turn';
+import { createLastSaved } from '@/lib/last-saved';
 import { joinNames, MAX_NAMED } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_KEY, CATEGORIES_ONLY } from '@/lib/query/keys';
@@ -89,6 +91,8 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
     const state = data ?? (errorUpdatedAt > 0 ? LOAD_FAILED : LOADING);
     const write = useListWrite(CATEGORIES_ONLY);
     const writeOrder = useListWrite(CATEGORIES_ONLY, 'order');
+    const [savedNames] = useState(() => createLastSaved<string>());
+    const [savedColors] = useState(() => createLastSaved<CategoryColor | null>());
 
     // A change shows at once, in every view of the list.
     function dispatch(action: ReaderCategoriesAction) {
@@ -173,6 +177,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
         // Shows the new name at once (call checkName first). Resolves to why the server refused it, with the old name back by
         // then, or nothing when it was saved.
         async function rename(category: ReaderCategory, name: string): Promise<FormProblem | undefined> {
+            savedNames.begin(category.id, category.name);
             dispatch({ type: 'renamed', id: category.id, name });
 
             // One rename of a category at a time: the answers then come back in the order the server saved them, so the
@@ -182,7 +187,9 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
             );
 
             if (failure) {
-                dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: category.name });
+                const savedName = savedNames.refused(category.id);
+
+                dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: savedName });
 
                 // The session ended: the reader is on their way to sign in, so there is nothing to reopen.
                 if (failure.status === 401)
@@ -195,24 +202,30 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
 
                 // A newer rename has taken this one's place: it is the one the reader is waiting on, so this refusal is moot.
                 const showing = client.getQueryData(categoriesQuery.queryKey)?.categories.find((entry) => entry.id === category.id);
-                const isBack = showing?.name === category.name;
+                const isBack = showing?.name === savedName;
 
                 return isBack ? formProblem(failure) : undefined;
             }
 
+            savedNames.saved(category.id, data.category.name);
             dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: data.category.name, slug: data.category.slug });
 
             return undefined;
         }
 
-        // The response isn't applied: the color is already showing, and an older answer must not undo a newer pick.
+        // The response isn't applied: the color is already showing. In its turn, as a rename, so the last one picked is the one saved.
         const recolor = async (category: ReaderCategory, color: CategoryColor | null) => {
+            savedColors.begin(category.id, category.color);
             dispatch({ type: 'recolored', id: category.id, color });
 
-            const { failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { color } satisfies UpdateCategoryRequest);
+            const { failure } = await inTurn(`category:${category.id}`, () =>
+                send<CategoryResponse>('PATCH', `/${category.id}`, { color } satisfies UpdateCategoryRequest),
+            );
 
             if (!failure)
-                return;
+                return savedColors.saved(category.id, color);
+
+            const savedColor = savedColors.refused(category.id);
 
             // Deleted elsewhere: the refresh drops it, which says more than an error.
             if (failure.code === 'category_not_found') {
@@ -221,12 +234,12 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
                 return;
             }
 
-            dispatch({ type: 'recolorFailed', id: category.id, attempted: color, previous: category.color });
+            dispatch({ type: 'recolorFailed', id: category.id, attempted: color, previous: savedColor });
 
-            const kept = category.color ? `is still ${fieldOrNone(category.color).name}` : 'still has no color';
+            const kept = savedColor ? `is still ${fieldOrNone(savedColor).name}` : 'still has no color';
             const missed = color ? `, not ${fieldOrNone(color).name}` : '';
 
-            showFailure(category, 'Couldn’t change the color', failure, () => void recolor(category, color), { message: `${category.name} ${kept}${missed}.` });
+            showFailure(category, 'Couldn’t change the color', failure, () => void recolor({ ...category, color: savedColor }, color), { message: `${category.name} ${kept}${missed}.` });
         };
 
         // One order request at a time. A move made while one saves only shows; when that one answers, the order showing then

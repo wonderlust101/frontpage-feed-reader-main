@@ -269,6 +269,16 @@ describe('ArticleBody', () => {
 
     // A footnote whose note was cut off (a preview-only article) points nowhere: the click does nothing, and adds no
     // history entry, so Back still leads to the list.
+    // "50%" can't be decoded: it is looked up as it is written.
+    test('an in-page link with a stray percent sign still jumps', () => {
+        const { container } = render(<ArticleBody html='<p><a href="#50%">Half</a></p><p id="50%">The half</p>' />);
+        const target = container.querySelector<HTMLElement>('[id="50%"]')!;
+
+        target.scrollIntoView = mock(() => {});
+        expect(fireEvent.click(screen.getByRole('link', { name: 'Half' }))).toBe(false);
+        expect(document.activeElement === target).toBe(true);
+    });
+
     test('an in-page link whose target is missing does nothing', () => {
         const replaced = spyOn(history, 'replaceState');
 

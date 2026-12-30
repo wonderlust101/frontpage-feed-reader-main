@@ -178,7 +178,8 @@ function Manager() {
 
     // Feeds filed into the category the note is for end it, as Clear does.
     async function moveFeeds(moving: Subscription[], categoryId: string | null) {
-        if (await subscriptions.move(moving, categoryId) && categoryId === query.into)
+        // The reader may have left the page while it saved.
+        if (await subscriptions.move(moving, categoryId) && categoryId === query.into && window.location.pathname === SUBSCRIPTIONS_PAGE)
             setQuery(query);
     }
 

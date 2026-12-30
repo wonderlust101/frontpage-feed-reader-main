@@ -16,7 +16,7 @@ import { readMarks, saveReadMarks, useReadMarks } from '@/features/guest/hooks/u
 import { countsSinces, guestUnread, isNeighbourRead, isUnread, markAll, markItems, type MarkableItem, type ReadMarks } from '@/features/guest/read-marks';
 import { isFocusLostToToast, MARKED_GROUP, markedToast } from '@/features/items/marked-toast';
 import { unreadShifts } from '@/features/items/read-state';
-import { markCachedItems, markCachedScope } from '@/features/items/read-sync';
+import { firstPageAsOf, markCachedItems, markCachedScope } from '@/features/items/read-sync';
 import { inList } from '@/lib/home-name';
 import { CATEGORIES_KEY, ITEM_COUNTS_KEY, ITEM_KEY, ITEMS_KEY, PREFERENCES_KEY, SUBSCRIPTIONS_KEY, type ScopeIds } from '@/lib/query/keys';
 import { doneWords } from '../_lib/layout-words';
@@ -24,6 +24,8 @@ import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { readLayoutSources } from '../_lib/resolve-layout';
 import type { LayoutActions, ReadActions } from '../_lib/shared-library';
 import type { UnreadCount } from '../_lib/unread-count';
+
+const HOUR_MS = 3_600_000;
 
 export function useGuestLibrary(): { readActions: ReadActions; layoutActions: LayoutActions; unreadCount: UnreadCount } {
     const client = useQueryClient();
@@ -64,7 +66,7 @@ export function useGuestLibrary(): { readActions: ReadActions; layoutActions: La
     // A cut-off for the scope, saved at once; Undo puts the marks back as they were.
     const markAllRead = async (scope: ScopeIds, name: string, refocus?: () => void): Promise<boolean> => {
         const feeds = client.getQueryData<GuestFeedListResponse>(GUEST_FEEDS_KEY)?.feeds ?? [];
-        const { state, undo } = markAll(readMarks(), scope, new Date(), feeds, cachedItems(client));
+        const { state, undo } = markAll(readMarks(), scope, cutoffFor(client, scope), feeds, cachedItems(client));
         const inScope = feeds.filter((feed) => scope.kind === 'all' || (scope.kind === 'feed' ? feed.id === scope.id : feed.categoryId === scope.id));
 
         saveReadMarks(state);
@@ -180,6 +182,15 @@ function overlayReadMarks(client: QueryClient, marks: ReadMarks) {
 
     markCachedItems(client, read, true);
     markCachedItems(client, unread, false);
+}
+
+// Up to when Mark as Read marks: now, unless the device's clock and the time the server read the list are over an hour apart.
+// The clock is wrong then, or the list is old: either way, what came after it hasn't been shown.
+function cutoffFor(client: QueryClient, scope: ScopeIds): Date {
+    const now = new Date();
+    const readAt = new Date(firstPageAsOf(client, scope) ?? now);
+
+    return Math.abs(now.getTime() - readAt.getTime()) > HOUR_MS ? readAt : now;
 }
 
 // Every cached row and article (not their neighbours, which carry no first-seen time).

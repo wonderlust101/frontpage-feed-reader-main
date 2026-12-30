@@ -3,8 +3,8 @@
 // Read and unread: one or more articles, or everything in a list (with Undo). Every change shows at once in every
 // cached list and article and in the counts, then the server's answer settles the counts; a failure puts it back.
 
-import { MAX_READ_BATCH, type FeedItemCount, type ItemListResponse, type ItemSummary, type MarkAllReadRequest, type MarkAllReadResponse, type MarkItemsReadResponse, type ReadUndo, type UndoMarkAllReadResponse } from '@frontpage/shared';
-import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { MAX_READ_BATCH, type FeedItemCount, type ItemSummary, type MarkAllReadRequest, type MarkAllReadResponse, type MarkItemsReadResponse, type ReadUndo, type UndoMarkAllReadResponse } from '@frontpage/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import type { Method, RequestFailure, RequestResult } from '@/lib/api/browser';
@@ -13,10 +13,10 @@ import { inList } from '@/lib/home-name';
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_ONLY, ITEMS_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/hooks/use-list-write';
-import { itemsKey, type ScopeIds } from '../items-query';
+import type { ScopeIds } from '../items-query';
 import { isFocusLostToToast, MARKED_GROUP, markedToast, whatWasMarked } from '../marked-toast';
 import { unreadShifts, type UnreadShift } from '../read-state';
-import { markCachedItems, markCachedLooks, markCachedScope, type ReadChange } from '../read-sync';
+import { firstPageAsOf, markCachedItems, markCachedLooks, markCachedScope, type ReadChange } from '../read-sync';
 
 interface ReadStateOptions {
     // The counts moved: by a guess at once, then by the server's count of each feed it changed.
@@ -32,6 +32,8 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
     const write = useListWrite(CATEGORIES_ONLY);
     // The writes so far, chained: each waits for the one before, so two quick presses on one article end on the last.
     const queue = useRef<Promise<unknown>>(Promise.resolve());
+    // The feeds of each mark still on its way.
+    const marking = useRef(new Set<Set<string>>());
 
     function send<T>(method: Method, path: string, body: unknown): Promise<RequestResult<T>> {
         const next = queue.current.then(() => write<T>(method, path, body));
@@ -39,6 +41,11 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         queue.current = next.catch(() => undefined);
 
         return next;
+    }
+
+    // The server's counts, but not of a feed with a later mark on its way: they are from before it.
+    function settleCounts(feeds: FeedItemCount[]) {
+        onUnreadCounted(feeds.filter((feed) => ![...marking.current].some((later) => later.has(feed.feedId))));
     }
 
     // Puts the articles back as they were, with their counts.
@@ -54,6 +61,10 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         if (changing.length === 0)
             return true;
 
+        const feeds = new Set(changing.map((item) => item.feed.id));
+
+        marking.current.add(feeds);
+
         markCachedItems(client, changing.map((item) => item.id), isRead);
         onUnreadShifted(unreadShifts(changing, isRead));
 
@@ -65,6 +76,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
             const { data, failure } = await send<MarkItemsReadResponse>('PUT', '/api/items/read', { itemIds: batch.map((item) => item.id), isRead });
 
             if (failure) {
+                marking.current.delete(feeds);
                 putBack(changing.slice(start), isRead);
                 showFailure(`Couldn’t mark as ${isRead ? 'read' : 'unread'}`, namesOf(changing), failure, () => void setRead(items, isRead));
 
@@ -74,6 +86,8 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
             data.updated.forEach((id) => updated.add(id));
             data.counts.feeds.forEach((feed) => counts.set(feed.feedId, feed));
         }
+
+        marking.current.delete(feeds);
 
         // An article pruned or unfollowed meanwhile is skipped, not refused: it goes back, and the lists are read again.
         const skipped = changing.filter((item) => !updated.has(item.id));
@@ -85,7 +99,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
 
         // Writes run in order, so the last one saved sets what shows, even over an earlier one put back on failure.
         markCachedItems(client, updated, isRead);
-        onUnreadCounted([...counts.values()]);
+        settleCounts([...counts.values()]);
         onSaved?.({ kind: 'marked', itemIds: [...updated], isRead, feeds: [...counts.values()] });
 
         return true;
@@ -110,7 +124,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
             return;
         }
 
-        onUnreadCounted(data.counts.feeds);
+        settleCounts(data.counts.feeds);
         onSaved?.({ kind: 'reload' });
     };
 
@@ -118,7 +132,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
     // true once saved. `refocus`: where focus goes after Undo, which takes the toast away from under it. `marking`: how many
     // the button said (null: it didn't know).
     const markAllRead = async (scope: ScopeIds, name: string, refocus?: () => void, marking?: number | null): Promise<boolean> => {
-        const asOf = firstPageAsOf(scope);
+        const asOf = firstPageAsOf(client, scope);
         const body = { ...scopeRequest(scope), ...(asOf && { asOf }) } satisfies MarkAllReadRequest;
 
         markCachedScope(client, scope, asOf);
@@ -133,7 +147,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
             return false;
         }
 
-        onUnreadCounted(data.counts.feeds);
+        settleCounts(data.counts.feeds);
         markCachedLooks(client, scope, data.asOf);
         onSaved?.({ kind: 'scope', scope, feeds: data.counts.feeds, asOf: data.asOf });
 
@@ -144,16 +158,6 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
 
         return true;
     };
-
-    // The list on screen, if this one is: the other side of its Unread filter may still be cached, read at another time.
-    function firstPageAsOf(scope: ScopeIds): string | undefined {
-        const cache = client.getQueryCache();
-        const key = { queryKey: itemsKey(scope) };
-        const asOfs = [...cache.findAll({ ...key, type: 'active' }), ...cache.findAll(key)]
-            .map((query) => (query.state.data as InfiniteData<ItemListResponse> | undefined)?.pages[0]?.asOf);
-
-        return asOfs.find((asOf) => asOf !== undefined);
-    }
 
     function showFailure(lead: string, name: string, failure: RequestFailure, retry: () => void) {
         toasts.fail(failure, { lead, name, reason: failureMessage(failure, {}), retry });

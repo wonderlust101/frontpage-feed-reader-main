@@ -4,9 +4,25 @@
 // How long to keep looking: a slow phone (or a busy CI runner) can take well over a second to render the new page.
 const HEADING_WAIT_MS = 5_000;
 
+// How many frames a pressed button may still be there after its answer: a slow device draws the page without it later.
+const GOING_FRAMES = 10;
+
 // After something the reader pressed has gone (a Try Again that worked): the title, unless focus is somewhere already.
 export function focusHeadingIfLost() {
-    requestAnimationFrame(() => focusPageHeading({ href: window.location.pathname, onlyIfLost: true }));
+    lookFor(GOING_FRAMES);
+}
+
+function lookFor(frames: number) {
+    requestAnimationFrame(() => {
+        if (isFocusLost())
+            focusPageHeading({ href: window.location.pathname, onlyIfLost: true });
+        else if (frames > 0)
+            lookFor(frames - 1);
+    });
+}
+
+function isFocusLost(): boolean {
+    return document.activeElement === null || document.activeElement === document.body;
 }
 
 interface PageToFocus {
@@ -20,7 +36,7 @@ interface PageToFocus {
 }
 
 export function focusPageHeading(page: PageToFocus, until = performance.now() + HEADING_WAIT_MS) {
-    if (page.onlyIfLost && document.activeElement !== null && document.activeElement !== document.body)
+    if (page.onlyIfLost && !isFocusLost())
         return;
 
     const heading = window.location.pathname === page.href.split(/[?#]/)[0]

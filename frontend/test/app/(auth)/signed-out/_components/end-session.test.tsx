@@ -78,6 +78,31 @@ describe('EndSession', () => {
         expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
     });
 
+    // No answer isn't "nobody": the session may well be alive.
+    test('a session that can’t be checked is kept: next loads, and nobody is signed out', async () => {
+        authSession.answer = { data: null, error: { status: 429 } };
+
+        const signOut = spyOn(authClient, 'signOut');
+
+        visit('/category/design');
+
+        await waitFor(() => expect(fullLoads).toEqual(['/category/design']));
+        expect(signOut).not.toHaveBeenCalled();
+        expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
+        signOut.mockRestore();
+    });
+
+    test('neither question waits longer than any other request', async () => {
+        const signOut = spyOn(authClient, 'signOut');
+
+        visit('/category/design');
+
+        await waitFor(() => expect(fullLoads).toHaveLength(1));
+        expect(authSession.limit).toBeInstanceOf(AbortSignal);
+        expect(signOut.mock.calls[0]?.[0]).toHaveProperty('fetchOptions.signal');
+        signOut.mockRestore();
+    });
+
     test.each([
         ['without a session cookie', false],
         ['on a second visit within seconds', true],

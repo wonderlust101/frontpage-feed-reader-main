@@ -62,15 +62,42 @@ export function holdEndingSession(client: QueryClient): () => void {
     };
 }
 
-// Asks for a list again (the article lists bring the cached articles along). During a write it is only marked stale,
-// and the next return to the tab reads it.
+// Asks for a list again (the article lists bring the cached articles along). During a write it is only marked stale, and the
+// next return to the tab reads it; the article lists, which a return leaves alone, are read once the writes have ended.
 export async function reloadList(client: QueryClient, key: ListKey): Promise<void> {
-    const refetchType = isHeldBack(client, key) ? 'none' : 'active';
+    const isWaiting = isHeldBack(client, key);
+    const refetchType = isWaiting ? 'none' : 'active';
+
+    if (isWaiting && key === ITEMS_KEY)
+        readOnceQuiet(client);
 
     await Promise.all([
         client.invalidateQueries({ queryKey: key, refetchType }),
         key === ITEMS_KEY && client.invalidateQueries({ queryKey: ITEM_KEY, refetchType }),
     ]);
+}
+
+const waitingToRead = new WeakSet<QueryClient>();
+
+function readOnceQuiet(client: QueryClient) {
+    if (waitingToRead.has(client))
+        return;
+
+    waitingToRead.add(client);
+
+    const stop = client.getMutationCache().subscribe(() => {
+        // A moment later: a write waiting for this one's turn begins right after it.
+        setTimeout(() => {
+            if (!waitingToRead.has(client) || isHeldBack(client, ITEMS_KEY))
+                return;
+
+            waitingToRead.delete(client);
+            stop();
+
+            for (const queryKey of [ITEMS_KEY, ITEM_KEY])
+                void client.refetchQueries({ queryKey, type: 'active', predicate: (query) => query.state.isInvalidated });
+        });
+    });
 }
 
 // A write of the preferences alone changes nothing in another list: a tip closed by following a feed is saved as the feed's

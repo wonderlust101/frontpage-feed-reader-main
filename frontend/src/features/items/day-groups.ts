@@ -168,7 +168,8 @@ export function agoOf(iso: string, now: Date, options: DayOptions): string {
     if (group?.kind === 'today')
         return rowTime(iso, 'today', now, options).label;
 
-    const days = Math.max(1, Math.round((now.getTime() - Date.parse(iso)) / DAY_MS));
+    // Days on the calendar, as the lists' folders count them.
+    const days = Math.max(1, dayOf(now, options.timeZone) - dayOf(new Date(iso), options.timeZone));
     const [value, unit]: [number, Intl.RelativeTimeFormatUnit] =
         days < 7 ? [days, 'day'] : days < 30 ? [Math.round(days / 7), 'week'] : days < 365 ? [Math.round(days / 30), 'month'] : [Math.round(days / 365), 'year'];
 

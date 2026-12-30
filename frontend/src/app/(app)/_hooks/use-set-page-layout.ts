@@ -84,14 +84,21 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
         client.setQueryData(preferencesQuery.queryKey, (known) => known && { preferences: { ...known.preferences, layout: 'list' as const, isLayoutPicked: false } });
     }
 
-    // A page gone elsewhere takes no layout, so the lists are read again (a 404 isn't retryable, so fail offers no Try again).
-    function showFailure(scope: ScopeIds, failure: RequestFailure, retry: () => void, refocus?: () => void) {
-        const gone = failure.code && GONE[failure.code];
+    // The words for a page that is gone, if one of the failures says so: the lists that still show it are read again.
+    function reloadIfGone(failures: RequestFailure[]): string | undefined {
+        const gone = failures.flatMap(({ code }) => (code && GONE[code]) ?? [])[0];
 
         if (gone) {
             void categories.reload();
             void subscriptions.reload();
         }
+
+        return gone;
+    }
+
+    // A page gone elsewhere takes no layout (a 404 isn't retryable, so fail offers no Try again).
+    function showFailure(scope: ScopeIds, failure: RequestFailure, retry: () => void, refocus?: () => void) {
+        const gone = reloadIfGone([failure]);
 
         toasts.fail(failure, {
             lead: 'Layout not saved',
@@ -210,7 +217,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
             toasts.fail(failure, {
                 lead: 'Layout not saved',
                 message: `${failed.length === 1 ? '1 page is' : `${failed.length} pages are`} back on ${failed.length === 1 ? 'its' : 'their'} layout.`,
-                reason: failureMessage(failure, {}),
+                reason: reloadIfGone(failures) ?? failureMessage(failure, {}),
                 retry: () => void setPageLayouts(failed, layout, said),
             });
     };
