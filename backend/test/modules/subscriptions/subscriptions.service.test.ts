@@ -316,6 +316,15 @@ describe("a page that links no feed: its site's usual feed addresses are tried",
         expect([site.hits['/feed'], site.hits['/rss'], site.hits['/atom.xml']]).toEqual([1, 1, undefined]);
     });
 
+    test('a guessed address has its own time limit; the address the reader typed has the usual one', async () => {
+        const ingest = spyOn(feedsIngest, 'ingestFeed');
+
+        site.serve('/feed', rss('Timed'));
+        await subscribe(testDb.db, await newUser(testDb.db), { url: `${site.url}/html` }, T1);
+
+        expect(ingest.mock.calls.map(([, url, options]) => [url, options?.timeoutMs])).toEqual([[`${site.url}/html`, undefined], [`${site.url}/feed`, expect.any(Number)]]);
+    });
+
     test('the feed at /feed is one the reader follows → 409 already_subscribed, and the search stops', async () => {
         const reader = await newUser(testDb.db);
 

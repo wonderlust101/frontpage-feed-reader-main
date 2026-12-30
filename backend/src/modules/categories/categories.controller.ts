@@ -9,7 +9,8 @@ import type { Database } from '../../db';
 import { parseInput } from '../../lib/validation';
 import { currentUser } from '../../middleware/require-auth';
 import type { ApiHandler } from '../../types/api-request';
-import { createCategory, deleteCategories, getCategory, listCategories, reorderCategories, restoreCategories, updateCategory } from './categories.service';
+import { deleteCategories, restoreCategories } from './categories.batch';
+import { createCategory, getCategory, listCategories, reorderCategories, updateCategory } from './categories.service';
 import { parseCategoryId, parseCategoryRef } from './categories.validation';
 
 /**

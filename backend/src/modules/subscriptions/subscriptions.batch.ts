@@ -19,7 +19,7 @@ import { lockOwnCategory } from '../categories/categories.queries';
 import { feeds } from '../feeds/feeds.schema';
 import { itemReadStates, items } from '../items/items.schema';
 import { restoredPinPositions } from '../pins/pins.queries';
-import { subscriptionNotFoundError, takenSlugs } from './subscriptions.queries';
+import { subscriptionNotFoundError, takenSubscriptionSlugs } from './subscriptions.queries';
 import { isFreeSlug, pickFreeSlug } from '../../lib/slug';
 import { findSubscriptions, subscriptionLimitError } from './subscriptions.service';
 import { subscriptions } from './subscriptions.schema';
@@ -235,7 +235,7 @@ async function insertSubscriptions(
         return [];
 
     // Each takes its old slug if still free, else the next free one its title gives; taken as they're handed out.
-    const taken = await takenSlugs(tx, userId);
+    const taken = await takenSubscriptionSlugs(tx, userId);
     const rows = entries.map((entry) => {
         const slug = isFreeSlug(entry.slug, taken) ? entry.slug : pickFreeSlug(slugify(entry.customTitle ?? feedTitles.get(entry.feedId) ?? '', 'feed'), taken);
 

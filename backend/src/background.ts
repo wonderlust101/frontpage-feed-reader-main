@@ -16,9 +16,9 @@ export interface BackgroundJobs {
 const MINUTE_MS = 60 * 1000;
 
 /**
- * Starts the background work: a burst now, then the next one `tickMs` after each burst ends, so
- * two bursts never overlap. Each burst refreshes every followed or starter feed due before the next burst, 5 at a
- * time, then looks for the icons of those feeds not checked in 7 days, then reads the pages of articles that came without a summary.
+ * Starts the background work: a burst now, then the next one `tickMs` after each burst ends, so two bursts never
+ * overlap. Each burst refreshes every followed or starter feed due before the next one, then looks for the icons not
+ * checked in 7 days, then reads the pages of articles that came without a summary.
  *
  * @remarks Between bursts nothing touches the database, so Neon can scale to zero.
  * @param db - Database to refresh.
@@ -30,7 +30,7 @@ export function startBackgroundJobs(db: Database, { tickMs = env.FEED_REFRESH_TI
     let timer: ReturnType<typeof setTimeout> | undefined;
     let burst = runBurst();
 
-    /** Runs one burst, then schedules the next unless the scheduler is stopping. */
+    /** Runs one burst, then schedules the next unless it is stopping. */
     async function runBurst() {
         const startedAt = Date.now();
         const summary = await refreshDueFeeds(db, { dueWithinMs: tickMs, isStopping: () => stopping });

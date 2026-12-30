@@ -11,7 +11,7 @@ import { pickFreeSlug } from '../../lib/slug';
 import { takeLibraryLock } from '../categories/categories.queries';
 import { CATEGORY_UNIQUE_INDEXES, ensureCategories } from '../categories/categories.service';
 import { feeds, starterFeeds } from '../feeds/feeds.schema';
-import { takenSlugs } from './subscriptions.queries';
+import { takenSubscriptionSlugs } from './subscriptions.queries';
 import { findSubscriptions, markNewestUnread, NEW_FEED_UNREAD, SLUG_UNIQUE_INDEX, subscriptionLimitError } from './subscriptions.service';
 import { subscriptions } from './subscriptions.schema';
 
@@ -93,7 +93,7 @@ async function followMissing(tx: Transaction, userId: string, feedIds: string[])
     if (liveFeeds.length !== missing.length)
         throw feedNotFoundError();
 
-    const taken = await takenSlugs(tx, userId);
+    const taken = await takenSubscriptionSlugs(tx, userId);
     const rows = liveFeeds.map((feed) => {
         const { topic, title } = entryOf.get(feed.id)!;
         const slug = pickFreeSlug(slugify(title, 'feed'), taken);

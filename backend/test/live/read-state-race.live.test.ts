@@ -13,7 +13,8 @@ import { categories, feeds, items, starterFeeds, subscriptions, users } from '..
 import { ConflictError } from '../../src/errors';
 import { hasCode } from '../../src/lib/error-code';
 import { takeLibraryLock } from '../../src/modules/categories/categories.queries';
-import { createCategory, deleteCategories, reorderCategories, restoreCategories } from '../../src/modules/categories/categories.service';
+import { deleteCategories, restoreCategories } from '../../src/modules/categories/categories.batch';
+import { createCategory, reorderCategories } from '../../src/modules/categories/categories.service';
 import { applyPermanentRedirect } from '../../src/modules/feeds/feeds.merge';
 import { setItemsRead } from '../../src/modules/items/items.read-state';
 import { getItem } from '../../src/modules/items/items.service';
