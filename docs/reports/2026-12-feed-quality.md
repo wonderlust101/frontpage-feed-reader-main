@@ -67,7 +67,7 @@ The first review also showed where the effort should go. About two thirds of fee
 - Its quality depended on each site's layout.
 - It showed content the publisher had chosen not to put in the feed.
 
-The owner looked at the result and decided against it. The useful part survived as a plain "open original" button.
+I looked at the result and decided against it. The useful part survived as a plain "open original" button.
 
 ### 3. Rule-based methods, one per commit
 
@@ -403,14 +403,3 @@ Round 4's review found 26% of the sampled articles not clutter-free: 74 with clu
 - **Feeds that send the full article twice,** once as the summary and once as the content. The corpus showed this to be rare.
 
 Most of what's left in whole articles needs a rule for one site at a time, and the project deliberately stops there.
-
-## Resume bullets
-
-- Raised feed-summary quality from 83% to 96% and more than tripled clean article rendering in an RSS reader, using rule-based text cleaning with no AI. Measured on 2,500+ summaries from 109 live feeds.
-- Designed article cleanup that runs when an article is read, with per-feed repeated-block fingerprinting, so any rule can be rolled back instantly without migrating data.
-- Found and fixed quadratic-time paths that let one hostile feed stall the API: HTML parsing (36 s → 14 ms) and, caught by an independent security review before release, editor's-note skipping (14 s → 109 ms).
-- Built a feed-quality evaluation harness (rubric, real-world fixtures, parallel graders) that turned "looks cleaner" into tracked metrics, and used it to drop a feature that didn't earn its cost.
-- Built a regression gate for text cleanup: a frozen corpus of 2,516 real articles, deterministic renders, item-by-item diffs and blind A/B grading with second-grader confirmation. It caught a rule that deleted FAQ questions before it shipped, and dropped five planned methods that had no measurable benefit. A third round shipped 154 changed articles with none confirmed worse, and a check against the live reading path caught and dropped a fix the gate had passed.
-- Ran the regression gate on two captures of 2,500 real items each: round 4 shipped 628 changed items with none graded worse. The gate sent two rules back for a fix, and rejected two more: one improved 173 articles but silently removed pictures from 13, and one would have stripped photographers' credits from pictures readers see.
-- Settled "whole articles or previews?" with data: graded 327 articles both ways and found whole articles pulled from each page only 34% clutter-free, against 88% for the feed's own previews. Showing what each feed sends, previews and whole articles, reads clutter-free 74% of the time against 41% for whole articles everywhere, though whole stories drop from 82% of items to 32%.
-- Defined success as clutter-free reading, not more whole articles, and built general rules toward it: dropping the lines feeds add to every item took clutter-free reading from 69% to 74%, and judging each feed by what it actually sends raised correct whole-or-preview labels from 90% to 94%.

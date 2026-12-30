@@ -1,4 +1,4 @@
-// The welcome's tile photos, one for each category (public/welcome; credits in the README). `position` keeps what a photo is about in
+// The welcome's tile photos, one for each category (public/welcome; credits in docs/photo-credits.md). `position` keeps what a photo is about in
 // sight when a tile cuts its sides off.
 
 import { MOODS } from '@frontpage/shared/catalogue';

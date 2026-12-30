@@ -1,4 +1,4 @@
-// The category list's keyboard, as the README's "The sidebar" lists it: Shift+F10 or the Menu key opens a row's menu,
+// The category list's keyboard, as docs/interface.md, "The sidebar", lists it: Shift+F10 or the Menu key opens a row's menu,
 // Alt+↑/↓ moves a pin or category, ↑/↓/Home/End and type-ahead go between rows, and → / ← open and close categories.
 
 import { useRef, type KeyboardEvent, type RefObject } from 'react';
