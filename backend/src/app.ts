@@ -14,6 +14,7 @@ import { preferencesRouter } from './modules/preferences/preferences.routes';
 import { healthRouter } from './modules/health/health.routes';
 import { imagesRouter } from './modules/images/images.routes';
 import { devicesRouter } from './modules/devices/devices.routes';
+import { emailUndoRouter } from './modules/email-undo/email-undo.routes';
 import { itemsRouter } from './modules/items/items.routes';
 import { guestRouter } from './modules/guest/guest.routes';
 import { pinsRouter } from './modules/pins/pins.routes';
@@ -79,6 +80,7 @@ export function createApp({ db, auth }: AppDeps): Express {
     app.use('/api/preferences', preferencesRouter(db, requireAuth));
     app.use('/api/pins', pinsRouter(db, requireAuth));
     app.use('/api/devices', devicesRouter(db, requireAuth));
+    app.use('/api/email-undo', emailUndoRouter(db));
     app.use('/api/images', imagesRouter(db));
 
     app.use(notFoundHandler);

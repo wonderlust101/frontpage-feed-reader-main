@@ -1,7 +1,7 @@
 'use client';
 
-// After the email is confirmed in a browser that didn't sign up: whoever did may be somebody else, so the server ended
-// their session and their password with it.
+// For an account whose password the server took away with every session: its email was confirmed in a browser that didn't
+// sign up, or its owner took it back from somebody else (`heading` then says so).
 
 import type { Route } from 'next';
 import { useEffect, useState } from 'react';
@@ -10,7 +10,7 @@ import { loadPage } from '@/lib/full-page-load';
 import { authClient } from '../auth-client';
 import { authRequest, type AuthFailure } from '../auth-request';
 import { rememberSignInEmail } from '../email-storage';
-import { CHOOSE_PASSWORD_HEADING } from '../headings';
+import { CHOOSE_PASSWORD_HEADING, type Heading } from '../headings';
 import { useAuthDescriptionId, useAuthHeading } from '../hooks/use-auth-step';
 import { NEW_PASSWORD_FIELD_ID, NewPasswordForm } from './new-password-form';
 
@@ -18,15 +18,17 @@ interface ChoosePasswordStepProps {
     email: string;
     token: string;
     doneHref: Route;
+    // A module constant, as useAuthHeading asks.
+    heading?: Heading;
 }
 
-export function ChoosePasswordStep({ email, token, doneHref }: ChoosePasswordStepProps) {
+export function ChoosePasswordStep({ email, token, doneHref, heading = CHOOSE_PASSWORD_HEADING }: ChoosePasswordStepProps) {
     const descriptionId = useAuthDescriptionId();
     const [leaving, setLeaving] = useState(false);
 
-    useAuthHeading(CHOOSE_PASSWORD_HEADING);
+    useAuthHeading(heading);
 
-    // The code box had the focus, and is gone.
+    // What had the focus is gone.
     useEffect(() => {
         document.getElementById(NEW_PASSWORD_FIELD_ID)?.focus();
     }, []);

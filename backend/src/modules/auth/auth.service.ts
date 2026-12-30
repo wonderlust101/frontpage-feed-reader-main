@@ -20,6 +20,7 @@ import { createAddressLimit } from './auth.address-limit';
 import { checkConfirmation, CONFIRM_EMAIL_PATH, endUnprovenAccess, isConfirmed, offerNewPassword } from './auth.confirmation';
 import { deleteReader } from './auth.deletion';
 import { cancelEmailCodes, cancelResetLinks, checkEmailChange, EMAIL_IN_USE } from './auth.email-change';
+import { createUndoToken, hasEmail, moveEmail } from './auth.email-undo';
 import { accountDeletedEmail, emailChangeCodeEmail, emailChangedEmail, passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from './auth.emails';
 import { accounts, sessions, users, verifications } from './auth.schema';
 
@@ -37,6 +38,8 @@ const DEV_RATE_LIMIT_DIVISOR = 10;
 // Per address, on top of the limits per visitor: 5 codes are 15 guesses an hour at an account.
 const CODES_PER_HOUR = 5;
 const RESET_LINKS_PER_HOUR = 5;
+// The routes that check a password and then start a session.
+const PASSWORD_PATHS = ['/sign-in/email', '/change-password'];
 // Better Auth's normal limit, for the two routes that change an email: the code plugin's 3 a minute per address would cut
 // in before ours, which count by reader (auth.routes.ts, and 3 wrong tries per code).
 const EMAIL_CHANGE_RATE_LIMIT: RateLimitRule = { window: 10, max: 100 };
@@ -81,6 +84,10 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
             resetPasswordTokenExpiresIn: RESET_TOKEN_MINUTES * 60,
             revokeSessionsOnPasswordReset: true,
             sendResetPassword: async ({ user, token }) => {
+                // Taken back by an older address since it was asked for: this inbox must not get a way in.
+                if (!(await hasEmail(database, user)))
+                    return;
+
                 // The answer to whoever asked stays the same, and the links already sent keep working.
                 if ((await secondsUntilNextLink(user.email)) > 0)
                     return;
@@ -139,10 +146,17 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                     // For a signed-in reader changing their own email: a write without a session cancels nothing. Before the
                     // switch: if this fails, the email stays, rather than leaving links that the old inbox can use.
                     before: async (changes, ctx) => {
-                        const reader = ctx?.context.session?.user;
+                        const signedIn = ctx?.context.session;
 
-                        if (changes.email && reader)
-                            await cancelResetLinks(database, reader.id);
+                        // Written here, in one step with what goes with it: the library's own write would come after.
+                        if (changes.email && signedIn && changes.email !== signedIn.user.email) {
+                            await moveEmail(database, { id: signedIn.session.id, user: signedIn.user }, changes.email);
+
+                            return false;
+                        }
+
+                        if (changes.email && signedIn)
+                            await cancelResetLinks(database, signedIn.user.id);
 
                         if (changes.email && changes.emailVerified && ctx?.path === CONFIRM_EMAIL_PATH)
                             await endUnprovenAccess(database, ctx, changes.email);
@@ -176,6 +190,7 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
             }),
             // After hooks run even when the route failed (the result is then an APIError).
             after: createAuthMiddleware(async (ctx) => {
+                await endPasswordlessSession(ctx);
                 await endReplacedSession(ctx);
 
                 if (ctx.path === CONFIRM_EMAIL_PATH)
@@ -189,17 +204,12 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                         throw new APIError('BAD_REQUEST', EMAIL_IN_USE);
 
                     if (!isAPIError(returned) && session) {
-                        // Again, for a link asked for between the first cancel and the switch: it would still set the password.
-                        // The email has changed by now, so a failure here must not say otherwise.
-                        try {
-                            await cancelResetLinks(database, session.user.id);
-                        } catch (err) {
-                            logger.error({ error: describeError(err) }, 'Reset links not cancelled');
-                        }
-
                         // The session was read before the change, so this is the old address, and whether it was verified.
-                        if (session.user.emailVerified)
-                            notify(() => emailChangedEmail(session.user, siteUrl, new Date()));
+                        if (session.user.emailVerified) {
+                            const undoUrl = await createUndoLink(database, session.user, siteUrl);
+
+                            notify(() => emailChangedEmail(session.user, siteUrl, new Date(), undoUrl));
+                        }
                     }
                 }
 
@@ -288,6 +298,25 @@ function checkUser<T extends UserFields>(fields: T): { data: T } {
 }
 
 /**
+ * Refuses a sign-in whose password stopped working while it was being checked: the account was taken back meanwhile
+ * (auth.email-undo.ts), and has none until its owner chooses one.
+ *
+ * @remarks After the route, not before it: the session is stored by now, so a take-back that starts later ends it.
+ * @param ctx - The request, after its route ran.
+ * @throws {APIError} INVALID_EMAIL_OR_PASSWORD (401), as for any wrong password.
+ */
+async function endPasswordlessSession(ctx: GenericEndpointContext): Promise<void> {
+    const session = PASSWORD_PATHS.includes(ctx.path) && ctx.context.newSession?.session;
+
+    if (!session || (await ctx.context.internalAdapter.findCredentialAccount(session.userId)))
+        return;
+
+    await ctx.context.internalAdapter.deleteSession(session.token);
+
+    throw new APIError('UNAUTHORIZED', { code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid email or password' });
+}
+
+/**
  * Ends the session a browser had when it was just given another one (signing in again, confirming the email): nothing can
  * use the old one any more, and it would be listed as a second device until it expired.
  *
@@ -305,6 +334,27 @@ async function endReplacedSession(ctx: GenericEndpointContext): Promise<void> {
         await ctx.context.internalAdapter.deleteSession(oldToken);
     } catch (err) {
         logger.error({ error: describeError(err) }, 'Old session not ended');
+    }
+}
+
+/**
+ * The link that gives the account back, for the email to its old address.
+ *
+ * @param database - Database to write.
+ * @param reader - The reader as they were before the change.
+ * @param siteUrl - The website.
+ * @returns The link, its token in the #fragment, which browsers never send to a server, so no log has it. Null when the account
+ * went back to an older address, or it couldn't be stored: the email has changed by now, and has other advice then.
+ */
+async function createUndoLink(database: Database, reader: { id: string; email: string }, siteUrl: string): Promise<string | null> {
+    try {
+        const token = await createUndoToken(database, reader);
+
+        return token && new URL(`/undo-email-change#token=${token}`, siteUrl).href;
+    } catch (err) {
+        logger.error({ error: describeError(err) }, 'Undo link not made');
+
+        return null;
     }
 }
 

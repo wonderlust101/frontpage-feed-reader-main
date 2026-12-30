@@ -19,7 +19,7 @@ import { authClient, sendVerificationCode } from '../auth-client';
 import { forgetPendingEmail, readLinkedEmail, readPendingEmail, rememberPendingEmail } from '../email-storage';
 import { authErrorMessage } from '../auth-errors';
 import { codeStepHeading, maybeCodeStepHeading, sendCodeHeading, VERIFY_EMAIL_HEADINGS } from '../headings';
-import { useAuthFrameLinks, useAuthHeading, type FrameLinks } from '../hooks/use-auth-step';
+import { NO_FRAME_LINKS, useAuthFrameLinks, useAuthHeading, type FrameLinks } from '../hooks/use-auth-step';
 import { useFormErrors } from '../hooks/use-form-errors';
 import { useSayInvalid } from '../hooks/use-say-invalid';
 import { emailSchema } from '../schemas';
@@ -48,9 +48,6 @@ const TO_WELCOME = wayOn(WELCOME_PAGE, 'Do This Later');
 
 const TO_ACCOUNT = wayOn(ACCOUNT_PAGE, 'Back to Account');
 
-// While choosing a password: without one the account opens nowhere else, so there is no way around it.
-const NO_LINKS: FrameLinks = { switchLink: null, guestLink: false };
-
 // A skeleton shows until storage and the session are read, so neither step flashes before the other.
 export function VerifyEmailForm() {
     const { data: session, isPending } = authClient.useSession();
@@ -72,7 +69,7 @@ export function VerifyEmailForm() {
     const wasSent = codeSentTo === linkedEmail || (signedIn && !session?.user.emailVerified);
     const codeHeading = useMemo(() => (wasSent ? codeStepHeading : maybeCodeStepHeading)(codeSentTo ?? ''), [wasSent, codeSentTo]);
 
-    useAuthFrameLinks(needsPassword ? NO_LINKS : signedIn ? links : null);
+    useAuthFrameLinks(needsPassword ? NO_FRAME_LINKS : signedIn ? links : null);
 
     // Next keeps a left page alive (hidden), so this visit's code is forgotten and the next visit goes by storage alone.
     useLayoutEffect(() => {

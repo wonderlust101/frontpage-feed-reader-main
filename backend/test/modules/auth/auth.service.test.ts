@@ -916,24 +916,6 @@ describe('changing the email', () => {
         await expect(auth.api.resetPassword({ body: { token, newPassword: NEW_PASSWORD } })).rejects.toMatchObject({ body: { code: 'INVALID_TOKEN' } });
     });
 
-    test('when that link can’t be cancelled, the change still answers success and the old address still hears', async () => {
-        const cookie = await signUpVerified('link-stays@example.com');
-        const newEmail = 'link-stays-new@example.com';
-        const otp = await askForCode(cookie, newEmail);
-        const logged = spyOn(logger, 'error');
-
-        try {
-            const answer = await whileCannotGo('reset-password:', () => withLinkStoredDuringSwitch(() => post('change-email', cookie, { newEmail, otp })));
-
-            expect(answer).toEqual({ status: 200, code: undefined });
-            expect(noticesTo('link-stays@example.com')).toBe(1);
-            expect(logged).toHaveBeenCalledWith({ error: expect.stringContaining('PostgresError') }, 'Reset links not cancelled');
-            expect(JSON.stringify(logged.mock.calls)).not.toContain('link-stays');
-        } finally {
-            logged.mockRestore();
-        }
-    });
-
     test('saving a name and confirming the email leave a reset link working', async () => {
         const cookie = await signUp('link-kept@example.com');
         const otp = codeFor('link-kept@example.com')!;

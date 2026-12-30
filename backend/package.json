@@ -11,7 +11,7 @@
         "test": "bun test",
         "test:watch": "bun test --watch",
         "test:live": "LIVE_FEEDS=1 bun test live/",
-        "test:race": "LIVE_FEEDS=1 bun test live/read-state-race",
+        "test:race": "LIVE_FEEDS=1 bun test race.live",
         "fixtures:feeds": "bun src/scripts/snapshot-feeds.ts",
         "fixtures:quality": "bun src/scripts/snapshot-feeds.ts --set quality",
         "corpus:capture": "bun src/scripts/capture-corpus.ts",

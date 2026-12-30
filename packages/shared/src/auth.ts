@@ -13,3 +13,10 @@ export const CODE_LENGTH = 6;
 export const CODE_LIFETIME_MINUTES = 10;
 
 export const RESET_TOKEN_MINUTES = 60;
+
+// How long the old address can take back an account that was moved to another email: a holiday without reading mail, and no
+// longer, as an inbox the reader gave up keeps this power meanwhile.
+export const EMAIL_UNDO_DAYS = 7;
+
+// How long an address the account left is remembered, to know which of two is the older one.
+export const OLD_EMAIL_DAYS = 30;

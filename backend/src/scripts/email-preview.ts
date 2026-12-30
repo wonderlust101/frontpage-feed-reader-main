@@ -31,7 +31,8 @@ const samples: Email[] = [
     passwordChangedEmail({ email: to, name: 'Maximiliana Featherstonehaugh', emailVerified: true }, site, new Date(), 'account'),
     accountDeletedEmail({ email: to, name: 'Ada', emailVerified: true }, site, new Date()),
     emailChangeCodeEmail(to, '402917', site),
-    emailChangedEmail({ email: to, name: 'Ada', emailVerified: true }, site, new Date()),
+    emailChangedEmail({ email: to, name: 'Ada', emailVerified: true }, site, new Date(), new URL('/undo-email-change#token=sample-token', site).href),
+    emailChangedEmail({ email: to, name: 'Ada', emailVerified: true }, site, new Date(), null),
 ];
 
 for (const email of samples) {

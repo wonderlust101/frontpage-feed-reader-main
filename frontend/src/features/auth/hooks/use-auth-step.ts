@@ -10,6 +10,9 @@ export interface SwitchLinkTarget { prompt?: string; label: string; href: Route;
 
 export interface FrameLinks { switchLink: SwitchLinkTarget | null; guestLink: boolean }
 
+// While choosing a password: without one the account opens nowhere else, so there is no way around it.
+export const NO_FRAME_LINKS: FrameLinks = { switchLink: null, guestLink: false };
+
 export const StepHeadingSetterContext = createContext<Dispatch<SetStateAction<Heading | null>> | null>(null);
 
 export const StepHeadingContext = createContext<Heading | null>(null);

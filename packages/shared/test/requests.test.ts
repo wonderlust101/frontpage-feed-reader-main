@@ -8,6 +8,7 @@ import {
     categoriesUndoBody,
     categoryIdsBody,
     createCategoryBody,
+    emailUndoBody,
     followCatalogueBody,
     markAllReadBody,
     markItemsReadBody,
@@ -646,5 +647,11 @@ describe('readUndoBody', () => {
         ],
     ])('refuses %s', (_case, body) => {
         expect(isRefused(readUndoBody, body)).toBe(true);
+    });
+});
+
+describe('emailUndoBody', () => {
+    test.each([[{ token: 'abc' }, false], [{}, true], [{ token: '' }, true], [{ token: 42 }, true], [{ token: 'x'.repeat(101) }, true], [{ token: 'abc', deletesNewAccount: 'yes' }, true]])('%j refused: %p', (body, refused) => {
+        expect(isRefused(emailUndoBody, body)).toBe(refused);
     });
 });

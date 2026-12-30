@@ -20,8 +20,8 @@ afterAll(async () => {
     await testDb.close();
 });
 
-// A reader with a session, a password, a category, a subscription, an unused code of each kind, codes for two new emails
-// and a reset link.
+// A reader with a session, a password, a category, a subscription, an unused code of each kind, codes for two new emails,
+// a reset link and one to take the account back.
 async function addReader(name: string) {
     const { db } = testDb;
     const reader = { id: name, email: `${name}@example.com` };
@@ -38,6 +38,7 @@ async function addReader(name: string) {
         ...CODE_KINDS.map((kind) => ({ id: `${kind}-${name}`, identifier: `${kind}-otp-${reader.email}`, value: '123456:0', expiresAt: EXPIRES_AT })),
         ...['a', 'b'].map((to) => ({ id: `change-${to}-${name}`, identifier: `change-email-otp-${reader.id}:${to}@example.com`, value: '123456:0', expiresAt: EXPIRES_AT })),
         { id: `reset-${name}`, identifier: `reset-password:${name}`, value: reader.id, expiresAt: EXPIRES_AT },
+        { id: `undo-${name}`, identifier: `undo-email-change-${reader.id}:old-${name}@example.com`, value: 'a hash', expiresAt: EXPIRES_AT },
     ]);
 
     return reader;
@@ -102,7 +103,7 @@ describe('deleteReader', () => {
         expect(left.filter(([, count]) => count > 0)).toEqual([]);
     });
 
-    test("removes their unused codes and reset link, and nobody else's", async () => {
+    test("removes their unused codes and links, and nobody else's", async () => {
         const reader = await addReader('ada');
 
         await addReader('grandada');
@@ -112,8 +113,8 @@ describe('deleteReader', () => {
         await deleteReader(testDb.db, reader);
 
         expect(await verificationsOf('ada')).toEqual([]);
-        expect(await verificationsOf('adam')).toHaveLength(CODE_KINDS.length + 3);
-        expect(await verificationsOf('grandada')).toEqual(['change-a-grandada', 'change-b-grandada', 'email-verification-grandada', 'forget-password-grandada', 'reset-grandada', 'sign-in-grandada']);
+        expect(await verificationsOf('adam')).toHaveLength(CODE_KINDS.length + 4);
+        expect(await verificationsOf('grandada')).toEqual(['change-a-grandada', 'change-b-grandada', 'email-verification-grandada', 'forget-password-grandada', 'reset-grandada', 'sign-in-grandada', 'undo-grandada']);
     });
 
     test('a failure puts everything back', async () => {
@@ -131,6 +132,6 @@ describe('deleteReader', () => {
 
         expect(await testDb.db.select().from(users).where(eq(users.id, reader.id))).toHaveLength(1);
         expect(await testDb.db.select().from(sessions).where(eq(sessions.userId, reader.id))).toHaveLength(1);
-        expect(await verificationsOf('stuck')).toEqual(['change-a-stuck', 'change-b-stuck', 'email-verification-stuck', 'forget-password-stuck', 'reset-stuck', 'sign-in-stuck']);
+        expect(await verificationsOf('stuck')).toEqual(['change-a-stuck', 'change-b-stuck', 'email-verification-stuck', 'forget-password-stuck', 'reset-stuck', 'sign-in-stuck', 'undo-stuck']);
     });
 });

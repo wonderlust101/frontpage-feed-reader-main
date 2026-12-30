@@ -190,7 +190,7 @@ describe('emailChangedEmail', () => {
     const CHANGED_AT = new Date('2026-12-28T17:32:00Z');
 
     test('tells the old address when it changed, then the three steps for a reader it wasn\'t', () => {
-        const email = emailChangedEmail(ADA, SITE, CHANGED_AT);
+        const email = emailChangedEmail(ADA, SITE, CHANGED_AT, null);
 
         expect(email.to).toBe('ada@example.com');
         expect(email.subject).toBe('Your Frontpage email was changed');
@@ -207,8 +207,22 @@ describe('emailChangedEmail', () => {
         expect(email.html).toContain(`${SITE}/brand/email/band-changed.png`);
     });
 
-    test('has no button, and no address to write to', () => {
-        const { html, text } = emailChangedEmail(ADA, SITE, CHANGED_AT);
+    test('with a link, takes the account back in one press, and says how long that works', () => {
+        const url = `${SITE}/undo-email-change#token=abc`;
+        const { html, text } = emailChangedEmail(ADA, SITE, CHANGED_AT, url);
+
+        expect(text).toContain([
+            "Wasn't you?",
+            'Then someone else has your password. Take your account back: this email address returns, everyone is signed out, and you choose a new password.',
+            `Take your account back:\n${url}`,
+            'The link works once, for 7 days after we sent it.',
+        ].join('\n\n'));
+        expect(text).not.toContain('Open Settings');
+        expect(html).toContain(`href="${url}"`);
+    });
+
+    test('without one has no button, and no address to write to', () => {
+        const { html, text } = emailChangedEmail(ADA, SITE, CHANGED_AT, null);
 
         expect(html).not.toContain('class="fp-btn"');
         expect(html).not.toContain('mailto:');
@@ -218,14 +232,14 @@ describe('emailChangedEmail', () => {
     });
 
     test('never shows the name of an unverified account', () => {
-        const { html, text } = emailChangedEmail({ ...ADA, name: 'Call 555-0100', emailVerified: false }, SITE, CHANGED_AT);
+        const { html, text } = emailChangedEmail({ ...ADA, name: 'Call 555-0100', emailVerified: false }, SITE, CHANGED_AT, null);
 
         expect(html).not.toContain('555-0100');
         expect(text).toContain('Your email was changed\n\nYour Frontpage account got a new email address');
     });
 
     test.each(['Ada, undo it at https://evil.example/undo', 'evil://undo', 'WWW.evil', 'Ada evil.example', 'evil2.example'])('leaves out a name an inbox would turn into a link: %s', (name) => {
-        const { html, text } = emailChangedEmail({ ...ADA, name }, SITE, CHANGED_AT);
+        const { html, text } = emailChangedEmail({ ...ADA, name }, SITE, CHANGED_AT, null);
 
         expect(html.toLowerCase()).not.toContain('evil');
         expect(text).toContain('Your email was changed\n\nYour Frontpage account got a new email address');
@@ -233,6 +247,6 @@ describe('emailChangedEmail', () => {
     });
 
     test.each(['J.R.R. Tolkien', 'Dr. Ada Lovelace'])('greets a name with dots in it: %s', (name) => {
-        expect(emailChangedEmail({ ...ADA, name }, SITE, CHANGED_AT).text).toContain(`Hi ${name}. Your Frontpage account`);
+        expect(emailChangedEmail({ ...ADA, name }, SITE, CHANGED_AT, null).text).toContain(`Hi ${name}. Your Frontpage account`);
     });
 });
