@@ -22,6 +22,7 @@ import { deleteReader } from './auth.deletion';
 import { cancelEmailCodes, cancelResetLinks, checkEmailChange, EMAIL_IN_USE } from './auth.email-change';
 import { createUndoToken, hasEmail, moveEmail } from './auth.email-undo';
 import { accountDeletedEmail, emailChangeCodeEmail, emailChangedEmail, passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from './auth.emails';
+import { endOtherSessions, endOutdatedSession, replacePassword } from './auth.password-change';
 import { accounts, sessions, users, verifications } from './auth.schema';
 
 export type Auth = ReturnType<typeof createAuth>;
@@ -38,8 +39,6 @@ const DEV_RATE_LIMIT_DIVISOR = 10;
 // Per address, on top of the limits per visitor: 5 codes are 15 guesses an hour at an account.
 const CODES_PER_HOUR = 5;
 const RESET_LINKS_PER_HOUR = 5;
-// The routes that check a password and then start a session.
-const PASSWORD_PATHS = ['/sign-in/email', '/change-password'];
 // Better Auth's normal limit, for the two routes that change an email: the code plugin's 3 a minute per address would cut
 // in before ours, which count by reader (auth.routes.ts, and 3 wrong tries per code).
 const EMAIL_CHANGE_RATE_LIMIT: RateLimitRule = { window: 10, max: 100 };
@@ -103,6 +102,8 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
             },
             // Only to a verified address: an unverified one may belong to someone else, who never made this account.
             onPasswordReset: async ({ user }) => {
+                await endOtherSessions(database, user.id);
+
                 if (user.emailVerified)
                     notify(() => passwordChangedEmail(user, siteUrl, new Date(), 'reset'));
             },
@@ -140,6 +141,19 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
         ],
         // On the record, not the routes, so every path that writes a user is checked.
         databaseHooks: {
+            account: {
+                update: {
+                    before: async ({ password }, ctx) => {
+                        if (!password || ctx?.path !== '/change-password')
+                            return undefined;
+
+                        await replacePassword(database, ctx, password);
+
+                        // Written above: the library's own write would not look at what it replaces.
+                        return false;
+                    },
+                },
+            },
             user: {
                 create: { before: async (user) => checkUser(user) },
                 update: {
@@ -190,7 +204,7 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
             }),
             // After hooks run even when the route failed (the result is then an APIError).
             after: createAuthMiddleware(async (ctx) => {
-                await endPasswordlessSession(ctx);
+                await endOutdatedSession(ctx);
                 await endReplacedSession(ctx);
 
                 if (ctx.path === CONFIRM_EMAIL_PATH)
@@ -230,6 +244,10 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                 } catch (err) {
                     logger.error({ error: describeError(err) }, 'Email codes not cancelled');
                 }
+
+                // It has a new session of its own only when the others were to be signed out.
+                if (ctx.context.newSession)
+                    await endOtherSessions(database, user.id, ctx.context.newSession.session.token);
 
                 if (user.emailVerified)
                     notify(() => passwordChangedEmail(user, siteUrl, new Date(), 'account'));
@@ -295,25 +313,6 @@ function checkUser<T extends UserFields>(fields: T): { data: T } {
         throw new APIError('BAD_REQUEST', { code: 'INVALID_NAME', message: `Enter a name of up to ${MAX_NAME_LENGTH} characters.` });
 
     return { data: { ...fields, name } };
-}
-
-/**
- * Refuses a sign-in whose password stopped working while it was being checked: the account was taken back meanwhile
- * (auth.email-undo.ts), and has none until its owner chooses one.
- *
- * @remarks After the route, not before it: the session is stored by now, so a take-back that starts later ends it.
- * @param ctx - The request, after its route ran.
- * @throws {APIError} INVALID_EMAIL_OR_PASSWORD (401), as for any wrong password.
- */
-async function endPasswordlessSession(ctx: GenericEndpointContext): Promise<void> {
-    const session = PASSWORD_PATHS.includes(ctx.path) && ctx.context.newSession?.session;
-
-    if (!session || (await ctx.context.internalAdapter.findCredentialAccount(session.userId)))
-        return;
-
-    await ctx.context.internalAdapter.deleteSession(session.token);
-
-    throw new APIError('UNAUTHORIZED', { code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid email or password' });
 }
 
 /**

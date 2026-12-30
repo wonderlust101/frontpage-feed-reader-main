@@ -98,7 +98,7 @@ export async function createUndoToken(database: Database, reader: Holder): Promi
  * goes (sessions, the password, reset links, codes, the addresses after it). All or nothing.
  *
  * @remarks The account is locked first. What else changes it either finished before, and is undone here, or waits, and then
- * finds its session or its reset link gone ({@link moveEmail}, {@link hasEmail}, `endPasswordlessSession`).
+ * finds its session or its reset link gone ({@link moveEmail}, {@link hasEmail}, `endOutdatedSession`).
  * @param database - Database to write.
  * @param token - The token from the link.
  * @param deletesNewAccount - Whether an unconfirmed account started with the address since may go. A confirmed one never
