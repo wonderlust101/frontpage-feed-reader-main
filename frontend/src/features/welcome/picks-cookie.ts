@@ -2,6 +2,7 @@
 // paint. The reader's id comes first, so another account in this browser starts empty: `<id>:<moods>:<on>:<out>:<off>`.
 
 import { MOODS } from '@frontpage/shared/catalogue';
+import { readBrowserCookie, siteCookie } from '@/lib/browser-cookie';
 import { CATEGORY_SLUGS, NO_PICKS, type Picks } from './picks';
 
 export const PICKS_COOKIE = 'frontpage-welcome-picks';
@@ -26,28 +27,18 @@ export function readPicks(value: string | undefined, userId: string): Picks {
 
 // This browser's own copy, newer than what a page Next kept was drawn with; null on the server, which reads the request's.
 export function readOwnPicks(userId: string): Picks | null {
-    if (typeof document === 'undefined')
-        return null;
-
-    const entry = document.cookie.split('; ').find((part) => part.startsWith(`${PICKS_COOKIE}=`));
-
     // As written, so nothing is decoded that someone could have broken.
-    return readPicks(entry?.slice(PICKS_COOKIE.length + 1), encodeURIComponent(userId));
+    return typeof document === 'undefined' ? null : readPicks(readBrowserCookie(PICKS_COOKIE), encodeURIComponent(userId));
 }
 
-// The Set-Cookie string for document.cookie, as is clearPicks's; Secure on https.
 export function writePicks({ moods, on, out, off }: Picks, userId: string): string {
     const lists = [moods, on, out, off].map((names) => names.join('.')).join(':');
 
-    return `${PICKS_COOKIE}=${encodeURIComponent(userId)}:${lists}; path=/; max-age=${THIRTY_DAYS_IN_SECONDS}; samesite=lax${secure()}`;
+    return siteCookie(PICKS_COOKIE, `${encodeURIComponent(userId)}:${lists}`, THIRTY_DAYS_IN_SECONDS);
 }
 
 export function clearPicks(): string {
-    return `${PICKS_COOKIE}=; path=/; max-age=0; samesite=lax${secure()}`;
-}
-
-function secure(): string {
-    return location.protocol === 'https:' ? '; secure' : '';
+    return siteCookie(PICKS_COOKIE, '', 0);
 }
 
 // In the order written, each once.

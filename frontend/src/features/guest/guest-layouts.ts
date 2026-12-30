@@ -2,14 +2,13 @@
 // (`all:c,c/world-news:m,f/<uuid>:l`) and capped at 60 pages, oldest first out, to stay well under 4 KB.
 
 import type { PageLayout } from '@frontpage/shared';
+import { readBrowserCookie, siteCookie } from '@/lib/browser-cookie';
 import type { ScopeIds } from '@/lib/query/keys';
 import { parseScopeKey, scopeKey, type ScopeKey } from './guest-scope';
 
 export const GUEST_LAYOUTS_COOKIE = 'frontpage-guest-layouts';
 
 const MAX_ENTRIES = 60;
-
-const A_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
 
 const CODES: Record<PageLayout, string> = { list: 'l', media: 'm', cards: 'c' };
 
@@ -47,23 +46,14 @@ export function withGuestLayout(layouts: GuestLayouts, scope: ScopeIds, layout: 
     return new Map([...next].slice(-MAX_ENTRIES));
 }
 
-// The Set-Cookie string for document.cookie, keeping the newest 60 entries; Secure on https.
+// Keeping the newest 60 entries.
 export function guestLayoutsCookie(layouts: GuestLayouts): string {
-    const value = [...layouts].slice(-MAX_ENTRIES).map(([key, layout]) => `${key}:${CODES[layout]}`).join(',');
-
-    const secure = location.protocol === 'https:' ? '; secure' : '';
-
-    return `${GUEST_LAYOUTS_COOKIE}=${value}; path=/; max-age=${A_YEAR_IN_SECONDS}; samesite=lax${secure}`;
+    return siteCookie(GUEST_LAYOUTS_COOKIE, [...layouts].slice(-MAX_ENTRIES).map(([key, layout]) => `${key}:${CODES[layout]}`).join(','));
 }
 
 // The browser's copy of the cookie; empty on the server, which reads the request's.
 export function readGuestLayouts(): GuestLayouts {
-    if (typeof document === 'undefined')
-        return new Map();
-
-    const entry = document.cookie.split('; ').find((part) => part.startsWith(`${GUEST_LAYOUTS_COOKIE}=`));
-
-    return parseGuestLayouts(entry?.slice(GUEST_LAYOUTS_COOKIE.length + 1));
+    return parseGuestLayouts(readBrowserCookie(GUEST_LAYOUTS_COOKIE));
 }
 
 // The page back on its parent's layout ("Same as …").

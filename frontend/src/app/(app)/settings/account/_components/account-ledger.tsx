@@ -8,6 +8,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { readEmailChange } from '@/features/auth/email-storage';
 import { useSessionUser } from '@/features/auth/hooks/use-session-user';
+import { subscribeToNothing } from '@/lib/hooks/use-is-hydrated';
 import { ACCOUNT_PAGE } from '@/lib/routes';
 import { EachVisit } from '../../../_components/each-visit';
 import { DeleteAccountRow } from './delete-account-row';
@@ -33,7 +34,8 @@ function Rows({ user }: { user: SessionUser }) {
     const asked = useSearchParams().get('open');
     const [lastAsked, setLastAsked] = useState<string | null>(null);
     const [isDeleteAsked, setIsDeleteAsked] = useState(false);
-    // The address a code was sent to. Not known (undefined) until the page the server drew is live.
+    // The address a code was sent to, from sessionStorage, which has no change events in a tab: read again as the page is
+    // shown. Not known (undefined) until the page the server drew is live.
     const changingTo = useSyncExternalStore(subscribeToNothing, () => readEmailChange(reader.id), () => undefined);
     const [hasResumed, setHasResumed] = useState(false);
 
@@ -91,9 +93,4 @@ function Rows({ user }: { user: SessionUser }) {
             )}
         />
     );
-}
-
-// sessionStorage has no change events in a tab; it is read again as the page is shown.
-function subscribeToNothing(): () => void {
-    return () => {};
 }

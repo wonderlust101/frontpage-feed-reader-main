@@ -58,7 +58,7 @@
     --color-success: light-dark(#1a7231, #6fd77c);
     /* Its label's fill, the same in both themes, with on-ink text (5.5:1), as red's is. */
     --color-success-fill: #1a7231;
-    /* Status red on a surface that inverts (the toast, the selection bar): the other theme's red. */
+    /* Status red on a surface that inverts (the selection bar): the other theme's red. */
     --color-error-inverse: light-dark(#ff4d5e, #c8001e);
     /* The one fill error red takes: a destructive dialog's confirm, the same in both themes, with on-ink text. */
     --color-destructive: #c8001e;

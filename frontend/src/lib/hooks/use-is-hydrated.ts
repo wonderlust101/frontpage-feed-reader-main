@@ -7,6 +7,7 @@ export function useIsHydrated(): boolean {
     return useSyncExternalStore(subscribeToNothing, () => true, () => false);
 }
 
-function subscribeToNothing() {
+// For useSyncExternalStore over what never says it changed (storage, the platform): it is read again on each render.
+export function subscribeToNothing(): () => void {
     return () => {};
 }

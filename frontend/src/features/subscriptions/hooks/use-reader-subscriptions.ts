@@ -1,7 +1,7 @@
 'use client';
 
-// A signed-in reader's subscriptions from the query cache. Moves and unsubscribes show at once and roll back on a
-// refusal, with Undo; renames wait for the server; a 404 (gone in another tab) reloads the list.
+// A signed-in reader's subscriptions from the query cache. Moves, renames and unsubscribes show at once and roll
+// back on a refusal; moves and unsubscribes offer Undo; a 404 (gone in another tab) reloads the list.
 
 import type { Route } from 'next';
 import {

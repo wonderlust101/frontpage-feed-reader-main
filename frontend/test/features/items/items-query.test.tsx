@@ -47,11 +47,12 @@ async function settle() {
     await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 20))));
 }
 
-// navigator.onLine is false while `run` runs, as apiRequest reads it when a request fails.
+// Offline while `run` runs, for apiRequest (navigator.onLine) and for the queries, which could wait for the connection.
 async function whileOffline(run: () => Promise<void>) {
     const online = Object.getOwnPropertyDescriptor(Navigator.prototype, 'onLine');
 
     Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+    onlineManager.setOnline(false);
 
     try {
         await run();
@@ -178,6 +179,16 @@ describe('itemQuery', () => {
         expect(api.queries).toEqual(['feed=f1']);
     });
 
+    test('an offline read fails at once instead of waiting', async () => {
+        api.answer('GET', '/api/items/a1', { networkError: true });
+
+        await whileOffline(async () => {
+            const { result } = renderHook(() => useQuery(itemQuery({ kind: 'all' }, 'a1')), { wrapper });
+
+            await waitFor(() => expect(result.current.isError).toBe(true));
+        });
+    });
+
     test('reloading the lists reloads cached articles too, so renames and unsubscribes reach them', async () => {
         const key = itemQuery({ kind: 'all' }, 'a1').queryKey;
 
@@ -203,15 +214,15 @@ describe('itemQuery', () => {
         expect(api.requests).toHaveLength(1);
     });
 
-    test('a copy nobody marked old is drawn without a read', async () => {
+    test('a copy nobody marked old is drawn without a read, on return and reconnect too', async () => {
         const scope = { kind: 'all' } as const;
         const cached = { item: { id: 'a1' }, newer: null, older: null } as unknown as ItemResponse;
 
-        client.setQueryData(itemQuery(scope, 'a1').queryKey, cached);
+        client.setQueryData(itemQuery(scope, 'a1').queryKey, cached, { updatedAt: 1 });
 
         const { result } = renderHook(() => useQuery(itemQuery(scope, 'a1')), { wrapper });
 
-        await settle();
+        await comeBackAndGoOnline();
         expect(result.current.data).toEqual(cached);
         expect(api.requests).toHaveLength(0);
     });

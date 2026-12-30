@@ -1,6 +1,8 @@
 // The sidebar's ⇅ sort as plain data, kept per device in a cookie the layout reads, so the server draws the right order.
 // Per device on purpose: how you browse stays on the device, how pages look follows the account.
 
+import { siteCookie } from '@/lib/browser-cookie';
+
 export type SidebarSort = 'yours' | 'unread' | 'fewest' | 'name' | 'name-desc';
 
 // In the menu's groups: Your order, then each other sort beside its reverse.
@@ -26,8 +28,6 @@ export const SORTED_BY: Record<Exclude<SidebarSort, 'yours'>, string> = {
 
 export const SIDEBAR_SORT_COOKIE = 'frontpage-sidebar-sort';
 
-const A_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
-
 const NAMES = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 
 // Anything but a known sort (a missing cookie, an edited one) is Your order.
@@ -36,7 +36,7 @@ export function parseSidebarSort(value: string | undefined): SidebarSort {
 }
 
 export function sidebarSortCookie(sort: SidebarSort): string {
-    return `${SIDEBAR_SORT_COOKIE}=${sort}; path=/; max-age=${A_YEAR_IN_SECONDS}; samesite=lax`;
+    return siteCookie(SIDEBAR_SORT_COOKIE, sort);
 }
 
 // Rows in the sort's order; Your order leaves them as given. Equal counts read A–Z.

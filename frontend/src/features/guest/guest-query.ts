@@ -2,9 +2,10 @@
 // is sent, and the device's read marks are laid over every answer (the guest API calls everything unread).
 
 import type { GuestFeedListResponse, ItemCountsResponse, ItemListResponse, ItemNeighbour, ItemResponse, ItemSummary } from '@frontpage/shared';
-import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
+import { queryOptions } from '@tanstack/react-query';
 import { apiQuery } from '@/lib/api/browser';
-import { CATEGORIES_KEY, ITEM_COUNTS_KEY, itemKey, itemsKey, PREFERENCES_KEY, SUBSCRIPTIONS_KEY, type ScopeIds } from '@/lib/query/keys';
+import { articleQuery, listQuery } from '@/lib/query/item-queries';
+import { CATEGORIES_KEY, ITEM_COUNTS_KEY, PREFERENCES_KEY, SUBSCRIPTIONS_KEY, type ScopeIds } from '@/lib/query/keys';
 import { readGuestLayouts } from './guest-layouts';
 import { guestCategories, guestPreferences, guestSubscriptions } from './guest-library';
 import { guestItemListPath, guestItemPath } from './guest-scope';
@@ -19,49 +20,26 @@ const withDeviceReads = (items: ItemSummary[], marks: ReadMarks) => items.map((i
 
 const neighbourRead = (neighbour: ItemNeighbour | null, marks: ReadMarks) => neighbour && { ...neighbour, isRead: isNeighbourRead(neighbour.id, marks) };
 
-// As the reader's itemsQuery: it keeps still, and an offline read fails at once. With Unread only, read rows are left out.
+// With Unread only, read rows are left out here: the guest API can't.
 export function guestItemsQuery(scope: ScopeIds, firstPage: ItemListResponse | null, unreadOnly: boolean, readMarks: () => ReadMarks) {
-    return infiniteQueryOptions({
-        queryKey: itemsKey(scope, unreadOnly),
-        queryFn: async ({ pageParam, signal }) => {
-            const page = await apiQuery<ItemListResponse>(guestItemListPath(scope, pageParam), signal, OMIT);
-            const items = withDeviceReads(page.items, readMarks());
+    return listQuery(scope, firstPage, unreadOnly, async (cursor, signal) => {
+        const page = await apiQuery<ItemListResponse>(guestItemListPath(scope, cursor), signal, OMIT);
+        const items = withDeviceReads(page.items, readMarks());
 
-            return { ...page, items: unreadOnly ? items.filter((item) => !item.isRead) : items };
-        },
-        initialPageParam: null as string | null,
-        getNextPageParam: (last) => last.nextCursor,
-        ...(firstPage && { initialData: { pages: [firstPage], pageParams: [null] }, initialDataUpdatedAt: Date.parse(firstPage.asOf) }),
-        refetchOnWindowFocus: false,
-        refetchOnReconnect: false,
-        refetchOnMount: false,
-        networkMode: 'always',
-        select: (data) => {
-            const seen = new Set<string>();
-
-            return data.pages.flatMap((page) => page.items).filter((item: ItemSummary) => !seen.has(item.id) && seen.add(item.id));
-        },
+        return { ...page, items: unreadOnly ? items.filter((item) => !item.isRead) : items };
     });
 }
 
 export function guestItemQuery(scope: ScopeIds, shortId: string, first: ItemResponse | null, readMarks: () => ReadMarks) {
-    return queryOptions({
-        queryKey: itemKey(scope, shortId),
-        queryFn: async ({ signal }) => {
-            const response = await apiQuery<ItemResponse>(guestItemPath(scope, shortId), signal, OMIT);
-            const marks = readMarks();
+    return articleQuery(scope, shortId, first, async (signal) => {
+        const response = await apiQuery<ItemResponse>(guestItemPath(scope, shortId), signal, OMIT);
+        const marks = readMarks();
 
-            return {
-                item: { ...response.item, isRead: !isUnread(response.item, marks) },
-                newer: neighbourRead(response.newer, marks),
-                older: neighbourRead(response.older, marks),
-            };
-        },
-        ...(first && { initialData: first }),
-        refetchOnWindowFocus: false,
-        refetchOnReconnect: false,
-        refetchOnMount: (query) => query.state.isInvalidated,
-        networkMode: 'always',
+        return {
+            item: { ...response.item, isRead: !isUnread(response.item, marks) },
+            newer: neighbourRead(response.newer, marks),
+            older: neighbourRead(response.older, marks),
+        };
     });
 }
 
