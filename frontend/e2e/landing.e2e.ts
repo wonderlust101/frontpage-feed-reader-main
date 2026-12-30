@@ -69,6 +69,8 @@ test('keeps the reader’s place when a picture above it wakes', EVERY_BROWSER, 
     const last = page.getByRole('main').getByRole('link').last();
 
     await last.focus();
+    // Safari can still place it where it was before the focus scrolled the page: measured then, a page that stays would seem to jump.
+    await expect(last).toBeInViewport();
 
     const before = await last.boundingBox();
 
