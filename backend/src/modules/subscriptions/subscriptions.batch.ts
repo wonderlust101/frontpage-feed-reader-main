@@ -32,8 +32,8 @@ type RestoreFailure = RestoreSubscriptionsResponse['failed'][number];
  * @param db - Database to write.
  * @param userId - The signed-in reader.
  * @param request - The subscription ids, and the category (null = Uncategorized).
- * @throws {NotFoundError} `not_found` (404), moving none, unless every id is the reader's; `category_not_found` (404)
- * for a category that isn't theirs.
+ * @throws {NotFoundError} `subscription_not_found` (404), moving none, unless every id is the reader's;
+ * `category_not_found` (404) for a category that isn't theirs.
  */
 export async function moveSubscriptions(db: Database, userId: string, { ids, categoryId }: MoveSubscriptionsRequest): Promise<void> {
     await db.transaction(async (tx) => {

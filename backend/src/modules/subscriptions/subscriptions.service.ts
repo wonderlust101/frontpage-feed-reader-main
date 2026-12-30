@@ -342,7 +342,7 @@ export async function retrySubscription(db: Database, userId: string, id: string
  * @param changes - A custom title ("" or null clears it), a category (null = Uncategorized) and/or a layout (null = the category's).
  * @param now - The time to judge the feed's health at.
  * @returns The updated subscription.
- * @throws {NotFoundError} `category_not_found` or `not_found` (404) for anything that isn't the reader's.
+ * @throws {NotFoundError} `category_not_found` or `subscription_not_found` (404) for anything that isn't the reader's.
  */
 export async function updateSubscription(
     db: Database,

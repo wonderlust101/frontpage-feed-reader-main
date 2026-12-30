@@ -174,7 +174,7 @@ export interface Subscription {
     health: FeedHealth;
     lastSuccessAt: string | null;
     lastFetchedAt: string | null;
-    // `status` is the feed server's HTTP status (null for a timeout or network error); `retryable` means likely temporary.
+    // `upstreamStatus` is the feed server's HTTP status (null for a timeout or network error); `retryable` means likely temporary.
     lastError: { code: FeedErrorCode; message: string; upstreamStatus: number | null; retryable: boolean } | null;
     createdAt: string;
     // Its place among the reader's pinned categories and feeds (lowest first); null when not pinned.
@@ -263,15 +263,6 @@ export interface RestoreCategoriesResponse {
 }
 
 export type ItemOrder = 'newest' | 'oldest';
-
-export interface ItemListParams {
-    feed?: string;
-    category?: string;
-    unread?: boolean;
-    order?: ItemOrder;
-    limit?: number;
-    cursor?: string;
-}
 
 // Same rules as a Subscription's `title`, `iconUrl` and `categoryId`.
 export interface ItemFeed {
