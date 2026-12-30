@@ -52,7 +52,7 @@ const FIELD_OF_ERROR: Record<string, keyof EmailValues> = {
     EMAIL_IN_USE: 'newEmail',
 };
 
-// Each field's longest error has its room kept from the start (components.css), so none moves what is below.
+// Each field's longest error has its room kept from the start (account.css), so none moves what is below.
 const LONGEST_ERROR = {
     newEmail: { '--longest-error': `"${INVALID_EMAIL_MESSAGE}"` },
     password: { '--longest-error': `"${authErrorMessage({ status: 400, code: 'INVALID_PASSWORD' })}"` },

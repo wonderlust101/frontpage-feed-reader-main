@@ -43,7 +43,7 @@ interface EmailCodeFormProps extends Pick<OpenableRowProps, 'onClose' | 'onSavin
     onHide: () => void;
 }
 
-// Its room is kept under the box from the start (components.css), so no error moves the links below.
+// Its room is kept under the box from the start (account.css), so no error moves the links below.
 const LONGEST_ERROR = authErrorMessage({ status: 400, code: 'INVALID_OTP' });
 
 export function EmailCodeForm({ user, email, isNewCode, onChanged, onAskAgain, onHide, onClose, onSaving }: EmailCodeFormProps) {

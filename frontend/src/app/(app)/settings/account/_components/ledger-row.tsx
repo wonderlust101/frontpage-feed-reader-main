@@ -1,4 +1,4 @@
-// The Account page's rows (components.css, "ledger"): a fact, its value and its action, or, open, the form that edits it.
+// The Account page's rows (account.css, "ledger"): a fact, its value and its action, or, open, the form that edits it.
 
 import { useId, type ReactNode } from 'react';
 

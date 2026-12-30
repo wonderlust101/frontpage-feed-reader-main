@@ -1,5 +1,5 @@
 // What the deleted account leaves in its dialog: a hand waving from the sticker's empty slot, and a leaving card signed by a
-// newsletter, an article and a bookmark. They move once (components.css, "farewell"); how they rest is the design.
+// newsletter, an article and a bookmark. They move once (delete-account.css, "farewell"); how they rest is the design.
 
 import type { CSSProperties, ReactNode } from 'react';
 

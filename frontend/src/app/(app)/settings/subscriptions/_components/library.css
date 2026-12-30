@@ -1,0 +1,704 @@
+/* Settings › Subscriptions' list. A category's tape (.lib-tape) is in styles/components.css: the welcome has it too. */
+@layer components {
+    /* Settings › Subscriptions' rows, one shape in All, Categories and Feeds (FRR-98): the box (select mode only), the
+       icon tile, the name over a quiet line, the unread count, the layout and ⋯. Container queries, in em, so a reader's
+       larger text reaches the phone shape sooner instead of overflowing. */
+    .lib {
+        container: library / inline-size;
+        --lib-tile: 2.5rem;
+        --lib-box: 0rem;
+        --lib-pad: 0.625rem;
+    }
+
+    [data-selecting='true'] .lib {
+        --lib-box: 2rem;
+    }
+
+    .lib-row,
+    .lib-heading {
+        position: relative;
+        display: grid;
+        grid-template-columns: calc(var(--lib-box) + var(--lib-tile)) minmax(0, 1fr) 2.75rem 5.75rem 2.25rem;
+        align-items: center;
+        column-gap: 0.875rem;
+    }
+
+    .lib-row {
+        min-height: 3.75rem;
+        padding: 0.4375rem var(--lib-pad);
+        border-radius: var(--radius-control);
+    }
+
+    /* The rule between rows starts at the text, not the edge; a hovered or picked row drops it. */
+    .lib-row::after {
+        content: '';
+        position: absolute;
+        inset-inline: calc(var(--lib-pad) + var(--lib-box) + var(--lib-tile) + 0.875rem) var(--lib-pad);
+        bottom: 0;
+        height: 1px;
+        background: var(--color-rule-soft);
+    }
+
+    .lib-row:last-child::after,
+    .lib-row.row-picked::after,
+    .lib-row:has(+ .lib-row.row-picked)::after {
+        display: none;
+    }
+
+    @media (hover: hover) {
+        .lib-row:hover::after,
+        .lib-row:has(+ .lib-row:hover)::after {
+            display: none;
+        }
+    }
+
+    /* A phone's selection bar measures itself into --bottom-bar-height; the page's 6rem foot covers a one-line bar. */
+    .bottom-bar-spacer {
+        height: max(0px, calc(var(--bottom-bar-height, 0px) - 5rem));
+    }
+
+    /* The arrow keys bring a row into view clear of the sticky app header, and of the selection bar: on wider screens
+       the bar adds its own height to the page's scroll padding; a phone's sits at the foot. */
+    .lib-row,
+    .lib-heading {
+        scroll-margin-block: calc(var(--shell-header-h) + 0.5rem) 0.5rem;
+    }
+
+    @media (width < 48rem) {
+        [data-picking='true'] :is(.lib-row, .lib-heading) {
+            scroll-margin-bottom: 8rem;
+        }
+    }
+
+    /* All and Feeds list up to 2000 feeds: one off screen skips rendering and holds its last height. */
+    .lib-step > .lib-row {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 3.75rem;
+    }
+
+    .lib-lead {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .lib-box {
+        display: none;
+        flex: none;
+    }
+
+    [data-selecting='true'] .lib-box {
+        display: grid;
+    }
+
+    .lib-tile {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: var(--lib-tile);
+        height: var(--lib-tile);
+        border: 1.5px solid var(--color-control-edge);
+        border-radius: var(--radius-control);
+        background: var(--color-paper);
+    }
+
+    /* A category's tile: two of its feeds' icons, one over the other's corner. */
+    .lib-stack {
+        position: relative;
+        flex: none;
+        width: var(--lib-tile);
+        height: var(--lib-tile);
+    }
+
+    .lib-stack > span {
+        position: absolute;
+        display: grid;
+        place-items: center;
+        width: 1.625rem;
+        height: 1.625rem;
+        border: 1.5px solid var(--color-control-edge);
+        border-radius: var(--radius-tag);
+        background: var(--color-paper);
+    }
+
+    .lib-stack > span:first-child {
+        top: 0;
+        left: 0;
+    }
+
+    .lib-stack > span:nth-child(2) {
+        right: 0;
+        bottom: 0;
+    }
+
+    /* One track no wider than the cell, so a long tag ends in its ellipsis instead of running under the numbers. */
+    .lib-text {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        min-width: 0;
+        gap: 0.0625rem;
+    }
+
+    .lib-name {
+        min-width: 0;
+        font-size: var(--text-ui);
+        font-weight: 600;
+        line-height: 1.35;
+        overflow-wrap: break-word;
+    }
+
+    /* Why a search found a row whose shown text doesn't match ("Matches its address"), on a line under its name. */
+    .lib-why {
+        display: block;
+        color: var(--color-muted);
+        font-size: var(--text-meta);
+        font-weight: 400;
+    }
+
+    .lib-quiet {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        min-height: 1.25rem;
+        column-gap: 0.5rem;
+        row-gap: 0.125rem;
+        color: var(--color-muted);
+        font-size: var(--text-meta);
+    }
+
+    .lib-where {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.375rem;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    /* "2 feeds" is a short line of text: on touch it reaches 44px tall without moving anything. */
+    @media (pointer: coarse) {
+        .lib-where a {
+            position: relative;
+        }
+
+        .lib-where a::after {
+            content: '';
+            position: absolute;
+            inset: -0.75rem -0.5rem var(--lib-where-reach, -0.75rem);
+        }
+
+        /* An attention link on the next line reaches 0.625rem up toward it, so "2 feeds" stops just short of that. */
+        .lib-where:has(+ .lib-status a) {
+            --lib-where-reach: 0.25rem;
+        }
+    }
+
+    /* The row the arrow keys are on is tinted as under the pointer, so the eye finds its name, far from its ⋯. */
+    .lib-row:not(.row-picked):has(:focus-visible) {
+        background: var(--color-ground-2);
+    }
+
+    /* The "·" ends the place, so a line that wraps never starts with one. */
+    .lib-where:not(:empty):has(+ .lib-status)::after {
+        content: '·';
+        margin-left: 0.125rem;
+    }
+
+    /* A category's "2 feeds need attention", a link in the error tone like the page header's. */
+    .lib-problem {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    /* A quiet or broken feed: HealthMark's mark and words in its tone, then when it was checked or last worked, muted. */
+    .lib-health {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 0.5rem;
+    }
+
+    /* In Feeds a tag, a site and a problem rarely share a line: the problem takes its own, never a wrap mid-way. */
+    .lib-row .lib-quiet:has(.lib-tag):has(.lib-health) {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .lib-quiet:has(.lib-tag):has(.lib-health) .lib-where::after {
+        display: none;
+    }
+
+    /* Select mode on wider lists: the layout keeps its icon (its name in its title and for screen readers) and gives
+       the box its 2rem, so the text keeps its width and no row restacks. */
+    @container library (width >= 32em) {
+        [data-selecting='true'] .lib-row {
+            grid-template-columns: calc(var(--lib-box) + var(--lib-tile)) minmax(0, 1fr) 2.75rem 3.75rem 2.25rem;
+        }
+
+        [data-selecting='true'] .lib-heading,
+        [data-selecting='true'] .lib-columns {
+            grid-template-columns: minmax(0, 1fr) 2.75rem 3.75rem 2.25rem;
+        }
+
+        [data-selecting='true'] .lib-layout-name {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+    }
+
+    .lib-unread {
+        display: inline-flex;
+        justify-self: end;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.25rem;
+        height: 1.5rem;
+        padding: 0 0.5rem;
+        border-radius: 9999px;
+        background: var(--color-ground-2);
+        font-size: var(--text-meta);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    @media (hover: hover) {
+        .lib-row:hover .lib-unread {
+            background: var(--color-workspace);
+        }
+    }
+
+    /* The word is for screen readers until a phone row has room to say it. */
+    .lib-unread-word {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .lib-layout {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        color: var(--color-muted);
+        font-size: var(--text-meta);
+    }
+
+    .lib-layout[data-own] {
+        color: var(--color-ink);
+        font-weight: 600;
+    }
+
+    .lib-menu {
+        justify-self: end;
+    }
+
+    /* The list head's names for the unread and layout columns, over the rows' own (phones say "14 unread" in the row). */
+    .lib-columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 2.75rem 5.75rem 2.25rem;
+        column-gap: 0.875rem;
+        margin-top: 0.5rem;
+        padding-inline: var(--lib-pad);
+        color: var(--color-muted);
+        font-size: var(--text-meta);
+        line-height: 1.2;
+    }
+
+    .lib-columns > :nth-child(2) {
+        justify-self: end;
+    }
+
+    .lib-row .lib-tape {
+        padding: 0.125rem 0.5rem;
+        box-shadow: none;
+        rotate: 0deg;
+    }
+
+    /* A long name ends in an ellipsis inside the row (its title holds all of it). */
+    .lib-tag {
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+        max-width: 100%;
+        gap: 0.3125rem;
+        padding: 0.0625rem 0.4375rem;
+        border: 1px solid var(--color-on-field);
+        border-radius: var(--radius-tag);
+        background: var(--tape);
+        color: var(--color-on-field);
+        font-size: var(--text-meta);
+        font-weight: 700;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    .lib-tag[data-plain] {
+        border-color: var(--color-control-edge);
+        background: var(--color-ground-2);
+        color: var(--color-ink);
+    }
+
+    /* All: each category's heading closes with an ink rule; 32px between groups. */
+    .lib-group + .lib-group {
+        margin-top: 2rem;
+    }
+
+    /* Its box sits in the text cell, so the tape starts where the feeds' tiles do and the numbers line up with theirs. */
+    .lib-heading {
+        grid-template-columns: minmax(0, 1fr) 2.75rem 5.75rem 2.25rem;
+        padding: 0 var(--lib-pad) 0.625rem;
+        border-radius: var(--radius-control) var(--radius-control) 0 0;
+        border-bottom: 1.5px solid var(--color-ink);
+        margin-bottom: 0.25rem;
+    }
+
+    .lib-heading .lib-text {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 0.875rem;
+        row-gap: 0.375rem;
+    }
+
+    /* The box and the tape: 2rem between them, the room select mode gives the text cell, so the name keeps its lines. */
+    .lib-heading .lib-pick {
+        display: flex;
+        align-items: center;
+        column-gap: 0.75rem;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .lib-heading .lib-unread {
+        background: none;
+        padding: 0;
+        font-size: var(--text-ui);
+    }
+
+    /* Narrow desktop: the place and the health stack, with no "·" (FR-29, C1), once the text cell (the list less 18rem)
+       is under 33em. Measured on the list; select mode keeps the cell's width (above), so it never restacks a row. */
+    @container library (width < calc(33em + 18rem)) {
+        .lib-row .lib-quiet {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .lib-where::after,
+        .lib-sep {
+            display: none;
+        }
+
+        .lib-since {
+            flex-basis: 100%;
+            padding-left: 1.5rem;
+        }
+
+        .lib-since::first-letter {
+            text-transform: uppercase;
+        }
+    }
+
+    /* Phones (and a list too narrow for the columns, ~544px): the name with its ⋯ on top, where it lives under it with
+       its unread, then its health with the layout; the unread and layout make one column on the right, and the name has
+       the row's width. */
+    @container library (width < 32em) {
+        .lib {
+            --lib-tile: 2.25rem;
+            --lib-pad: 0rem;
+        }
+
+        .lib-columns {
+            display: none;
+        }
+
+        .lib-row {
+            grid-template-columns: calc(var(--lib-box) + var(--lib-tile)) minmax(0, 1fr) auto 2.25rem;
+            grid-template-rows: auto;
+            align-items: start;
+            row-gap: 0.5rem;
+            column-gap: 0.75rem;
+            padding: 0.75rem 0;
+            border-radius: 0;
+        }
+
+        .lib-row > .lib-lead {
+            display: grid;
+            grid-row: 1 / 4;
+        }
+
+        /* Select mode's box takes the tile's place rather than room of its own, so the text keeps its width and no row
+           restacks (phones have no room to give it). */
+        [data-selecting='true'] .lib-row {
+            --lib-box: 0rem;
+        }
+
+        .lib-row > .lib-lead > * {
+            grid-area: 1 / 1;
+        }
+
+        .lib-row .lib-box {
+            place-self: center;
+        }
+
+        [data-selecting='true'] .lib-row > .lib-lead > :not(.lib-box) {
+            visibility: hidden;
+        }
+
+        .lib-row .lib-text,
+        .lib-row .lib-quiet {
+            display: contents;
+        }
+
+        .lib-row .lib-name {
+            grid-column: 2 / 4;
+            grid-row: 1;
+        }
+
+        .lib-row > .lib-unread {
+            grid-column: 3;
+            grid-row: 2;
+            justify-self: end;
+        }
+
+        /* The 44px ⋯ hangs past the name's line, so the name sits as close to its site as the site to its health. */
+        .lib-row > .lib-menu {
+            grid-column: 4;
+            grid-row: 1;
+            margin: -0.4375rem 0 -0.6875rem;
+        }
+
+        /* An off-screen phone row holds a phone row's height until it has drawn once. */
+        .lib-step > .lib-row {
+            contain-intrinsic-size: auto 6.75rem;
+        }
+
+        /* Flush with the row's edge, where an off-screen row's paint containment would cut an outer ring. */
+        .lib-row .row-menu-trigger:focus-visible {
+            outline-offset: -2px;
+        }
+
+        /* The rename field takes the name's place. */
+        .lib-row form {
+            grid-column: 2 / 4;
+            grid-row: 1;
+        }
+
+        /* A long site breaks rather than running under the unread count; a long tag ends in its ellipsis, never shrinking
+           past a few letters. */
+        .lib-row .lib-where {
+            grid-column: 2;
+            grid-row: 2;
+            color: var(--color-muted);
+            font-size: var(--text-meta);
+            overflow-wrap: anywhere;
+        }
+
+        .lib-row .lib-tag {
+            min-width: min(100%, 6em);
+        }
+
+        .lib-row .lib-status {
+            grid-column: 2;
+            grid-row: 3;
+            color: var(--color-muted);
+            font-size: var(--text-meta);
+        }
+
+        .lib-row > .lib-layout {
+            grid-column: 3;
+            grid-row: 3;
+            justify-self: end;
+        }
+
+        /* A quiet or broken feed's mark and words sit beside the layout; when it was checked or last worked takes the
+           full width under them, so it never wraps mid-way. */
+        .lib-row .lib-health {
+            display: contents;
+        }
+
+        .lib-row .lib-health > [data-health] {
+            grid-column: 2;
+            grid-row: 3;
+            /* "Trying again soon" may reach under the unread count: only the short layout word is at that line's end. */
+            white-space: nowrap;
+        }
+
+        .lib-row .lib-since {
+            grid-column: 2 / 4;
+            grid-row: 4;
+            margin-top: -0.375rem;
+        }
+
+        .lib-row .lib-where::after,
+        .lib-sep {
+            display: none;
+        }
+
+        .lib-since {
+            flex-basis: 100%;
+            padding-left: 1.5rem;
+        }
+
+        .lib-since::first-letter {
+            text-transform: uppercase;
+        }
+
+        .lib-unread {
+            min-width: 0;
+        }
+
+        .lib-unread-word {
+            position: static;
+            width: auto;
+            height: auto;
+            clip-path: none;
+            font-weight: 500;
+        }
+
+        /* A category's row: its tape, feed count and feed names, then its unread count with its layout on a line of their own. */
+        .lib-row:has(.lib-stack) {
+            grid-template-columns: calc(var(--lib-box) + var(--lib-tile)) auto minmax(0, 1fr) 2.25rem;
+        }
+
+        .lib-row:has(.lib-stack) .lib-name,
+        .lib-row:has(.lib-stack) .lib-where,
+        .lib-row:has(.lib-stack) .lib-status {
+            grid-column: 2 / 4;
+        }
+
+        .lib-row:has(.lib-stack) > .lib-unread {
+            grid-column: 2;
+            grid-row: 4;
+        }
+
+        .lib-row:has(.lib-stack) > .lib-layout,
+        .lib-row:has(.lib-stack):has(.lib-problem) > .lib-layout {
+            grid-column: 3;
+            grid-row: 4;
+            justify-self: start;
+            margin-left: 0.25rem;
+        }
+
+        /* All and Feeds step their feeds in 16px. */
+        .lib-step > .lib-row {
+            padding-left: 1rem;
+        }
+
+        .lib-row::after {
+            inset-inline: calc(var(--lib-box) + var(--lib-tile) + 0.75rem) 0;
+        }
+
+        .lib-step > .lib-row::after {
+            inset-inline-start: calc(1rem + var(--lib-box) + var(--lib-tile) + 0.75rem);
+        }
+
+        .lib-heading {
+            grid-template-columns: auto minmax(0, 1fr) 2.25rem;
+            row-gap: 0.625rem;
+            column-gap: 0.75rem;
+            align-items: start;
+            padding: 0 0 0.75rem;
+        }
+
+        .lib-heading > .lib-text {
+            grid-column: 1 / 3;
+            grid-row: 1;
+            row-gap: 0.5rem;
+        }
+
+        .lib-heading .lib-quiet {
+            flex-basis: 100%;
+        }
+
+        .lib-heading > .lib-unread {
+            grid-column: 1;
+            grid-row: 2;
+            justify-self: start;
+            padding: 0 0.5rem;
+            background: var(--color-ground-2);
+            font-size: var(--text-meta);
+        }
+
+        .lib-heading > .lib-layout {
+            grid-column: 2;
+            grid-row: 2;
+            align-self: center;
+        }
+
+        .lib-heading > .lib-menu {
+            grid-column: 3;
+            grid-row: 1;
+        }
+
+        .lib-tape {
+            padding: 0.1875rem 0.5rem;
+            box-shadow: none;
+            rotate: 0deg;
+        }
+    }
+
+    /* Under 360px: "14 unread" keeps its word; a layout shows only where it is the row's own (one that follows its
+       category is still read out and in its title), and feeds step in 8px. */
+    @container library (width < 22.5em) {
+        .lib-layout:not([data-own]) {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        .lib-step > .lib-row {
+            padding-left: 0.5rem;
+        }
+
+        .lib-step > .lib-row::after {
+            inset-inline-start: calc(0.5rem + var(--lib-box) + var(--lib-tile) + 0.75rem);
+        }
+    }
+
+    /* There, and with large text on any phone, the unread count and layout take a line of their own under the text,
+       which gets the row's width: a site or a problem's words never break mid-way beside them. Placed after the text's
+       lines, whichever there are. */
+    @container library (width < 22.5em) {
+        .lib-row .lib-where,
+        .lib-row .lib-status,
+        .lib-row .lib-health > [data-health],
+        .lib-row .lib-since {
+            grid-column: 2 / 5;
+        }
+
+        .lib-row .lib-health > [data-health] {
+            white-space: normal;
+        }
+
+        .lib-row > .lib-unread {
+            grid-column: 2;
+            grid-row: auto;
+            justify-self: start;
+        }
+
+        .lib-row > .lib-layout {
+            grid-column: 3 / 5;
+            grid-row: auto;
+        }
+    }
+
+    @media (forced-colors: active) {
+        .lib-tag {
+            border-color: CanvasText;
+        }
+
+        .lib-row::after {
+            background: CanvasText;
+        }
+    }
+}

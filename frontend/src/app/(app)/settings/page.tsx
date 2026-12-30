@@ -10,6 +10,7 @@ import { CtrlKHint } from './_components/ctrl-k-hint';
 import { IdentitySheet, SheetIdentityFallback } from './_components/identity-sheet';
 import { ReaderIdentity } from './_components/reader-identity';
 import { SectionTiles } from './_components/section-tiles';
+import './_components/identity-sheet.css';
 
 export default function SettingsHome() {
     return (

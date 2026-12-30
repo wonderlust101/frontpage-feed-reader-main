@@ -1,4 +1,4 @@
-// The Account page's two lists (components.css, "ledger"): side by side where each has room for a whole row, else one list.
+// The Account page's two lists (account.css, "ledger"): side by side where each has room for a whole row, else one list.
 
 import type { ReactNode } from 'react';
 

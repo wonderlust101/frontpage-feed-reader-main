@@ -1,0 +1,91 @@
+/* Settings › Reading. Its segmented control (.reading-segments) is in styles/components.css: the reader's Aa has it too. */
+@layer components {
+    /* The Reading page (reading-settings.tsx): the settings beside a sticky preview, 3 : 2, from 58em of page; one column */
+    /* below, the preview first. In em, so large text keeps one column; like every Settings page it fills the width. */
+    .reading-page {
+        container: reading-page / inline-size;
+    }
+
+    .reading-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2rem;
+        margin-top: 2.75rem;
+    }
+
+    @container reading-page (min-width: 58em) {
+        .reading-layout {
+            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+            column-gap: clamp(2.5rem, 5cqi, 4rem);
+        }
+
+        .reading-settings {
+            grid-row: 1;
+            grid-column: 1;
+        }
+
+        .reading-preview {
+            position: sticky;
+            top: calc(var(--shell-header-h, 0px) + var(--section-bar-h, 0px) + 1.5rem);
+            grid-row: 1;
+            grid-column: 2;
+            align-self: start;
+        }
+    }
+
+    .reading-preview-panel {
+        container: reading-preview / inline-size;
+        padding: clamp(1.25rem, 6cqi, 2.25rem);
+        border: var(--rule-width) solid var(--color-rule);
+        border-radius: var(--radius-panel);
+        background: var(--color-panel);
+        color: var(--color-ink);
+    }
+
+    .sample-article-title {
+        font-family: var(--font-display);
+        font-size: var(--text-title);
+        font-weight: 800;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+        overflow-wrap: break-word;
+    }
+
+    .sample-article-byline {
+        margin: 0.4rem 0 1rem;
+        font-size: var(--text-meta);
+        color: var(--color-ink-2);
+    }
+
+    .sample-article-body {
+        max-width: var(--measure);
+        font-family: var(--font-reading);
+        font-size: var(--text-body);
+        line-height: var(--leading-body);
+        overflow-wrap: break-word;
+    }
+
+    .sample-article-body p + p {
+        margin-top: 0.8em;
+    }
+
+    /* One column: the preview keeps five lines of its first paragraph, so the settings start sooner at any text size, */
+    /* in a box always the height of five Loose lines (1.75), so changing spacing, face or length never moves the settings. */
+    @container reading-page (width < 58em) {
+        .sample-article-body {
+            height: calc(5em * 1.75);
+        }
+
+        .sample-article-body p {
+            display: -webkit-box;
+            overflow: hidden;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 5;
+        }
+
+        .sample-article-body p + p {
+            display: none;
+        }
+    }
+}

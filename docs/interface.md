@@ -6,7 +6,7 @@ The design system, and how the lists, the sidebar and Settings behave.
 
 ## Design system
 
-The living reference is **`/design-system`** (`frontend/src/app/design-system/`): every token and component, working, in both themes. Tokens are in `frontend/src/styles/tokens.css`, component CSS in `components.css` (the landing page's own in `app/(marketing)/landing.css` and Discover's in `app/(app)/discover/discover.css`, so no other page waits for them), and Tailwind's theme mapping plus the type-role, `rule-t`/`rule-b` and focus rules in `src/app/globals.css`.
+The living reference is **`/design-system`** (`frontend/src/app/design-system/`): every token and component, working, in both themes. Tokens are in `frontend/src/styles/tokens.css`, component CSS in `components.css` (the landing page's own in `app/(marketing)/landing.css`, Discover's in `app/(app)/discover/discover.css` and Settings' beside its pages in `app/(app)/settings/`, so no other page waits for them), and Tailwind's theme mapping plus the type-role, `rule-t`/`rule-b` and focus rules in `src/app/globals.css`.
 
 Decisions worth knowing before changing it:
 
