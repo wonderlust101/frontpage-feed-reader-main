@@ -9,6 +9,7 @@ import { TourNote } from '../../_components/tour-note';
 import { ManagerSkeleton } from './_components/manager-skeleton';
 import { SubscriptionsManager } from './_components/subscriptions-manager';
 import { TourOffer } from './_components/tour-offer';
+import './_components/library.css';
 
 export const metadata: Metadata = { title: 'Subscriptions' };
 

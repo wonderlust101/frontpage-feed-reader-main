@@ -1,5 +1,5 @@
 // The devices row while its list is read: one device, as there is always this one, and as tall as the row that replaces it.
-// Marked, so what is below waits unseen (components.css): more devices would push it down.
+// Marked, so what is below waits unseen (account.css): more devices would push it down.
 
 import { BAR } from './skeleton-bar';
 

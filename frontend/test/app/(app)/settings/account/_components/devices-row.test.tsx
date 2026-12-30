@@ -351,7 +351,7 @@ describe('reading the list', () => {
         await waitFor(() => expect(api.requests).toHaveLength(1));
 
         expect(row('Devices').textContent).toBe('DevicesLoading your devices…');
-        // components.css keeps what is below unseen by this mark: how far down it goes isn't known yet.
+        // account.css keeps what is below unseen by this mark: how far down it goes isn't known yet.
         expect(isLoading()).toBe(true);
 
         act(() => api.release());

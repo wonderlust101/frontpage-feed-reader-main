@@ -1,6 +1,7 @@
 // The Motion setting's CSS mirror: every reduced-motion rule has a data-motion twin in the same layer with the same
 // body, and every full-motion rule steps aside for the setting, so Reduced does exactly what the OS setting does. And speed.
 
+import { Glob } from 'bun';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,11 +17,12 @@ interface Block {
 const REDUCED = ":where(:root[data-motion='reduce'])";
 const FULL = ":where(:root:not([data-motion='reduce']))";
 
-const WELCOME_SHEETS = ['welcome', 'mood-tiles', 'small-front-page', 'how-it-works', 'mood-strip', 'tear-sheet', 'feed-pick'].map((name) => `features/welcome/components/${name}.css`);
+const SRC = join(import.meta.dir, '../../src');
 
-const SHEETS = ['styles/components.css', 'app/globals.css', 'app/(marketing)/landing.css', 'app/(app)/discover/discover.css', ...WELCOME_SHEETS].map((file) => ({
+// Every stylesheet but the tokens, found by itself: a new one can't be left out.
+const SHEETS = [...new Glob('**/*.css').scanSync(SRC)].filter((file) => file !== 'styles/tokens.css').sort().map((file) => ({
     file,
-    blocks: flatten(parseBlocks(readFileSync(join(import.meta.dir, '../../src', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), [])),
+    blocks: flatten(parseBlocks(readFileSync(join(SRC, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), [])),
 }));
 
 // The blocks of `css` at one nesting level, each with its own parsed children.

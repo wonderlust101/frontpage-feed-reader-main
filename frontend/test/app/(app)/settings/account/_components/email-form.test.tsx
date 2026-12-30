@@ -328,7 +328,7 @@ describe('step 2, the code', () => {
         expect(password().value).toBe('');
     });
 
-    // The styles play the swap (components.css, "email-step") unless the step says so.
+    // The styles play the swap (account.css, "email-step") unless the step says so.
     test('takes step 1’s place with a swap, but there is none to show when the form opens on it', async () => {
         renderCodeStep();
         expect(stepBox('code')!.dataset.resumed).toBe('true');

@@ -32,7 +32,7 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 │       ├── components/       # shared, feature-agnostic, in four groups: ui/ primitives (the popover and row menus too), brand/ (logo, stickers), feedback/ (toast store, queue and Toast), app-shell/ (shell-context.tsx, the header and the toast; sidebar/, category-list/, search/ and arrange/ for drag and drop)
 │       ├── lib/              # app plumbing with no UI: api/ (server.ts, browser.ts), query/ (the reader's query cache), hooks/ (shared hooks), preferences/, breakpoints.ts, routes.ts (paths code uses), failure-message.ts (the offline, no-answer and fallback lines every feature's errors share), store-context.tsx
 │       ├── types/            # ambient .d.ts files (env variables, CSS custom properties in style={…})
-│       └── styles/           # tokens.css (design tokens), components.css (component layer; the landing's is in (marketing)/landing.css)
+│       └── styles/           # tokens.css (design tokens), components.css (component layer; what one page alone draws has a stylesheet beside it: landing.css, discover.css, Settings')
 ├── backend/                  # Express → Railway (built from the repo root)
 │   ├── .env.example
 │   ├── drizzle.config.ts

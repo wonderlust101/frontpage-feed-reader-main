@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { requireUser } from '@/features/auth/require-user';
 import { READING_PAGE } from '@/lib/routes';
 import { ReadingSettings } from './_components/reading-settings';
+import './_components/reading.css';
 
 export const metadata: Metadata = { title: 'Reading' };
 

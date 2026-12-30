@@ -8,6 +8,8 @@ import { requireUser } from '@/features/auth/require-user';
 import { ACCOUNT_PAGE } from '@/lib/routes';
 import { AccountLedger } from './_components/account-ledger';
 import { AccountSkeleton } from './_components/account-skeleton';
+import './_components/account.css';
+import './_components/delete-account.css';
 
 export const metadata: Metadata = { title: 'Account' };
 

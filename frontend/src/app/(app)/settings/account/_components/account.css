@@ -1,0 +1,401 @@
+/* Settings › Account's rows: the ledger, its forms, the devices and the initials sticker. */
+@layer components {
+    /* Settings › Account's ledger: one row per fact, under a strong rule. The label, the value and its action; the row
+       lays itself out by its own width in em, so large text stacks it as a small screen does. */
+    .ledger-page {
+        /* Named, so the rows' own queries keep measuring .ledger-box; the font size makes the em below follow text size. */
+        container: ledger-page / inline-size;
+        font-size: var(--text-ui);
+    }
+
+    .ledger-columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+
+        > * {
+            min-width: 0;
+        }
+    }
+
+    /* Two columns once each has room for a whole row, else the two read as one list. */
+    @container ledger-page (width >= 72em) {
+        .ledger-columns {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: start;
+            column-gap: 3.5rem;
+        }
+    }
+
+    @container ledger-page (width < 72em) {
+        .ledger-columns > :last-child > .ledger {
+            margin-top: 0;
+            border-top: 1px solid var(--color-rule-soft);
+        }
+    }
+
+    .ledger-box {
+        container-type: inline-size;
+        font-size: var(--text-ui);
+    }
+
+    .ledger {
+        margin-top: 2rem;
+        border-top: var(--rule-width) solid var(--color-rule);
+    }
+
+    .ledger-row {
+        display: grid;
+        grid-template-columns: 8em minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.5rem 1.5rem;
+        min-height: 5rem;
+        padding-block: 1.125rem;
+        border-bottom: 1px solid var(--color-rule-soft);
+    }
+
+    .ledger-row:last-child,
+    .ledger-row:has(+ .ledger-apart) {
+        border-bottom: 0;
+    }
+
+    /* The last row, kept apart from the facts above it. */
+    .ledger-apart {
+        margin-top: 3rem;
+        border-top: var(--rule-width) solid var(--color-rule);
+    }
+
+    /* Unseen until the devices above it are known: it would show up here, then jump down as they arrive. */
+    .ledger-row:has([data-loading]) + .ledger-apart {
+        visibility: hidden;
+    }
+
+    .ledger-row[data-open] {
+        align-items: start;
+    }
+
+    /* A line of its own under the value, so the label, the value and the action stay where they are without it. */
+    .ledger-row:has(> .ledger-hint) {
+        align-content: center;
+    }
+
+    .ledger-hint {
+        grid-column: 2 / -1;
+        grid-row: 2;
+        margin-top: -0.375rem;
+    }
+
+    .ledger-hint + * {
+        grid-column: 3;
+        grid-row: 1;
+    }
+
+    /* An unverified email's two buttons. */
+    .ledger-pair {
+        display: flex;
+        gap: 0.75rem;
+
+        > * {
+            justify-content: center;
+        }
+    }
+
+    /* The name's row holds the reader's sticker; open, the label lines up with the field beside it. */
+    .ledger-row:has(.name-sticker) {
+        padding-block: 1.5rem;
+    }
+
+    .ledger-row[data-open]:has(.name-sticker) > h2 {
+        padding-top: 1.3rem;
+    }
+
+    /* Waiting for a save to end: dimmed only once it is slow, so a quick one doesn't flicker. */
+    :is(.ledger-row button, .delete-account button, .delete-account a)[aria-disabled='true'] {
+        cursor: not-allowed;
+        animation: ledger-wait 150ms 400ms var(--ease-out) forwards;
+    }
+
+    @keyframes ledger-wait {
+        to {
+            opacity: 0.4;
+        }
+    }
+
+    .ledger-value {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .ledger-form {
+        grid-column: 2 / -1;
+        max-width: 26em;
+    }
+
+    /* Changing the email (email-form.tsx): two steps in one place, their buttons at the bottom, so nothing moves from one
+       to the other. Step 2 isn't there yet while step 1 shows, so its height is kept free from the start. In rem, what
+       keeps its size whatever the text's: the gaps, the field, the row of links, the button's padding. In em, the lines:
+       the title, three for the sentence (an address of 28 letters needs the third), the label, two under the field, the
+       button's. Measured in a browser: measure again when step 2's words or spacing change. */
+    .email-steps {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        min-height: calc(11rem + 11.85em);
+    }
+
+    .email-step {
+        display: grid;
+        grid-area: 1 / 1;
+        grid-template-columns: minmax(0, 1fr);
+
+        > form {
+            grid-template-rows: 1fr auto;
+        }
+    }
+
+    /* The swap, as in the delete dialog: step 1 fades where it stands, then step 2 rises into the gap. On the way back
+       step 1 rises too. Seen again at once, never by a transition: it takes the focus in that moment. */
+    .email-step[data-step='ask'] {
+        transition:
+            opacity 180ms var(--ease-out),
+            translate 180ms var(--ease-out);
+    }
+
+    .email-step[data-step='ask'][inert] {
+        opacity: 0;
+        translate: 0 4px;
+        visibility: hidden;
+        transition:
+            opacity 100ms linear,
+            translate 0ms 100ms,
+            visibility 100ms;
+    }
+
+    .email-step[data-step='code']:not([data-resumed]) {
+        animation: line-in 180ms 100ms var(--ease-out) backwards;
+    }
+
+    /* Reduced motion: the same swap, only fading (an !important here beats the global rule). */
+    @media (prefers-reduced-motion: reduce) {
+        .email-step[data-step='ask'] {
+            transition: opacity 100ms linear !important;
+        }
+
+        .email-step[data-step='ask'][inert] {
+            translate: none;
+            transition:
+                opacity 100ms linear,
+                visibility 100ms !important;
+        }
+
+        .email-step[data-step='code']:not([data-resumed]) {
+            animation: fade-in 100ms 100ms linear backwards !important;
+        }
+    }
+
+    :where(:root[data-motion='reduce']) .email-step[data-step='ask'] {
+        transition: opacity 100ms linear !important;
+    }
+
+    :where(:root[data-motion='reduce']) .email-step[data-step='ask'][inert] {
+        translate: none;
+        transition:
+            opacity 100ms linear,
+            visibility 100ms !important;
+    }
+
+    :where(:root[data-motion='reduce']) .email-step[data-step='code']:not([data-resumed]) {
+        animation: fade-in 100ms 100ms linear backwards !important;
+    }
+
+    .ledger-list {
+        grid-column: 2 / -1;
+        min-width: 0;
+    }
+
+    /* Beside the first entry, whose own height centres its words. */
+    .ledger-row[data-list] {
+        align-items: start;
+
+        > h2 {
+            display: grid;
+            align-content: center;
+            min-height: 5.25rem;
+        }
+    }
+
+    /* A signed-in device, and the row that stands in for the list while it loads or when it fails: one shape and height. */
+    .device {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: 1rem;
+        min-height: 5.25rem;
+        padding-block: 0.75rem;
+        border-bottom: 1px solid var(--color-rule-soft);
+    }
+
+    .device:last-child {
+        border-bottom: 0;
+    }
+
+    /* Beside both buttons the address would be squeezed: they take a line of their own, under the hint. */
+    @container (width < 46em) {
+        .ledger-row > .ledger-pair {
+            grid-column: 2 / -1;
+            grid-row: 3;
+            margin-top: 0.375rem;
+        }
+    }
+
+    @container (width < 34em) {
+        .ledger-row {
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 0.25em 1em;
+        }
+
+        .ledger-row > h2,
+        .ledger-form,
+        .ledger-list {
+            grid-column: 1 / -1;
+        }
+
+        .ledger-row[data-list] > h2 {
+            min-height: 0;
+        }
+
+        .device {
+            column-gap: 0.75rem;
+        }
+
+        .ledger-form {
+            margin-top: 0.25em;
+        }
+
+        /* A group's space (16px, the grid's gap included) between the row's name and its first field's. */
+        .ledger-form:not(:has(.name-sticker)) {
+            margin-top: calc(1rem - 0.25em);
+        }
+
+        .ledger-hint {
+            grid-column: 1 / -1;
+            grid-row: 3;
+            margin-top: 0;
+        }
+
+        .ledger-hint + * {
+            grid-column: 2;
+            grid-row: 2;
+        }
+
+        /* Two halves, stacked once a half can't hold its words. */
+        .ledger-row > .ledger-pair {
+            display: grid;
+            grid-column: 1 / -1;
+            grid-row: 4;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25em), 1fr));
+            margin-top: 0.75rem;
+        }
+
+        .ledger-row[data-open]:has(.name-sticker) > h2 {
+            padding-top: 0;
+        }
+    }
+
+    /* Too narrow for a value beside its action: the action goes under it. */
+    @container (width < 22em) {
+        .ledger-row {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .ledger-row > .ledger-hint,
+        .ledger-row > .ledger-hint + * {
+            grid-area: auto;
+        }
+
+        .ledger-row > :last-child:not(.ledger-value, .ledger-list, .ledger-pair) {
+            justify-self: start;
+            margin-top: 0.5em;
+        }
+
+        .device {
+            grid-template-columns: auto minmax(0, 1fr);
+            align-items: start;
+        }
+
+        .device > button {
+            grid-column: 2;
+            justify-self: start;
+            margin-top: 0.5em;
+        }
+    }
+
+    /* Step 2 of changing the email, as above, plus a second row of links: they stack. */
+    @container (width < 20em) {
+        .email-steps {
+            min-height: calc(13.75rem + 11.85em);
+        }
+    }
+
+    /* 200% text on a phone: its words take about four more lines, then two more again. */
+    @container (width < 14.5em) {
+        .email-steps {
+            min-height: calc(13.75rem + 17.4em);
+        }
+    }
+
+    @container (width < 11.8em) {
+        .email-steps {
+            min-height: calc(13.75rem + 20.7em);
+        }
+    }
+
+    /* Large text on a phone: beside the sticker there would be room for a letter or two. */
+    @container (width < 14em) {
+        .device {
+            grid-template-columns: minmax(0, 1fr);
+            row-gap: 0.5em;
+        }
+
+        .device > button {
+            grid-column: 1;
+        }
+    }
+
+    /* The reader's initials sticker, half off its dashed slot. */
+    .name-sticker {
+        position: relative;
+        flex: none;
+        width: 4.75rem;
+        height: 4.5rem;
+    }
+
+    .name-sticker-slot {
+        position: absolute;
+        left: 0;
+        top: 0.55rem;
+        width: 3.9rem;
+        aspect-ratio: 1;
+        border: 2px dashed color-mix(in oklab, var(--sheet-edge) 40%, transparent);
+        border-radius: 50%;
+    }
+
+    .name-sticker-face {
+        position: absolute;
+        left: 0.75rem;
+        top: 0;
+        width: 3.9rem;
+        filter: drop-shadow(2px 2px 0 var(--color-slab));
+        rotate: -4deg;
+    }
+
+    :is(.name-sticker-face, .delete-account-shade, .delete-account-face) > svg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+    }
+
+    /* The one a save replaced: unseen but while it peels off, by its bottom-left corner. */
+    .name-sticker-face[data-old] {
+        opacity: 0;
+        transform-origin: 0 100%;
+    }
+}

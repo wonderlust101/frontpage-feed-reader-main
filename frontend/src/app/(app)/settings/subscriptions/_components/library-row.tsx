@@ -1,6 +1,6 @@
 'use client';
 
-// One row shape for All, Categories and Feeds (the look is `.lib-row` in components.css): the box in select mode, the
+// One row shape for All, Categories and Feeds (the look is `.lib-row` in library.css): the box in select mode, the
 // icon tile, the name over its quiet line, the unread count, the layout and ⋯.
 
 import type { ReactNode } from 'react';
