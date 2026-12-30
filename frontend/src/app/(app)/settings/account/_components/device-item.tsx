@@ -107,14 +107,15 @@ export function DeviceItem({ readerId, device, order, isLocked }: DeviceItemProp
 
 // Side by side while there is room, else one under the other, without the dot.
 function Facts({ id, device, className }: { id: string; device: ShownDevice; className: string }) {
-    const active = !device.isCurrent && `Active around ${new Date(device.lastActiveAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`;
-    const from = device.ipAddress && `Signed in from ${device.ipAddress}`;
+    const active = !device.isCurrent && `Active around ${dayOf(device.lastActiveAt)}`;
+    // The day too: two of the same kind, from one place, are told apart by it.
+    const from = `Signed in ${dayOf(device.signedInAt)}${device.ipAddress ? ` from ${device.ipAddress}` : ''}`;
 
     return (
         <p id={id} className={`text-meta text-muted ${className}`}>
             {active && <span className="@max-[34em]:block">{active}</span>}
             {/* The spaces are outside the dot, or a screen reader would run the two together. */}
-            {active && from && (
+            {active && (
                 <>
                     {' '}
                     <span aria-hidden="true" className="@max-[34em]:hidden">
@@ -123,7 +124,14 @@ function Facts({ id, device, className }: { id: string; device: ShownDevice; cla
                     {' '}
                 </>
             )}
-            {from && <span className="@max-[34em]:block">{from}</span>}
+            <span className="@max-[34em]:block">{from}</span>
         </p>
     );
+}
+
+// "Dec 3", with its year when that isn't this one.
+function dayOf(time: string): string {
+    const date = new Date(time);
+
+    return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
 }

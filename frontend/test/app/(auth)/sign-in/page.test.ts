@@ -13,6 +13,7 @@ describe('sign-in metadata', () => {
     test.each([
         [{}, 'Sign In'],
         [{ reset: '1' }, 'Password Changed'],
+        [{ ended: '1' }, 'You Were Signed Out'],
     ])('%p is titled %p', async (params, title) => {
         expect(await generateMetadata({ searchParams: Promise.resolve(params) })).toEqual({ title });
     });

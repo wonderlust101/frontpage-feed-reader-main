@@ -1,7 +1,7 @@
 'use client';
 
 // "Send a code" for an unverified email is kept for when the API turns on requireEmailVerification; today it never
-// sends EMAIL_NOT_VERIFIED. The arrival (?reset=1) is dropped from the URL, so a refresh is a plain sign-in.
+// sends EMAIL_NOT_VERIFIED. The arrival (?reset=1, ?ended=1) is dropped from the URL, so a refresh is a plain sign-in.
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
@@ -64,6 +64,7 @@ export function SignInForm({ next, arrival }: SignInFormProps) {
             const url = new URL(window.location.href);
 
             url.searchParams.delete('reset');
+            url.searchParams.delete('ended');
             window.history.replaceState(null, '', url);
         }
 

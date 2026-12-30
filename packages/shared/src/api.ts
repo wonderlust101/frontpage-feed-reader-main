@@ -143,6 +143,7 @@ export interface Device {
     kind: DeviceKind;
     // Where it signed in from, not where it is now.
     ipAddress: string | null;
+    signedInAt: string;
     // Accurate to a day: sessions are renewed at most that often.
     lastActiveAt: string;
     isCurrent: boolean;

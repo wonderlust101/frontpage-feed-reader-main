@@ -45,11 +45,19 @@ describe('EndSession', () => {
         expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
     });
 
-    test.each(['/settings', '/settings/reading?x=1', '/settings/account'])('does not set the flag when next (%p) needs an account', async (next) => {
+    // The guest page's notice would never be seen.
+    test.each(['/settings', '/settings/reading?x=1', '/settings/account'])('goes to a sign-in that says why when next (%p) needs an account', async (next) => {
         visit(next);
 
-        await waitFor(() => expect(fullLoads).toEqual([next]));
+        await waitFor(() => expect(fullLoads).toEqual([`/sign-in?next=${encodeURIComponent(next)}&ended=1`]));
         expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
+    });
+
+    test('says nothing of the kind when the session turns out to be alive', async () => {
+        authSession.answer = { data: { user: { id: 'u1' } }, error: null };
+        visit('/settings/account');
+
+        await waitFor(() => expect(fullLoads).toEqual(['/settings/account']));
     });
 
     // Whoever's page it was is told on the next one only when somebody else is signed in there.

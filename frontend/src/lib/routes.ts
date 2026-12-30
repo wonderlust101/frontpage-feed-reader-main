@@ -98,6 +98,11 @@ export function signedOutHref(next: string): Route {
     return `/signed-out?next=${encodeURIComponent(next)}` as Route;
 }
 
+// Sign In for a reader whose session has ended: it says so (headings.ts).
+export function sessionEndedHref(next: string): Route {
+    return `/sign-in?next=${encodeURIComponent(next)}&ended=1`;
+}
+
 // `next` is where to come back to once signed in; safeNextPath checks it on arrival.
 export function signInHref(next?: string): Route {
     return next ? `/sign-in?next=${encodeURIComponent(next)}` : '/sign-in';

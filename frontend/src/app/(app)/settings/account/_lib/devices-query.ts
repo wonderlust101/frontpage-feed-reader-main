@@ -28,6 +28,11 @@ export function devicesQuery(readerId: string) {
 
 export type SignOutTarget = { id: string } | 'others';
 
+// By another button, or a password change, while its own request was still on its way.
+export function isSignedOut(client: QueryClient, id: string): boolean {
+    return client.getQueryData<ShownDevices>(DEVICES_KEY)?.devices.some((device) => device.id === id && device.isSignedOut) ?? false;
+}
+
 // The API has signed these out. A list still on its way may have been read before that, so it is asked for again.
 export function markSignedOut(client: QueryClient, target: SignOutTarget): void {
     if (!client.getQueryData<ShownDevices>(DEVICES_KEY)) {

@@ -9,7 +9,7 @@ import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { failureMessage } from '@/lib/failure-message';
 import { useListWrite } from '@/lib/hooks/use-list-write';
 import { DEVICES_ONLY } from '@/lib/query/keys';
-import { devicesPath, markSignedOut, type SignOutTarget } from '../_lib/devices-query';
+import { devicesPath, isSignedOut, markSignedOut, type SignOutTarget } from '../_lib/devices-query';
 import { useHasLeft } from './use-has-left';
 import { useSaySlow } from './use-say-slow';
 
@@ -42,7 +42,7 @@ export function useSignOutDevices({ readerId, target, lead }: SignOutOptions) {
         if (failure?.status === 401)
             return false;
 
-        if (failure && failure.code !== 'device_not_found') {
+        if (failure && failure.code !== 'device_not_found' && !(target !== 'others' && isSignedOut(client, target.id))) {
             const message = failureMessage(failure, {});
 
             if (hasLeft()) {

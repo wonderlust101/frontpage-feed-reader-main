@@ -9,7 +9,7 @@ import { authRequest } from '@/features/auth/auth-request';
 import { safeNextPath } from '@/features/auth/redirect-target';
 import { setSignedOutFlag } from '@/features/auth/signed-out-flag';
 import { loadPage } from '@/lib/full-page-load';
-import { isSignedInOnlyPath, signInHref } from '@/lib/routes';
+import { isSignedInOnlyPath, sessionEndedHref, signInHref } from '@/lib/routes';
 import { takeLeftReader } from '@/lib/shown-reader';
 
 const LOOP_MS = 10_000;
@@ -81,8 +81,14 @@ export function EndSession({ hasSessionCookie }: { hasSessionCookie: boolean }) 
         }
 
         void endDeadSession().then((ended) => {
-            // The notice only fits a page a guest can see.
-            if (ended && !isSignedInOnlyPath(next))
+            // A guest can't see that page, and Sign In would come up in its place without a word.
+            if (ended && isSignedInOnlyPath(next)) {
+                loadPage(sessionEndedHref(next));
+
+                return;
+            }
+
+            if (ended)
                 setSignedOutFlag();
 
             loadPage(next);
