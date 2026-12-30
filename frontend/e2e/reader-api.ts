@@ -1,6 +1,7 @@
 // Stands in for the API on a signed-in article page: one reader with one feed and one long article, always the same answers,
 // so the browser tests need no database. A reader whose session is `many-feeds` has a full sidebar instead.
-// playwright.config.ts starts it.
+// A browser with the cookie `real-api` is passed on to the real API (backend/test/helpers/serve-app.ts), for a whole journey.
+// playwright.config.ts starts both.
 
 import type { CategoriesResponse, ItemCountsResponse, ItemResponse, PreferencesResponse, SessionResponse, SubscriptionListResponse } from '@frontpage/shared';
 
@@ -105,10 +106,18 @@ const MANY_FEEDS: Record<string, unknown> = {
     '/api/subscriptions/category': {},
 };
 
+const REAL_API = process.env.REAL_API ?? 'http://127.0.0.1:3221';
+
 Bun.serve({
     hostname: '127.0.0.1',
     port: Number(process.env.PORT ?? 3220),
     fetch(request) {
+        if (request.headers.get('Cookie')?.includes('real-api=1')) {
+            const { pathname, search } = new URL(request.url);
+
+            return fetch(new Request(`${REAL_API}${pathname}${search}`, request), { redirect: 'manual' });
+        }
+
         const answers = request.headers.get('Cookie')?.includes('session_token=many-feeds') ? MANY_FEEDS : ANSWERS;
         const answer = answers[new URL(request.url).pathname];
         const headers = {

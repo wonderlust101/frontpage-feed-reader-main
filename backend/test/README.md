@@ -32,6 +32,7 @@ test/
 │   ├── errors.ts           ← httpErrorFrom() / httpErrorThrownBy(): the HttpError a call rejects or throws with
 │   ├── factories.ts        ← newUser(db), newCategory(db, …) and SAMPLE_UUID, shared by the database tests
 │   ├── fixtures.ts         ← readFixture(), curatedFixtures
+│   ├── serve-app.ts        ← the real API on an in-memory database, for the site's browser test of a whole journey
 │   └── test-db.ts          ← createTestDb(): in-memory Postgres (PGlite) with every migration applied
 └── fixtures/feeds/
     ├── curated/            ← byte-exact snapshots of the 19 curated feeds + manifest.json
