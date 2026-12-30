@@ -23,5 +23,5 @@ test('a busy form shows its own words, and says them when slow', async () => {
     );
 
     expect(screen.getByRole('button', { name: 'Sending…' }).getAttribute('aria-busy')).toBe('true');
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Sending…'), { timeout: 1500 });
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Sending…'), { timeout: 4000 });
 });

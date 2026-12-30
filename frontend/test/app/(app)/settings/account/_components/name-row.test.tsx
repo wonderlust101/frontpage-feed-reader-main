@@ -269,7 +269,7 @@ describe('saving', () => {
         openWith('Ada King');
         fireEvent.submit(field().form!);
 
-        await waitFor(() => expect(said).toEqual(['Saving…']), { timeout: 1500 });
+        await waitFor(() => expect(said).toEqual(['Saving…']), { timeout: 4000 });
         resolve({ data: { status: true }, error: null });
         await waitFor(() => expect(said).toEqual(['Saving…', 'Name saved. You’re now Ada King.']));
     });

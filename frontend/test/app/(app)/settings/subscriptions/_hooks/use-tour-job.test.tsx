@@ -230,7 +230,8 @@ describe('doing it', () => {
         await tick('CSS-Tricks');
         await later(STEP_DONE_MS - 400);
         await tick('UX Collective');
-        await later(STEP_DONE_MS - 400);
+        // Past the first tick's wait, well before the second's.
+        await later(600);
         expect(bubbleTitle()).toBe('That’s It!');
 
         await tick('CSS-Tricks');
