@@ -27,7 +27,7 @@ export const hostLimiter = createHostLimiter({
  * @param url - The feed URL.
  * @param validators - The ETag / Last-Modified from the last fetch, so an unchanged feed answers 304.
  * @param signal - Stops the wait for a slot and the download; they then reject with the signal's reason.
- * @param timeoutMs - A shorter download timeout than FEED_FETCH_TIMEOUT_MS.
+ * @param timeoutMs - Another download timeout than FEED_FETCH_TIMEOUT_MS.
  * @returns What {@link fetchFeed} returns.
  * @throws {TooManyRequestsError} `rate_limited` (429, Retry-After 5) when the host has no free slot within 5 seconds.
  * @throws {HttpError} The feed's own error from {@link fetchFeed}.
