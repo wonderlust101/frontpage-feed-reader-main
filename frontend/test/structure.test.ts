@@ -1,4 +1,4 @@
-// The README's folder, comment and type rules, checked: where hooks and shared components live, what a test mirrors,
+// The folder, comment and type rules of docs/architecture.md and docs/code-style.md, checked: where hooks and shared components live, what a test mirrors,
 // how a file opens, and where text sizes come from.
 
 import { Glob } from 'bun';

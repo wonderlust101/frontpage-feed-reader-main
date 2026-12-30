@@ -1,7 +1,7 @@
 'use client';
 
 // The category navigation the desktop panel and the phone drawer share: All Items, pins, then the categories (a built-in
-// Uncategorized first), which unfold to their feeds. The whole panel is one landmark; the README lists its keyboard model.
+// Uncategorized first), which unfold to their feeds. The whole panel is one landmark; docs/interface.md lists its keys.
 
 import type { Route } from 'next';
 import { Fragment, use, useId, useRef, useState, type ReactNode } from 'react';

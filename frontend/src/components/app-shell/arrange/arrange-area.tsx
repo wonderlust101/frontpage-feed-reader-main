@@ -1,7 +1,7 @@
 'use client';
 
 // Drag to arrange the sidebar with dnd-kit: pins and categories reorder, a feed drops onto a category, rows drag into
-// or out of Pinned. The README's "The sidebar" section describes each move; every step is announced.
+// or out of Pinned. docs/interface.md, "The sidebar", describes each move; every step is announced.
 
 import {
     DndContext,

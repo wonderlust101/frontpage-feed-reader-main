@@ -80,7 +80,7 @@ The tests also pin what stays: a closing sentence that links to the article, "Th
 A last check asked a stricter question of all 2,497 fresh items: does the reader show what the feed sent, as it is? Nothing added from the article's page, none of the story taken away, and labelled as what it is, a whole article or a preview.
 
 - **None of the story is lost.** The cleanup takes words out of about 900 items, most of them under 5% of the text. Every large removal was read by hand, and the sampled articles were graded blind for lost story: all of it was furniture.
-- **Page text is added in one place.** When an article's body has no text, the reader puts its summary in front. For 109 of the 129 such articles, that summary came from the article's page, not the feed. This is left for the owner to decide (see the end of this section).
+- **Page text is added in one place.** When an article's body has no text, the reader puts its summary in front. For 109 of the 129 such articles, that summary came from the article's page, not the feed. Whether to keep that was still open then (see the end of this section).
 - **31 of 317 labels were wrong.** Two rules caused most of it, and the third change below removes a byline or dateline the reader already shows elsewhere.
 
 **What changed:**
@@ -99,7 +99,7 @@ A last check asked a stricter question of all 2,497 fresh items: does the reader
 
 - **Picture credits stay.** A rule for lines like "(Image credit: …)" changed 89 fresh items. Every one of the 175 credit lines in the two corpora sits in an article that shows its picture, so it credits what the reader sees. On Dezeen the rule also took a picture with its caption. The graders' rubric counts a credit line as clutter, so NPR and NPR Health keep those grades.
 - **Three rules never fire** on either corpus: a leading list of links, a block that repeats the one before it, and a "Related" heading at the very end. They were written in round 1 against feed text and remove nothing wrongly, so they stay as guards.
-- **The page summary in front of an empty body is the owner's call.** Showing only what the feed sent would leave 65 articles with no text at all: Hugging Face Blog 40, Stack Overflow 9, Sportsnet 7, CBC 5 and Sky Sports 4. Telling a page summary from the feed's own needs the summary's source stored with the item, which is a database change.
+- **Whether to keep the page summary in front of an empty body was still open.** Showing only what the feed sent would leave 65 articles with no text at all: Hugging Face Blog 40, Stack Overflow 9, Sportsnet 7, CBC 5 and Sky Sports 4. Telling a page summary from the feed's own needs the summary's source stored with the item, which is a database change.
 
 ## Regression check
 

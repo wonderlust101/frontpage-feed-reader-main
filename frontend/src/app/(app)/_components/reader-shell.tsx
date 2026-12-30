@@ -1,7 +1,7 @@
 'use client';
 
 // The signed-in shell: it unwraps the reader's lists streamed from the layout and owns the sidebar's edits (create,
-// rename, recolor, pin, arrange, delete with Undo); the README's "The sidebar" section describes each.
+// rename, recolor, pin, arrange, delete with Undo); docs/interface.md, "The sidebar", describes each.
 
 import { UNCATEGORIZED, type CategoryColor, type PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
