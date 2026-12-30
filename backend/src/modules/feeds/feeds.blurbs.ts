@@ -12,6 +12,7 @@ import {
     undescribedImageKeys,
     withoutTitle,
 } from '../../lib/feed';
+import { runWorkers } from '../../lib/run-workers';
 import { items } from '../items/items.schema';
 import { hostLimiter } from './feeds.fetch';
 import { feeds } from './feeds.schema';
@@ -93,58 +94,34 @@ export async function fillDueBlurbs(db: Database, options: BlurbPassOptions = {}
         return result;
 
     const claimed = await claimDueItems(db, now, limit);
-    const failures: unknown[] = [];
+    const { left, failures } = await runWorkers(claimed, { concurrency: BLURB_PASS_CONCURRENCY, shouldStop }, async (item) => {
+        const wanted = new Set(item.hasUndescribedImages ? undescribedImageKeys(item.contentHtml) : []);
+        // An item claimed only for its images keeps its summary, and never feeds the site-text memory.
+        const needsSummary = item.summary === '';
+        const found = await readArticlePage(item.url, item.title, wanted, needsSummary);
 
-    /** One worker: reads claimed items' pages until none are left or the pass should stop. */
-    async function work() {
-        while (!shouldStop()) {
-            const item = claimed.shift();
+        if (found === BUSY) {
+            await db.update(items).set({ pageCheckedAt: null }).where(eq(items.id, item.id));
 
-            if (!item)
-                return;
-
-            // One item's database error must not stop the others.
-            try {
-                const wanted = new Set(item.hasUndescribedImages ? undescribedImageKeys(item.contentHtml) : []);
-                // An item claimed only for its images keeps its summary, and never feeds the site-text memory.
-                const needsSummary = item.summary === '';
-                const found = await readArticlePage(item.url, item.title, wanted, needsSummary);
-
-                if (found === BUSY) {
-                    await db.update(items).set({ pageCheckedAt: null }).where(eq(items.id, item.id));
-                    continue;
-                }
-
-                result.checked++;
-
-                if (needsSummary)
-                    result.filled += await fillSummary(db, item, found);
-
-                // Only while it keeps the link that was read: ingest may have moved it to a new page meanwhile.
-                if (found?.imageAlts.size)
-                    await db
-                        .update(items)
-                        .set({ imageAlts: Object.fromEntries(found.imageAlts) })
-                        .where(and(eq(items.id, item.id), eq(items.url, item.url)));
-            } catch (err) {
-                failures.push(err);
-            }
+            return;
         }
-    }
 
-    await Promise.all(Array.from({ length: BLURB_PASS_CONCURRENCY }, work));
+        result.checked++;
+
+        if (needsSummary)
+            result.filled += await fillSummary(db, item, found);
+
+        // Only while it keeps the link that was read: ingest may have moved it to a new page meanwhile.
+        if (found?.imageAlts.size)
+            await db
+                .update(items)
+                .set({ imageAlts: Object.fromEntries(found.imageAlts) })
+                .where(and(eq(items.id, item.id), eq(items.url, item.url)));
+    });
 
     // Items the pass stopped before (deadline, shutdown) were stamped but never read; unstamped, the next pass takes them.
-    if (claimed.length > 0)
-        await db
-            .update(items)
-            .set({ pageCheckedAt: null })
-            .where(
-                inArray(
-                    items.id,
-                    claimed.map((item) => item.id),
-                ),
-            );
+    if (left.length > 0)
+        await db.update(items).set({ pageCheckedAt: null }).where(inArray(items.id, left.map((item) => item.id)));
 
     if (failures.length > 0)
         throw failures[0];

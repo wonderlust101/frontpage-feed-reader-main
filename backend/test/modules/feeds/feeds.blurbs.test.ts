@@ -329,6 +329,24 @@ describe('which items a pass claims', () => {
         expect(reads).toBeGreaterThan(0);
     });
 
+    test("an item the database refuses doesn't stop the rest; the pass rejects once at the end", async () => {
+        const feedId = await feedOf();
+        // Newest first, so the refused one is read before the last.
+        const ids = await Promise.all(['Refused', 'Refused', 'Refused', 'Fine'].map((title, i) =>
+            itemOf(feedId, `/r${i}`, { title, firstSeenAt: new Date(NOW.getTime() - i * 1000) })));
+
+        ids.forEach((_, i) => servePage(`/r${i}`, og(`Page ${i}.`)));
+        await testDb.db.execute(sql`create function refuse() returns trigger language plpgsql as $$ begin raise exception 'refused'; end $$`);
+        await testDb.db.execute(sql`create trigger refuse before update of summary on items for each row when (new.title = 'Refused') execute function refuse()`);
+
+        try {
+            await expect(fillDueBlurbs(testDb.db, { now: NOW })).rejects.toThrow();
+            expect((await itemRow(ids[3]!)).summary).toBe('Page 3.');
+        } finally {
+            await testDb.db.execute(sql`drop function refuse cascade`);
+        }
+    });
+
     test('claims nothing when the pass starts after its deadline', async () => {
         await itemOf(await feedOf(), '/a');
 
