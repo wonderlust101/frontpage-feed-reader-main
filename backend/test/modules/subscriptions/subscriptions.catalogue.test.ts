@@ -8,12 +8,15 @@ import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { subscriptionUndoBody } from '@frontpage/shared/requests';
 import type { Database } from '../../../src/db';
 import { categories, feeds, itemReadStates, items, starterFeeds, subscriptions } from '../../../src/db/schema';
+import { ingestFeed } from '../../../src/modules/feeds/feeds.ingest';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
 import { IS_READ, readStateJoin } from '../../../src/modules/items/items.queries';
+import { markAllRead } from '../../../src/modules/items/items.read-state';
 import { removeSubscriptions, restoreSubscriptions } from '../../../src/modules/subscriptions/subscriptions.batch';
 import { followCatalogueFeeds } from '../../../src/modules/subscriptions/subscriptions.catalogue';
 import { httpErrorFrom } from '../../helpers/errors';
 import { SAMPLE_UUID, followManyFeeds, newCategory, newFeed, newUser, uniqueSlug } from '../../helpers/factories';
+import { startFeedServer } from '../../helpers/feed-server';
 import { feedIdByUrl, newGuestItem } from '../../helpers/guest-seed';
 import { createTestDb } from '../../helpers/test-db';
 
@@ -283,6 +286,72 @@ describe('followCatalogueFeeds', () => {
 
             expect((await followCatalogueFeeds(testDb.db, reader, { feedIds: [feedId] })).subscriptions).toMatchObject([{ title: 'Everything', customTitle: null, slug: 'everything' }]);
         });
+    });
+});
+
+// Right after a seed that added it: followed before the refresher has fetched it.
+describe('a catalogue feed followed before its first download', () => {
+    let server: ReturnType<typeof startFeedServer>;
+
+    beforeAll(() => {
+        server = startFeedServer();
+    });
+
+    afterAll(async () => server.stop());
+
+    const POSTS = 20;
+    const xml = `<rss version="2.0"><channel><title>New</title><link>https://new.example/</link>${Array.from({ length: POSTS }, (_, index) => (
+        `<item><guid>${index}</guid><title>Post ${index + 1}</title><description>About it.</description><pubDate>${new Date(NOW.getTime() - (index + 1) * 3_600_000).toUTCString()}</pubDate></item>`
+    )).join('')}</channel></rss>`;
+
+    // Points catalogue feeds at the test server, as if just seeded.
+    async function servedFeeds(count: number): Promise<{ id: string; url: string }[]> {
+        const ids = await feedsOf('technology', count);
+
+        return Promise.all(ids.map(async (id, index) => {
+            const url = `${server.url}/new-${index}.xml`;
+
+            server.serve(`/new-${index}.xml`, xml);
+            await testDb.db.update(feeds).set({ url }).where(eq(feeds.id, id));
+
+            return { id, url };
+        }));
+    }
+
+    test('its 10 newest are unread once it arrives, not all of it', async () => {
+        const reader = await newUser(testDb.db);
+        const [feed] = await servedFeeds(1);
+
+        await followCatalogueFeeds(testDb.db, reader, { feedIds: [feed!.id] });
+        await ingestFeed(testDb.db, feed!.url);
+
+        expect(await unreadTitles(reader, feed!.id)).toEqual(Array.from({ length: 10 }, (_, index) => `Post ${index + 1}`));
+    });
+
+    test('three followed at once: 3 of each, whichever arrives last', async () => {
+        const reader = await newUser(testDb.db);
+        const several = await servedFeeds(3);
+
+        await followCatalogueFeeds(testDb.db, reader, { feedIds: several.map((feed) => feed.id) });
+
+        for (const feed of several)
+            await ingestFeed(testDb.db, feed.url);
+
+        for (const feed of several)
+            expect(await unreadTitles(reader, feed.id)).toEqual(['Post 1', 'Post 2', 'Post 3']);
+    });
+
+    test('later downloads leave what is read as it is: a new article is unread, and only that', async () => {
+        const reader = await newUser(testDb.db);
+        const [feed] = await servedFeeds(1);
+
+        await followCatalogueFeeds(testDb.db, reader, { feedIds: [feed!.id] });
+        await ingestFeed(testDb.db, feed!.url);
+        await markAllRead(testDb.db, reader, { scope: { kind: 'feed', feedId: feed!.id }, asOf: null });
+        server.serve('/new-0.xml', xml.replace('<item>', '<item><guid>late</guid><title>Late</title><description>New.</description></item><item>'));
+        await ingestFeed(testDb.db, feed!.url);
+
+        expect(await unreadTitles(reader, feed!.id)).toEqual(['Late']);
     });
 });
 

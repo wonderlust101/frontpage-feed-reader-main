@@ -42,7 +42,8 @@ function expectCleanFeed(feed: NormalizedFeed, quirk?: RegExp) {
     const ids = new Set<string>();
 
     for (const item of feed.items) {
-        expect(Object.keys(item).sort()).toEqual(
+        // Only an item without an id of its own has a sharedLinkId.
+        expect(Object.keys(item).filter((key) => key !== 'sharedLinkId').sort()).toEqual(
             ['author', 'categories', 'contentHtml', 'discussionUrl', 'hasFullContent', 'id', 'imageUrl', 'isLinkOnly', 'publishedAt', 'summary', 'title', 'updatedAt', 'url'].sort(),
         );
         expect(item.id).not.toBe('');

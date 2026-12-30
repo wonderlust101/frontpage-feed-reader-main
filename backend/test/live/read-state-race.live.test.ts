@@ -4,7 +4,7 @@
 //   LIVE_FEEDS=1 RACE_TEST_DATABASE_URL=postgres://frontpage:frontpage@localhost:5432/frontpage bun run test:live
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, gte, inArray, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import type { Database } from '../../src/db';
@@ -16,10 +16,11 @@ import { takeLibraryLock } from '../../src/modules/categories/categories.queries
 import { deleteCategories, restoreCategories } from '../../src/modules/categories/categories.batch';
 import { createCategory, reorderCategories } from '../../src/modules/categories/categories.service';
 import { applyPermanentRedirect } from '../../src/modules/feeds/feeds.merge';
-import { setItemsRead } from '../../src/modules/items/items.read-state';
+import { markAllRead, setItemsRead } from '../../src/modules/items/items.read-state';
 import { getItem } from '../../src/modules/items/items.service';
 import { moveSubscriptions, removeSubscriptions } from '../../src/modules/subscriptions/subscriptions.batch';
 import { followCatalogueFeeds } from '../../src/modules/subscriptions/subscriptions.catalogue';
+import { settleFirstDownload } from '../../src/modules/subscriptions/subscriptions.queries';
 import { updateSubscription } from '../../src/modules/subscriptions/subscriptions.service';
 import { httpErrorFrom } from '../helpers/errors';
 import { newCategory, newFeed, newUser, uniqueSlug } from '../helpers/factories';
@@ -66,6 +67,43 @@ describe.skipIf(!process.env.LIVE_FEEDS)('live: two tabs on real Postgres', () =
             );
         });
     });
+
+    // A catalogue feed followed before its first download: storing that moves every follower's cutoff. Each reader follows two
+    // such feeds, and marks all as read as both arrive.
+    test.skipIf(!DATABASE_URL)('first downloads and mark-alls never deadlock, and no follower\'s cutoff is left before the articles', async () => {
+        const db = drizzle({ client: pool, schema });
+        const readers = [await newUser(db), await newUser(db), await newUser(db)];
+
+        // As ingestFeed stores one.
+        const download = (feedId: string) => db.transaction(async (tx) => {
+            const common = { feedId, summary: '', contentHtml: '', hasFullContent: false, contentHash: 'race', firstSeenAt: sql`clock_timestamp()` };
+            const posts = Array.from({ length: 15 }, (_, post) => ({ ...common, guid: `${post}`, title: `Post ${post}` }));
+
+            await tx.update(feeds).set({ title: 'Race' }).where(eq(feeds.id, feedId));
+            await tx.insert(items).values(posts);
+            await settleFirstDownload(tx, feedId);
+        });
+
+        try {
+            for (let round = 0; round < 30; round++) {
+                const feedIds = [await newFeed(db), await newFeed(db)];
+
+                const follows = readers.flatMap((userId) => feedIds.map((feedId) => ({ userId, feedId, slug: uniqueSlug(), readCutoff: new Date() })));
+
+                await db.insert(subscriptions).values(follows);
+                await Promise.all([...feedIds.map(download), ...readers.map((reader) => markAllRead(db, reader, { scope: { kind: 'all' }, asOf: null }))]);
+
+                const uncovered = await db.select({ id: items.id }).from(items).innerJoin(subscriptions, eq(subscriptions.feedId, items.feedId))
+                    .where(and(inArray(items.feedId, feedIds), gte(items.firstSeenAt, subscriptions.readCutoff)));
+
+                expect(uncovered).toEqual([]);
+                await db.delete(subscriptions).where(inArray(subscriptions.feedId, feedIds));
+                await db.delete(feeds).where(inArray(feeds.id, feedIds));
+            }
+        } finally {
+            await db.delete(users).where(inArray(users.id, readers));
+        }
+    }, 30_000);
 
     test.skipIf(!DATABASE_URL)('a move into a category waits for its delete before locking any feed, so they can\'t deadlock; then 404', async () => {
         await withReaderCategoryAndFeeds(async (db, reader, categoryId, subscriptionIds) => {

@@ -1,13 +1,14 @@
 import { createHash } from 'node:crypto';
-import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, like, or, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { FeedCacheValidators, FeedErrorCode, NormalizedFeed, NormalizedItem } from '@frontpage/shared';
 import type { Database, Transaction } from '../../db';
-import { findRepeatedBlocks, parseFeedUrl, undescribedImageKeys } from '../../lib/feed';
+import { findRepeatedBlocks, parseFeedUrl, SHARED_LINK_ID_PREFIX, undescribedImageKeys } from '../../lib/feed';
 import { HttpError, ServiceUnavailableError, TooManyRequestsError, UnprocessableEntityError } from '../../errors';
 import { describeError, isRefusedValue, retryOnClash } from '../../lib/error-code';
 import { logger } from '../../config/logger';
 import { items } from '../items/items.schema';
+import { settleFirstDownload } from '../subscriptions/subscriptions.queries';
 import { nextFetchAt } from './feeds.backoff';
 import { fetchUpstream, keepUnsentValidators, readFetchedFeed, unexpectedNotModifiedError, type FreshResult, type NotModifiedResult } from './feeds.fetch';
 import { applyPermanentRedirect } from './feeds.merge';
@@ -19,6 +20,8 @@ interface StoredFeed {
     etag: string | null;
     lastModified: string | null;
     consecutiveFailures: number;
+    /** null: never downloaded yet. */
+    lastSuccessAt: Date | null;
 }
 
 type FetchOutcome =
@@ -59,7 +62,13 @@ export async function ingestFeed(db: Database, url: string, options: IngestOptio
     const { now } = settings;
     const feedUrl = parseFeedUrl(url).href;
     const [storedRow] = await db
-        .select({ id: feeds.id, etag: feeds.etag, lastModified: feeds.lastModified, consecutiveFailures: feeds.consecutiveFailures })
+        .select({
+            id: feeds.id,
+            etag: feeds.etag,
+            lastModified: feeds.lastModified,
+            consecutiveFailures: feeds.consecutiveFailures,
+            lastSuccessAt: feeds.lastSuccessAt,
+        })
         .from(feeds)
         .where(eq(feeds.url, feedUrl));
     const stored = storedRow ?? null;
@@ -107,7 +116,10 @@ async function storeOutcome(db: Database, feedUrl: string, stored: StoredFeed | 
         }
 
         const feedId = await upsertFeed(tx, target.url, outcome.feed, outcome.result.validators, now);
-        const counts = await writeItems(tx, feedId, outcome.feed.items);
+        const counts = await writeItems(tx, feedId, await settleSharedLinks(tx, feedId, outcome.feed.items));
+
+        if (stored?.lastSuccessAt === null && counts.inserted > 0)
+            await settleFirstDownload(tx, feedId);
 
         return { feedId, ...target, notModified: false, ...counts, warnings: outcome.feed.warnings };
     });
@@ -257,6 +269,44 @@ async function upsertFeed(tx: Transaction, url: string, feed: NormalizedFeed, va
         throw new Error(`Storing a feed of ${new URL(url).hostname} returned no row`);
 
     return row.id;
+}
+
+/**
+ * Gives an item without an id of its own the one it is stored under. That is its link, unless the feed's items share it (a
+ * status page's alerts, all linking to the page): then each needs an id of its own, or the next alert would be written over
+ * the last.
+ *
+ * @remarks A feed is taken for such a list once two of its items had one link at the same time. One item alone may just as
+ * well be a single article that keeps changing ("Current conditions"), which stays one article. The one stored under the
+ * link before that keeps it.
+ * @param tx - Transaction to run in.
+ * @param feedId - The feed's id.
+ * @param fetched - The fetched items.
+ * @returns The items, with the ids to store them under.
+ */
+async function settleSharedLinks(tx: Transaction, feedId: string, fetched: NormalizedItem[]): Promise<NormalizedItem[]> {
+    const links = fetched.flatMap((item) => (item.sharedLinkId && item.url ? [item.url] : []));
+
+    if (links.length === 0)
+        return fetched;
+
+    const linkIds = fetched.flatMap((item) => (item.sharedLinkId ? [item.id] : []));
+    const stored = await tx
+        .select({ guid: items.guid, url: items.url, title: items.title, publishedAt: items.publishedAt })
+        .from(items)
+        .where(and(eq(items.feedId, feedId), or(inArray(items.guid, linkIds), and(like(items.guid, `${SHARED_LINK_ID_PREFIX}%`), inArray(items.url, links)))));
+    const underLink = new Map(stored.map((row) => [row.guid, row]));
+    const sharedLinks = new Set([
+        ...links.filter((link, index) => links.indexOf(link) !== index),
+        ...stored.flatMap((row) => (row.guid.startsWith(SHARED_LINK_ID_PREFIX) && row.url ? [row.url] : [])),
+    ]);
+
+    return fetched.map((item) => {
+        const first = underLink.get(item.id);
+        const isFirst = first?.title === item.title && (first.publishedAt?.toISOString() ?? null) === item.publishedAt;
+
+        return item.sharedLinkId && item.url && sharedLinks.has(item.url) && !isFirst ? { ...item, id: item.sharedLinkId } : item;
+    });
 }
 
 /**

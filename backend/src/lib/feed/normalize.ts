@@ -22,6 +22,8 @@ export interface NormalizeOptions {
     url: string;
     requestedUrl?: string;
     now?: number;
+    /** The feed was over the size limit, and `xml` is only its start. */
+    isCut?: boolean;
 }
 
 interface ItemContext {
@@ -41,6 +43,8 @@ interface CollectedItems {
 
 interface FeedProblems {
     itemLimitHit: boolean;
+    /** How many items were read of a feed over the size limit; null when it wasn't. */
+    sizeLimitAfter: number | null;
     missingDates: number;
     duplicates: number;
     dropped: number;
@@ -67,6 +71,9 @@ const DESCRIPTION_MAX = 1_000;
 const CATEGORIES_MAX = 20;
 const CATEGORY_MAX = 100;
 const ID_MAX = 512;
+
+/** What the id of an item that shares its link starts with. */
+export const SHARED_LINK_ID_PREFIX = 'urn:frontpage:shared:';
 
 // Content counts as the full article (not a teaser) when its text is at least 20% longer than the description's.
 const FULL_CONTENT_RATIO = 1.2;
@@ -96,15 +103,18 @@ const UPDATED_TAGS = ['updated', 'modified', 'date'];
  * @param options - The final URL (relative links resolve against it), the URL asked for, and the clock.
  * @returns The feed, with its items newest first (undated ones last).
  * @throws {UnprocessableEntityError} `not_a_feed` (422) for an empty response, a web page (a WebPageError, with the
- * feed it links to) or XML that isn't RSS or Atom; `parse_error` (422) when nothing can be read.
+ * feed it links to) or XML that isn't RSS or Atom; `parse_error` (422) when nothing can be read; `too_large` (422) when
+ * the start of a feed over the size limit is no use ({@link limitItems}).
  */
 export function normalizeFeed(xml: string, options: NormalizeOptions): NormalizedFeed {
     const now = options.now ?? Date.now();
     const feedXml = xml.replace(BYTE_ORDER_MARK, '');
 
+    // First: what is over the size limit and has no items is too large, whatever it is.
+    const limited = limitItems(feedXml, MAX_ITEMS, options.isCut);
+
     rejectNonFeeds(feedXml, options.url);
 
-    const limited = limitItems(feedXml, MAX_ITEMS);
     const feed = parseXml(limited.xml);
 
     const feedUrl = options.url;
@@ -134,13 +144,14 @@ export function normalizeFeed(xml: string, options: NormalizeOptions): Normalize
         updatedAt: firstDate([feed.updated, feed.published], now) ?? newestItemDate,
         items,
         warnings: buildWarnings({
-            itemLimitHit: limited.limited,
+            itemLimitHit: limited.limited && !options.isCut,
+            sizeLimitAfter: options.isCut ? items.length : null,
             missingDates: collected.missingDates,
             duplicates: collected.duplicates,
             dropped: collected.dropped,
             outOfTimeAfter: collected.outOfTime ? items.length : null,
             noItems: feed.items.length === 0,
-            truncated: looksTruncated(feedXml),
+            truncated: !options.isCut && looksTruncated(feedXml),
         }),
     };
 }
@@ -195,12 +206,15 @@ function collectItems(rawItems: ParsedItem[], context: ItemContext): CollectedIt
             continue;
         }
 
-        if (seenIds.has(item.id)) {
+        // Items that share a link are repeats only when they also have the same title and date.
+        const key = item.sharedLinkId ?? item.id;
+
+        if (seenIds.has(key)) {
             collected.duplicates++;
             continue;
         }
 
-        seenIds.add(item.id);
+        seenIds.add(key);
 
         if (!item.publishedAt)
             collected.missingDates++;
@@ -373,9 +387,11 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
         ? isFullContent(contentText, descriptionText, contentHtml, url)
         : descriptionText.length >= FULL_MIN_TEXT && isFullContent(descriptionText, '', contentHtml, url);
     const fallbackIdKey = `${title}|${publishedAt ?? ''}|${summary}`;
+    const ownId = item.id?.trim();
 
     return {
-        id: itemId(item.id?.trim() || url, fallbackIdKey),
+        id: itemId(ownId || url, fallbackIdKey),
+        ...(!ownId && url && { sharedLinkId: `${SHARED_LINK_ID_PREFIX}${hash(`${url}|${title}|${publishedAt ?? ''}`)}` }),
         title,
         url,
         author: joinAuthors(authorNames) ?? context.feedAuthor,
@@ -578,6 +594,9 @@ function buildWarnings(found: FeedProblems): string[] {
     if (found.itemLimitHit)
         warnings.push(`The feed has more than ${MAX_ITEMS} items; only ${MAX_ITEMS} were read`);
 
+    if (found.sizeLimitAfter !== null)
+        warnings.push(`The feed is over the size limit; only its first ${found.sizeLimitAfter} items were read`);
+
     if (found.missingDates)
         warnings.push(`${found.missingDates} item(s) have no usable date`);
 
@@ -666,5 +685,15 @@ function rawText(item: ParsedItem, tags: string[]): string[] {
  * @returns "urn:frontpage:" followed by 32 hex characters of its SHA-256.
  */
 function hashedId(input: string) {
-    return `urn:frontpage:${createHash('sha256').update(input).digest('hex').slice(0, 32)}`;
+    return `urn:frontpage:${hash(input)}`;
+}
+
+/**
+ * A short hash of any text.
+ *
+ * @param input - The text.
+ * @returns 32 hex characters of its SHA-256.
+ */
+function hash(input: string): string {
+    return createHash('sha256').update(input).digest('hex').slice(0, 32);
 }

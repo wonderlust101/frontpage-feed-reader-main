@@ -11,8 +11,8 @@ import { pickFreeSlug } from '../../lib/slug';
 import { takeLibraryLock } from '../categories/categories.queries';
 import { CATEGORY_UNIQUE_INDEXES, ensureCategories } from '../categories/categories.service';
 import { feeds, starterFeeds } from '../feeds/feeds.schema';
-import { takenSubscriptionSlugs } from './subscriptions.queries';
-import { findSubscriptions, markNewestUnread, NEW_FEED_UNREAD, SLUG_UNIQUE_INDEX, subscriptionLimitError } from './subscriptions.service';
+import { markNewestUnread, NEW_FEED_UNREAD, SEVERAL_FEEDS_UNREAD, takenSubscriptionSlugs } from './subscriptions.queries';
+import { findSubscriptions, SLUG_UNIQUE_INDEX, subscriptionLimitError } from './subscriptions.service';
 import { subscriptions } from './subscriptions.schema';
 
 interface FollowedIds {
@@ -20,9 +20,6 @@ interface FollowedIds {
     newCategoryIds: string[];
     newSubscriptionIds: string[];
 }
-
-// Each feed's newest unread when several are asked for at once, so a first front page isn't hundreds of articles.
-const SEVERAL_FEEDS_UNREAD = 3;
 
 const FEED_UNIQUE_KEY = 'subscriptions_user_id_feed_id_unique';
 

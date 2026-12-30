@@ -15,6 +15,8 @@ export type FeedFormat = 'rss2' | 'atom' | 'rss1';
 
 export interface NormalizedItem {
     id: string;
+    // Only for an item the feed gave no id, so `id` is its link: the id it gets when the feed's items share that link.
+    sharedLinkId?: string;
     title: string;
     url: string | null;
     author: string | null;
