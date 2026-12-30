@@ -75,6 +75,22 @@ describe('MarkAllRead', () => {
         container.remove();
     });
 
+    test('a guest is asked about this page and device, as they follow no feeds', async () => {
+        const guest = createQueryClient({ isGuest: true });
+
+        guest.setQueryData(['categories'], CATEGORY_LIST);
+        render(
+            <QueryClientProvider client={guest}>
+                <LibrarySourceContext value={GUEST_SOURCE}>
+                    <ReadActionsContext value={read.actions}><MarkAllRead scope={{ kind: 'all' }} name="Front Page" /></ReadActionsContext>
+                </LibrarySourceContext>
+            </QueryClientProvider>,
+        );
+        fireEvent.click(await screen.findByRole('button', { name: /as Read/ }));
+
+        expect(screen.getByText('Everything here, on this device.')).toBeTruthy();
+    });
+
     test('the count is exact, never capped as the sidebar pills are', () => {
         client.setQueryData(['categories'], { ...CATEGORY_LIST, unreadTotal: 250 });
         show({ kind: 'all' }, 'Front Page');

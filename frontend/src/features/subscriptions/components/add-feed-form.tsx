@@ -129,7 +129,7 @@ export function AddFeedForm(props: AddFeedFormProps) {
                 <Checkbox
                     id={`${titleId}-replace`}
                     label={`Replace ${replaces.title}`}
-                    hint="We’ll unfollow the broken feed once this one’s added."
+                    hint="We’ll unsubscribe you from the broken feed once this one’s added."
                     className="mt-4 wrap-anywhere pointer-coarse:min-h-11"
                     checked={replaces.isTicked}
                     onChange={(event) => replaces.onTickedChange(event.target.checked)}

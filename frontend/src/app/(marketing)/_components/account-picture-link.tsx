@@ -12,7 +12,7 @@ export function AccountPictureLink() {
             signedOut={
                 <Link href="/sign-up" prefetch={false} tabIndex={-1} aria-hidden="true">
                     <span>
-                        <OpeningLabel>Create an Account</OpeningLabel>
+                        <OpeningLabel>Create Account</OpeningLabel>
                     </span>
                 </Link>
             }

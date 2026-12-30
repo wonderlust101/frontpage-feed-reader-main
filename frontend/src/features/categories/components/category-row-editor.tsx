@@ -116,7 +116,7 @@ export function CategoryRowEditor(props: CategoryRowEditorProps) {
                         value={color.value}
                         onChange={color.onChange}
                         legend={name.trim() || 'the new category'}
-                        className="flex h-8 flex-none items-center gap-0.5 rounded-tag px-1.5 text-ink-2 hover:bg-ink/8 hover:text-ink pointer-coarse:h-11 [&_.field-dot]:size-3"
+                        className="flex h-8 flex-none items-center gap-0.5 rounded-tag px-1.5 text-ink-2 hover:bg-ink/6 hover:text-ink pointer-coarse:h-11 [&_.field-dot]:size-3"
                     />
                 )}
                 <input

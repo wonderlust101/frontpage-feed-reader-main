@@ -71,9 +71,9 @@ describe('SectionTiles', () => {
     });
 
     test('the Account tile shows the status the page hands it, and asks nothing for it', () => {
-        render(<SectionTiles sections={[{ href: '/settings/account', label: 'Account', icon: 'account', description: 'Name and password', keywords: [] }]} accountStatus="Email verified" />);
+        render(<SectionTiles sections={[{ href: '/settings/account', label: 'Account', icon: 'account', description: 'Name and password', keywords: [] }]} accountStatus="Email confirmed" />);
 
-        expect(screen.getByRole('listitem').textContent).toBe('AccountName and passwordEmail verified');
+        expect(screen.getByRole('listitem').textContent).toBe('AccountName and passwordEmail confirmed');
         expect(api.requests).toHaveLength(0);
     });
 

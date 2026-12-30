@@ -881,7 +881,7 @@
         background: var(--color-field-lemon);
         color: var(--color-on-field);
         font-family: var(--font-display);
-        font-size: calc(var(--text-story) * 0.8125);
+        font-size: calc(var(--text-story) * 0.875);
         font-weight: 700;
         line-height: 1;
         rotate: -4deg;
@@ -3487,7 +3487,7 @@
         top: 0;
         left: 0;
         border: 3px solid var(--color-ink);
-        border-radius: 12px;
+        border-radius: var(--radius-panel);
         box-shadow:
             0 0 0 5px var(--color-field-lemon),
             0 0 0 6.5px var(--color-ink);
@@ -3973,6 +3973,11 @@
         }
     }
 
+    /* A drawing in black on nothing would vanish in the dark: every picture lies on paper there, which a photo covers. */
+    .article-body img:not([width][height]:not([data-loaded])) {
+        background: light-dark(transparent, var(--color-paper));
+    }
+
     .article-body figure img {
         border-radius: var(--radius-tag);
     }
@@ -4022,7 +4027,7 @@
         content: '';
         grid-row: span 2;
         block-size: 42px;
-        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42' fill='none' stroke='%230a0a0a' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='1' y='1' width='40' height='40' rx='9' fill='%23f4f2ec' stroke-width='1.5'/%3E%3Crect x='5' y='5' width='32' height='32' rx='6' stroke-width='1.5' stroke-dasharray='3 3'/%3E%3Cg stroke-width='2.4'%3E%3Cpath d='M16 26 26 16'/%3E%3Cpath d='M17.5 16H26v8.5'/%3E%3C/g%3E%3C/svg%3E")
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42' fill='none' stroke='%230a0a0a' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='1' y='1' width='40' height='40' rx='9' fill='%23f4f4f4' stroke-width='1.5'/%3E%3Crect x='5' y='5' width='32' height='32' rx='6' stroke-width='1.5' stroke-dasharray='3 3'/%3E%3Cg stroke-width='2.4'%3E%3Cpath d='M16 26 26 16'/%3E%3Cpath d='M17.5 16H26v8.5'/%3E%3C/g%3E%3C/svg%3E")
             center / contain no-repeat;
         forced-color-adjust: none;
     }

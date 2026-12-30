@@ -125,7 +125,7 @@ export function Toast({ tone, lead, name, children, icon = 'undo', disc, onUndo,
                             {action.label}
                         </Link>
                     )}
-                    <button type="button" aria-label="Close" onClick={onDismiss} className="grid size-11 flex-none place-items-center rounded-toggle transition-colors duration-150 hover:bg-ink/8">
+                    <button type="button" aria-label="Close" onClick={onDismiss} className="grid size-11 flex-none place-items-center rounded-toggle transition-colors duration-150 hover:bg-ink/6">
                         <Icon name="close" />
                     </button>
                 </span>

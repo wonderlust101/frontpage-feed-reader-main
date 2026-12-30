@@ -116,7 +116,7 @@ describe('a press', () => {
         await act(async () => result.current.press());
         await waitFor(() => expect(result.current.categoryName).toBe('Science'));
         await act(async () => result.current.press());
-        await waitFor(() => expect(announced()).toBe('Unfollowed NASA.'));
+        await waitFor(() => expect(announced()).toBe('Unsubscribed from NASA.'));
 
         expect(seen).toEqual(['none', 'followed-now', 'none']);
     });
@@ -214,7 +214,7 @@ describe('a press', () => {
         expect(announced()).toBe('');
 
         await act(async () => api.release());
-        await waitFor(() => expect(announced()).toBe('Unfollowed NASA.'));
+        await waitFor(() => expect(announced()).toBe('Unsubscribed from NASA.'));
     });
 
     test('an undo is announced without waiting for the lists', async () => {
@@ -230,7 +230,7 @@ describe('a press', () => {
         await waitFor(() => expect(announced()).toBe('Following NASA, in Science.'));
         await press(result, 'nasa');
 
-        await waitFor(() => expect(announced()).toBe('Unfollowed NASA.'));
+        await waitFor(() => expect(announced()).toBe('Unsubscribed from NASA.'));
         await act(async () => api.release());
     });
 
@@ -271,7 +271,7 @@ describe('pressing again before the answer', () => {
         expect(writes()[1]).toEqual({ path: UNDO, body: { ids: ['s-nasa'], emptyCategoryIds: ['science'] } });
 
         await act(async () => api.release());
-        await waitFor(() => expect(announced()).toBe('Unfollowed NASA.'));
+        await waitFor(() => expect(announced()).toBe('Unsubscribed from NASA.'));
         expect(result.current.nasa.state).toBe('none');
     });
 

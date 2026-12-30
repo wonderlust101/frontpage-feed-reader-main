@@ -42,19 +42,19 @@ const COPY = {
     timeout: {
         headline: 'This Site Isn’t Answering',
         tone: 'unreachable',
-        line: 'It may be down for a bit. We’ll keep knocking.',
+        line: 'It may be down for a bit. We’ll keep checking.',
         what: 'The site took too long to send us its feed.',
     },
     network: {
         headline: 'This Site Isn’t Answering',
         tone: 'unreachable',
-        line: 'It may be down for a bit. We’ll keep knocking.',
+        line: 'It may be down for a bit. We’ll keep checking.',
         what: 'We couldn’t reach the site at all.',
     },
     http_5xx: {
         headline: 'This Site Is Having Problems',
         tone: 'passing',
-        line: 'It tripped over its own feed. These usually get fixed soon, and we’ll keep checking.',
+        line: 'The site can’t send its feed. These usually get fixed soon, and we’ll keep checking.',
         what: 'The site has a problem, so it couldn’t send its feed.',
     },
     not_a_feed: {
@@ -65,22 +65,22 @@ const COPY = {
     parse_error: {
         headline: 'We Can’t Read This Feed',
         tone: 'passing',
-        line: 'The site sent it scrambled. We’ll keep checking for one that makes sense.',
+        line: 'The site sent it in a broken form. We’ll keep checking for one we can read.',
         what: 'The site sent its feed in a broken form, so we couldn’t read it.',
     },
     too_large: {
         headline: 'This Feed Is Too Big to Load',
-        line: 'It’s more than we can carry. Look for a smaller one on the site, like a single topic.',
+        line: 'It’s bigger than we can load. Look for a smaller one on the site, like a single topic.',
         what: 'This feed is too big for us to read.',
     },
     blocked_url: {
         headline: 'We Can’t Open This Address',
-        line: 'It leads somewhere we don’t go, to keep your account safe. Try the site’s public feed.',
+        line: 'It points to a place we don’t read from, to keep your account safe. Try the site’s public feed.',
         what: 'The feed’s address points to a place we don’t read from, to keep your account safe.',
     },
     invalid_url: {
         headline: 'This Address Doesn’t Work',
-        line: 'A typo may have snuck in. Add the right one and we’ll take it from there.',
+        line: 'It may have a typo in it. Add the right one and we’ll take it from there.',
         what: 'The feed’s address isn’t a correct web address.',
     },
 } satisfies Record<Exclude<FeedErrorCode, 'http_4xx'>, Copy>;
@@ -91,7 +91,7 @@ const GONE = {
 } satisfies Copy;
 const PRIVATE = {
     headline: 'This Feed Is Private Now',
-    line: 'The site locked it, and we don’t have a key. If there’s a public feed, add that one instead.',
+    line: 'The site won’t send it to us anymore. If there’s a public feed, add that one instead.',
     what: 'The site made this feed private, so it won’t send it to us.',
 } satisfies Copy;
 const SLOW_DOWN = {
@@ -102,12 +102,12 @@ const SLOW_DOWN = {
 } satisfies Copy;
 const REFUSED = {
     headline: 'This Site Won’t Share This Feed',
-    line: 'We asked nicely. The address may be wrong, so check the site for another feed.',
+    line: 'The site said no when we asked for it. The address may be wrong, so check the site for another feed.',
     what: 'The site said no when we asked for its feed.',
 } satisfies Copy;
 const STOPPED = {
     headline: 'This Feed Stopped Working',
-    line: 'We’ve knocked for more than a week. It may have a new address, so let’s look for it.',
+    line: 'We’ve tried for more than a week. It may have a new address, so let’s look for it.',
 };
 
 const LOOKS: Record<ProblemTone, Pick<FeedStatus, 'label' | 'pill' | 'mark'>> = {

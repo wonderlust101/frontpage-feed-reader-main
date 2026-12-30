@@ -53,7 +53,7 @@ export function EmailRow({ user, codeSentTo, isOpen, isLocked, onOpen, onClose, 
     const verifyOrChange = (
         <div className="ledger-pair @max-[34em]:*:px-2">
             <Link href="/verify-email?from=settings" className={buttonClassName('secondary', '', 'grow')}>
-                Verify Email
+                Confirm Email
             </Link>
             {change}
         </div>
@@ -63,12 +63,12 @@ export function EmailRow({ user, codeSentTo, isOpen, isLocked, onOpen, onClose, 
         <LedgerRow
             label="Email"
             action={user.emailVerified ? change : verifyOrChange}
-            hint={!user.emailVerified && 'Verify it so we can reach you, like when you forget your password.'}
+            hint={!user.emailVerified && 'Confirm it so we can reach you, like when you forget your password.'}
         >
             <p className="text-ui break-words">
                 <EmailText email={user.email} />
             </p>
-            {user.emailVerified ? <RowNote>{isChanged ? 'Changed just now' : 'Email verified'}</RowNote> : <RowNote tone="warning">Not verified</RowNote>}
+            {user.emailVerified ? <RowNote>{isChanged ? 'Changed just now' : 'Email confirmed'}</RowNote> : <RowNote tone="warning">Not confirmed</RowNote>}
             {codeSentTo && <p className="mt-0.5 text-meta font-semibold text-ink-2">{`Code sent to ${codeSentTo}`}</p>}
         </LedgerRow>
     );

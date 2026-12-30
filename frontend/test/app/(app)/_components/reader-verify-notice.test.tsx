@@ -17,7 +17,7 @@ const ADA: SessionUser = { id: 'user-1', name: 'Ada Lovelace', email: 'ada@examp
 
 withDom();
 
-const isShown = () => screen.queryByRole('region', { name: 'Email verification' }) !== null;
+const isShown = () => screen.queryByRole('region', { name: 'Email confirmation' }) !== null;
 
 // Another part of the tab, which changes the email.
 function ChangeEmail() {
@@ -35,7 +35,7 @@ test('it is in the server’s HTML, and makes room for the next note once the re
         </ReaderScreen>
     );
 
-    expect(renderToString(page)).toContain('Verify your email');
+    expect(renderToString(page)).toContain('Confirm your email');
     render(page);
     expect(isShown()).toBe(true);
     expect(screen.queryByText('What Comes Next')).toBeNull();

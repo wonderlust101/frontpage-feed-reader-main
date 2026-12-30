@@ -53,7 +53,7 @@
         height: 1.75em;
         border: 1.5px solid currentcolor;
         border-radius: 50%;
-        font: 700 calc(0.8125rem * var(--text-scale)) / 1 var(--font-display);
+        font: 700 calc(0.875rem * var(--text-scale)) / 1 var(--font-display);
     }
 
     .mood-tab .mood-sticker,
@@ -100,7 +100,7 @@
         inset: 0;
         z-index: -1;
         border: 1.5px solid var(--color-on-field);
-        border-radius: 5px;
+        border-radius: var(--radius-tag);
         background: var(--mood);
         opacity: 0;
         transform-origin: 0 100%;

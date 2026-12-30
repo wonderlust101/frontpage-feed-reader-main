@@ -8,7 +8,7 @@ const MESSAGES: Partial<Record<string, string>> = {
     not_found: 'Looks like a feed was removed in another tab.',
     subscription_not_found: 'Looks like a feed was removed in another tab.',
     category_not_found: 'Looks like that category was deleted in another tab.',
-    subscription_limit_reached: `${MAX_SUBSCRIPTIONS} feeds is the limit. Unfollow one to make room.`,
+    subscription_limit_reached: `${MAX_SUBSCRIPTIONS} feeds is the limit. Unsubscribe from one to make room.`,
     category_limit_reached: `${MAX_CATEGORIES} categories is the limit. Delete one to make room.`,
     already_subscribed: 'It’s already back in your feeds.',
     feed_not_found: 'Sorry, that feed doesn’t exist anymore.',

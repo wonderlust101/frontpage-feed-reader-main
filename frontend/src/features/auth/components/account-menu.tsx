@@ -53,10 +53,10 @@ export function AccountMenu({ user, settingsHref, onTakeTour, signOut }: Account
                 <p className="mt-2 in-data-[account=row]:mt-0 flex flex-wrap items-center gap-x-3 text-meta font-semibold">
                     <span className="flex items-center gap-1.5 text-warning">
                         <Icon name="info" size="inline" />
-                        Email not verified yet
+                        Email not confirmed
                     </span>
                     <TextLink href="/verify-email" standalone>
-                        Verify Email
+                        Confirm Email
                     </TextLink>
                 </p>
             )}

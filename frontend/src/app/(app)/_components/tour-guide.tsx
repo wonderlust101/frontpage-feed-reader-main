@@ -19,9 +19,8 @@ import { useTour } from '../_hooks/use-tour';
 import { focusPageHeading } from '../_lib/focus-page-heading';
 import { firstStory, tourPageAt } from '../_lib/tour-pages';
 
-// How long the bubble says That's It! before the next step, and No Problem! before it leaves.
+// How long the bubble says That's It! before the next step.
 const STEP_DONE_MS = 1400;
-const STOPPED_MS = 6000;
 
 const PAGE_STICKERS: Record<TourStop, IconName> = { 'front-page': 'all-items', article: 'reading', discover: 'website', subscriptions: 'feed' };
 
@@ -70,7 +69,6 @@ export function TourGuide({ isFollowing }: { isFollowing: boolean }) {
 
     const goOn = useEffectEvent(() => next(done ?? []));
     const keepStep = useEffectEvent((step: number) => send({ type: 'shown', step }));
-    const endStopped = useEffectEvent(end);
 
     // Never while the reader types (a category's new name): the next step would take the focus. `done` is new for each feed
     // ticked, which starts the wait again.
@@ -93,15 +91,6 @@ export function TourGuide({ isFollowing }: { isFollowing: boolean }) {
         if (shownStep !== undefined)
             keepStep(shownStep);
     }, [shownStep]);
-
-    useEffect(() => {
-        if (tour.kind !== 'stopped')
-            return;
-
-        const timer = setTimeout(endStopped, STOPPED_MS);
-
-        return () => clearTimeout(timer);
-    }, [tour.kind]);
 
     // The page's title takes the focus from the bubble (a story's dot couldn't); anywhere else it stays.
     function end() {

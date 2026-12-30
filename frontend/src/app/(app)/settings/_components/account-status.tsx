@@ -8,12 +8,12 @@ import { useSessionUser } from '@/features/auth/hooks/use-session-user';
 
 export function AccountStatus({ user }: { user: SessionUser }) {
     if (useSessionUser(user).emailVerified)
-        return <span>Email verified</span>;
+        return <span>Email confirmed</span>;
 
     return (
         <span className="font-semibold text-warning">
             <Icon name="info" size="inline" className="mr-1.5 inline-block align-[-0.15em]" />
-            Email not verified
+            Email not confirmed
         </span>
     );
 }

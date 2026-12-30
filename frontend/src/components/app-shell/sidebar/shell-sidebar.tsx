@@ -123,7 +123,7 @@ function RailNav({ label, back, places, current }: NonNullable<ShellData['rail']
                 onMouseLeave={leave}
                 onBlur={() => setHint(null)}
                 style={{ '--row-field': place.color }}
-                className={`grid size-10 flex-none place-items-center rounded-toggle text-ink-2 hover:bg-ink/8 hover:text-ink ${isCurrent ? 'nav-current text-ink forced-colors:outline-2 forced-colors:outline-[Highlight]' : ''}`}
+                className={`grid size-10 flex-none place-items-center rounded-toggle text-ink-2 hover:bg-ink/6 hover:text-ink ${isCurrent ? 'nav-current text-ink forced-colors:outline-2 forced-colors:outline-[Highlight]' : ''}`}
             >
                 {place.icon ? (
                     <Icon name={place.icon} />

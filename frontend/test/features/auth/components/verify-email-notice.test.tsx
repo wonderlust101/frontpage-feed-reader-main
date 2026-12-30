@@ -15,14 +15,14 @@ afterEach(() => {
     document.cookie = 'frontpage-verify-dismissed=; max-age=0; path=/';
 });
 
-const notice = () => screen.queryByRole('region', { name: 'Email verification' });
+const notice = () => screen.queryByRole('region', { name: 'Email confirmation' });
 
 describe('VerifyEmailNotice', () => {
     test('says why, and links to verification', () => {
         render(<VerifyEmailNotice userId="reader-a" />);
 
         expect(notice()?.textContent).toContain('So we can reach you for things like password resets.');
-        expect(screen.getByRole('link', { name: 'Verify Email' }).getAttribute('href')).toBe('/verify-email');
+        expect(screen.getByRole('link', { name: 'Confirm Email' }).getAttribute('href')).toBe('/verify-email');
         expect(screen.queryByRole('status')).toBeNull();
     });
 
@@ -61,6 +61,6 @@ describe('VerifyEmailNotice', () => {
     test("is in the server's HTML, where there is no document", () => {
         setGlobal('document', undefined);
 
-        expect(renderToString(<VerifyEmailNotice userId="reader-a" />)).toContain('Verify your email');
+        expect(renderToString(<VerifyEmailNotice userId="reader-a" />)).toContain('Confirm your email');
     });
 });

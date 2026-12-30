@@ -258,6 +258,8 @@
     --color-error-inverse: light-dark(#ffb3ac, #7a160e);
     --color-warning: light-dark(#6b4000, #f2b13b);
     --color-success: light-dark(#145a26, #6fd77c);
+    --color-destructive: #a00018;
+    --color-success-fill: #145a26;
 }
 
 @media (prefers-contrast: more) {
@@ -274,6 +276,8 @@
         --color-error-inverse: light-dark(#ffb3ac, #7a160e);
         --color-warning: light-dark(#6b4000, #f2b13b);
         --color-success: light-dark(#145a26, #6fd77c);
+        --color-destructive: #a00018;
+        --color-success-fill: #145a26;
     }
 }
 

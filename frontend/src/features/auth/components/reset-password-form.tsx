@@ -42,11 +42,11 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
             label="New password"
             submitLabel="Save New Password"
             errorLead="Couldn’t change your password."
-            errorAction={
+            errorAction={linkExpired && (
                 <TextLink href="/forgot-password" standalone className="text-ui">
                     Get a New Link
                 </TextLink>
-            }
+            )}
             onSave={save}
         />
     );

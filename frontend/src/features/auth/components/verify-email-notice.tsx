@@ -30,12 +30,12 @@ export function VerifyEmailNotice({ userId, onClosed }: { userId: string; onClos
     }
 
     return (
-        <section ref={noticeRef} aria-label="Email verification" className="@container mb-2 rounded-control border-[1.5px] border-control-edge bg-control-fill text-ui">
+        <section ref={noticeRef} aria-label="Email confirmation" className="@container mb-2 rounded-control border-[1.5px] border-control-edge bg-control-fill text-ui">
             <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 p-3 text-ink @min-[32em]:grid-cols-[auto_1fr_auto_auto]">
                 <span className={`${SQUARE} rounded-control border-2 border-on-field bg-field-lemon text-on-field @min-[32em]:row-span-2`}>
                     <Icon name="newsletter" size="action" />
                 </span>
-                <strong className="font-semibold @min-[32em]:self-end">Verify your email</strong>
+                <strong className="font-semibold @min-[32em]:self-end">Confirm your email</strong>
                 <p className="col-span-full row-start-2 mt-2 @min-[32em]:col-span-1 @min-[32em]:col-start-2 @min-[32em]:mt-0 @min-[32em]:self-start">
                     So we can reach you for things like password resets.
                 </p>
@@ -43,13 +43,13 @@ export function VerifyEmailNotice({ userId, onClosed }: { userId: string; onClos
                     href="/verify-email"
                     className={buttonClassName('secondary', 'col-span-full row-start-3 mt-3 justify-center @min-[32em]:col-span-1 @min-[32em]:col-start-3 @min-[32em]:row-span-2 @min-[32em]:row-start-1 @min-[32em]:mt-0', 'grow')}
                 >
-                    Verify Email
+                    Confirm Email
                 </Link>
                 <button
                     type="button"
                     onClick={dismiss}
                     aria-label="Dismiss email reminder"
-                    className={`${SQUARE} col-start-3 row-start-1 -mr-1 rounded-toggle hover:bg-ink/10 @min-[32em]:col-start-4 @min-[32em]:row-span-2`}
+                    className={`${SQUARE} col-start-3 row-start-1 -mr-1 rounded-toggle hover:bg-ink/6 @min-[32em]:col-start-4 @min-[32em]:row-span-2`}
                 >
                     <Icon name="dismiss" size="action" />
                 </button>

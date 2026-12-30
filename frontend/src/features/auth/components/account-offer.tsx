@@ -11,7 +11,8 @@ import { signInHref } from '@/lib/routes';
 
 const LINES = ['Follow any site with RSS', 'Sort feeds into your own categories', 'Keep read marks and layouts on every device'];
 
-const LINK = 'font-semibold text-ink underline decoration-1 underline-offset-4 hover:decoration-2';
+// 44px tall on touch, drawn outside the text so the lines keep their height.
+const LINK = 'font-semibold text-ink underline decoration-1 underline-offset-4 hover:decoration-2 pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-3.5';
 
 // `className` places it: centred under a list's end, or the reading column's width under an article.
 export function AccountOffer({ className = '' }: { className?: string }) {
@@ -38,7 +39,7 @@ export function AccountOffer({ className = '' }: { className?: string }) {
             </ul>
             <p className="mt-2 text-ui">
                 <Link href="/sign-up" className={`inline-flex min-h-6 items-center ${LINK}`}>
-                    Create an Account
+                    Create Account
                 </Link>
             </p>
             <p className="mt-1 text-meta text-ink-2">

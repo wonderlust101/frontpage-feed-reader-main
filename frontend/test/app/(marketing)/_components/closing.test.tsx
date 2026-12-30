@@ -16,7 +16,7 @@ describe('Closing', () => {
 
         expect(doors(page)).toEqual([
             { name: 'Try It Now', href: READER_HOME, hasLine: true },
-            { name: 'Create an Account', href: '/sign-up', hasLine: true },
+            { name: 'Create Account', href: '/sign-up', hasLine: true },
         ]);
     });
 

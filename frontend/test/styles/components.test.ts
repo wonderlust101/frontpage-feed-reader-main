@@ -134,6 +134,18 @@ describe('touch', () => {
     });
 });
 
+describe('corners', () => {
+    // A circle, a pill and what is drawn at another size (the landing's pictures) have their own.
+    test('a corner is one of the steps in tokens.css', () => {
+        const odd = SHEETS.filter(({ file }) => !file.includes('landing.css')).flatMap(({ file, blocks }) =>
+            blocks
+                .filter(({ children }) => children.length === 0)
+                .flatMap(({ prelude, body }) => [...body.matchAll(/border-radius:\s*(\d+)px;/g)].filter(([, px]) => Number(px) > 4 && Number(px) < 999).map(([rule]) => `${file}: ${prelude} ${rule}`)));
+
+        expect(odd).toEqual([]);
+    });
+});
+
 describe('reduced motion', () => {
     test('every prefers-reduced-motion: reduce rule has a data-motion twin with the same body', () => {
         const rules = SHEETS.flatMap(({ file, blocks }) =>

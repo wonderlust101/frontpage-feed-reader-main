@@ -30,7 +30,7 @@ describe('AccountOffer', () => {
         path.name = '/category/world-news/1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32';
         render(<AccountOffer />);
 
-        expect(screen.getByRole('link', { name: 'Create an Account' }).getAttribute('href')).toBe('/sign-up');
+        expect(screen.getByRole('link', { name: 'Create Account' }).getAttribute('href')).toBe('/sign-up');
         expect(screen.getByRole('link', { name: 'Sign In' }).getAttribute('href')).toBe(`/sign-in?next=${encodeURIComponent(path.name)}`);
     });
 

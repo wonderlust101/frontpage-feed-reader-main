@@ -108,7 +108,7 @@ export function SelectionBar(props: SelectionBarProps) {
             <span className="flex min-w-0 items-center gap-3">
                 {/* An ×, not a box: the list head's select-all box sits just below, and this one only ever clears. Its
                     hover pad hangs past it, so it takes a box's room. */}
-                <button type="button" title="Clear the Selection" onClick={onClear} className="on-ink-button -mx-1 grid size-7 place-items-center rounded-control hover:bg-ground/10 max-md:hidden">
+                <button type="button" title="Clear the Selection" onClick={onClear} className="on-ink-button -mx-1 grid size-7 place-items-center rounded-control hover:bg-ground/10 max-md:hidden pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:-inset-2">
                     <Icon name="close" size="inline" />
                     <span className="sr-only">Clear the Selection</span>
                 </button>
@@ -138,7 +138,7 @@ export function SelectionBar(props: SelectionBarProps) {
                             aria-label={filtered.label}
                             title={filtered.label}
                             onClick={onClearFiltered}
-                            className="on-ink-button flex h-7 max-w-[45%] min-w-[6.5rem] flex-none items-center gap-1 rounded-chip border border-ground/50 px-2.5 text-meta font-semibold max-md:hidden @max-[41rem]:hidden"
+                            className="on-ink-button flex h-7 max-w-[45%] min-w-[6.5rem] flex-none items-center gap-1 rounded-chip border border-ground/50 px-2.5 text-meta font-semibold max-md:hidden pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2 @max-[41rem]:hidden"
                         >
                             <span className="truncate">{filtered.text}</span>
                             <Icon name="close" size="inline" className="flex-none" />

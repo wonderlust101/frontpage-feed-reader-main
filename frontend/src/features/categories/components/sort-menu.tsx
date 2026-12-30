@@ -40,7 +40,7 @@ export function SortMenu({ sort, onChange }: { sort: SidebarSort; onChange: (sor
                         <span className="sr-only">{name}</span>
                     </>
                 ),
-                className: 'flex h-8 min-w-8 items-center justify-center gap-0.5 rounded-toggle px-1.5 text-ink-2 hover:bg-ink/8 hover:text-ink pointer-coarse:h-11',
+                className: 'flex h-8 min-w-8 items-center justify-center gap-0.5 rounded-toggle px-1.5 text-ink-2 hover:bg-ink/6 hover:text-ink pointer-coarse:h-11',
             }}
         />
     );
