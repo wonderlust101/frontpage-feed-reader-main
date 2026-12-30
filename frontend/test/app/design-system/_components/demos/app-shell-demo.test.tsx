@@ -24,3 +24,17 @@ test('the open category’s line counts the articles and feeds under it', () => 
 
     expect(screen.getByText(`${articles} unread · ${sources.length} feeds`).parentElement?.textContent).toContain(name);
 });
+
+test('shows the shell as a guest has it, and back', () => {
+    render(<AppShellDemo />);
+
+    const guest = screen.getByRole('button', { name: 'Guest' });
+    const reader = screen.getByRole('button', { name: 'Signed in' });
+
+    fireEvent.click(guest);
+    expect([reader, guest].map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    expect(screen.queryByRole('button', { name: 'Sign Out', hidden: true })).toBeNull();
+
+    fireEvent.click(reader);
+    expect(screen.getAllByRole('button', { name: 'Sign Out', hidden: true }).length).toBeGreaterThan(0);
+});

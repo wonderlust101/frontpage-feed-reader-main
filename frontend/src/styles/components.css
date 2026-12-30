@@ -61,7 +61,7 @@
         display: none;
     }
 
-    .capsule:is([aria-pressed='true'], [aria-checked='true']) {
+    .capsule[aria-pressed='true'] {
         border-color: var(--capsule-on, var(--color-on-field));
         background: var(--capsule-field);
         color: var(--capsule-on, var(--color-on-field));
@@ -69,7 +69,7 @@
 
     /* Hover darkens the field a clear step at full chroma (so Lemon deepens to amber, not olive); the edge stays 1.5px, so nothing thickens or shifts. */
     @media (hover: hover) {
-        .capsule:is([aria-pressed='true'], [aria-checked='true']):hover {
+        .capsule[aria-pressed='true']:hover {
             background: oklch(from var(--capsule-field) calc(l - 0.1) c h);
         }
     }
@@ -83,19 +83,19 @@
         border: 1.5px solid currentColor;
     }
 
-    .capsule:is([aria-pressed='true'], [aria-checked='true']) .capsule-mark {
+    .capsule[aria-pressed='true'] .capsule-mark {
         background: none;
         box-shadow: none;
     }
 
     /* The check pops in as the capsule turns on (it is display: none while off, so the animation replays each time). */
-    .capsule:is([aria-pressed='true'], [aria-checked='true']) .capsule-mark svg {
+    .capsule[aria-pressed='true'] .capsule-mark svg {
         display: block;
         animation: capsule-check 150ms var(--ease-out);
     }
 
     @media (forced-colors: active) {
-        .capsule:is([aria-pressed='true'], [aria-checked='true']) {
+        .capsule[aria-pressed='true'] {
             border-width: 3px;
         }
     }
@@ -256,97 +256,6 @@
         .slide-segments[data-slid] .segment[aria-checked='true'] {
             background: none !important;
             box-shadow: none !important;
-        }
-    }
-
-    /* Switch: track 48 × 28 with a 1.5px edge; the 20px thumb keeps an even 2.5px gap on every side and travels 20px. */
-    .switch {
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-        min-height: 2.75rem;
-        text-align: left;
-        font-size: var(--text-ui);
-        font-weight: 600;
-        cursor: pointer;
-    }
-
-    .switch:disabled {
-        cursor: not-allowed;
-        opacity: 0.4;
-    }
-
-    .switch-track {
-        position: relative;
-        flex: none;
-        width: 3rem;
-        height: 1.75rem;
-        border: 1.5px solid var(--color-control-edge);
-        border-radius: 9999px;
-        background: var(--color-control-fill);
-        transition:
-            background-color 200ms var(--ease-out),
-            border-color 200ms var(--ease-out);
-    }
-
-    .switch-thumb {
-        position: absolute;
-        top: 2.5px;
-        left: 2.5px;
-        display: grid;
-        place-items: center;
-        width: 1.25rem;
-        height: 1.25rem;
-        border-radius: 50%;
-        background: var(--color-ink-2);
-        color: var(--color-field-lemon);
-        transition:
-            transform 200ms var(--ease-out),
-            background-color 200ms var(--ease-out);
-    }
-
-    .switch-thumb svg {
-        opacity: 0;
-        transition: opacity 200ms var(--ease-out);
-    }
-
-    /* Off, hover darkens the thumb from ink-2 to ink; it reads on any stage, where a tinted track would vanish. */
-    @media (hover: hover) {
-        .switch:hover .switch-thumb {
-            background: var(--color-ink);
-        }
-    }
-
-    .switch[aria-checked='true'] .switch-track {
-        border-color: var(--color-on-field);
-        background: var(--color-field-lemon);
-    }
-
-    /* On, hover darkens the Lemon a step, like an on capsule. */
-    @media (hover: hover) {
-        .switch[aria-checked='true']:hover .switch-track {
-            background: oklch(from var(--color-field-lemon) calc(l - 0.1) c h);
-        }
-    }
-
-    .switch[aria-checked='true'] .switch-thumb {
-        transform: translateX(1.25rem);
-        background: var(--color-on-field);
-    }
-
-    .switch[aria-checked='true'] .switch-thumb svg {
-        opacity: 1;
-    }
-
-    /* Forced colors drop fills: the thumb is drawn in the text color and the on track in the highlight color. */
-    @media (forced-colors: active) {
-        .switch-thumb {
-            background: CanvasText;
-            color: Canvas;
-        }
-
-        .switch[aria-checked='true'] .switch-track {
-            background: Highlight;
         }
     }
 
@@ -851,12 +760,6 @@
     .nav-marker {
         background: light-dark(var(--row-field-strong), var(--row-field));
         animation: nav-marker-in 180ms var(--ease-out);
-    }
-
-    /* A page title underlined in its category's field (--title-field), darkened like the row when it is "No color", */
-    /* so the underline stays visible on the light workspace. */
-    .field-underline {
-        text-decoration-color: light-dark(oklch(from var(--title-field) calc(l - max(0, 0.05 - c) * 6) c h), var(--title-field));
     }
 
     /* The header's current section: a paper box laid on the frame. In dark the workspace and frame nearly meet, so it */
@@ -1831,12 +1734,6 @@
     .nav-marker {
         forced-color-adjust: none;
         background: Highlight;
-    }
-
-    /* Today's tab loses its fill, so a heavier edge and weight mark it; never a Highlight fill, which reads as selected. */
-    .day-tab-today {
-        border-width: 4px 4px 0;
-        font-weight: 800;
     }
 
     /* The row's focus ring in the focus colour the system uses everywhere else. */
@@ -2934,22 +2831,10 @@
     }
 }
 
-/* Outside any layer on purpose, and last, to beat Tailwind's utilities: every reading-settings on-state (a tuner choice, */
-/* a Theme card) has a 3px CanvasText edge, a choice also Highlight with HighlightText inside, and its focus ring is */
-/* CanvasText whatever the page theme. Theme previews keep their colours: their colours are the content. */
+/* Outside any layer on purpose, and last, to beat Tailwind's utilities: the chosen Theme card has a 3px CanvasText edge, and */
+/* its focus ring, as a segment's, is CanvasText whatever the page theme. Theme previews keep their colours: their colours */
+/* are the content. */
 @media (forced-colors: active) {
-    .choice:has(:checked) {
-        forced-color-adjust: none;
-        border: 3px solid CanvasText;
-        background: Highlight;
-        color: HighlightText;
-        box-shadow: none;
-    }
-
-    .choice:has(:checked) * {
-        color: HighlightText;
-    }
-
     .theme-card:has(:checked) {
         border: 3px solid CanvasText;
     }
@@ -2959,7 +2844,7 @@
         color: GrayText;
     }
 
-    :is(.choice, .theme-card, .reading-segment):has(:checked):has(:focus-visible) {
+    :is(.theme-card, .reading-segment):has(:checked):has(:focus-visible) {
         outline: 2px solid CanvasText;
         outline-offset: 3px;
     }
