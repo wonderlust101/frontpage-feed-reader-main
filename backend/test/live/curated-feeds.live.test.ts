@@ -13,7 +13,7 @@ import { unsafeMarkup } from '../helpers/unsafe-markup';
 
 const frontpageList = frontpageFeeds.categories.flatMap((category) => category.feeds);
 
-// A site can stumble once (ESPN sent GitHub an empty page): news is what fails three times.
+// A site can stumble once: news is what fails three times.
 const TRIES = { timeout: 45_000, retry: 2 };
 
 // What each kind of edge-case entry must answer.
@@ -24,11 +24,14 @@ const EDGE_CASE_ERRORS: Record<string, { status: number; code: string; upstreamS
 };
 
 /**
- * Whether a site turned this machine away (a bot wall's 403 or 415, a 429): news about who asks, such as GitHub's machines,
- * not about the feed. One that is gone answers 404 or 410.
+ * Whether a site turned this machine away (a bot wall's 403 or 415, a 429, or ESPN's empty page): news about who asks, such as
+ * GitHub's machines, not about the feed. One that is gone answers 404 or 410.
  */
 function isRefusal(err: unknown): err is HttpError {
-    return err instanceof HttpError && err.code === 'http_4xx' && err.upstreamStatus !== 404 && err.upstreamStatus !== 410;
+    if (!(err instanceof HttpError))
+        return false;
+
+    return err.code === 'http_4xx' ? err.upstreamStatus !== 404 && err.upstreamStatus !== 410 : err.message === 'The response was empty';
 }
 
 /**
@@ -70,7 +73,7 @@ describe.skipIf(!process.env.LIVE_FEEDS)('live catalogue', () => {
                 if (!isRefusal(err))
                     throw err;
 
-                console.warn(`Not checked: ${title} refused this machine (${err.upstreamStatus})`);
+                console.warn(`Not checked: ${title} refused this machine (${err.upstreamStatus ?? 'an empty page'})`);
             }
         },
         TRIES,
