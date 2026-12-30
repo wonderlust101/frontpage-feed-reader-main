@@ -5,6 +5,7 @@
 
 import { describe, expect, test } from 'bun:test';
 import frontpageFeeds from '../../../packages/shared/data/frontpage-sample-feeds.json';
+import { HttpError } from '../../src/errors';
 import { fetchUpstream, readFetchedFeed } from '../../src/modules/feeds/feeds.fetch';
 import { httpErrorFrom } from '../helpers/errors';
 import { unsafeMarkup } from '../helpers/unsafe-markup';
@@ -17,6 +18,14 @@ const EDGE_CASE_ERRORS: Record<string, { status: number; code: string; upstreamS
     // A bot wall answers 403, or sometimes 404, to readers it turns away.
     blocks_readers: { status: 502, code: 'http_4xx' },
 };
+
+/**
+ * Whether a site turned this machine away (a bot wall's 403 or 415, a 429): news about who asks, such as GitHub's machines,
+ * not about the feed. One that is gone answers 404 or 410.
+ */
+function isRefusal(err: unknown): err is HttpError {
+    return err instanceof HttpError && err.code === 'http_4xx' && err.upstreamStatus !== 404 && err.upstreamStatus !== 410;
+}
 
 /**
  * Downloads a feed as the server does and checks it reads cleanly: no permanent redirect, a title, items with titles and web
@@ -50,8 +59,15 @@ async function expectCleanFeed(feedUrl: string) {
 describe.skipIf(!process.env.LIVE_FEEDS)('live catalogue', () => {
     test.each(frontpageList.map((feed) => [feed.title, feed.feedUrl] as const))(
         '%s reads cleanly',
-        async (_title, feedUrl) => {
-            await expectCleanFeed(feedUrl);
+        async (title, feedUrl) => {
+            try {
+                await expectCleanFeed(feedUrl);
+            } catch (err) {
+                if (!isRefusal(err))
+                    throw err;
+
+                console.warn(`Not checked: ${title} refused this machine (${err.upstreamStatus})`);
+            }
         },
         30_000,
     );
