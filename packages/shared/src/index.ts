@@ -20,6 +20,7 @@ export type {
     ReadUndo,
     RemovedSubscription,
     RemoveSubscriptionsRequest,
+    SetLayoutsRequest,
     SubscribeRequest,
     SubscriptionUndo,
     UpdateCategoryRequest,

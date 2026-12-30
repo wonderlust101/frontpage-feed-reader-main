@@ -10,6 +10,8 @@ import {
     type RemovedSubscription,
     type RemoveSubscriptionsResponse,
     type RestoreSubscriptionsResponse,
+    type SetLayoutsRequest,
+    type SetLayoutsResponse,
     type SubscriptionUndo,
 } from '@frontpage/shared';
 import type { Database, Transaction } from '../../db';
@@ -46,6 +48,26 @@ export async function moveSubscriptions(db: Database, userId: string, { ids, cat
             .update(subscriptions)
             .set({ categoryId })
             .where(and(eq(subscriptions.userId, userId), inArray(subscriptions.id, ids)));
+    });
+}
+
+/**
+ * Sets the layout of several of the reader's subscriptions. One unfollowed meanwhile is skipped, not refused.
+ *
+ * @param db - Database to write.
+ * @param userId - The signed-in reader.
+ * @param request - The subscription ids, and the layout (null = the category's).
+ * @returns The ids it changed.
+ */
+export async function setLayouts(db: Database, userId: string, { ids, layout }: SetLayoutsRequest): Promise<SetLayoutsResponse> {
+    return db.transaction(async (tx) => {
+        const own = and(eq(subscriptions.userId, userId), inArray(subscriptions.id, ids));
+
+        await tx.select({ id: subscriptions.id }).from(subscriptions).where(own).orderBy(subscriptions.feedId).for('update');
+
+        const updated = await tx.update(subscriptions).set({ layout }).where(own).returning({ id: subscriptions.id });
+
+        return { updated: updated.map((row) => row.id) };
     });
 }
 

@@ -184,10 +184,10 @@ export function readerShellCategories(state: Pick<CategoryListResponse, 'categor
     return [uncategorized, ...entries];
 }
 
-// The server's rule: names are unique per reader, ignoring case and outer spaces. `exceptId` skips the category being
+// The server's rule: names are unique per reader, ignoring case, outer spaces and how an accent is written. `exceptId` skips the category being
 // renamed. Any list of categories will do, the signed-in reader's included.
 export function isNameTaken(library: { categories: { id: string; name: string }[] }, name: string, exceptId?: string): boolean {
-    const wanted = name.trim().toLowerCase();
+    const wanted = name.trim().normalize().toLowerCase();
 
     return library.categories.some((category) => category.id !== exceptId && category.name.toLowerCase() === wanted);
 }

@@ -8,7 +8,7 @@ import { bookmarks, categories, feeds, itemReadStates, items, subscriptions } fr
 import { microsecondUtcText } from '../../../src/db/time';
 import { countItems } from '../../../src/modules/items/items.queries';
 import { pinTargets, reorderPins } from '../../../src/modules/pins/pins.service';
-import { moveSubscriptions, removeSubscriptions, restoreSubscriptions } from '../../../src/modules/subscriptions/subscriptions.batch';
+import { moveSubscriptions, removeSubscriptions, restoreSubscriptions, setLayouts } from '../../../src/modules/subscriptions/subscriptions.batch';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
 import { SAMPLE_UUID, followManyFeeds, newCategory, newFeed, newUser, uniqueSlug } from '../../helpers/factories';
@@ -121,6 +121,29 @@ async function removeWithUndo(userId: string, ids: string[]): Promise<Subscripti
 
     return undo;
 }
+
+describe('setLayouts', () => {
+    test('sets every listed feed’s layout, or clears it, and answers with their ids', async () => {
+        const reader = await newUser(testDb.db);
+        const [first, second, other] = [await followNewFeed(reader), await followNewFeed(reader, { layout: 'media' }), await followNewFeed(reader, { layout: 'media' })];
+        const ids = [first.subscriptionId, second.subscriptionId];
+        const layouts = async () => new Map((await subscriptionsOf(reader)).map((row) => [row.id, row.layout]));
+
+        expect((await setLayouts(testDb.db, reader, { ids, layout: 'cards' })).updated.sort()).toEqual([...ids].sort());
+        expect(await layouts()).toEqual(new Map([[first.subscriptionId, 'cards'], [second.subscriptionId, 'cards'], [other.subscriptionId, 'media']]));
+
+        await setLayouts(testDb.db, reader, { ids, layout: null });
+        expect(await layouts()).toEqual(new Map([[first.subscriptionId, null], [second.subscriptionId, null], [other.subscriptionId, 'media']]));
+    });
+
+    test('one unfollowed meanwhile, or another reader’s, is skipped and not in the answer', async () => {
+        const [reader, stranger] = [await newUser(testDb.db), await newUser(testDb.db)];
+        const [own, theirs] = [await followNewFeed(reader), await followNewFeed(stranger)];
+
+        expect(await setLayouts(testDb.db, reader, { ids: [own.subscriptionId, theirs.subscriptionId, SAMPLE_UUID], layout: 'cards' })).toEqual({ updated: [own.subscriptionId] });
+        expect((await subscriptionsOf(stranger))[0]?.layout).toBeNull();
+    });
+});
 
 describe('moveSubscriptions', () => {
     test('moves every listed subscription into the category and leaves the others alone', async () => {

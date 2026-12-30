@@ -232,6 +232,8 @@ describe('leastUsedField', () => {
 describe('isNameTaken', () => {
     test('matches another category ignoring case and spaces', () => {
         expect(isNameTaken(NAMED, '  design ')).toBe(true);
+        // "é" as one letter, and as an e with its accent after it.
+        expect(isNameTaken({ categories: [{ id: 'cafe', name: 'Caf\u00e9' }] }, 'cafe\u0301')).toBe(true);
     });
 
     test('ignores the category being renamed', () => {
