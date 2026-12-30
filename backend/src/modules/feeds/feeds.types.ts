@@ -5,7 +5,7 @@ export interface IngestOptions {
     manual?: boolean;
     /** Stops the fetch, e.g. when a reader cancels subscribing; it then rejects with the signal's reason. */
     signal?: AbortSignal;
-    /** A shorter download timeout than FEED_FETCH_TIMEOUT_MS, e.g. for a guessed feed address. */
+    /** Another download timeout than FEED_FETCH_TIMEOUT_MS: shorter for a guessed feed address, longer in the background. */
     timeoutMs?: number;
 }
 

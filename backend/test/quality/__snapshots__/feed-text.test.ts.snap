@@ -2874,7 +2874,7 @@ exports[`what readers see curated/simon-willison-s-weblog 1`] = `
     "hasFullContent": false,
     "images": 1,
     "publishedAt": "2026-12-18T08:03:51.000Z",
-    "summary": "Unlike previous methods of building products from simple MVPs to big and complex products, Al design tools go broad and complex first, thus requiring the designer to actively scale it back down. [...]",
+    "summary": "Unlike previous methods of building products from simple MVPs to big and complex products, Al design tools go broad and complex first, thus requiring the designer to actively scale it back down.",
     "title": "Quoting Hang Xu",
   },
   {

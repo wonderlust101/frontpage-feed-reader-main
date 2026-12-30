@@ -22,6 +22,32 @@ jobs:
       - run: bun run lint
       - run: bun run test
 
+  # What happens when two requests meet, on a real Postgres: the other tests' database has one connection.
+  race:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: frontpage
+          POSTGRES_PASSWORD: frontpage
+          POSTGRES_DB: frontpage
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U frontpage" --health-interval 2s --health-timeout 5s --health-retries 15
+    env:
+      DATABASE_URL: postgres://frontpage:frontpage@localhost:5432/frontpage
+      RACE_TEST_DATABASE_URL: postgres://frontpage:frontpage@localhost:5432/frontpage
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun run db:migrate
+      - run: bun run seed:guest --apply
+      - run: bun run test:race
+
   # Beside check, not in it, so check stays quick.
   e2e:
     runs-on: ubuntu-latest

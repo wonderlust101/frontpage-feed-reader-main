@@ -60,8 +60,13 @@ export function startFeedServer() {
                     return Response.redirect('/loop', 302);
                 case '/redirect-to-file':
                     return new Response(null, { status: 302, headers: { Location: 'file:///etc/passwd' } });
+                // Between the limit for a reader (500 ms in tests) and the background's, twice that.
+                case '/unhurried':
+                    await Bun.sleep(700);
+
+                    return new Response(rss, { headers: xml });
                 case '/slow':
-                    await Bun.sleep(1_000);
+                    await Bun.sleep(2_000);
 
                     return new Response(rss, { headers: xml });
                 case '/slow-body':
@@ -69,7 +74,7 @@ export function startFeedServer() {
                         new ReadableStream({
                             async start(controller) {
                                 controller.enqueue(new TextEncoder().encode('<rss><channel>'));
-                                await Bun.sleep(1_000);
+                                await Bun.sleep(2_000);
                                 controller.close();
                             },
                         }),

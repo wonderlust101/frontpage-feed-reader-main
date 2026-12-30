@@ -154,14 +154,22 @@ describe('refreshing', () => {
         expect(await minutesUntilNextFetch(feedId, T2)).toBeWithin(13.5, 16.51);
     });
 
+    test('a feed slower than a reader would wait for is still read: nobody waits here (The Washington Post)', async () => {
+        const feedId = await followedFeed('/unhurried');
+
+        expect(await refreshAt(T1)).toEqual({ ...NOTHING, fetched: 1 });
+        expect((await feedRow(feedId)).lastSuccessAt).toEqual(T1);
+        await expect(feedsIngest.ingestFeed(testDb.db, `${server.url}/unhurried`)).rejects.toMatchObject({ code: 'timeout' });
+    });
+
     test("slow feeds don't hold up the rest: two timeouts cost one timeout's wait, not two", async () => {
         const slow = [await followedFeed('/slow'), await followedFeed('/slow-body')];
         const fast = [await followedFeed('/feed.xml'), await followedFeed('/cached.xml'), await followedFeed('/gzip')];
         const startedAt = Date.now();
 
         expect(await refreshAt(T1, { concurrency: 3 })).toEqual({ ...NOTHING, fetched: 3, failed: 2 });
-        // Each slow feed times out after FEED_FETCH_TIMEOUT_MS (500 ms in tests); one after the other would take over 1 s.
-        expect(Date.now() - startedAt).toBeLessThan(950);
+        // Each slow feed times out after twice FEED_FETCH_TIMEOUT_MS (1 s in tests); one after the other would take over 2 s.
+        expect(Date.now() - startedAt).toBeLessThan(1900);
 
         for (const feedId of fast)
             expect((await feedRow(feedId)).lastSuccessAt).toEqual(T1);

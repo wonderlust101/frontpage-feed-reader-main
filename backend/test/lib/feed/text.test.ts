@@ -236,6 +236,15 @@ describe('excerpt and a bracketed cut', () => {
         expect(excerpt(`${whole} An hour and a half later, I came back to […]`, 300)).toBe(whole);
     });
 
+    test('a "[...]" the author put inside a quote goes when the summary ends there (Simon Willison)', () => {
+        const quoted = 'Fifteen months later, it wrote more than 80% of the code that was merged, and I haven’t written a line of it by hand in over a year.';
+
+        const rest = `When we started, ${'we planned six months ahead, '.repeat(8)}and then one.`;
+
+        expect(excerpt(`${quoted} [...] ${rest}`, 200)).toBe(quoted);
+        expect(excerpt(`${quoted} Then I came back to [...] ${rest}`, 200)).toBe(`${quoted} Then I came back to…`);
+    });
+
     test('a short text cut mid-sentence with "[…]" is marked as cut', () => {
         expect(excerpt('An hour and a half later, I came back to […]', 300)).toBe('An hour and a half later, I came back to…');
     });

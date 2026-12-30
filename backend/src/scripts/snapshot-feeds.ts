@@ -25,6 +25,7 @@ const feeds: Array<{ title: string; feedUrl: string }> = QUALITY
 
 await mkdir(OUT_DIR, { recursive: true });
 
+const previous: CuratedFixture[] = JSON.parse(await readFile(join(OUT_DIR, 'manifest.json'), 'utf8').catch(() => '[]'));
 const manifest: CuratedFixture[] = [];
 
 for (const feed of feeds) {
@@ -50,12 +51,18 @@ for (const feed of feeds) {
         manifest.push({ slug, title: feed.title, feedUrl: result.finalUrl, file, contentType: result.contentType });
         console.log(`✓ ${feed.title} (${bytes.byteLength} bytes)`);
     } catch (err) {
-        console.error(`✗ ${feed.title}: ${errorMessage(err)}`);
+        // Its last snapshot is still on disk, so it stays listed: the two must match (structure.test.ts).
+        const kept = previous.find((fixture) => fixture.slug === slug);
+
+        if (kept)
+            manifest.push(kept);
+
+        console.error(`✗ ${feed.title}: ${errorMessage(err)}${kept ? ' (kept the last snapshot)' : ''}`);
     }
 }
 
 await writeFile(join(OUT_DIR, 'manifest.json'), `${JSON.stringify(manifest, null, 4)}\n`);
-console.log(`\nSaved ${manifest.length}/${feeds.length} feeds to ${OUT_DIR}`);
+console.log(`\nListed ${manifest.length}/${feeds.length} feeds in ${OUT_DIR}`);
 
 /**
  * A file-safe name for a feed's snapshot.

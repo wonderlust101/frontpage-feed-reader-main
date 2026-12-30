@@ -1,5 +1,6 @@
 import { and, asc, inArray, isNull, lt, lte, or } from 'drizzle-orm';
 import type { Database } from '../../db';
+import { env } from '../../config/env';
 import { logger } from '../../config/logger';
 import { HttpError, TooManyRequestsError } from '../../errors';
 import { describeError } from '../../lib/error-code';
@@ -31,6 +32,8 @@ interface BurstWindow {
 
 const MINUTE_MS = 60 * 1000;
 const CONCURRENCY = 5;
+// Nobody waits for these, and some sites answer only after 10 seconds (The Washington Post takes 8 to 10).
+const REFRESH_TIMEOUT_MS = 2 * env.FEED_FETCH_TIMEOUT_MS;
 // A claimed feed stays out of reach this long past the burst's window: far longer than one ingest takes.
 const CLAIM_MS = 2 * MINUTE_MS;
 
@@ -112,7 +115,7 @@ async function claimDueFeed(db: Database, { startedAt, dueBy }: BurstWindow): Pr
  */
 async function refreshFeed(db: Database, feed: ClaimedFeed, now: Date): Promise<RefreshOutcome> {
     try {
-        const result = await ingestFeed(db, feed.url, { now });
+        const result = await ingestFeed(db, feed.url, { now, timeoutMs: REFRESH_TIMEOUT_MS });
 
         return result.notModified ? 'notModified' : 'fetched';
     } catch (err) {

@@ -28,6 +28,7 @@
         "typecheck:shared": "bun run --cwd packages/shared typecheck",
         "test": "bun run --cwd backend test && bun run --cwd frontend test && bun run --cwd packages/shared test",
         "test:live": "bun run --cwd backend test:live",
+        "test:race": "bun run --cwd backend test:race",
         "fixtures:feeds": "bun run --cwd backend fixtures:feeds",
         "test:e2e": "bun run --cwd frontend test:e2e",
         "test:watch": "bun run --cwd backend test:watch",
