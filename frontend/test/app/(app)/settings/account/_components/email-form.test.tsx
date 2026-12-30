@@ -255,8 +255,7 @@ describe('step 1, the new address and the password', () => {
         sendCode();
         (document.activeElement as HTMLElement).blur();
 
-        await screen.findByText(message);
-        expect(describedBy(field(label))).toEqual([message]);
+        await waitFor(() => expect(describedBy(field(label))).toEqual([message]));
         expect(hasFocus(field(label))).toBe(true);
         expect([newEmail().value, password().value]).toEqual(['new@example.com', keptPassword]);
         expect(stepBox('code') === null).toBe(true);
@@ -273,8 +272,7 @@ describe('step 1, the new address and the password', () => {
 
         sendCode(typed);
 
-        await screen.findByText('That’s already your email.');
-        expect(describedBy(newEmail())).toEqual(['That’s already your email.']);
+        await waitFor(() => expect(describedBy(newEmail())).toEqual(['That’s already your email.']));
         expect(password().value).toBe('my password');
         expect(told.changed).toEqual([]);
     });
@@ -505,12 +503,11 @@ describe('step 2, the code', () => {
         code().blur();
         paste();
 
-        await screen.findByText(message);
+        // Not for the message: it is read out before the box has it, and the digits are selected last of all.
+        await waitFor(() => expect([code().selectionStart, code().selectionEnd]).toEqual([0, 6]));
         expect(describedBy(code())).toEqual([message, FIRST_CODE]);
         expect(hasFocus(code())).toBe(true);
         expect(code().value).toBe('123456');
-        // Selected in an effect, a moment after the message shows.
-        await waitFor(() => expect([code().selectionStart, code().selectionEnd]).toEqual([0, 6]));
         expect(told.changed).toEqual([]);
         expect(readEmailChange(ADA.id)).toBe(remembered);
     });
@@ -523,7 +520,8 @@ describe('step 2, the code', () => {
         authServer.answer = refused(status, answer);
         renderCodeStep();
         paste();
-        await screen.findByText(message);
+        // Under the box, not only read out: until then the form is busy, and ignores the next try.
+        await waitFor(() => expect(describedBy(code())).toContain(message));
 
         authServer.answer = OK;
 
@@ -553,9 +551,8 @@ describe('step 2, the code', () => {
         renderCodeStep();
         paste();
 
-        await screen.findByText(TAKEN);
+        await waitFor(() => expect(describedBy(newEmail())).toEqual([TAKEN]));
         expect(stepBox('code') === null).toBe(true);
-        expect(describedBy(newEmail())).toEqual([TAKEN]);
         expect(hasFocus(newEmail())).toBe(true);
         expect(readEmailChange(ADA.id)).toBeNull();
 

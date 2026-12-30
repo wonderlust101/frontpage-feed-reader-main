@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { SAVED_PREFERENCES, savedPreferencesScript } from '../../../src/lib/preferences/saved-preferences';
 import { restoreGlobals, setGlobal } from '../../helpers/globals';
 
@@ -117,11 +117,14 @@ describe('savedPreferencesScript', () => {
 
     test('leaves no globals behind', () => {
         const before = new Set(Object.keys(globalThis));
+        // Or the script would hear every later file's storage events.
+        const listen = spyOn(globalThis, 'addEventListener').mockImplementation(() => {});
 
         setGlobal('localStorage', storageHolding({}));
         // Indirect eval runs it as a classic script would, at the top level.
         (0, eval)(savedPreferencesScript([SAVED_PREFERENCES.theme]));
 
+        listen.mockRestore();
         expect(Object.keys(globalThis).filter((name) => !before.has(name))).toEqual([]);
     });
 });

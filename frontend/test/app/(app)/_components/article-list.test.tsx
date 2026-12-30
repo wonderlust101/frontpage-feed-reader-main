@@ -38,7 +38,8 @@ let readActions: ReadActionsStub = stubReadActions();
 
 const ALL: ItemScope = { kind: 'all' };
 const LEMON = 'var(--color-field-lemon)';
-const NOW = Date.now();
+// Noon, so articles seconds old are of one day, just after midnight too.
+const NOW = new Date().setHours(12, 0, 0, 0);
 const FEEDS = { 'f-css': { title: 'CSS-Tricks', categoryId: 'design' }, 'f-misc': { title: 'Misc', categoryId: null } };
 const COUNTS: ItemCountsResponse = { total: { items: 60, unread: 4 }, categories: [], feeds: [] };
 

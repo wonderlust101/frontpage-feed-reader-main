@@ -3,12 +3,15 @@
 
 import { withDom } from '../../helpers/dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test';
 import { HiccupLine, RetryActions } from '../../../src/components/feedback/retry-actions';
 
 withDom();
 
 const logged = spyOn(console, 'error').mockImplementation(() => {});
+
+// Every file shares the console.
+afterAll(() => logged.mockRestore());
 
 let page = 0;
 

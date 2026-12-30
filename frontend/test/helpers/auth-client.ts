@@ -1,7 +1,7 @@
 // One stub of the auth client for every test file. Bun's mock.module lasts the whole run, so two files with their own,
 // partial stubs broke each other depending on which ran first. Nothing reaches a network.
 
-import { mock } from 'bun:test';
+import { afterEach, mock } from 'bun:test';
 
 // `wait`: the seconds a 429 asks for, in the header the API sends.
 interface AuthAnswer { data: unknown; error: { status: number; code?: string } | null; wait?: number }
@@ -23,6 +23,14 @@ export const authChanges: { route: ChangeRoute; body: unknown }[] = [];
 
 // Whose page each of them came from, in the same order.
 export const changedFrom: (string | undefined)[] = [];
+
+// After every test of every file (register-dom.ts loads this first): a reader left signed in would be in the next file too.
+afterEach(() => {
+    authServer.answer = { data: null, error: null };
+    authSession.answer = { data: null, error: null };
+    authChanges.length = 0;
+    changedFrom.length = 0;
+});
 
 mock.module('../../src/features/auth/auth-client', () => ({
     authClient: {

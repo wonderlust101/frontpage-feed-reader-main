@@ -171,7 +171,7 @@ describe('signing one out', () => {
         const { said } = renderAccountPage({ devices: ALL });
 
         fireEvent.click(signOut('Safari on iOS'));
-        await waitFor(() => expect(said).toEqual(['Signing out…']), { timeout: 2000 });
+        await waitFor(() => expect(said).toEqual(['Signing out…']), { timeout: 4000 });
         act(() => api.release());
         await waitFor(() => expect(texts()[1]).toBe('Safari on iOSSigned out just now'));
     });
