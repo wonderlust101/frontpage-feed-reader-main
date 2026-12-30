@@ -49,14 +49,16 @@ describe('RetryActions', () => {
 
     test('stays busy while the same error is on screen', () => {
         const error = new Error('first');
-        const { view, button } = setUp(error);
+        const { retry, view, button } = setUp(error);
 
         fireEvent.click(button);
-        view.rerender(<RetryActions error={error} retry={() => {}} />);
+        view.rerender(<RetryActions error={error} retry={retry} />);
+        fireEvent.click(button);
 
         expect(button.getAttribute('aria-busy')).toBe('true');
         // Still focusable (a disabled button would drop the focus), and a second click doesn't retry again.
         expect(button.hasAttribute('disabled')).toBe(false);
+        expect(retry).toHaveBeenCalledTimes(1);
         expect(screen.getByRole('status').textContent).toBe('');
     });
 

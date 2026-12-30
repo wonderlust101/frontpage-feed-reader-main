@@ -20,6 +20,7 @@ process.env.API_URL = 'http://api.test';
 const { default: CategoryPage, generateMetadata } = await import('../../../../../src/app/(app)/category/[slug]/page');
 const { GUEST_CATEGORIES } = await import('../../../../../src/features/categories/guest-categories');
 const { GuestListPage } = await import('../../../../../src/app/(app)/_components/guest-list-page');
+const { ReaderListPage } = await import('../../../../../src/app/(app)/_components/reader-list-page');
 
 const PAGE = { items: [], nextCursor: null, asOf: '2026-12-18T15:00:00.000Z', hasPictures: null };
 
@@ -93,4 +94,30 @@ describe('category page, for a reader', () => {
 
         expect((error as { digest: string }).digest).toContain('/signed-out?next=%2Fcategory%2Fdesign');
     });
+
+    const SESSION = { body: { session: {}, user: { id: 'reader-a', name: 'Ada', email: 'ada@example.com', emailVerified: true } } };
+
+    // The address holds the slug; the articles are asked for by id, which a rename leaves alone.
+    test('shows their own category, with its first page', async () => {
+        api.answer('GET', '/api/auth/get-session', SESSION);
+        api.answer('GET', '/api/categories/web-design', { body: { category: { id: 'c-1', slug: 'web-design', name: 'Web Design', color: 'sky' } } });
+        api.answer('GET', '/api/items', { body: PAGE });
+
+        const page = await open('web-design');
+
+        expect(page.type).toBe(ReaderListPage);
+        expect(page.props).toMatchObject({ scope: { kind: 'category', id: 'c-1', slug: 'web-design' }, title: 'Web Design', color: 'var(--color-field-sky)', unreadOnly: false });
+        expect(await page.props.firstPage).toEqual(PAGE);
+        expect(asked('/api/items')).toEqual(['category=c-1']);
+    });
+
+    test('one they don’t have is not found, and no articles are asked for', async () => {
+        api.answer('GET', '/api/auth/get-session', SESSION);
+        api.answer('GET', '/api/categories/knitting', { status: 404, body: { error: { code: 'category_not_found', message: '', retryable: false } } });
+
+        await expect(open('knitting')).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+        expect(asked('/api/items')).toEqual([]);
+    });
+
+    const asked = (path: string) => api.requests.flatMap((sent, index) => (sent.path === path ? [api.queries[index]] : []));
 });

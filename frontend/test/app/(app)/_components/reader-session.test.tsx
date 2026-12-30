@@ -117,16 +117,6 @@ describe('ReaderSession', () => {
         expect(seen.at(-1)).toEqual(other);
     });
 
-    test('the server and the browser seed the same state', () => {
-        const server = new QueryClient();
-        const browser = new QueryClient();
-
-        seedReaderCache(server, LISTS);
-        seedReaderCache(browser, LISTS);
-
-        expect(browser.getQueryData(CATEGORIES_KEY)).toEqual(server.getQueryData(CATEGORIES_KEY));
-    });
-
     test('seeds the preferences', () => {
         const client = new QueryClient();
 

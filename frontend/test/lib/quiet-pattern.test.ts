@@ -49,4 +49,23 @@ describe('quietShapes', () => {
         expect([...opacities('lozenge')].every((opacity) => [0.125, 0.2, 0.275].includes(opacity))).toBe(true);
         expect([...opacities('ring')]).toEqual([0.7]);
     });
+
+    test('no ring crosses the corner the sticker sits in, and none shrinks to a dot', () => {
+        const clear = { x: 220, y: 130 };
+
+        for (let seed = 0; seed < 500; seed += 1) {
+            for (const ring of quietShapes(`item-${seed}`, 300, 200, clear).filter((shape) => shape.kind === 'ring')) {
+                // Every point of the corner's edge is on one side of the outline: all outside the ring, or all inside it.
+                const edge = Array.from({ length: 81 }, (_, step) => step / 80).flatMap((part) => {
+                    const [x, y] = [clear.x + part * (300 - clear.x), clear.y + part * (200 - clear.y)];
+
+                    return [[x, clear.y], [x, 200], [clear.x, y], [300, y]] as const;
+                });
+                const inside = edge.filter(([x, y]) => Math.hypot(x - ring.cx, y - ring.cy) < ring.r).length;
+
+                expect([0, edge.length]).toContain(inside);
+                expect(ring.r).toBeGreaterThanOrEqual(10);
+            }
+        }
+    });
 });

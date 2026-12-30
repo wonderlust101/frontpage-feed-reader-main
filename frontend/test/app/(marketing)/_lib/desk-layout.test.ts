@@ -83,6 +83,13 @@ describe('layDesk', () => {
         expect(slots.every((slot) => slot.x > 190 && slot.x < 1250 && slot.y > 1100 && slot.y < 1600)).toBe(true);
     });
 
+    test('round stickers of different sizes line up at one size', () => {
+        const topic = (width: number, corner: 'tl' | 'tr'): DeskPiece => ({ kind: 'topic', width, height: width, spots: [{ corner, x: 5, y: 5, tilt: 0 }] });
+        const [small, large] = layDesk([topic(80, 'tl'), topic(100, 'tr')], VIEW);
+
+        expect(80 * small!.slot.scale).toBeCloseTo(100 * large!.slot.scale);
+    });
+
     test('flies the low stickers and slides in the ones that have scrolled away', () => {
         const [high, low] = layDesk([tab({ corner: 'tl', x: 5, y: 5, tilt: 0 }), tab({ corner: 'bl', x: 5, y: 5, tilt: 0 })], VIEW);
 

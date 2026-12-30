@@ -79,6 +79,14 @@ function page(items: ItemSummary[]): ItemListResponse {
 }
 
 describe('guestItemsQuery', () => {
+    // An article that arrives between two pages moves the last one of the first onto the second.
+    test('an article on two pages is shown once', () => {
+        const page = (...ids: string[]): ItemListResponse => ({ items: ids.map((id) => item(id, '2026-12-18T09:00:00.000Z')), nextCursor: null, asOf: '2026-12-18T10:00:00.000Z', hasPictures: null });
+        const { select } = guestItemsQuery({ kind: 'all' }, null, false, () => ({}) as ReadMarks);
+
+        expect(select?.({ pages: [page('a', 'b'), page('b', 'c')], pageParams: [null, 'x'] })?.map((shown) => shown.id)).toEqual(['a', 'b', 'c']);
+    });
+
     test('uses the reader’s key, sends no cookie and lays the device’s marks over the rows', async () => {
         marks.marks = { fresh: { isRead: true, feedId: FEED, categoryId: 'world-news', firstSeenAt: '2026-12-18T09:00:00.000Z' } };
         answer('/api/guest/items?category=world-news', page([item('fresh', '2026-12-18T09:00:00.000Z'), item('new', '2026-12-18T10:00:00.000Z'), item('old', '2026-12-10T10:00:00.000Z')]));

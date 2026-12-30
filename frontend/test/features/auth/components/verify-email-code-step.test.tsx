@@ -1,7 +1,7 @@
 // The code step after sign-up: what its code box is, when a code sends itself, and what a wrong one shows.
 
 import { withDom } from '../../../helpers/dom';
-import { authChanges, authServer } from '../../../helpers/auth-client';
+import { authChanges, authServer, codeSending } from '../../../helpers/auth-client';
 import { fullLoads, trackNavigations } from '../../../helpers/navigation';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
@@ -189,5 +189,19 @@ describe('the code box', () => {
         expect(box().getAttribute('aria-invalid')).toBeNull();
         paste('654321');
         await waitFor(() => expect(authChanges).toHaveLength(2));
+    });
+
+    test('a new code that can’t be sent says why, and the one they have still works', async () => {
+        codeSending.failure = { status: 0, offline: true };
+        await renderAfterTheWait();
+        fireEvent.click(screen.getByRole('button', { name: 'Send a New Code' }));
+
+        await waitFor(() => expect(screen.getByRole('group').textContent).toContain('offline'));
+        expect(screen.queryByText('New code sent.')).toBeNull();
+        expect(screen.getByRole('button', { name: 'Send a New Code' })).toBeTruthy();
+
+        paste('123456');
+        await waitFor(() => expect(fullLoads).toEqual(['/all']));
+        expect(authChanges).toEqual(sent());
     });
 });

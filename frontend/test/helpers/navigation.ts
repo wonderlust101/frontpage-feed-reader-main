@@ -6,6 +6,9 @@ import { useSyncExternalStore } from 'react';
 
 export const navigations: string[] = [];
 
+// Those of `navigations` that took the last page's place (router.replace): Back never leads to it again.
+export const replacements: string[] = [];
+
 // Only the full page loads (window.location.assign), apart from router pushes.
 export const fullLoads: string[] = [];
 
@@ -28,13 +31,14 @@ const real = await import('next/navigation');
 
 mock.module('next/navigation', () => ({
     ...real,
-    useRouter: () => ({ push: record, replace: record, refresh: () => void (refreshes.count += 1), back: () => void (backs.count += 1) }),
+    useRouter: () => ({ push: record, replace, refresh: () => void (refreshes.count += 1), back: () => void (backs.count += 1) }),
     usePathname: () => path.name,
     useSearchParams: () => useSyncExternalStore(readSearch, () => search.params, () => search.params),
 }));
 
 export function trackNavigations(): void {
     navigations.length = 0;
+    replacements.length = 0;
     fullLoads.length = 0;
     refreshes.count = 0;
     backs.count = 0;
@@ -77,6 +81,11 @@ function readSearch(draw: () => void): () => void {
     searchReaders.add(draw);
 
     return () => searchReaders.delete(draw);
+}
+
+function replace(url: string | URL): void {
+    replacements.push(String(url));
+    record(url);
 }
 
 function record(url: string | URL): void {

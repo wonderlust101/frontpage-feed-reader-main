@@ -137,10 +137,10 @@ describe("a broken feed's ⋯", () => {
         expect(screen.getByRole('menuitem', { name: 'See What’s Wrong' }).getAttribute('href')).toBe('/feed/f-css');
     });
 
-    test("a working feed's ⋯ has no Retry", () => {
+    test("a working feed's ⋯ has no Check Again", () => {
         open('feeds');
         act(() => screen.getByRole('button', { name: 'Actions for CSS-Tricks' }).click());
 
-        expect(screen.queryByRole('menuitem', { name: /Retry/ }) === null).toBe(true);
+        expect(screen.queryByRole('menuitem', { name: 'Check Again' }) === null).toBe(true);
     });
 });

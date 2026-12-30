@@ -8,9 +8,12 @@ import { TryAgainButton, TryAgainNote } from '@/components/feedback/try-again';
 import { withDom } from '../../helpers/dom';
 
 let settle: () => void = () => {};
+let tries = 0;
 
 // A read that ends when the test says so.
 function held() {
+    tries += 1;
+
     return new Promise<void>((resolve) => {
         settle = resolve;
     });
@@ -39,6 +42,7 @@ describe('trying again', () => {
     withDom();
 
     test('is busy but never disabled, and a second click while it runs does nothing', async () => {
+        tries = 0;
         render(<Retry />);
 
         const button = screen.getByRole('button', { name: 'Try Again' });
@@ -54,6 +58,7 @@ describe('trying again', () => {
             await new Promise((resolve) => setTimeout(resolve, MIN_BUSY_MS + 20));
         });
 
+        expect(tries).toBe(1);
         expect(button.getAttribute('aria-busy')).toBeNull();
         expect(screen.getByRole('status').textContent).toMatch(/^Still a no-show\. We tried again at .+\.$/);
     });

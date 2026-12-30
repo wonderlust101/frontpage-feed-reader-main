@@ -23,6 +23,9 @@ function film(library: ReaderLibrary) {
     return found(library.categories.state.categories.find((category) => category.id === 'film'));
 }
 
+const FAILED = { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } };
+const FILM_PINNED: CategoryListResponse = { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.map((category) => (category.id === 'film' ? { ...category, pinPosition: 0 } : category)) };
+
 describe('pins', () => {
     test('pinning past the limit asks nothing and says why', async () => {
         const full: CategoryListResponse = {
@@ -68,6 +71,37 @@ describe('pins', () => {
 
         await waitFor(() => expect(film(result.current).pinPosition).toBeNull());
         expect(shownToast()).toMatchObject({ tone: 'error', lead: 'Not pinned' });
+    });
+
+    test('an unpin that fails says so, and Try Again sends it again', async () => {
+        api.answer('POST', '/api/pins/delete', FAILED, { status: 204 });
+
+        const { result } = renderReaderLibrary({ categories: FILM_PINNED, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+
+        await act(async () => result.current.pins.unpin([{ type: 'category', id: 'film' }]));
+        expect(film(result.current).pinPosition).toBe(0);
+        expect(shownToast()).toMatchObject({ tone: 'error', lead: 'Still pinned' });
+
+        await act(async () => shownToast()?.onRetry?.());
+        await waitFor(() => expect(film(result.current).pinPosition).toBeNull());
+        expect(api.requests.map((request) => request.body)).toEqual([{ pins: [{ type: 'category', id: 'film' }] }, { pins: [{ type: 'category', id: 'film' }] }]);
+    });
+
+    test('a move that fails goes back and says so, and Try Again moves it', async () => {
+        api.answer('PUT', '/api/pins/order', FAILED, { status: 204 });
+
+        const { result } = renderReaderLibrary({
+            categories: { ...FILM_PINNED, categories: CATEGORY_LIST.categories.map((category, index) => ({ ...category, pinPosition: index })) },
+            subscriptions: SUBSCRIPTION_LIST,
+            preferences: PREFERENCES,
+        });
+
+        await act(async () => result.current.pins.reorder([{ type: 'category', id: 'film' }, { type: 'category', id: 'design' }]));
+        expect(film(result.current).pinPosition).toBe(1);
+        expect(shownToast()).toMatchObject({ tone: 'error', lead: 'Not moved' });
+
+        await act(async () => shownToast()?.onRetry?.());
+        await waitFor(() => expect(film(result.current).pinPosition).toBe(0));
     });
 
     test('pins changed in another tab reads both lists again', async () => {

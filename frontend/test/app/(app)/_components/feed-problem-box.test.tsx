@@ -179,6 +179,20 @@ describe('FeedProblemBox', () => {
         expect(retryLine().textContent).toBe('Too many retries at once. Try again in a little while.');
     });
 
+    // The hook's own timer can be asleep with a hidden page.
+    test('a wait that is over by the clock lets the reader check again', () => {
+        const retry = mock(async () => {});
+
+        render(box(FAILING, control({ kind: 'waiting', until: Date.now() - 1, reason: 'limit' }, retry)));
+
+        const button = screen.getByRole('button', { name: 'Check Again' });
+
+        expect(button.getAttribute('aria-disabled')).toBeNull();
+        fireEvent.click(button);
+        expect(retry).toHaveBeenCalledTimes(1);
+        expect(retryLine().textContent).toBe('');
+    });
+
     test('the last answer stays while the next check runs: the dates never flash back', () => {
         const { rerender } = render(box(FAILING, control({ kind: 'still-failing', triedAt: '2026-12-04T13:13:00.000Z', tries: 1 })));
         const said = retryLine().textContent;

@@ -148,4 +148,12 @@ describe('buildResultGroups with Discover’s feeds', () => {
         expect(titles(groups).slice(-2)).toEqual([['Feeds', ['CSS-Tricks', 'CSS Weekly']], ['On Discover', ['Zed CSS', 'A CSS']]]);
         expect(groups.at(-1)?.options.map((option) => option.index)).toEqual([2, 3]);
     });
+
+    test('a view found by its name says no more, though a keyword of it matches too; found by a keyword, it says which', () => {
+        const views: ShellView[] = [{ href: SUBSCRIPTIONS_PAGE, label: 'Subscriptions', icon: 'manage', keywords: ['subscribed feeds'] }];
+        const detail = (query: string) => build({ query, views, categories: [], sources: [] })[0]?.options[0]?.detail;
+
+        expect(detail('subscri')).toBe('View');
+        expect(detail('feeds')).toBe('View · matches “subscribed feeds”');
+    });
 });

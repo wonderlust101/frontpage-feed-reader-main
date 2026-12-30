@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 import { useCanonicalAddress } from '../../../../src/app/(app)/_hooks/use-canonical-address';
 import type { ScopeIds } from '../../../../src/features/items/items-query';
 import { CATEGORIES_KEY, SUBSCRIPTIONS_KEY } from '../../../../src/lib/query/keys';
-import { navigations, path, trackNavigations } from '../../../helpers/navigation';
+import { navigations, path, replacements, trackNavigations } from '../../../helpers/navigation';
 import { CATEGORY_LIST, PREFERENCES, ReaderSourceSession, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
 withDom();
@@ -49,6 +49,8 @@ describe('useCanonicalAddress', () => {
         rerender();
 
         expect(navigations).toEqual(['/category/craft']);
+        // In place of the old address, which leads nowhere now.
+        expect(replacements).toEqual(['/category/craft']);
     });
 
     test("an article's address follows its list's new slug, and keeps the article", async () => {

@@ -65,7 +65,10 @@ describe('token contrast', () => {
 
     // A control's edge is a boundary, not text: 3:1 against what it sits on.
     test('the dark control edge reaches 3:1 on the dark ground', () => {
-        expect(contrast('#8a8a8a', token('ground').dark)).toBeGreaterThanOrEqual(3);
+        // Ink in light, a hex of its own in dark.
+        const edge = /--color-control-edge:\s*light-dark\([^#;]*(#[0-9a-f]{6})\)/i.exec(BASE)?.[1] ?? '';
+
+        expect(contrast(edge, token('ground').dark)).toBeGreaterThanOrEqual(3);
     });
 });
 

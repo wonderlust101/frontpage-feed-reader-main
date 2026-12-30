@@ -2,7 +2,7 @@
 
 import { withDom } from '../../../helpers/dom';
 import { authChanges, authServer } from '../../../helpers/auth-client';
-import { navigations, trackNavigations } from '../../../helpers/navigation';
+import { navigations, replacements, trackNavigations } from '../../../helpers/navigation';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, test } from 'bun:test';
 import { AuthHeading, AuthStepProvider } from '../../../../src/features/auth/components/auth-step-frame';
@@ -35,7 +35,8 @@ async function save(password: string) {
 test('a new password is saved with the link’s token, then the reader signs in with it; the token leaves the address', async () => {
     await save('a brand new password');
 
-    await waitFor(() => expect(navigations).toEqual(['/sign-in?reset=1']));
+    // In place of this page: Back must not lead to a used link.
+    await waitFor(() => expect(replacements).toEqual(['/sign-in?reset=1']));
     expect(authChanges).toEqual([{ route: 'resetPassword', body: { newPassword: 'a brand new password', token: 't0ken' } }]);
     expect(window.location.search).toBe('');
 });

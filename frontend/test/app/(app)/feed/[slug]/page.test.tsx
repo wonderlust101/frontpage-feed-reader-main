@@ -8,6 +8,7 @@ import { SectionSwitch } from '../../../../../src/components/app-shell/section-s
 import { stubApi, type ApiStub } from '../../../../helpers/api';
 import '../../../../helpers/navigation';
 import { renderPageBody } from '../../../../helpers/page-body';
+import { CATEGORY_LIST, subscription, SUBSCRIPTION_LIST } from '../../../../helpers/reader';
 import { request } from '../../../../helpers/request-headers';
 
 mock.module('server-only', () => ({}));
@@ -19,6 +20,7 @@ process.env.API_URL = 'http://api.test';
 
 const { default: FeedPage, generateMetadata } = await import('../../../../../src/app/(app)/feed/[slug]/page');
 const { GuestListPage } = await import('../../../../../src/app/(app)/_components/guest-list-page');
+const { ReaderListPage } = await import('../../../../../src/app/(app)/_components/reader-list-page');
 
 const FEED = { id: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', title: 'BBC News', slug: 'bbc-news', categoryId: 'world-news', siteUrl: 'https://bbc.co.uk', iconUrl: null };
 
@@ -103,4 +105,32 @@ describe('feed page, for a reader', () => {
 
         expect((error as { digest: string }).digest).toContain('/signed-out?next=%2Ffeed%2Ff1');
     });
+
+    const SESSION = { body: { session: {}, user: { id: 'reader-a', name: 'Ada', email: 'ada@example.com', emailVerified: true } } };
+
+    // The address holds the slug; the articles are asked for by the feed's id, not the subscription's.
+    test('shows a feed they follow in its category’s colour, with its first page', async () => {
+        api.answer('GET', '/api/auth/get-session', SESSION);
+        api.answer('GET', '/api/subscriptions', { body: { subscriptions: [{ ...subscription('s-1', 'f-1', 'NASA', 'design'), slug: 'nasa' }] } });
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+        api.answer('GET', '/api/items', { body: PAGE });
+
+        const page = await open('nasa');
+
+        expect(page.type).toBe(ReaderListPage);
+        expect(page.props).toMatchObject({ scope: { kind: 'feed', id: 'f-1', slug: 'nasa' }, title: 'NASA', color: 'var(--color-field-sky)', unreadOnly: false });
+        expect(await page.props.firstPage).toEqual(PAGE);
+        expect(asked('/api/items')).toEqual(['feed=f-1']);
+    });
+
+    test('one they don’t follow is not found, and no articles are asked for', async () => {
+        api.answer('GET', '/api/auth/get-session', SESSION);
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+
+        await expect(open('knitting-daily')).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+        expect(asked('/api/items')).toEqual([]);
+    });
+
+    const asked = (path: string) => api.requests.flatMap((sent, index) => (sent.path === path ? [api.queries[index]] : []));
 });

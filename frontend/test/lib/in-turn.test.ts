@@ -32,6 +32,29 @@ describe('inTurn', () => {
         expect(started).toEqual(['one', 'two']);
     });
 
+    // The first one's end must not clear the queue for a third while the second still runs.
+    test('three with the same key take their turns too, the last asked for once the first has ended', async () => {
+        const second = held();
+        const started: string[] = [];
+
+        const one = inTurn('g', async () => void started.push('one'));
+        const two = inTurn('g', async () => {
+            started.push('two');
+            await second.done;
+        });
+
+        await one;
+
+        const three = inTurn('g', async () => void started.push('three'));
+
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(started).toEqual(['one', 'two']);
+
+        second.finish();
+        await Promise.all([two, three]);
+        expect(started).toEqual(['one', 'two', 'three']);
+    });
+
     test('a task that failed still lets the next one run, and its caller gets the error', async () => {
         const failed = inTurn('b', async () => {
             throw new Error('lost');

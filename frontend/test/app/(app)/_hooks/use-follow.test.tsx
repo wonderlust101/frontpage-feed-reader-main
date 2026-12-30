@@ -311,7 +311,7 @@ describe('pressing again before the answer', () => {
         await waitFor(() => expect(result.current.nasa).toMatchObject({ state: 'followed-now', categoryName: 'Science' }));
     });
 
-    test('a follow that fails after it was undone has nothing to say', async () => {
+    test('a follow that fails after it was undone shows no message', async () => {
         api.answer('POST', FOLLOW, { held: true, ...SERVER_ERROR });
 
         const result = renderFollows();

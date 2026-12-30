@@ -2,8 +2,8 @@
 
 import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
-import { render, screen } from '@testing-library/react';
-import { describe, expect, test } from 'bun:test';
+import { act, render, screen } from '@testing-library/react';
+import { describe, expect, mock, test } from 'bun:test';
 import { SortMenu } from '../../../../src/features/categories/components/sort-menu';
 
 withDom();
@@ -16,5 +16,18 @@ describe('SortMenu', () => {
 
         expect(trigger.getAttribute('title')).toBe('Sort: A–Z');
         expect(trigger.querySelector('.sr-only')?.textContent).toBe(trigger.textContent);
+    });
+
+    test('the menu ticks the current order alone, and hands on the one picked', () => {
+        const onChange = mock(() => {});
+
+        render(<SortMenu sort="name" onChange={onChange} />);
+        act(() => screen.getByRole('button', { name: 'Sort: A–Z' }).click());
+
+        const ticked = screen.getAllByRole('menuitemradio').filter((item) => item.getAttribute('aria-checked') === 'true');
+
+        expect(ticked.map((item) => item.getAttribute('aria-label') ?? item.textContent)).toEqual(['A–Z']);
+        act(() => screen.getByRole('menuitemradio', { name: /^Your order/i }).click());
+        expect(onChange.mock.calls).toEqual([['yours']] as never);
     });
 });

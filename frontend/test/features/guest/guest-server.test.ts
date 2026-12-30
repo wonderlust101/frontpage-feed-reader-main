@@ -77,6 +77,7 @@ describe('readGuestFirstPage', () => {
 
         expect(await readGuestFirstPage({ kind: 'category', id: 'world-news' })).toEqual(page);
         expect(api.requests).toEqual([{ method: 'GET', path: '/api/guest/items', body: undefined, cookie: null }]);
+        expect(api.queries).toEqual(['category=world-news']);
     });
 
     test('is null for a scope outside the catalogue, without asking', async () => {
@@ -122,6 +123,7 @@ describe('readGuestItem', () => {
 
         expect((await readGuestItem({ kind: 'feed', id: FEED }, ITEM))?.item.id).toBe(ITEM);
         expect(api.requests.every((request) => request.cookie === null)).toBeTrue();
+        expect(api.queries).toEqual(['', `feed=${FEED}`]);
     });
 
     test('is null for a feed outside the catalogue\'s feeds, without asking for the article', async () => {

@@ -334,3 +334,24 @@ describe('setPageLayout keeps the reader\'s place', () => {
         expect(result.current.nav.getState().layoutAnchor).toBeNull();
     });
 });
+
+describe('setPageLayouts', () => {
+    test('those that fail go back, are counted, and Try Again saves only them', async () => {
+        api.answer('PATCH', '/api/categories/photos', { networkError: true }, {});
+        api.answer('PATCH', '/api/categories/design', {});
+
+        const { result } = render({ photos: 'media' });
+
+        await act(async () => result.current.library.setPageLayouts([DESIGN, PHOTOS], 'cards', '2 pages now show Cards.'));
+        expect(said(result)).toBe('2 pages now show Cards.');
+        expect(categoryLayout(result.current.client, 'design')).toBe('cards');
+        expect(categoryLayout(result.current.client, 'photos')).toBe('media');
+        expect(toast(result)).toMatchObject({ tone: 'error', lead: 'Layout not saved', message: `1 page is back on its layout. ${NO_ANSWER}` });
+
+        const before = patches().length;
+
+        await act(async () => toast(result)?.onRetry?.());
+        await waitFor(() => expect(categoryLayout(result.current.client, 'photos')).toBe('cards'));
+        expect(patches().slice(before)).toEqual([{ path: '/api/categories/photos', body: { layout: 'cards' } }]);
+    });
+});

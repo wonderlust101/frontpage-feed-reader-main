@@ -28,6 +28,9 @@ afterEach(() => {
 
 const LIST_KEY = itemsKey({ kind: 'feed', id: 'f-css' });
 
+// Marks no row this list has, and empties f-css: once Design counts 1 unread, it and all sent before it were heard.
+const COUNTS_ONLY = { kind: 'marked', itemIds: ['elsewhere'], isRead: true, feeds: [{ feedId: 'f-css', categoryId: 'design', items: 9, unread: 0 }] };
+
 function otherTab(readerKey: string): BroadcastChannel {
     const channel = new BroadcastChannel(`frontpage-read:${readerKey}`);
 
@@ -84,18 +87,27 @@ describe('useReadSync', () => {
     test("a message that isn't a read change changes nothing", async () => {
         const library = rendered();
 
-        act(() => otherTab('reader-1').postMessage({ kind: 'marked', itemIds: 'a', isRead: true, feeds: [] }));
-        await new Promise((resolve) => setTimeout(resolve, 30));
+        const tab = otherTab('reader-1');
 
+        act(() => {
+            tab.postMessage({ kind: 'marked', itemIds: 'a', isRead: true, feeds: [] });
+            tab.postMessage(COUNTS_ONLY);
+        });
+
+        // The good message after it has landed, so the bad one was heard, and dropped.
+        await waitFor(() => expect(library.result.current.categories.state.categories[0]?.unread).toBe(1));
         expect(isRead(library)).toBe(false);
     });
 
     test("another reader's channel is never heard", async () => {
         const library = rendered();
 
-        act(() => otherTab('reader-2').postMessage({ kind: 'marked', itemIds: ['a'], isRead: true, feeds: [] }));
-        await new Promise((resolve) => setTimeout(resolve, 30));
+        act(() => {
+            otherTab('reader-2').postMessage({ kind: 'marked', itemIds: ['a'], isRead: true, feeds: [] });
+            otherTab('reader-1').postMessage(COUNTS_ONLY);
+        });
 
+        await waitFor(() => expect(library.result.current.categories.state.categories[0]?.unread).toBe(1));
         expect(isRead(library)).toBe(false);
     });
 

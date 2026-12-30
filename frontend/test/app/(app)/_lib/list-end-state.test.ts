@@ -18,6 +18,10 @@ describe('listEndState', () => {
         expect(listEndState(IDLE, 30, null)).toEqual({ kind: 'more', next: 30 });
     });
 
+    test('offers a full page when more is shown than the total says: articles arrived since it was read', () => {
+        expect(listEndState(IDLE, 60, 40)).toEqual({ kind: 'more', next: 30 });
+    });
+
     test('is loading while the next page loads', () => {
         expect(listEndState({ ...IDLE, isFetchingNextPage: true, isFetchNextPageError: true }, 30, 214)).toEqual({ kind: 'loading' });
     });

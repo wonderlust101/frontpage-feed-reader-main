@@ -258,6 +258,47 @@ describe('markAllRead', () => {
         }
     });
 
+    describe('Undo', () => {
+        const DESIGN = { kind: 'category', id: 'design' } as const;
+
+        async function markDesign() {
+            api.answer('POST', '/api/items/mark-all-read', { body: MARKED });
+
+            const library = renderReaderLibrary();
+
+            seedList(library.client);
+            await act(async () => void (await library.result.current.markAllRead(DESIGN, 'Design')));
+
+            return library;
+        }
+
+        const undone = () => api.requests.filter((request) => request.path.endsWith('/undo')).map((request) => request.body);
+
+        test('sends back what the answer said to undo, takes its counts, and has the list read again', async () => {
+            const { result, client } = await markDesign();
+
+            api.answer('POST', '/api/items/mark-all-read/undo', { body: { counts: { feeds: [count('f-css', 'design', 7)] } } });
+            await act(async () => shownToast()?.onUndo?.());
+
+            // The 7, and the one of Design's other feed.
+            await waitFor(() => expect(result.current.categories.state.categories.find((category) => category.id === 'design')?.unread).toBe(8));
+            expect(undone()).toEqual([MARKED.undo]);
+            // Which articles came back unread can't be told from the answer.
+            expect(client.getQueryState(itemsKey(DESIGN))?.isInvalidated).toBe(true);
+        });
+
+        test('refused, it says so, and Try Again sends the same', async () => {
+            await markDesign();
+            api.answer('POST', '/api/items/mark-all-read/undo', FAILED, { body: { counts: { feeds: [] } } });
+            await act(async () => shownToast()?.onUndo?.());
+
+            expect(shownToast()).toMatchObject({ tone: 'error', lead: 'Couldn’t bring back unread', name: 'Design' });
+
+            await act(async () => shownToast()?.onRetry?.());
+            await waitFor(() => expect(undone()).toEqual([MARKED.undo, MARKED.undo]));
+        });
+    });
+
     test('a change too big to undo has no Undo', async () => {
         api.answer('POST', '/api/items/mark-all-read', { body: { ...MARKED, undo: null } });
 

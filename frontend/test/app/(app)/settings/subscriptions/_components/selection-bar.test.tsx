@@ -151,7 +151,7 @@ describe('SelectionBar', () => {
         // A phone's Pin sits on the count's line, a wider screen's among the actions: the same button twice.
         act(() => within(bar()).getAllByRole('button', { name: 'Pin' }).at(-1)!.click());
 
-        await waitFor(() => expect((writes('POST').find((request) => request.path === '/api/pins')?.body as { pins: unknown[] } | undefined)?.pins.length).toBe(2));
+        await waitFor(() => expect(writes('POST')).toEqual([{ path: '/api/pins', body: { pins: [{ type: 'feed', id: 's-css' }, { type: 'feed', id: 's-ux' }] } }]));
     });
 
     test('categories can be pinned together too', () => {
@@ -172,5 +172,69 @@ describe('SelectionBar', () => {
         expect(document.activeElement === field).toBe(true);
         fireEvent.keyDown(document.body, { key: 'å', code: 'KeyA', altKey: true });
         expect(document.activeElement === within(bar()).getByRole('button', { name: 'Move To' })).toBe(true);
+    });
+
+    describe('Unsubscribe and Delete', () => {
+        const REFUSED = { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } };
+        const isPicked = (name: string) => screen.getByRole<HTMLInputElement>('checkbox', { name: `Select ${name}` }).checked;
+
+        async function confirm(ask: RegExp, title: string, answer: string) {
+            act(() => within(bar()).getByRole('button', { name: ask }).click());
+            await act(async () => within(screen.getByRole('dialog', { name: title })).getByRole('button', { name: answer }).click());
+        }
+
+        test('unsubscribing asks, then takes every picked feed away, and the bar with them', async () => {
+            open('feeds');
+            api.answer('POST', '/api/subscriptions/delete', { body: { undo: null } });
+            api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+            selectRows('CSS-Tricks', 'UX Collective');
+            await confirm(/^Unsubscribe/, 'Unsubscribe from 2 Feeds?', 'Unsubscribe');
+
+            expect(writes('POST')).toEqual([{ path: '/api/subscriptions/delete', body: { ids: ['s-css', 's-ux'] } }]);
+            await waitFor(() => expect(bar() === null).toBe(true));
+            expect(screen.queryByRole('checkbox', { name: 'Select CSS-Tricks' })).toBeNull();
+            expect(screen.getByRole('checkbox', { name: 'Select Misc' })).toBeTruthy();
+            await waitFor(() => expect(document.activeElement?.tagName).toBe('H1'));
+        });
+
+        test('refused, they are back and still picked, to try again with', async () => {
+            open('feeds');
+            api.answer('POST', '/api/subscriptions/delete', REFUSED);
+            selectRows('CSS-Tricks', 'UX Collective');
+            await confirm(/^Unsubscribe/, 'Unsubscribe from 2 Feeds?', 'Unsubscribe');
+
+            await screen.findByRole('checkbox', { name: 'Select CSS-Tricks' });
+            expect(isPicked('CSS-Tricks')).toBe(true);
+            expect(isPicked('UX Collective')).toBe(true);
+            expect(bar().textContent).toContain('2 feeds selected');
+        });
+
+        test('deleting asks, then takes the category away', async () => {
+            open('categories');
+            api.answer('POST', '/api/categories/delete', { body: { undo: null } });
+            // Its feeds moved to Uncategorized.
+            api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+            api.answer('GET', '/api/categories', { body: { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.slice(1) } });
+            selectRows('Design');
+            await confirm(/^Delete/, 'Delete Design?', 'Delete Category');
+
+            expect(api.requests[0]?.body).toEqual({ ids: ['design'] });
+            await waitFor(() => expect(bar() === null).toBe(true));
+        });
+    });
+
+    test('a tap anywhere on a row picks it, but not one on its own controls', () => {
+        open('feeds');
+        selectRows();
+
+        const box = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Select CSS-Tricks' });
+        const row = box.closest('li, tr')!;
+
+        fireEvent.click(row);
+        expect(box.checked).toBe(true);
+        fireEvent.click(within(row as HTMLElement).getByRole('button', { name: 'Actions for CSS-Tricks' }));
+        expect(box.checked).toBe(true);
+        fireEvent.click(row);
+        expect(box.checked).toBe(false);
     });
 });

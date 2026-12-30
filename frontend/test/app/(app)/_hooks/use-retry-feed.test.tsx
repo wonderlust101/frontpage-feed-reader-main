@@ -291,7 +291,7 @@ describe('useRetryFeed after a 429', () => {
         act(() => void jest.advanceTimersByTime(1_000));
         expect(retryButton().disabled).toBe(false);
         expect(retryButton().getAttribute('aria-disabled')).toBeNull();
-        expect(within(screen.getByRole('region')).queryByText(/Try Again in/, { ignore: '[aria-hidden="true"]' })).toBeNull();
+        expect(within(screen.getByRole('region')).queryByText(/Try again in/, { ignore: '[aria-hidden="true"]' })).toBeNull();
     });
 
     // The reader's own limit asks for 1 to 600 seconds; a busy site always asks for 5.
@@ -360,6 +360,32 @@ describe('useRetryFeed when it fails', () => {
         await waitFor(() => expect(refreshes.count).toBe(1));
         expect(control?.state).toEqual({ kind: 'idle' });
         expect(client?.getQueryData(subscriptionsQuery.queryKey)?.subscriptions).toEqual([OTHER]);
+    });
+
+    test('an answer that is lost, for a feed no longer in the list: the page is drawn again, and nothing says it failed', async () => {
+        api.answer('POST', RETRY_PATH, { networkError: true });
+        api.answer('GET', '/api/subscriptions', { body: { subscriptions: [OTHER] } });
+        renderBox();
+
+        const before = refreshes.count;
+
+        await pressRetry();
+
+        expect(refreshes.count).toBe(before + 1);
+        expect(control?.state).toEqual({ kind: 'idle' });
+        expect(feedback?.getState().queue.shown).toBeNull();
+    });
+
+    test('offline: it says so, without asking for the list', async () => {
+        Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+        api.answer('POST', RETRY_PATH, { networkError: true });
+        renderBox();
+        await pressRetry();
+        Reflect.deleteProperty(navigator, 'onLine');
+
+        expect(api.requests.map(({ path }) => path)).toEqual([RETRY_PATH]);
+        expect(control?.state).toEqual({ kind: 'idle' });
+        expect(feedback?.getState().queue.shown?.message).toContain('offline');
     });
 
     test('any other failure shows "Couldn\'t retry", whose Try again retries', async () => {

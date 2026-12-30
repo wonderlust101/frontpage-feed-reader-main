@@ -2,7 +2,7 @@
 // a page Next keeps mounted but hidden pauses its media and blanks its iframes, and gets them back when shown.
 
 import { withDom } from '../../../helpers/dom';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, mock, spyOn, test } from 'bun:test';
 import { Activity } from 'react';
 import { ArticleBody } from '../../../../src/app/(app)/_components/article-body';
@@ -27,6 +27,25 @@ function withImageState(complete: boolean, naturalWidth: number, run: () => void
         for (const [key, descriptor] of saved)
             Object.defineProperty(proto, key, descriptor as PropertyDescriptor);
     }
+}
+
+// Every image is still loading at first; a copy then loads or fails by its address, as the browser would answer.
+function loadByAddress(): () => void {
+    const original = Object.getOwnPropertyDescriptors(HTMLImageElement.prototype);
+
+    Object.defineProperty(HTMLImageElement.prototype, 'complete', { configurable: true, get: () => false });
+    Object.defineProperty(HTMLImageElement.prototype, 'src', {
+        configurable: true,
+        get() {
+            return (this as HTMLImageElement).getAttribute('src') ?? '';
+        },
+        set(value: string) {
+            (this as HTMLImageElement).setAttribute('src', value);
+            queueMicrotask(() => value.includes('gone') ? (this as HTMLImageElement).onerror?.(new Event('error')) : (this as HTMLImageElement).onload?.(new Event('load')));
+        },
+    });
+
+    return () => Object.defineProperties(HTMLImageElement.prototype, { src: original.src, complete: original.complete });
 }
 
 describe('ArticleBody', () => {
@@ -150,20 +169,7 @@ describe('ArticleBody', () => {
     });
 
     test('pictures that fail are said once, and Try Again puts back only the ones that load', async () => {
-        const original = Object.getOwnPropertyDescriptors(HTMLImageElement.prototype);
-
-        // Still loading at first; a copy then loads or fails by its address, as the browser would answer.
-        Object.defineProperty(HTMLImageElement.prototype, 'complete', { configurable: true, get: () => false });
-        Object.defineProperty(HTMLImageElement.prototype, 'src', {
-            configurable: true,
-            get() {
-                return (this as HTMLImageElement).getAttribute('src') ?? '';
-            },
-            set(value: string) {
-                (this as HTMLImageElement).setAttribute('src', value);
-                queueMicrotask(() => value.includes('gone') ? (this as HTMLImageElement).onerror?.(new Event('error')) : (this as HTMLImageElement).onload?.(new Event('load')));
-            },
-        });
+        const restore = loadByAddress();
 
         try {
             const { container } = render(<ArticleBody html='<p><a href="https://x.test/big"><img src="https://img.test/back.png" alt="Back"></a></p><img src="https://img.test/gone.png" alt="Gone">' />);
@@ -185,7 +191,32 @@ describe('ArticleBody', () => {
             expect(picture('Gone').hidden).toBe(true);
             expect(screen.getByText('Some pictures didn’t load.')).toBeTruthy();
         } finally {
-            Object.defineProperties(HTMLImageElement.prototype, { src: original.src, complete: original.complete });
+            restore();
+        }
+    });
+
+    test('once every picture is back, the note goes and the focus moves to the title', async () => {
+        const restore = loadByAddress();
+
+        try {
+            const { container } = render(
+                <main>
+                    <h1 tabIndex={-1}>The article</h1>
+                    <ArticleBody html='<img src="https://img.test/back.png" alt="Back">' />
+                </main>,
+            );
+
+            fireEvent.error(container.querySelector('img')!);
+
+            const again = screen.getByRole('button', { name: 'Try Again' });
+
+            again.focus();
+            await act(async () => void fireEvent.click(again));
+
+            await waitFor(() => expect(document.activeElement === screen.getByRole('heading', { level: 1 })).toBe(true));
+            expect(screen.queryByText('Some pictures didn’t load.')).toBeNull();
+        } finally {
+            restore();
         }
     });
 

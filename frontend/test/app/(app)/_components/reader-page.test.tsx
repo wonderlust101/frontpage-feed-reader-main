@@ -8,7 +8,7 @@ import type { ItemCountsResponse, ItemDetail, ItemListResponse, ItemNeighbour, I
 import { type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Activity, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { ReaderLoading } from '../../../../src/app/(app)/_components/reader-loading';
 import { ReaderPage } from '../../../../src/app/(app)/_components/reader-page';
 import { AccountOffer } from '../../../../src/features/auth/components/account-offer';
@@ -300,6 +300,28 @@ describe('ReaderPage', () => {
         expect(feedback?.getState().queue.shown).toBeNull();
     });
 
+    // Next keeps a page left and shows it again: Mark as Unread has to hold then.
+    test('it is marked once: coming back to the page leaves it as the reader left it', async () => {
+        const { rerender } = await show(<Activity mode="visible">{reader('a', settled(A))}</Activity>);
+
+        await waitFor(() => expect(readActions.marks).toHaveLength(1));
+        await act(async () => rerender(<Activity mode="hidden">{reader('a', settled(A))}</Activity>));
+        await act(async () => rerender(<Activity mode="visible">{reader('a', settled(A))}</Activity>));
+
+        expect(heading().textContent).toBe('Article A');
+        expect(readActions.marks).toHaveLength(1);
+    });
+
+    test('left by the browser’s own Back, its list still gets the row back', async () => {
+        startOpenedFrom = { href: '/category/design', shortId: 'a' };
+
+        const { rerender } = await show(reader('a', settled(A)));
+
+        expect(readerNav?.getState().returnTo).toBeNull();
+        await act(async () => rerender(null));
+        expect(readerNav?.getState().returnTo).toBe('a');
+    });
+
     test('arriving from a gone list (?moved=feed) says why in a toast', async () => {
         window.history.replaceState(null, '', '/feed/f-css/a?moved=feed');
 
@@ -383,8 +405,6 @@ describe('ReaderPage', () => {
         }
     });
 
-    // While the category's colour is unknown the byline keeps the soft placeholder fill; the firm ink rule means
-    // "uncategorized" or "No color" and must not flash before a real colour arrives.
     // From 55em the margin shows the facts, but it comes after the whole article in the page: a screen reader hears them
     // from the byline's line (kept, visually hidden), and the margin's copy is hidden from it so they're heard once.
     test('a screen reader hears the facts under the byline at every width, once, and the margin is named', async () => {
@@ -411,6 +431,8 @@ describe('ReaderPage', () => {
         expect(row.querySelector(':scope > div')!.className).toContain('[&_ol]:flex-nowrap');
     });
 
+    // While the category's colour is unknown the byline keeps the soft placeholder fill; the firm ink rule means
+    // "uncategorized" or "No color" and must not flash before a real colour arrives.
     test("the byline rule is a soft placeholder until the category's colour is known", () => {
         const { container } = render(<ReaderLoading scope={DESIGN} shortId="unknown" />, { wrapper: Session });
         const rule = container.querySelector('article')!.parentElement!.querySelector('.h-\\[3px\\]') as HTMLElement;

@@ -71,6 +71,30 @@ describe('useRowMotion', () => {
         expect(played[0]?.keyframes[0]).toMatchObject({ opacity: 0, translate: '0 -6px' });
     });
 
+    // happy-dom lays nothing out: a row's place here is its place in the list, 40px apart.
+    test('rows that change places slide there from where they stood', () => {
+        const top = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetTop')!;
+
+        Object.defineProperty(HTMLElement.prototype, 'offsetTop', { configurable: true, get(this: HTMLElement) {
+            return this.matches('li') ? [...this.parentElement!.children].indexOf(this) * 40 : 0;
+        } });
+
+        try {
+            const { container, rerender } = render(<List data={['a', 'b', 'c']} />);
+
+            rerender(<List data={['b', 'a', 'c']} />);
+
+            const slides = new Map(played.map(({ node, keyframes }) => [node.textContent, keyframes]));
+
+            expect(rowOf(container, 'b')?.previousElementSibling).toBeNull();
+            expect([...slides.keys()].sort()).toEqual(['a', 'b']);
+            expect(slides.get('a')).toEqual([{ translate: '0 -40px' }, { translate: '0 0' }]);
+            expect(slides.get('b')).toEqual([{ translate: '0 40px' }, { translate: '0 0' }]);
+        } finally {
+            Object.defineProperty(HTMLElement.prototype, 'offsetTop', top);
+        }
+    });
+
     test('a row the data loses fades where it stood, laid over the list without its key, then goes', async () => {
         const { container, rerender } = render(<List data={['a', 'gone', 'b']} />);
 

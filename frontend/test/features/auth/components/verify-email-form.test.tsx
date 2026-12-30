@@ -10,7 +10,7 @@ import { readPendingEmail, readSignInEmail, rememberPendingEmail } from '../../.
 import { VERIFY_EMAIL_HEADINGS } from '../../../../src/features/auth/headings';
 import { FrameLinksContext } from '../../../../src/features/auth/hooks/use-auth-step';
 import { CHANGE_EMAIL_HREF } from '../../../../src/lib/routes';
-import { authChanges, authServer, authSession } from '../../../helpers/auth-client';
+import { authChanges, authServer, authSession, codeSending } from '../../../helpers/auth-client';
 import { fullLoads, trackNavigations } from '../../../helpers/navigation';
 
 const { VerifyEmailForm } = await import('../../../../src/features/auth/components/verify-email-form');
@@ -85,7 +85,24 @@ describe('without a code on its way', () => {
 
         expect(await screen.findByLabelText('Code')).toBeTruthy();
         expect(heading()).toContain('We sent a 6-digit code to ada@example.com.');
+        expect(codeSending.askedFor).toEqual(['ada@example.com']);
         expect(readPendingEmail()).toBe('ada@example.com');
+    });
+
+    test('a code that can’t be sent: it says why, and stays where it can be asked for again', async () => {
+        authSession.answer = { data: { user: { email: 'ada@example.com' } }, error: null };
+        codeSending.failure = { status: 429, retryAfterSeconds: 40 };
+        open();
+        fireEvent.click(screen.getByRole('button', { name: 'Send Code' }));
+
+        expect(await screen.findByText('Couldn’t send a code.')).toBeTruthy();
+        expect(screen.getByText(/Try again in 40 seconds\./)).toBeTruthy();
+        expect(screen.queryByLabelText('Code')).toBeNull();
+        expect(readPendingEmail()).toBeNull();
+
+        codeSending.failure = null;
+        fireEvent.click(screen.getByRole('button', { name: 'Send Code' }));
+        expect(await screen.findByLabelText('Code')).toBeTruthy();
     });
 
     test('signed in, "Use a Different Email" opens the form in Settings', () => {
@@ -208,7 +225,10 @@ describe('confirming in a browser that didn’t sign up', () => {
         await save('a password of my own');
 
         await waitFor(() => expect(fullLoads).toEqual(['/all']));
-        expect(authChanges).toEqual([{ route: 'resetPassword', body: { newPassword: 'a password of my own', token: 't0ken' } }]);
+        expect(authChanges).toEqual([
+            { route: 'resetPassword', body: { newPassword: 'a password of my own', token: 't0ken' } },
+            { route: 'signIn', body: { email: 'ada@example.com', password: 'a password of my own' } },
+        ]);
     });
 
     test('a short one is refused before it is sent', async () => {

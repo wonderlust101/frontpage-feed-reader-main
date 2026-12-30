@@ -16,7 +16,7 @@ const realCache = await import('next/cache');
 mock.module('next/cache', () => ({ ...realCache, cacheLife: () => {}, prefetch: async () => {} }));
 process.env.API_URL = 'http://api.test';
 
-const { default: AllItemsArticlePage } = await import('../../../../../src/app/(app)/all/[article]/page');
+const { default: AllItemsArticlePage, generateMetadata } = await import('../../../../../src/app/(app)/all/[article]/page');
 const { GuestReaderRoute, ReaderRoute } = await import('../../../../../src/app/(app)/_components/reader-route');
 
 const SHORT_ID = 'x7Kp2mQa';
@@ -55,5 +55,16 @@ describe('All Items article page', () => {
 
         expect(route.type).toBe(ReaderRoute);
         expect(route.props.href).toBe(`/all/${SHORT_ID}`);
+    });
+
+    test('titles the tab with the article, or says it isn’t here', async () => {
+        const titleOf = () => generateMetadata({ params: Promise.resolve({ article: SHORT_ID }) } as never).then((metadata) => metadata.title);
+
+        request.cookie = 'better-auth.session_token=abc';
+        api.answer('GET', `/api/items/${SHORT_ID}`, { body: { item: { shortId: SHORT_ID, title: 'A story' }, newer: null, older: null } });
+        expect(await titleOf()).toBe('A story');
+
+        api.answer('GET', `/api/items/${SHORT_ID}`, { status: 500, body: {} });
+        expect(await titleOf()).toBe('This Article Isn’t Here');
     });
 });

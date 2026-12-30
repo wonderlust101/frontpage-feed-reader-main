@@ -94,7 +94,7 @@ describe('ListEnd', () => {
         expect(onBackToTop).toHaveBeenCalledTimes(1);
     });
 
-    test('Load more coming into view asks for the next page once, a fifth of a screen early', () => {
+    test('Load more coming into view asks for the next page once, a whole screen early', () => {
         const onAutoLoad = mock(() => {});
 
         render(end({ kind: 'more', next: 30 }, { onAutoLoad }));

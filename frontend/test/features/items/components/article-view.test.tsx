@@ -155,19 +155,19 @@ describe('ArticleView', () => {
         renderArticle({ hasFullContent: true });
 
         expect(screen.queryByText(/only sends the start/)).toBeNull();
-        expect(screen.queryByRole('link', { name: /Read the rest/ })).toBeNull();
+        expect(screen.queryByRole('link', { name: /Read the Rest/ })).toBeNull();
     });
 
     test('no link: no Read the rest', () => {
         renderArticle({ url: null });
 
-        expect(screen.queryByRole('link', { name: /Read the rest/ })).toBeNull();
+        expect(screen.queryByRole('link', { name: /Read the Rest/ })).toBeNull();
     });
 
     test('an unsafe link counts as no link', () => {
         renderArticle({ url: 'javascript:alert(1)' });
 
-        expect(screen.queryByRole('link', { name: /Read the rest/ })).toBeNull();
+        expect(screen.queryByRole('link', { name: /Read the Rest/ })).toBeNull();
     });
 
     test('facts show Published, Updated only when present, and the Reading time in minutes', () => {
