@@ -82,12 +82,13 @@ export function InlineRename(props: InlineRenameProps) {
     );
 
     return (
-        // Escape cancels from anywhere in the form, Save and Cancel included (in a footer too), as it closes a menu.
+        // Escape cancels from anywhere in the form, Save and Cancel included (in a footer too), as it closes a menu; not while
+        // a word is being composed (Japanese, Chinese), which it cancels then.
         <form
             id={formId}
             onSubmit={save}
             onKeyDown={(event) => {
-                if (event.key === 'Escape') {
+                if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
                     event.preventDefault();
                     onCancel();
                 }

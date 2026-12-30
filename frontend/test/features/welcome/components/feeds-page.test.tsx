@@ -106,6 +106,14 @@ describe('the strip of moods', () => {
         }
     });
 
+    // Alt+← is the browser's Back, which leads from this page to the moods.
+    test.each(['altKey', 'ctrlKey', 'metaKey'])('an arrow with %s is left to the browser', (key) => {
+        render(<Page startingPicks={pick('feed-me', 'teach-me')} />);
+
+        expect(fireEvent.keyDown(tab('Feed Me'), { key: 'ArrowRight', [key]: true })).toBe(true);
+        expect(tab('Feed Me').getAttribute('aria-selected')).toBe('true');
+    });
+
     test('a press presses the opened stickers on; the keyboard and reduced motion open it as it is', () => {
         const animate = spyOn(HTMLElement.prototype, 'animate');
 

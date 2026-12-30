@@ -73,6 +73,17 @@ describe('Discover page', () => {
         expect(page.textContent).toContain('Pick a category and open any article. If you like the feed, press Follow.');
     });
 
+    test('its content, where Skip to Content leads, starts after the list of categories', async () => {
+        answerDiscover(SCIENCE, 3);
+
+        const page = await renderDiscover();
+        const content = page.querySelector('#discover-content');
+
+        expect(content?.getAttribute('tabindex')).toBe('-1');
+        expect(content?.contains(page.querySelector('h1'))).toBe(true);
+        expect(content?.contains(page.querySelector('.discover-stops'))).toBe(false);
+    });
+
     test('has both sections at its top for a phone, whose header has no room for them, with Discover marked', async () => {
         path.name = '/discover';
         answerDiscover(SCIENCE, 3);

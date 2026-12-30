@@ -26,6 +26,10 @@ const ARROW_STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, Arrow
 
 export function LayoutSegments({ layout, onChoose, label, describedBy, title, groupRef }: LayoutSegmentsProps) {
     function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+        // With Alt, Ctrl or ⌘ the arrows are the browser's (Alt+← is Back).
+        if (event.altKey || event.ctrlKey || event.metaKey)
+            return;
+
         const step = ARROW_STEPS[event.key];
 
         if (!step)

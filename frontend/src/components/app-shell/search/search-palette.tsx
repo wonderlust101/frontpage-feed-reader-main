@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { useIsApplePlatform } from '@/lib/hooks/use-is-apple-platform';
+import { useSayCount } from '@/lib/hooks/use-say-count';
 import type { ShellCategory, ShellView } from '../nav-entries';
 import { NoResults } from './no-results';
 import { ResultList } from './result-list';
@@ -53,6 +54,7 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
     const [query, setQuery] = useState('');
     const [scopeHref, setScopeHref] = useState<string | null>(null);
     const [activeIndex, setActiveIndex] = useState(0);
+    const [saidCount, setSaidCount] = useState('');
 
     const trimmedQuery = query.trim();
     const searchResults = search && trimmedQuery ? search(trimmedQuery, scopeHref) : null;
@@ -75,12 +77,20 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
     const activePosition = Math.min(activeIndex, options.length - 1);
     const activeOption = options[activePosition];
     const shortcut = isMac ? '⌘K' : 'Ctrl K';
+    // None is said by the words in the list's place (NoResults).
+    const count = trimmedQuery && options.length > 0 ? `${options.length} ${options.length === 1 ? 'result' : 'results'}` : '';
+
+    // The marked result keeps its id as the list under it changes, so a screen reader hears nothing by itself.
+    useSayCount(`${trimmedQuery}|${scopeHref}`, count, setSaidCount);
 
     useEffect(() => {
         function openOnShortcut(event: globalThis.KeyboardEvent) {
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
                 event.preventDefault();
-                openPalette();
+
+                // Not over a question or a sheet, which would still be there on the page it leads to. The drawer closes by itself.
+                if (!document.querySelector('dialog[open]:not([data-drawer])'))
+                    openPalette();
             }
         }
 
@@ -116,7 +126,8 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
 
     // Arrow keys wrap at either end.
     function moveOrOpen(event: KeyboardEvent<HTMLInputElement>) {
-        if (options.length === 0)
+        // Enter also accepts a word being composed (Japanese, Chinese); that one is not for the results.
+        if (options.length === 0 || event.nativeEvent.isComposing)
             return;
 
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -170,6 +181,7 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
                 onKeyDown={keepTabInside}
                 className="mx-auto mt-[10vh] max-h-[80dvh] w-[min(52rem,calc(100vw-1.5rem))] overflow-hidden rounded-stage border-(length:--rule-width) border-control-edge bg-workspace p-0 text-ink shadow-slab transition-[opacity,scale,display,overlay] transition-discrete duration-150 ease-out backdrop:bg-on-field/45 starting:open:scale-97 starting:open:opacity-0 max-md:mt-3 max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:shadow-none"
             >
+                <span role="status" className="sr-only">{saidCount}</span>
                 <div className="flex max-h-[80dvh] flex-col max-sm:h-full max-sm:max-h-none">
                     <div className="flex items-center gap-3 border-b border-edge px-4 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3.5 max-sm:gap-y-0.5 max-sm:pt-2 max-sm:pb-1 sm:has-[.palette-input:focus-visible]:shadow-[inset_0_-2px_0_var(--color-ink)]">
                         {/* A phone's field is a box of its own; wider, the row is the field. */}
@@ -190,6 +202,8 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
                                 onChange={(event) => {
                                     setQuery(event.target.value);
                                     setActiveIndex(0);
+                                    // Emptied, so the same count is news again.
+                                    setSaidCount('');
 
                                     if (event.target.value.trim())
                                         discover?.want();

@@ -28,9 +28,10 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
             const dialog = dialogRef.current;
 
             if (desktop.matches && isOpenerFocused.current) {
-                // "Open menu" is hidden from lg: focus goes to the sidebar's own toggle, where the list now is.
+                // "Open menu" is hidden from lg: focus goes to the sidebar's own toggle, where the list now is, or to the page
+                // where there is no sidebar (Discover).
                 isOpenerFocused.current = false;
-                requestAnimationFrame(() => document.querySelector<HTMLElement>('header [aria-controls="shell-sidebar"]')?.focus());
+                requestAnimationFrame(() => (document.querySelector<HTMLElement>('[aria-controls="shell-sidebar"]') ?? document.getElementById('main'))?.focus());
             }
 
             if (!desktop.matches || !dialog?.open)

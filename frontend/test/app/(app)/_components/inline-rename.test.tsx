@@ -24,6 +24,17 @@ describe('InlineRename', () => {
         expect(saved).toEqual(['Film']);
     });
 
+    test('Escape while composing text only cancels the word', () => {
+        let cancelled = 0;
+
+        render(<InlineRename label="Rename Design" initial="Design" maxLength={50} onSave={async () => undefined} onDone={() => {}} onCancel={() => (cancelled += 1)} />);
+        fireEvent.keyDown(screen.getByLabelText('Rename Design'), { key: 'Escape', isComposing: true });
+        expect(cancelled).toBe(0);
+
+        fireEvent.keyDown(screen.getByLabelText('Rename Design'), { key: 'Escape' });
+        expect(cancelled).toBe(1);
+    });
+
     test('with a footer, Save, Cancel and the error are drawn there; Save submits, Escape and Cancel cancel', async () => {
         const footer = document.createElement('div');
         const saved: string[] = [];

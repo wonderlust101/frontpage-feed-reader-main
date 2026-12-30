@@ -2,7 +2,7 @@
 // is always there, so nothing moves when feeds start failing; then New category (its form opens under it) and Add feed.
 
 import type { CategoryColor } from '@frontpage/shared';
-import type { RefObject } from 'react';
+import { useRef, type RefObject } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -31,6 +31,7 @@ export function ManagerHeader({ headingRef, library, hasFailed = false, isEmpty 
     const settings = useSettingsStore();
     const { actions } = settings.getState();
     const { isCreating, createDraft } = useSettings(useShallow((state) => ({ isCreating: state.isCreating, createDraft: state.createDraft })));
+    const createRef = useRef<HTMLButtonElement>(null);
     const allCategories = categories.state.categories;
     const isReady = categories.state.status === 'ready' && subscriptions.state.status === 'ready';
     const summary = librarySummary(subscriptions.state.subscriptions, allCategories);
@@ -52,6 +53,12 @@ export function ManagerHeader({ headingRef, library, hasFailed = false, isEmpty 
         }
 
         return result;
+    }
+
+    // The form goes with the focus in it: back to the button that opened it, or the title where the page has other buttons.
+    function cancelCreate() {
+        actions.endCreate();
+        requestAnimationFrame(() => (isEmpty ? headingRef : createRef).current?.focus());
     }
 
     return (
@@ -93,6 +100,7 @@ export function ManagerHeader({ headingRef, library, hasFailed = false, isEmpty 
                     the rest of one row, so the list starts higher. */}
                 <div hidden={isEmpty} className="flex flex-wrap gap-3 self-start max-sm:w-full">
                     <Button
+                        ref={createRef}
                         variant="secondary"
                         aria-expanded={isCreating}
                         title="New Category"
@@ -113,9 +121,7 @@ export function ManagerHeader({ headingRef, library, hasFailed = false, isEmpty 
                         draft={createDraft}
                         onDraftChange={actions.setCreateDraft}
                         onCreate={create}
-                        onCancel={() => {
-                            actions.endCreate();
-                        }}
+                        onCancel={cancelCreate}
                     />
                 </div>
             )}

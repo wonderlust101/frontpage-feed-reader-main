@@ -279,7 +279,7 @@ describe('the two feeds Next ticks', () => {
     test('are the reader’s too with the box that ticks every feed', async () => {
         await atTheBarByNext();
         await act(async () => {
-            screen.getByRole('checkbox', { name: 'Select every feed shown' }).click();
+            screen.getByRole('checkbox', { name: /Select every feed shown$/ }).click();
             await Bun.sleep(5);
         });
 

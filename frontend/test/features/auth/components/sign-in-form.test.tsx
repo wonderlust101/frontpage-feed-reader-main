@@ -36,7 +36,7 @@ describe('SignInForm', () => {
 
         await waitFor(() => expect(fullLoads).toEqual(['/category/design']));
         expect(authChanges).toEqual([{ route: 'signIn', body: { email: 'reader@example.test', password: 'correct horse battery staple 42' } }]);
-        expect(view.getByRole('button', { name: /Signing In/ })).toHaveProperty('disabled', true);
+        expect(view.getByRole('button', { name: /Signing In/ }).getAttribute('aria-busy')).toBe('true');
     });
 
     test('a refused sign-in stays on the form and says why', async () => {
@@ -69,7 +69,7 @@ describe('SignInForm', () => {
         const alert = () => view.queryByRole('group', { name: 'Couldn’t sign you in.' });
 
         await view.findByText('Couldn’t sign you in.');
-        await waitFor(() => expect(view.getByRole('button', { name: 'Sign In' })).toHaveProperty('disabled', false));
+        await waitFor(() => expect(view.getByRole('button', { name: 'Sign In' }).getAttribute('aria-busy')).toBeNull());
 
         const first = alert();
         let wasGone = false;

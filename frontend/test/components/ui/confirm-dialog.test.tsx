@@ -43,6 +43,15 @@ describe('ConfirmDialog', () => {
     });
 
     // Next hides the page they leave: the box would stay over the next one, and block it.
+    // The focus opens past the text, on Cancel: what will happen is the box's description.
+    test('its text is read out with its title', () => {
+        renderDialog();
+
+        const box = screen.getByRole('dialog', { hidden: true });
+
+        expect(document.getElementById(box.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Its feeds move to Uncategorized.');
+    });
+
     test('closes, and counts as cancelled, when the reader leaves the page', () => {
         const onCancel = mock();
         const page = (mode: 'visible' | 'hidden') => (

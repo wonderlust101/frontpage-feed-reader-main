@@ -28,7 +28,8 @@ export default function DiscoverPage() {
                     <Stops List={CategoryStops} />
                 </Suspense>
             </div>
-            <div className="min-w-0 flex-1">
+            {/* Skip to Content leads here (reader-shell.tsx), past the list. */}
+            <div id="discover-content" tabIndex={-1} className="min-w-0 flex-1">
                 <div className="mx-auto flex w-full max-w-page flex-col px-gutter py-12 max-lg:py-6">
                     <SectionSwitch className="-mt-3 mb-4" />
                     {/* Side by side while the title keeps 12em, which large text may not leave it. */}

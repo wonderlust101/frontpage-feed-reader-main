@@ -131,6 +131,14 @@ describe('LayoutSwitcher', () => {
         expect(patches()).toEqual([{ path: '/api/categories/photos', body: { layout: 'cards' } }]);
     });
 
+    // Alt+← is the browser's Back, ⌘← on a Mac.
+    test.each(['altKey', 'ctrlKey', 'metaKey'])('an arrow with %s is left to the browser', (key) => {
+        show({ photos: 'media' });
+
+        expect(fireEvent.keyDown(radio('Media'), { key: 'ArrowLeft', [key]: true })).toBe(true);
+        expect(api.requests).toEqual([]);
+    });
+
     test('ArrowLeft from List goes round to Cards', async () => {
         api.answer('PATCH', '/api/categories/photos', {});
         show({ photos: 'list' });
