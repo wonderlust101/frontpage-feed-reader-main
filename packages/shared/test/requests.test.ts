@@ -144,6 +144,12 @@ describe('createCategoryBody', () => {
         expect(createCategoryBody.parse({ name: 'A', color: null })).toEqual({ name: 'A', color: null });
     });
 
+    // "é" as one letter, and as an e with an accent after it: the same to a reader, two names to the database.
+    test('writes an accent one way, so names that look the same are the same', () => {
+        expect(createCategoryBody.parse({ name: 'Cafe\u0301' })).toEqual({ name: 'Caf\u00e9' });
+        expect(updateCategoryBody.parse({ name: 'Cafe\u0301' })).toEqual({ name: 'Caf\u00e9' });
+    });
+
     test('accepts a name of exactly the maximum length, measured after trimming', () => {
         const name = 'x'.repeat(MAX_CATEGORY_NAME_LENGTH);
 

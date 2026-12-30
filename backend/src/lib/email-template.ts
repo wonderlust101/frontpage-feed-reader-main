@@ -303,12 +303,13 @@ function renderBlock(block: EmailBlock): string {
 
     const url = escapeHtml(block.url);
     const label = escapeHtml(block.label);
+    // Outlook on Windows ignores a link's padding: there the cell has it (mso-padding-alt), which every other app ignores.
     const link = (color: string, padding: string) =>
-        `<a href="${url}" style="display:block;padding:${padding};font-family:${FONT};font-size:17px;line-height:1.3;font-weight:700;color:${color};text-decoration:none;">${label}</a>`;
+        `<a href="${url}" style="display:block;padding:${padding};mso-padding-alt:0;font-family:${FONT};font-size:17px;line-height:1.3;font-weight:700;color:${color};text-decoration:none;">${label}</a>`;
 
     if (block.look === 'secondary') {
-        return `<table role="presentation" class="fp-btn" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td align="center" style="border:2px solid ${INK};border-radius:10px;">${link(INK, '14px 24px')}</td></tr></table>`;
+        return `<table role="presentation" class="fp-btn" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td align="center" style="mso-padding-alt:14px 24px;border:2px solid ${INK};border-radius:10px;">${link(INK, '14px 24px')}</td></tr></table>`;
     }
 
-    return `<table role="presentation" class="fp-btn" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td align="center" bgcolor="${LEMON}" style="background:${LEMON};border:2px solid ${INK};border-right-width:4px;border-bottom-width:4px;border-radius:10px;">${link(INK, '16px 24px')}</td></tr></table>`;
+    return `<table role="presentation" class="fp-btn" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td align="center" bgcolor="${LEMON}" style="mso-padding-alt:16px 24px;background:${LEMON};border:2px solid ${INK};border-right-width:4px;border-bottom-width:4px;border-radius:10px;">${link(INK, '16px 24px')}</td></tr></table>`;
 }

@@ -31,7 +31,7 @@ export type ReaderSubscriptionsAction =
     | { type: 'restored'; subscriptions: Subscription[] }
     | { type: 'uncategorized'; categoryIds: string[] }
     | { type: 'pinsPlaced'; placements: { id: string; pinPosition: number | null }[] }
-    | { type: 'layoutSet'; id: string; layout: PageLayout | null }
+    | { type: 'layoutSet'; ids: readonly string[]; layout: PageLayout | null }
     // A retry's answer: the subscription as the server has it now, health and times included.
     | { type: 'retried'; subscription: Subscription };
 
@@ -82,8 +82,11 @@ export function readerSubscriptionsReducer(state: SubscriptionListResponse, acti
 
             return update(state, (subscription) => (positions.has(subscription.id) ? { pinPosition: positions.get(subscription.id) ?? null } : null));
         }
-        case 'layoutSet':
-            return update(state, (subscription) => (subscription.id === action.id ? { layout: action.layout } : null));
+        case 'layoutSet': {
+            const ids = new Set(action.ids);
+
+            return update(state, (subscription) => (ids.has(subscription.id) ? { layout: action.layout } : null));
+        }
         case 'retried':
             return update(state, (subscription) => (subscription.id === action.subscription.id ? action.subscription : null));
     }

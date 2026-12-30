@@ -1,7 +1,7 @@
 'use client';
 
-// Setting a page's layout (or, from Settings' selection, several): shown at once and said, one save per page in flight,
-// and a failed save goes back to the layout the server last accepted.
+// Setting a page's layout (or, from Settings' selection, several, all feeds in one request): shown at once and said, one
+// save per page in flight, and a failed save goes back to the layout the server last accepted.
 
 import { UNCATEGORIZED, type ApiErrorCode, type PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
@@ -25,6 +25,11 @@ interface LayoutList {
     reload: () => Promise<void>;
 }
 
+interface FeedLayoutList extends LayoutList {
+    // Resolves to why one of them wasn't saved (null: it was).
+    setLayouts: (ids: string[], layout: PageLayout | null) => Promise<(id: string) => RequestFailure | null>;
+}
+
 // One layout on one page: shown only, or shown and saved.
 interface LayoutWrite {
     show: () => void;
@@ -34,7 +39,7 @@ interface LayoutWrite {
 // A run of saves that ended refused: what it last sent, and the page's own layout as the server last accepted it.
 interface LayoutFailure { failure: RequestFailure; attempted: PageLayout | null; confirmed: PageLayout | null }
 
-// Several pages' saves at a time: a selection of up to 1000 feeds sends its PATCHes a few at once.
+// Several categories' saves at a time: a selection of up to 100 sends its PATCHes a few at once.
 const PARALLEL_SAVES = 4;
 
 // A refusal because the page itself is gone: the toast says so instead of "Back to …".
@@ -43,7 +48,7 @@ const GONE: Partial<Record<ApiErrorCode, string>> = {
     subscription_not_found: 'You don’t follow that feed anymore.',
 };
 
-export function useSetPageLayout({ categories, subscriptions }: { categories: LayoutList; subscriptions: LayoutList }) {
+export function useSetPageLayout({ categories, subscriptions }: { categories: LayoutList; subscriptions: FeedLayoutList }) {
     const client = useQueryClient();
     const toasts = useFeedbackActions();
     const preferences = usePreferencesWrite();
@@ -59,6 +64,10 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
         return scope.kind === 'all' ? layout : own;
     }
 
+    function subscriptionIdOf(feedId: string): string | undefined {
+        return client.getQueryData(subscriptionsQuery.queryKey)?.subscriptions.find((entry) => entry.feedId === feedId)?.id;
+    }
+
     // Where the page keeps its own layout. None for All Items with no layout (it has no parent to follow), or for a
     // feed no longer followed.
     function writeFor(scope: ScopeIds, layout: PageLayout | null): LayoutWrite | null {
@@ -71,12 +80,9 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
         if (scope.kind === 'category')
             return { show: () => categories.showLayout(scope.id, layout), set: () => categories.setLayout(scope.id, layout) };
 
-        const subscription = client.getQueryData(subscriptionsQuery.queryKey)?.subscriptions.find((entry) => entry.feedId === scope.id);
+        const id = subscriptionIdOf(scope.id);
 
-        if (!subscription)
-            return null;
-
-        return { show: () => subscriptions.showLayout(subscription.id, layout), set: () => subscriptions.setLayout(subscription.id, layout) };
+        return id ? { show: () => subscriptions.showLayout(id, layout), set: () => subscriptions.setLayout(id, layout) } : null;
     }
 
     // As the API answers before the first pick.
@@ -113,8 +119,14 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
 
     // When a save answers, the layout showing then is sent if it differs: it is what the reader wants now, whatever
     // happened to the one before. `confirmed`: the page's own layout as the server last accepted it (All Items' null: never picked).
-    const saveFrom = async (scope: ScopeIds, layout: PageLayout | null, confirmed: PageLayout | null): Promise<LayoutFailure | null> => {
-        const failure = await writeFor(scope, layout)?.set();
+    // `first`: what sends the layout this time, if not the page's own request.
+    const saveFrom = async (
+        scope: ScopeIds,
+        layout: PageLayout | null,
+        confirmed: PageLayout | null,
+        first?: LayoutWrite['set'],
+    ): Promise<LayoutFailure | null> => {
+        const failure = await (first ?? writeFor(scope, layout)?.set)?.();
         const showing = ownLayout(scope);
         const saved = failure ? confirmed : layout;
 
@@ -126,8 +138,14 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
 
     // One save per page in flight: a press meanwhile only shows, and resolves with that save. Resolves false when it
     // failed, with the page back on the layout the server last accepted. `onFailed`: who tells the reader (one toast for
-    // a selection's pages), in place of this page's own toast.
-    const save = (scope: ScopeIds, layout: PageLayout | null, refocus?: () => void, onFailed?: (failure: RequestFailure) => void): Promise<boolean> => {
+    // a selection's pages), in place of this page's own toast. `first`: as saveFrom takes it.
+    const save = (
+        scope: ScopeIds,
+        layout: PageLayout | null,
+        refocus?: () => void,
+        onFailed?: (failure: RequestFailure) => void,
+        first?: LayoutWrite['set'],
+    ): Promise<boolean> => {
         const page = pageKey(scope);
         const running = saving.current.get(page);
 
@@ -141,7 +159,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
             return running;
         }
 
-        const saves = saveFrom(scope, layout, resolveLayout(scope, readLayoutSources(client, startLayout)).own);
+        const saves = saveFrom(scope, layout, resolveLayout(scope, readLayoutSources(client, startLayout)).own, first);
 
         async function settle() {
             const failed = await saves;
@@ -188,30 +206,42 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
         return saved;
     };
 
-    // Every page shows the layout at once and saves a few at a time; `said` is the one line that says so. Those that
-    // failed are back on their own layouts, and one toast offers to try them again.
+    // Every page shows the layout at once: the feeds are saved in one request, the others a few at a time. `said` is the one
+    // line that says so. Those that failed are back on their own layouts, and one toast offers to try them again.
     const setPageLayouts = async (scopes: ScopeIds[], layout: PageLayout | null, said: string): Promise<void> => {
         const pages = scopes.filter((scope) => writeFor(scope, layout));
         const failed: ScopeIds[] = [];
         const failures: RequestFailure[] = [];
+        // One whose own save is on its way only shows, and joins that.
+        const feedIds = new Map<ScopeIds, string>(pages.flatMap((scope) => {
+            const id = scope.kind === 'feed' && !saving.current.has(pageKey(scope)) && subscriptionIdOf(scope.id);
+
+            return id ? [[scope, id] as const] : [];
+        }));
+        const others = pages.filter((scope) => !feedIds.has(scope));
         let next = 0;
 
         toasts.announce(said);
 
+        async function saveOne(scope: ScopeIds, first?: LayoutWrite['set']) {
+            if (!(await save(scope, layout, undefined, (failure) => failures.push(failure), first)))
+                failed.push(scope);
+        }
+
         async function worker() {
-            while (next < pages.length) {
-                const scope = pages[next]!;
-
+            while (next < others.length) {
                 next += 1;
-
-                const saved = await save(scope, layout, undefined, (failure) => failures.push(failure));
-
-                if (!saved)
-                    failed.push(scope);
+                await saveOne(others[next - 1]!);
             }
         }
 
-        await Promise.all(Array.from({ length: Math.min(PARALLEL_SAVES, pages.length) }, worker));
+        // In a moment, not now: each feed first notes the layout it has, to go back to.
+        const feedsSaved = Promise.resolve().then(() => (feedIds.size > 0 ? subscriptions.setLayouts([...feedIds.values()], layout) : null));
+
+        await Promise.all([
+            ...[...feedIds].map(([scope, id]) => saveOne(scope, async () => (await feedsSaved)?.(id) ?? null)),
+            ...Array.from({ length: Math.min(PARALLEL_SAVES, others.length) }, worker),
+        ]);
 
         const [failure] = failures;
 

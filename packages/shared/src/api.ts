@@ -211,6 +211,11 @@ export interface SubscriptionListResponse {
     subscriptions: Subscription[];
 }
 
+export interface SetLayoutsResponse {
+    // The ids it changed, or that had the layout already.
+    updated: string[];
+}
+
 export interface RemoveSubscriptionsResponse {
     // null when more than MAX_UNDO_ENTRIES feeds or read marks were removed.
     undo: SubscriptionUndo | null;

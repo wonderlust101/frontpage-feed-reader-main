@@ -229,6 +229,14 @@ describe('renderEmail', () => {
         expect(renderEmail(CONTENT, SITE).html.match(/class="fp-desk"/g)).toHaveLength(1);
     });
 
+    // Outlook on Windows ignores a link's padding, and reads mso-padding-alt on its cell; every other app does the reverse.
+    test('buttons have their padding in Outlook on Windows too, once', () => {
+        const { html } = renderEmail(CONTENT, SITE);
+
+        expect(html).toMatch(/<td align="center" bgcolor="[^"]+" style="[^"]*mso-padding-alt:16px 24px;[^"]*"><a [^>]*style="[^"]*padding:16px 24px;mso-padding-alt:0;/);
+        expect(html).toMatch(/<td align="center" style="[^"]*mso-padding-alt:14px 24px;[^"]*"><a [^>]*style="[^"]*padding:14px 24px;mso-padding-alt:0;/);
+    });
+
     test('buttons size to their label on desktop and keep their label on one line on the smallest phones', () => {
         const html = renderEmail(CONTENT, SITE).html;
 

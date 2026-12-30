@@ -237,6 +237,18 @@ describe('/api/subscriptions signed in', () => {
         expect(await layoutNow()).toMatchObject({ categoryId: null, layout: 'media' });
     });
 
+    test('PUT /layout → 200 with the ids it changed; an unknown layout or no ids → 400', async () => {
+        const { reader, subscriptionId } = await readerWithSubscription();
+        const put = (body: object) => reader.send('PUT', '/api/subscriptions/layout', body);
+        const res = await put({ ids: [subscriptionId], layout: 'media' });
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ updated: [subscriptionId] });
+        expect((await put({ ids: [subscriptionId], layout: 'mosaic' })).status).toBe(400);
+        expect((await put({ ids: [], layout: 'media' })).status).toBe(400);
+        expect((await put({ ids: [subscriptionId] })).status).toBe(400);
+    });
+
     test('PUT /category → 204 with no body', async () => {
         const { reader, subscriptionId } = await readerWithSubscription();
 
@@ -383,9 +395,9 @@ describe('POST /api/subscriptions/catalogue', () => {
 });
 
 describe('subscriptionsRouter', () => {
-    test('registers every fixed path before /:id, so "catalogue", "category", "delete" or "restore" is never read as a subscription id', () => {
+    test('registers every fixed path before /:id, so "catalogue", "category", "layout", "delete" or "restore" is never read as a subscription id', () => {
         const paths = subscriptionsRouter(server.db, passThrough).stack.flatMap((layer) => (layer.route ? [layer.route.path] : []));
 
-        expect(paths).toEqual(['/', '/', '/catalogue', '/category', '/delete', '/restore', '/:id', '/:id/retry']);
+        expect(paths).toEqual(['/', '/', '/catalogue', '/category', '/layout', '/delete', '/restore', '/:id', '/:id/retry']);
     });
 });

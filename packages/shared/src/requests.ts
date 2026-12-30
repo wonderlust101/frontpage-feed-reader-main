@@ -48,6 +48,9 @@ export type UpdateSubscriptionRequest = z.infer<typeof updateSubscriptionBody>;
 // Moves every listed subscription to one category (null = Uncategorized), or none of them.
 export type MoveSubscriptionsRequest = z.infer<typeof moveSubscriptionsBody>;
 
+// Sets every listed subscription's layout (null = its category's). One that isn't the reader's anymore is skipped.
+export type SetLayoutsRequest = z.infer<typeof setLayoutsBody>;
+
 export type RemoveSubscriptionsRequest = z.infer<typeof removeSubscriptionsBody>;
 
 // A removed subscription as it was; `readCutoff` and `createdAt` keep Postgres's microseconds.
@@ -110,7 +113,8 @@ export const pinsBody = requestBody({
 // An undo's address part: it comes back from the browser, so its shape is checked like every other field.
 const slug = z.string().max(SLUG_MAX_LENGTH).regex(SLUG_PATTERN);
 
-const categoryName = z.string().trim().min(1).max(MAX_CATEGORY_NAME_LENGTH).refine(isReadableName, HIDDEN_CHARACTERS);
+// normalize: "é" can be one letter or two, and names that look the same must be the same to the unique index.
+const categoryName = z.string().trim().normalize().min(1).max(MAX_CATEGORY_NAME_LENGTH).refine(isReadableName, HIDDEN_CHARACTERS);
 
 // A brand field id, or null for "No color". The frontend's own "none" id is not stored.
 const categoryColor = z.enum(CATEGORY_COLORS).nullable();
@@ -193,6 +197,8 @@ export const updateSubscriptionBody = requestBody({
 
 // `categoryId` is required here: null moves them to Uncategorized.
 export const moveSubscriptionsBody = requestBody({ ids: idList(MAX_SUBSCRIPTION_BATCH, 1), categoryId: uuid.nullable() });
+
+export const setLayoutsBody = requestBody({ ids: idList(MAX_SUBSCRIPTION_BATCH, 1), layout: pageLayout.nullable() });
 
 // `emptyCategoryIds`: the categories a follow made (at most the catalogue's 16), deleted too if they are left empty.
 export const removeSubscriptionsBody = requestBody({ ids: idList(MAX_SUBSCRIPTION_BATCH, 1), emptyCategoryIds: idList(16, 0).optional() });

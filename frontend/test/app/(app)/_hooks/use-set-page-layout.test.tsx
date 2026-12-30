@@ -2,6 +2,7 @@
 // to the saved layout when the save fails.
 
 import { withDom } from '../../../helpers/dom';
+import type { SubscriptionListResponse } from '@frontpage/shared';
 import type { QueryClient } from '@tanstack/react-query';
 import { act, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, type Mock } from 'bun:test';
@@ -353,6 +354,68 @@ describe('setPageLayouts', () => {
         await act(async () => toast(result)?.onRetry?.());
         await waitFor(() => expect(categoryLayout(result.current.client, 'photos')).toBe('cards'));
         expect(patches().slice(before)).toEqual([{ path: '/api/categories/photos', body: { layout: 'cards' } }]);
+    });
+
+    describe('of feeds', () => {
+        const CSS: ItemScope = { kind: 'feed', id: 'f-css', slug: 'css-tricks' };
+        const UX: ItemScope = { kind: 'feed', id: 'f-ux', slug: 'ux-collective' };
+        const layouts = (client: QueryClient) => client.getQueryData<SubscriptionListResponse>(SUBSCRIPTIONS_KEY)!.subscriptions.map((feed) => feed.layout);
+        const sent = () => api.requests.filter(({ method }) => method !== 'GET').map(({ method, path, body }) => ({ method, path, body }));
+
+        test('one request saves them all, and they show it before the answer', async () => {
+            api.answer('PUT', '/api/subscriptions/layout', { held: true, body: { updated: ['s-css', 's-ux'] } });
+
+            const { result } = render();
+
+            await act(async () => void result.current.library.setPageLayouts([CSS, UX], 'cards', '2 pages now show Cards.'));
+            expect(layouts(result.current.client)).toEqual(['cards', 'cards', null]);
+
+            await act(async () => api.release());
+            expect(sent()).toEqual([{ method: 'PUT', path: '/api/subscriptions/layout', body: { ids: ['s-css', 's-ux'], layout: 'cards' } }]);
+            expect(layouts(result.current.client)).toEqual(['cards', 'cards', null]);
+            expect(toast(result)).toBeNull();
+        });
+
+        test('refused, all go back and are counted, and Try Again sends them together again', async () => {
+            api.answer('PUT', '/api/subscriptions/layout', { networkError: true }, { body: { updated: ['s-css', 's-ux'] } });
+
+            const { result } = render();
+
+            await act(async () => result.current.library.setPageLayouts([CSS, UX], 'cards', '2 pages now show Cards.'));
+            expect(layouts(result.current.client)).toEqual([null, null, null]);
+            expect(toast(result)).toMatchObject({ tone: 'error', message: `2 pages are back on their layout. ${NO_ANSWER}` });
+
+            await act(async () => toast(result)?.onRetry?.());
+            await waitFor(() => expect(layouts(result.current.client)).toEqual(['cards', 'cards', null]));
+            expect(sent()).toHaveLength(2);
+        });
+
+        test('one unfollowed elsewhere is named as that, and the others are saved', async () => {
+            api.answer('PUT', '/api/subscriptions/layout', { body: { updated: ['s-css'] } });
+            api.answer('GET', '/api/categories', { held: true, body: CATEGORY_LIST });
+            api.answer('GET', '/api/subscriptions', { held: true, body: SUBSCRIPTION_LIST });
+
+            const { result } = render();
+
+            await act(async () => result.current.library.setPageLayouts([CSS, UX], 'cards', '2 pages now show Cards.'));
+            expect(layouts(result.current.client)).toEqual(['cards', null, null]);
+            expect(toast(result)?.message).toBe('1 page is back on its layout. You don’t follow that feed anymore.');
+        });
+
+        test('one changed again meanwhile is saved by itself after, with what it shows by then', async () => {
+            api.answer('PUT', '/api/subscriptions/layout', { held: true, body: { updated: ['s-css', 's-ux'] } });
+            api.answer('PATCH', '/api/subscriptions/s-ux', {});
+
+            const { result } = render();
+
+            await act(async () => void result.current.library.setPageLayouts([CSS, UX], 'cards', '2 pages now show Cards.'));
+            await act(async () => void result.current.library.setPageLayout(UX, 'media'));
+            expect(sent()).toHaveLength(1);
+
+            await act(async () => api.release());
+            await waitFor(() => expect(sent().slice(1)).toEqual([{ method: 'PATCH', path: '/api/subscriptions/s-ux', body: { layout: 'media' } }]));
+            expect(layouts(result.current.client)).toEqual(['cards', 'media', null]);
+        });
     });
 
     test('a page that is gone is named as that, and the lists are read again', async () => {

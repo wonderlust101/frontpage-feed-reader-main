@@ -2,18 +2,19 @@ import type {
     FollowCatalogueResponse,
     RemoveSubscriptionsResponse,
     RestoreSubscriptionsResponse,
+    SetLayoutsResponse,
     SubscribeResponse,
     SubscriptionListResponse,
     SubscriptionResponse,
 } from '@frontpage/shared';
-import { followCatalogueBody, moveSubscriptionsBody, removeSubscriptionsBody, subscribeBody, subscriptionUndoBody, updateSubscriptionBody } from '@frontpage/shared/requests';
+import { followCatalogueBody, moveSubscriptionsBody, removeSubscriptionsBody, setLayoutsBody, subscribeBody, subscriptionUndoBody, updateSubscriptionBody } from '@frontpage/shared/requests';
 import { env } from '../../config/env';
 import type { Database } from '../../db';
 import { GatewayTimeoutError, HttpError } from '../../errors';
 import { parseInput } from '../../lib/validation';
 import { currentUser } from '../../middleware/require-auth';
 import type { ApiHandler } from '../../types/api-request';
-import { moveSubscriptions, removeSubscriptions, restoreSubscriptions } from './subscriptions.batch';
+import { moveSubscriptions, removeSubscriptions, restoreSubscriptions, setLayouts } from './subscriptions.batch';
 import { followCatalogueFeeds } from './subscriptions.catalogue';
 import { listSubscriptions, retrySubscription, subscribe, updateSubscription } from './subscriptions.service';
 import { parseSubscriptionId } from './subscriptions.validation';
@@ -111,6 +112,18 @@ export function moveSubscriptionsController(db: Database): ApiHandler<void> {
 
         await moveSubscriptions(db, currentUser(res).id, request);
         res.status(204).end();
+    };
+}
+
+/**
+ * PUT /api/subscriptions/layout { ids, layout }: sets the layout of all of them, skipping any the reader no longer follows.
+ *
+ * @param db - Database to read and write.
+ * @returns The handler; it answers with the ids it changed.
+ */
+export function setLayoutsController(db: Database): ApiHandler<SetLayoutsResponse> {
+    return async (req, res) => {
+        res.json(await setLayouts(db, currentUser(res).id, parseInput(setLayoutsBody, req.body)));
     };
 }
 

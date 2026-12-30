@@ -58,19 +58,15 @@ describe('SelectionBar', () => {
         expect(within(bar().querySelector<HTMLElement>('[data-tour="move-to"]')!).getAllByRole('button').map((button) => button.textContent)).toEqual(['Move To']);
     });
 
-    test('Layout sets every picked feed\'s layout at once', async () => {
+    test('Layout sets every picked feed\'s layout in one request', async () => {
         open('feeds');
-        api.answer('PATCH', '/api/subscriptions/s-css', {});
-        api.answer('PATCH', '/api/subscriptions/s-ux', {});
+        api.answer('PUT', '/api/subscriptions/layout', { body: { updated: ['s-css', 's-ux'] } });
         selectRows('CSS-Tricks', 'UX Collective');
         act(() => within(bar()).getByRole('button', { name: 'Layout' }).click());
         act(() => screen.getByRole('menuitemradio', { name: 'Cards' }).click());
 
         await waitFor(() =>
-            expect(writes('PATCH')).toEqual([
-                { path: '/api/subscriptions/s-css', body: { layout: 'cards' } },
-                { path: '/api/subscriptions/s-ux', body: { layout: 'cards' } },
-            ]),
+            expect(writes('PUT')).toEqual([{ path: '/api/subscriptions/layout', body: { ids: ['s-css', 's-ux'], layout: 'cards' } }]),
         );
     });
 
