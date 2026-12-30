@@ -11,6 +11,8 @@ import { renderToString } from 'react-dom/server';
 import { ReaderAccountMenu } from '../../src/app/(app)/_components/reader-account-menu';
 import { TourStoreProvider } from '../../src/app/(app)/_lib/tour-store';
 import { FeedbackProvider, useFeedback } from '../../src/components/feedback/feedback-store';
+import { EMAIL_CHANGE_COOKIE } from '../../src/features/auth/email-storage';
+import { readBrowserCookie } from '../../src/lib/browser-cookie';
 import { createQueryClient } from '../../src/lib/query/client';
 import { DEVICES_KEY } from '../../src/lib/query/keys';
 
@@ -35,6 +37,8 @@ export function renderAccountPage({ devices = [THIS_DEVICE], user = ADA, isReloa
     if (devices)
         client.setQueryData(DEVICES_KEY, { devices });
 
+    // As the page reads it on the server (page.tsx).
+    const isCodeWaiting = readBrowserCookie(EMAIL_CHANGE_COOKIE) === user.id;
     const said: string[] = [];
     const toast: { shown: string | null } = { shown: null };
 
@@ -59,7 +63,7 @@ export function renderAccountPage({ devices = [THIS_DEVICE], user = ADA, isReloa
                     </TourStoreProvider>
                     <Said />
                     <Activity mode={isShown ? 'visible' : 'hidden'}>
-                        <AccountLedger user={user} />
+                        <AccountLedger user={user} isCodeWaiting={isCodeWaiting} />
                     </Activity>
                 </FeedbackProvider>
             </QueryClientProvider>

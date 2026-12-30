@@ -210,8 +210,7 @@ export function useSidebarRowActions(options: SidebarRowActionsOptions): { rowMe
                 return;
 
             focusCategoryRow(row.href, READER_HOME);
-            // Its place among the pins is set once the pin is saved, and that move takes focus from the row: it goes back,
-            // unless the reader has gone on to something else.
+            // Should the row lose the focus as its place is saved, it goes back, unless the reader has gone on to something else.
             void pinAt(target, row.name, index).then(() =>
                 requestAnimationFrame(() => {
                     if (document.activeElement === document.body)
@@ -246,21 +245,21 @@ export function useSidebarRowActions(options: SidebarRowActionsOptions): { rowMe
         focusFeeds([{ ...feed, categoryId }]);
     }
 
-    // A row dragged into Pinned: pinned (after the last pin), then moved to the place it was dropped at, once the pin is
-    // saved, since the server takes a reorder only of the pins it has. A feed already pinned (its copy under its category)
+    // A row dragged into Pinned is pinned at the place it was dropped at. A feed already pinned (its copy under its category)
     // only moves. `index` counts the pins as drawn, its own pin included.
     async function pinAt(target: PinTarget, name: string, index: number) {
         const key = pinKey(target);
-        const isPinned = pinKeys.includes(key);
         const order = orderWithPinAt(pinKeys, key, index);
-        const afterPin = isPinned ? pinKeys : [...pinKeys, key];
         const byKey = new Map([...pins.map((pin): [string, PinTarget] => [pinKey(pin), { type: pin.type, id: pin.id }]), [key, target]]);
 
-        if (!isPinned && !(await library.pins.pin([target])))
-            return;
+        const targets = order.flatMap((entry) => byKey.get(entry) ?? []);
 
-        if (order.some((entry, place) => entry !== afterPin[place]))
-            void library.pins.reorder(order.flatMap((entry) => byKey.get(entry) ?? []));
+        if (!pinKeys.includes(key)) {
+            if (!(await library.pins.pin([target], targets)))
+                return;
+        } else if (order.some((entry, place) => entry !== pinKeys[place])) {
+            void library.pins.reorder(targets);
+        }
 
         feedback.announce(`Pinned ${name} at place ${order.indexOf(key) + 1} of ${order.length}.`);
     }

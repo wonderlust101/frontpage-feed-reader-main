@@ -28,7 +28,7 @@ function renderStep(mayBeConfirmed = false) {
     render(
         <AuthStepProvider>
             <AuthHeading {...VERIFY_EMAIL_HEADINGS.default} />
-            <VerifyEmailCodeStep email="ada@example.com" heading={HEADING} accountReady={false} doneHref="/all" mayBeConfirmed={mayBeConfirmed} onChangeEmail={() => {}} onNeedsPassword={() => {}} />
+            <VerifyEmailCodeStep email="ada@example.com" heading={HEADING} accountReady={false} doneHref="/all" mayBeConfirmed={mayBeConfirmed} onChangeEmail={() => {}} onConfirmed={() => {}} onNeedsPassword={() => {}} />
         </AuthStepProvider>,
     );
 }

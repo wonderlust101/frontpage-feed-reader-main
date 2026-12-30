@@ -2,8 +2,10 @@
 // their own <Suspense>, so no name or email is ever prerendered.
 
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import { Suspense } from 'react';
 import { Icon } from '@/components/ui/icon';
+import { EMAIL_CHANGE_COOKIE } from '@/features/auth/email-storage';
 import { requireUser } from '@/features/auth/require-user';
 import { ACCOUNT_PAGE } from '@/lib/routes';
 import { AccountLedger } from './_components/account-ledger';
@@ -37,5 +39,7 @@ export default function AccountPage() {
 }
 
 async function SignedIn() {
-    return <AccountLedger user={await requireUser(ACCOUNT_PAGE)} />;
+    const user = await requireUser(ACCOUNT_PAGE);
+
+    return <AccountLedger user={user} isCodeWaiting={(await cookies()).get(EMAIL_CHANGE_COOKIE)?.value === user.id} />;
 }

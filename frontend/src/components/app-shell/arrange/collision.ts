@@ -31,7 +31,7 @@ export function isFeed(data: RowData | undefined): boolean {
 export const detect: CollisionDetection = (args) => {
     const active = dataOf(args.active);
 
-    if (!active || active.blocked)
+    if (!active || active.blocked || (isFeed(active) && isOverStrip(args)))
         return [];
 
     const among = (keep: (data: RowData | undefined, zone: DropZoneName | undefined) => boolean) => ({
@@ -61,6 +61,12 @@ export const detect: CollisionDetection = (args) => {
     // Let go beside the list (over the page), a category stays where it was, as a pin or a feed does.
     return isInColumn(args) ? closestTop(among((data) => data?.group === active.group)) : [];
 };
+
+// The pointer is on the phone drawer's logo strip or account row (shell-nav.tsx): the list goes on under them, so the row
+// there can't be seen, and a feed must not be filed under it. The chip lets the pointer through to what is below it.
+function isOverStrip({ pointerCoordinates }: Parameters<CollisionDetection>[0]): boolean {
+    return Boolean(pointerCoordinates && document.elementFromPoint(pointerCoordinates.x, pointerCoordinates.y)?.closest('[data-over-list]'));
+}
 
 // The pointer is within the list's column: across the width of the rows below Pinned (the unpin zone spans it).
 function isInColumn({ droppableContainers, droppableRects, pointerCoordinates }: Parameters<CollisionDetection>[0]): boolean {

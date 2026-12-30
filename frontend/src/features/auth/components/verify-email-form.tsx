@@ -5,7 +5,7 @@
 
 import type { Route } from 'next';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ComponentProps, type MouseEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod/mini';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,8 @@ import { EmailField } from './email-field';
 import { VerifyEmailCodeStep } from './verify-email-code-step';
 
 type EmailValues = z.infer<typeof emailSchema>;
+
+type CodeStep = Pick<ComponentProps<typeof VerifyEmailCodeStep>, 'email' | 'heading' | 'accountReady' | 'mayBeConfirmed'>;
 
 interface WayOn { href: Route; links: FrameLinks }
 
@@ -61,6 +63,9 @@ export function VerifyEmailForm() {
     const [changingEmail, setChangingEmail] = useState(false);
     // Once confirmed in a browser that didn't sign up: what saves the new password.
     const [needsPassword, setNeedsPassword] = useState<{ email: string; token: string } | null>(null);
+    // The code step as it was when its code worked, kept until the next page shows: confirming empties the storage and
+    // changes the session, which would bring the email step back meanwhile.
+    const [confirmed, setConfirmed] = useState<CodeStep | null>(null);
     const signedIn = Boolean(session);
     const codeSentTo = changingEmail ? null : (sentTo ?? storedEmail ?? linkedEmail);
     // The code email's own link, or a reader known to be unconfirmed.
@@ -75,6 +80,7 @@ export function VerifyEmailForm() {
             setSentTo(null);
             setChangingEmail(false);
             setNeedsPassword(null);
+            setConfirmed(null);
         };
     }, []);
 
@@ -101,19 +107,19 @@ export function VerifyEmailForm() {
     if (needsPassword)
         return <ChoosePasswordStep {...needsPassword} doneHref={href} />;
 
-    if (!mounted || isPending)
+    if (!confirmed && (!mounted || isPending))
         return <FormSkeleton fields={1} />;
 
-    if (codeSentTo)
+    const step = confirmed ?? (codeSentTo && { email: codeSentTo, heading: codeHeading, accountReady: signedIn && sentTo === null, mayBeConfirmed: !wasSent });
+
+    if (step)
         return (
             <VerifyEmailCodeStep
-                email={codeSentTo}
-                heading={codeHeading}
-                accountReady={signedIn && sentTo === null}
-                mayBeConfirmed={!wasSent}
+                {...step}
                 doneHref={href}
                 onChangeEmail={changeEmail}
-                onNeedsPassword={(token) => setNeedsPassword({ email: codeSentTo, token })}
+                onConfirmed={() => setConfirmed(step)}
+                onNeedsPassword={(token) => setNeedsPassword({ email: step.email, token })}
             />
         );
 

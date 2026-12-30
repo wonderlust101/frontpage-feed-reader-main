@@ -3,6 +3,7 @@
 
 import { useId, useRef } from 'react';
 import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
+import { UNDO_WINDOW_MS } from '@/components/feedback/toast-queue';
 import { Button } from '@/components/ui/button';
 import { READING_SETTINGS } from '@/features/preferences/reader-preferences';
 import { changedSettings, READING_DEFAULTS, type ReadingValues } from '@/features/preferences/reading-settings';
@@ -43,7 +44,7 @@ export function ResetRow({ values, setAll }: ResetRowProps) {
         }
 
         setAll(READING_DEFAULTS);
-        show({ tone: 'done', lead: 'Reset', message: `${names} back to default.`, group: RESET_GROUP, onUndo: undo });
+        show({ tone: 'done', lead: 'Reset', message: `${names} back to default.`, group: RESET_GROUP, windowMs: UNDO_WINDOW_MS, onUndo: undo });
     }
 
     return (

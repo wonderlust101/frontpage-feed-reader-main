@@ -84,10 +84,11 @@ export function useListKeys({ listRef, entries, isOpen, arrange, canMovePins, ca
 
         const next = nextIndex(event.key, index, links.length);
 
-        if (next === undefined)
-            return;
+        // At the list's ends too: the key would scroll the phone drawer, and the row with it, under the logo.
+        if (NAV_KEYS.includes(event.key))
+            event.preventDefault();
 
-        event.preventDefault();
-        links[next]?.focus();
+        if (next !== undefined)
+            links[next]?.focus();
     };
 }

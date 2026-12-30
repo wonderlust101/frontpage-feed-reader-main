@@ -1,5 +1,6 @@
 // Stands in for the API on a signed-in article page: one reader with one feed and one long article, always the same answers,
-// so the browser tests need no database. playwright.config.ts starts it.
+// so the browser tests need no database. A reader whose session is `many-feeds` has a full sidebar instead.
+// playwright.config.ts starts it.
 
 import type { CategoriesResponse, ItemCountsResponse, ItemResponse, PreferencesResponse, SessionResponse, SubscriptionListResponse } from '@frontpage/shared';
 
@@ -45,6 +46,23 @@ const SUBSCRIPTIONS: SubscriptionListResponse = {
     }],
 };
 
+// 14 categories of three feeds each: more than the drawer shows at once.
+const MANY_CATEGORIES = Array.from({ length: 14 }, (_, position) => ({ id: `category-${position}`, slug: `category-${position}`, name: `Category ${position}`, color: null, position, pinPosition: null, layout: null, unread: 0 }));
+
+const MANY_SUBSCRIPTIONS: SubscriptionListResponse = {
+    subscriptions: Array.from({ length: 14 * 3 }, (_, index) => {
+        const title = `Feed ${index}`;
+
+        return { ...SUBSCRIPTIONS.subscriptions[0]!, id: `subscription-${index}`, feedId: `feed-${index}`, slug: `feed-${index}`, title, feedTitle: title, categoryId: `category-${Math.floor(index / 3)}` };
+    }),
+};
+
+const MANY_COUNTS: ItemCountsResponse = {
+    total: COUNT,
+    categories: MANY_CATEGORIES.map(({ id }) => ({ ...COUNT, categoryId: id })),
+    feeds: MANY_SUBSCRIPTIONS.subscriptions.map(({ feedId, categoryId }) => ({ ...COUNT, feedId, categoryId })),
+};
+
 const PREFERENCES: PreferencesResponse = { preferences: { layout: 'list', uncategorizedLayout: null, isLayoutPicked: true, seen: ['welcome', 'tour-front-page'] } };
 
 const ARTICLE: ItemResponse = {
@@ -80,11 +98,19 @@ const ANSWERS: Record<string, unknown> = {
     [`/api/items/${ARTICLE.item.shortId}`]: ARTICLE,
 };
 
+const MANY_FEEDS: Record<string, unknown> = {
+    ...ANSWERS,
+    '/api/categories': { ...CATEGORIES, categories: MANY_CATEGORIES, feeds: MANY_COUNTS.feeds, counts: MANY_COUNTS },
+    '/api/subscriptions': MANY_SUBSCRIPTIONS,
+    '/api/subscriptions/category': {},
+};
+
 Bun.serve({
     hostname: '127.0.0.1',
     port: Number(process.env.PORT ?? 3220),
     fetch(request) {
-        const answer = ANSWERS[new URL(request.url).pathname];
+        const answers = request.headers.get('Cookie')?.includes('session_token=many-feeds') ? MANY_FEEDS : ANSWERS;
+        const answer = answers[new URL(request.url).pathname];
         const headers = {
             'Access-Control-Allow-Origin': request.headers.get('Origin') ?? '*',
             'Access-Control-Allow-Credentials': 'true',
