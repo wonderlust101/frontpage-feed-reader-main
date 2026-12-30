@@ -193,9 +193,10 @@ export async function openPage(address: string, start: FakePage = {}) {
 export const settle = () => act(() => Bun.sleep(5));
 
 export async function press(name: string) {
-    await act(async () => {
-        const button = screen.getByRole('button', { name });
+    // The guide's code can take longer than settle() on a busy machine.
+    const button = await screen.findByRole('button', { name });
 
+    await act(async () => {
         button.focus();
         button.click();
         await Bun.sleep(5);

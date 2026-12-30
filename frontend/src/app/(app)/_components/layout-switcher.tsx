@@ -5,7 +5,7 @@
 
 import type { PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { use, useId, useRef, useState } from 'react';
+import { use, useEffect, useId, useRef, useState } from 'react';
 import { LayoutSegments } from '@/features/items/components/layout-segments';
 import type { ItemScope } from '@/features/items/items-query';
 import { usePageLayout } from '../_hooks/use-page-layout';
@@ -29,6 +29,10 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
     const [keptFor, setKeptFor] = useState<string | null>(null);
     const note = following ? `from ${following.name}` : keptFor !== null && keptFor === pageName ? 'Kept for this page' : null;
     const groupRef = useRef<HTMLDivElement>(null);
+
+    // News of this visit only, though Next keeps the page.
+    useEffect(() => () => setKeptFor(null), []);
+
     const description = own === null && parent ? `Uses ${possessive(parent.name)} layout (${layoutName(layout)})` : `${pageName} layout: ${layoutName(layout)}`;
 
     // Undo calls this before the layout it brings back is drawn; the cache has it already, so its radio is found from there.

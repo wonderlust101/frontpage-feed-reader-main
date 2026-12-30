@@ -1,4 +1,4 @@
-// What a visit to Discover remembers, above its page: the page is drawn anew each time (app/(app)/template.tsx), and Back must
+// What a visit to Discover remembers, above its page: the page is drawn anew each time (app/(app)/_components/each-visit.tsx), and Back must
 // still find the same stickers pressed on and the same categories open. Here rather than in the app folder, as CategoryPanel reads it.
 
 import { createStore } from 'zustand/vanilla';

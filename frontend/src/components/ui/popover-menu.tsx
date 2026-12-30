@@ -3,7 +3,7 @@
 // A button with a native popover (Escape, outside clicks and focus return come from the browser): a dialog named by
 // `label` unless it passes role="menu". Tabbing out or following a link in it closes it, so it never outlives its use.
 
-import { useEffect, useEffectEvent, useId, useRef, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
+import { useId, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
 
 interface PopoverMenuProps {
     label: string;
@@ -23,16 +23,6 @@ interface PopoverMenuProps {
 // "row-menu" a compact menu beside a row's "⋯", or "field" under a form control.
 export function PopoverMenu({ label, trigger, triggerTitle, triggerTabIndex, triggerClassName, placement, role = 'dialog', onOpenChange, children }: PopoverMenuProps) {
     const id = useId();
-    const panelRef = useRef<HTMLDivElement>(null);
-    const reportToggle = useEffectEvent((event: ToggleEvent) => onOpenChange?.(event.newState === 'open'));
-
-    useEffect(() => {
-        const panel = panelRef.current;
-
-        panel?.addEventListener('toggle', reportToggle);
-
-        return () => panel?.removeEventListener('toggle', reportToggle);
-    }, []);
 
     // Not when focus goes back to the trigger (its own click is about to toggle the panel), nor to an element around the
     // panel: pressing a swatch in the phone drawer focuses the drawer's <dialog>, and closing then would lose the press.
@@ -67,12 +57,13 @@ export function PopoverMenu({ label, trigger, triggerTitle, triggerTabIndex, tri
                 {trigger}
             </button>
             <div
-                ref={panelRef}
                 id={id}
                 popover="auto"
                 role={role}
                 aria-label={label}
                 data-placement={placement}
+                // Not from an effect's listener: that is gone by the time a page being left has its menus closed.
+                onToggle={(event) => event.target === event.currentTarget && onOpenChange?.(event.newState === 'open')}
                 onBlur={closeWhenFocusLeaves}
                 onClick={closeOnLink}
                 className="menu-panel"

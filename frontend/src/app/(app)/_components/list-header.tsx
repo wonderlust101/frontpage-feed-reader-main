@@ -4,8 +4,8 @@
 // layout, then mark read), then the page's neutral rule. Rename in ⋯ turns the title into a field, with nothing moving.
 
 import { UNCATEGORIZED, type PageLayout } from '@frontpage/shared';
-import { useQuery } from '@tanstack/react-query';
-import { use, useEffect, useId, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { use, useEffect, useEffectEvent, useId, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
 import { flushSync } from 'react-dom';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
@@ -121,6 +121,13 @@ export function ListHeader(props: ListHeaderProps) {
 
     const caughtUpRef = useRef<HTMLSpanElement>(null);
     const lastUnread = useRef<number | null>(null);
+    const client = useQueryClient();
+    // Shown again, the page is first drawn as it was left; the cache knows what was read meanwhile.
+    const unreadNow = useEffectEvent(() => {
+        const list = client.getQueryData(source.categories.queryKey);
+
+        return list ? unreadFor(scope, list) : unread;
+    });
 
     // Unread reaching 0 while the page is open (never on load): "All caught up" stamps on and the logo's dot hops once.
     useEffect(() => {
@@ -129,11 +136,16 @@ export function ListHeader(props: ListHeaderProps) {
 
         const was = lastUnread.current;
 
-        lastUnread.current = unread;
+        lastUnread.current = unreadNow();
 
         if (was !== null && was > 0 && unread === 0)
             celebrateCaughtUp(caughtUpRef.current);
     }, [unread, linePending]);
+
+    // What was read while the reader was on another page is no news here.
+    useEffect(() => () => {
+        lastUnread.current = null;
+    }, []);
 
     const newestSortAt = useNewestArticle(scope);
     const now = useNow();

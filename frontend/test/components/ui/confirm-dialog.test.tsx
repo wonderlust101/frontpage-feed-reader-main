@@ -1,7 +1,8 @@
 // ConfirmDialog: the confirm comes first, so it is on top when the buttons stack on phones, in the tone it was given.
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { describe, expect, test } from 'bun:test';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, mock, test } from 'bun:test';
+import { Activity } from 'react';
 import { ConfirmDialog } from '../../../src/components/ui/confirm-dialog';
 
 function renderDialog(tone?: 'destructive' | 'primary') {
@@ -23,5 +24,24 @@ describe('ConfirmDialog', () => {
         expect(renderDialog()[0]?.className).toContain('bg-destructive');
         cleanup();
         expect(renderDialog('primary')[0]?.className).toContain('bg-field-lemon');
+    });
+
+    // Next hides the page they leave: the box would stay over the next one, and block it.
+    test('closes, and counts as cancelled, when the reader leaves the page', () => {
+        const onCancel = mock();
+        const page = (mode: 'visible' | 'hidden') => (
+            <Activity mode={mode}>
+                <ConfirmDialog open title="Mark All as Read?" confirmLabel="Mark as Read" onConfirm={() => {}} onCancel={onCancel}>Everything.</ConfirmDialog>
+            </Activity>
+        );
+        const { container, rerender } = render(page('visible'));
+        const dialog = container.querySelector('dialog')!;
+
+        expect(dialog.open).toBe(true);
+        rerender(page('hidden'));
+        expect(dialog.open).toBe(false);
+        // A browser says so a moment later; happy-dom at once, while React is at work and hears nothing.
+        fireEvent(dialog, new Event('close'));
+        expect(onCancel).toHaveBeenCalledTimes(1);
     });
 });

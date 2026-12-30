@@ -6,6 +6,7 @@ import { withDom } from '../../../helpers/dom';
 import type { ItemSummary } from '@frontpage/shared';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
+import { Activity } from 'react';
 import { ArticleMenu } from '../../../../src/app/(app)/_components/article-menu';
 import { ReadActionsContext, type ReadActions } from '../../../../src/app/(app)/_lib/shared-library';
 import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
@@ -118,5 +119,32 @@ describe('ArticleMenu', () => {
         await openMenu(item({ discussionUrl: 'javascript:alert(1)' }));
 
         expect(names()).toEqual(['Mark as Read', 'Open Original (opens in a new tab)', 'Copy Link']);
+    });
+
+    test('the Copied pill goes with the reader: a list they come back to doesn’t show it again', async () => {
+        const wait = async () => act(async () => Bun.sleep(5));
+
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } });
+
+        const actions: ReadActions = { setRead: async () => true, markAllRead: async () => true };
+        const page = (mode: 'visible' | 'hidden') => (
+            <FeedbackProvider>
+                <ReadActionsContext value={actions}>
+                    <Activity mode={mode}><ArticleMenu item={item()} /></Activity>
+                </ReadActionsContext>
+            </FeedbackProvider>
+        );
+        const { rerender } = render(page('visible'));
+
+        act(() => screen.getByRole('button', { name: /^Actions for/ }).click());
+        await wait();
+        act(() => screen.getByRole('menuitem', { name: 'Copy Link' }).click());
+        await waitFor(() => expect(screen.queryByText('Copied')).not.toBeNull());
+
+        rerender(page('hidden'));
+        rerender(page('visible'));
+        await wait();
+        expect(screen.queryByText('Copied')).toBeNull();
+        Reflect.deleteProperty(navigator, 'clipboard');
     });
 });

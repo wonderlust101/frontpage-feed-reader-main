@@ -509,7 +509,8 @@ describe('step 2, the code', () => {
         expect(describedBy(code())).toEqual([message, FIRST_CODE]);
         expect(hasFocus(code())).toBe(true);
         expect(code().value).toBe('123456');
-        expect([code().selectionStart, code().selectionEnd]).toEqual([0, 6]);
+        // Selected in an effect, a moment after the message shows.
+        await waitFor(() => expect([code().selectionStart, code().selectionEnd]).toEqual([0, 6]));
         expect(told.changed).toEqual([]);
         expect(readEmailChange(ADA.id)).toBe(remembered);
     });

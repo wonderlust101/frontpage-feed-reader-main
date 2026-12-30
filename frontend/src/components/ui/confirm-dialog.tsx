@@ -3,7 +3,7 @@
 // The one modal interruption: destructive actions (what can't be undone, and deleting a category) and sweeping ones
 // worth a pause (marking everything read). The backdrop is near-black in both themes, so the page dims rather than fogs.
 
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { ACTION_BUTTON, ACTION_ROW } from './action-row';
 import { Button } from './button';
 
@@ -33,10 +33,22 @@ export function ConfirmDialog({ open, title, children, confirmLabel, onConfirm, 
         }
     }, [open]);
 
+    // Next hides a page the reader leaves, and a box left open would stay over the next one and block it.
+    useLayoutEffect(() => {
+        const dialog = dialogRef.current;
+
+        return () => dialog?.close();
+    }, []);
+
     return (
         <dialog
             ref={dialogRef}
             aria-labelledby={titleId}
+            onClose={(event) => {
+                // Closed by leaving the page.
+                if (open && !event.currentTarget.open)
+                    onCancel();
+            }}
             onCancel={(event) => {
                 event.preventDefault();
                 onCancel();

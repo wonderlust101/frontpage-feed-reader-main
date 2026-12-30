@@ -1,10 +1,12 @@
 // The /feed template: a page's arrival waits for its content, since Next draws the page's frame first and streams the
 // rest in after; an arrival on the empty frame would be over before anything showed.
 
+import '../../helpers/popover';
 import { path, trackNavigations } from '../../helpers/navigation';
 import { withDom } from '../../helpers/dom';
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { Activity, type ReactNode } from 'react';
 import AppTemplate from '../../../src/app/(app)/template';
 import { isGrowing, openFrontPage } from '../../../src/features/welcome/front-page-opening';
 import { restoreGlobals, setGlobal } from '../../helpers/globals';
@@ -210,5 +212,76 @@ describe('AppTemplate', () => {
 
         expect(arrivalIn(container)).toBe('hold');
         await waitFor(() => expect(arrivalIn(container) === 'forward').toBe(true));
+    });
+
+    // As Next has it: each page it keeps is hidden, with the template around it.
+    describe('a page Next keeps', () => {
+        const kept = (at: string, children: ReactNode) => (
+            <Activity key={at} mode={path.name === at ? 'visible' : 'hidden'}>
+                <AppTemplate>{children}</AppTemplate>
+            </Activity>
+        );
+        const pages = () => (
+            <>
+                {kept('/settings', <div><input aria-label="Search" /><div popover="auto" data-testid="menu">Menu</div></div>)}
+                {kept('/all', <div><p>Front Page</p></div>)}
+            </>
+        );
+
+        test('is the same page when the reader comes back to it, and arrives again', async () => {
+            path.name = '/settings';
+
+            const { rerender } = render(pages());
+            const search = screen.getByRole('textbox', { name: 'Search' });
+
+            fireEvent.change(search, { target: { value: 'verge' } });
+            path.name = '/all';
+            rerender(pages());
+            path.name = '/settings';
+            rerender(pages());
+
+            expect(screen.getByRole('textbox', { name: 'Search' })).toBe(search);
+            expect((search as HTMLInputElement).value).toBe('verge');
+            await waitFor(() => expect(search.closest<HTMLElement>('.page-arrival')?.dataset.arrival).toBe('rise'));
+        });
+
+        test('leaves no menu open behind it', () => {
+            path.name = '/settings';
+
+            const { rerender } = render(pages());
+            const menu = screen.getByTestId('menu');
+
+            menu.showPopover();
+            path.name = '/all';
+            rerender(pages());
+
+            expect(menu.matches(':popover-open')).toBe(false);
+        });
+    });
+
+    test("a page kept beside the new one doesn't count as its content", async () => {
+        const list = (hidden: boolean) => <div key="list" style={hidden ? { display: 'none' } : undefined}><p>Front Page</p></div>;
+        const { container, rerender } = render(<AppTemplate>{list(false)}</AppTemplate>);
+
+        path.name = '/all/x7Kp2mQa';
+        rerender(<AppTemplate>{list(true)}<div key="article" /></AppTemplate>);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(arrivalIn(container)).toBe('none');
+
+        rerender(<AppTemplate>{list(true)}<div key="article"><p>An article</p></div></AppTemplate>);
+        await waitFor(() => expect(arrivalIn(container)).toBe('forward'));
+    });
+
+    test('what faded in once holds still when the reader comes back', async () => {
+        const list = (content: ReactNode) => <AppTemplate><div>{content}</div></AppTemplate>;
+        const { container, rerender } = render(list(<div data-skeleton>Loading</div>));
+
+        rerender(list(<ul><li>An article</li></ul>));
+        await waitFor(() => expect(container.querySelector('ul')?.hasAttribute('data-lands')).toBe(true));
+
+        path.name = '/category/design';
+        rerender(list(<ul><li>An article</li></ul>));
+
+        expect(container.querySelector('ul')?.hasAttribute('data-lands')).toBe(false);
     });
 });

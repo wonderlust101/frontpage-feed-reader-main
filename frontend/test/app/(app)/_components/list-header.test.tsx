@@ -5,8 +5,9 @@ import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import type { ItemCountsResponse, Subscription } from '@frontpage/shared';
 import { useInfiniteQuery, type QueryClient } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
+import { Activity } from 'react';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { seedReaderCache } from '../../../../src/app/(app)/_components/reader-session';
@@ -180,6 +181,22 @@ describe('ListHeader', () => {
             act(() => seedReaderCache(client, allRead));
 
             await waitFor(() => expect(animated).toEqual(['All caught up · 214 articles']));
+            cleanup();
+            animated.length = 0;
+
+            // Nor does one Next kept, caught up while the reader was elsewhere.
+            seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+
+            // The same element each time: hidden, the page is drawn by nothing but its own news.
+            const page = header({ scope: { kind: 'all' }, title: 'Front Page', color: 'var(--color-field-lemon)' });
+            const kept = (mode: 'visible' | 'hidden') => <Activity mode={mode}>{page}</Activity>;
+            const { container, rerender } = render(kept('visible'));
+
+            rerender(kept('hidden'));
+            seedReaderCache(client, allRead);
+            rerender(kept('visible'));
+            await waitFor(() => expect(container.querySelector('header > div > p')?.textContent).toBe('All caught up · 214 articles'));
+            expect(animated).toEqual([]);
         } finally {
             HTMLElement.prototype.animate = original;
         }

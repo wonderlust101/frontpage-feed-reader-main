@@ -3,7 +3,7 @@
 // A panel that rises from the bottom of a touch screen: a native modal <dialog>, so focus stays inside, Escape closes it
 // and focus goes back to what opened it. A tap on the dimmed page above it closes it too.
 
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Icon } from './icon';
 
 interface BottomSheetProps {
@@ -29,14 +29,27 @@ export function BottomSheet({ open, title, onClose, onClosed, children }: Bottom
         }
     }, [open]);
 
+    // Next hides a page the reader leaves, and a sheet left open would stay over the next one and block it.
+    useLayoutEffect(() => {
+        const dialog = dialogRef.current;
+
+        return () => dialog?.close();
+    }, []);
+
     return (
         <dialog
             ref={dialogRef}
             aria-labelledby={titleId}
             // React passes a nested dialog's close up the tree: only the sheet's own counts.
             onClose={(event) => {
-                if (event.target === event.currentTarget)
-                    onClosed?.();
+                if (event.target !== event.currentTarget)
+                    return;
+
+                // Closed by leaving the page.
+                if (open && !event.currentTarget.open)
+                    onClose();
+
+                onClosed?.();
             }}
             onCancel={(event) => {
                 event.preventDefault();
