@@ -1,7 +1,7 @@
 // A read change as the reader's other tabs hear it (ids and scopes, never content), and how any tab lays one, its own
 // or another's, over its cached lists and articles.
 
-import type { FeedItemCount, ItemListResponse, ItemResponse, ItemSummary } from '@frontpage/shared';
+import type { FeedItemCount, ItemListResponse, ItemResponse } from '@frontpage/shared';
 import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query';
 import { ITEM_KEY, ITEMS_KEY, itemsKey, NEW_ITEMS_KEY } from '@/lib/query/keys';
 import type { ScopeIds } from './items-query';
@@ -18,7 +18,7 @@ export function markCachedItems(client: QueryClient, itemIds: Iterable<string>, 
 
     nowAndOnceLoaded(client, () => changeCached<ListData>(client, ITEMS_KEY, (data) => withReadMarks(data, ids, isRead)));
     // New articles read elsewhere aren't news.
-    changeCached<ItemListResponse>(client, NEW_ITEMS_KEY, (page) => withReadMarks({ pages: [page], pageParams: [null] }, ids, isRead).pages[0] ?? page);
+    changeCached<ListData>(client, NEW_ITEMS_KEY, (look) => withReadMarks(look, ids, isRead));
     changeCached<ItemResponse>(client, ITEM_KEY, (response) => withItemRead(response, ids, isRead));
 }
 
@@ -96,12 +96,7 @@ function nowAndOnceLoaded(client: QueryClient, change: () => void): void {
 // The new articles of a list the server has marked: those it had by `asOf` are news no more. Only once it answers, since
 // marking the list on screen leaves the ones that came after it.
 export function markCachedLooks(client: QueryClient, scope: ScopeIds, asOf: string): void {
-    const isMarked = (item: ItemSummary) => isInScope(item, scope) && Date.parse(item.firstSeenAt) < Date.parse(asOf);
-
-    client.setQueriesData<ItemListResponse>(
-        { queryKey: NEW_ITEMS_KEY },
-        (look) => look && { ...look, items: look.items.map((item) => (isMarked(item) ? { ...item, isRead: true } : item)) },
-    );
+    client.setQueriesData<ListData>({ queryKey: NEW_ITEMS_KEY }, (look) => look && withScopeRead(look, scope, asOf));
 }
 
 // shortcut: a neighbour carries its feed but not its category, so a category's mark-all leaves neighbours as they were

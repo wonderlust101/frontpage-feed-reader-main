@@ -15,6 +15,10 @@ describe('itemListPath', () => {
         expect(itemListPath({ kind: 'all' }, null, true)).toBe('/api/items?unread=true');
         expect(itemListPath({ kind: 'feed', id: 'f1' }, 'c1', true)).toBe('/api/items?feed=f1&unread=true&cursor=c1');
     });
+
+    test('asks for a size, and for what arrived since a time', () => {
+        expect(itemListPath({ kind: 'all' }, 'c1', false, 100, '2026-12-27T14:00:00.000Z')).toBe('/api/items?cursor=c1&limit=100&since=2026-12-27T14%3A00%3A00.000Z');
+    });
 });
 
 describe('itemPath', () => {

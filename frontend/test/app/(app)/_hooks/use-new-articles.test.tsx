@@ -79,13 +79,16 @@ const AN_HOUR_AGO = ago(HOUR);
 const A = item('a', { seen: AN_HOUR_AGO });
 const B = item('b', { seen: AN_HOUR_AGO, isRead: true });
 
-function page(items: ItemSummary[], asOf = ago(0)): ItemListResponse {
-    return { items, nextCursor: 'more', asOf, hasPictures: null };
+function page(items: ItemSummary[], asOf = ago(0), nextCursor: string | null = null): ItemListResponse {
+    return { items, nextCursor, asOf, hasPictures: null };
 }
+
+// Seen just now, and published long before everything above.
+const LATE = { ...item('late'), sortAt: ago(200 * HOUR) };
 
 // The list on screen, read `age` ago.
 function seedList(age = 5_000, unreadOnly = false, items = [A, B]) {
-    client.setQueryData<InfiniteData<ItemListResponse, string | null>>(itemsKey(DESIGN, unreadOnly), { pages: [page(items, ago(age))], pageParams: [null] });
+    client.setQueryData<InfiniteData<ItemListResponse, string | null>>(itemsKey(DESIGN, unreadOnly), { pages: [page(items, ago(age), 'more')], pageParams: [null] });
 }
 
 // What the sidebar's counts say: every article the reader has, and Design's unread ones.
@@ -146,8 +149,12 @@ function renderNews(unreadOnly = false) {
     return { ...rendered, readOne, seen, news: () => rendered.result.current.news, said: () => spoken().message, timesSaid: () => spoken().count };
 }
 
+function listData(unreadOnly = false) {
+    return client.getQueryData<InfiniteData<ItemListResponse>>(itemsKey(DESIGN, unreadOnly));
+}
+
 function rows(unreadOnly = false) {
-    return client.getQueryData<InfiniteData<ItemListResponse>>(itemsKey(DESIGN, unreadOnly))?.pages.flatMap((entry) => entry.items.map(({ id, isRead }) => (isRead ? `${id} read` : id)));
+    return listData(unreadOnly)?.pages.flatMap((entry) => entry.items.map(({ id, isRead }) => (isRead ? `${id} read` : id)));
 }
 
 const FIVE = ['n5', 'n4', 'n3', 'n2', 'n1'].map((id) => item(id));
@@ -167,6 +174,58 @@ describe('useNewArticles', () => {
         await waitFor(() => expect(news()).toEqual({ count: 5, hasMore: false }));
         expect(api.queries).toEqual(['category=design&limit=100']);
         expect(said()).toBe('5 new articles.');
+    });
+
+    // FRR-126: the look reads the list's newest 100 by date, and one that came late can be dated below them all.
+    describe('an article dated below the newest 100', () => {
+        async function arriveLate() {
+            seedList();
+            api.answer('GET', '/api/items', { body: page([...FIVE, A, B], ago(0), 'c100') }, { body: page([LATE]) });
+
+            const rendered = renderNews();
+
+            await arrive(238, 7);
+            await waitFor(() => expect(rendered.news()).not.toBeNull());
+
+            return rendered;
+        }
+
+        test('is counted, and asked for by when it came, from where the look ends', async () => {
+            const { news, said } = await arriveLate();
+
+            expect(news()).toEqual({ count: 6, hasMore: false });
+            expect(said()).toBe('6 new articles.');
+
+            const [, late] = api.queries.map((query) => new URLSearchParams(query));
+
+            expect(Object.fromEntries(late!)).toEqual({ category: 'design', limit: '100', cursor: 'c100', since: listData()!.pages[0]!.asOf });
+        });
+
+        test('waits unread, so "Mark as Read" leaves it', async () => {
+            expect((await arriveLate()).result.current.waiting).toBe(6);
+        });
+
+        test('Show leaves it for Load more to bring, marked new, and does not say it is loaded', async () => {
+            const { news, result, said } = await arriveLate();
+
+            await act(async () => result.current.show());
+            await settle();
+
+            expect(rows()).toEqual(['n5', 'n4', 'n3', 'n2', 'n1', 'a', 'b read']);
+            expect(listData()?.pages.at(-1)?.nextCursor).toBe('more');
+            expect(api.requests).toHaveLength(2);
+            expect(Object.values(result.current.nav().listNews)[0]?.newIds).toContain('late');
+            expect(news()).toBeNull();
+            expect(said()).toBe('6 new articles, 1 further down the list.');
+        });
+
+        test('read elsewhere, it leaves the count', async () => {
+            const { news } = await arriveLate();
+
+            await act(async () => markCachedItems(client, ['late'], true));
+            await settle();
+            expect(news()).toEqual({ count: 5, hasMore: false });
+        });
     });
 
     test('the total rises but nothing is new here: nothing to show', async () => {

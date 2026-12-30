@@ -78,10 +78,12 @@ describe('useReadSync', () => {
         const looks = newItemsKey({ kind: 'all' }, false, 232);
         const row = library.client.getQueryData<InfiniteData<ItemListResponse>>(LIST_KEY)!.pages[0]!.items[0]!;
 
-        library.client.setQueryData<ItemListResponse>(looks, { items: [row, { ...row, id: 'late', firstSeenAt: '2026-12-02T00:00:00.000Z' }], nextCursor: null, asOf: '2026-12-02T00:01:00.000Z', hasPictures: null });
+        library.client.setQueryData<InfiniteData<ItemListResponse>>(looks, { pages: [{ items: [row, { ...row, id: 'late', firstSeenAt: '2026-12-02T00:00:00.000Z' }], nextCursor: null, asOf: '2026-12-02T00:01:00.000Z', hasPictures: null }], pageParams: [null] });
         act(() => otherTab('reader-1').postMessage({ kind: 'scope', scope: { kind: 'feed', id: 'f-css' }, feeds: [], asOf: '2026-12-01T12:00:00.000Z' }));
 
-        await waitFor(() => expect(library.client.getQueryData<ItemListResponse>(looks)?.items.map((item) => item.isRead)).toEqual([true, false]));
+        const readStates = () => library.client.getQueryData<InfiniteData<ItemListResponse>>(looks)?.pages[0]?.items.map((item) => item.isRead);
+
+        await waitFor(() => expect(readStates()).toEqual([true, false]));
     });
 
     test("a message that isn't a read change changes nothing", async () => {

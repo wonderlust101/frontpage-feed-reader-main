@@ -229,10 +229,10 @@ describe('markAllRead', () => {
         const { result, client } = renderReaderLibrary();
         const late = { ...TWO, firstSeenAt: '2026-12-03T10:00:01.000Z' };
 
-        client.setQueryData<ItemListResponse>(looks, { items: [ONE, late, article('3', 'f-misc', null)], nextCursor: null, asOf: '2026-12-03T10:01:00.000Z', hasPictures: null });
+        client.setQueryData<InfiniteData<ItemListResponse>>(looks, { pages: [{ items: [ONE, late, article('3', 'f-misc', null)], nextCursor: null, asOf: '2026-12-03T10:01:00.000Z', hasPictures: null }], pageParams: [null] });
         await act(async () => void (await result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design')));
 
-        expect(client.getQueryData<ItemListResponse>(looks)?.items.map((item) => item.isRead)).toEqual([true, false, false]);
+        expect(client.getQueryData<InfiniteData<ItemListResponse>>(looks)?.pages[0]?.items.map((item) => item.isRead)).toEqual([true, false, false]);
     });
 
     // The other side of the Unread filter stays cached for a while, read at another time.

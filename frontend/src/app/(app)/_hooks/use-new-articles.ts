@@ -7,7 +7,7 @@ import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { categoriesQuery } from '@/features/categories/categories-query';
 import { unreadFor } from '@/features/items/item-counts';
 import { itemsKey, itemsQuery, newItemsQuery, type ItemScope } from '@/features/items/items-query';
-import { newArticleIds, newArticles, newArticlesSpoken, waitingArticles, withNewArticles, type NewArticles } from '@/features/items/new-articles';
+import { newArticleIds, newArticles, newArticlesShown, newArticlesSpoken, shownIds, waitingArticles, withNewArticles, type NewArticles } from '@/features/items/new-articles';
 import type { ListData } from '@/features/items/read-state';
 import { STALE_MS } from '@/lib/query/client';
 import { useReaderNav, useReaderNavStore } from '../_lib/reader-nav-store';
@@ -58,25 +58,31 @@ export function useNewArticles(scope: ItemScope, unreadOnly: boolean, titleRef: 
     useEffect(() => keepNote(), [key, asOf, itemTotal, note, latest, count, isRefetching]);
 
     function show() {
-        if (!news || !list || !look)
+        const lookAsOf = look?.pages[0]?.asOf;
+
+        if (!news || !list || !look || lookAsOf === undefined)
             return;
 
         const queryKey = itemsKey(scope, unreadOnly);
+        const newIds = newArticleIds(list, look);
 
         // A page on its way for the old list (Load more) would put that list back as it lands.
         void client.cancelQueries({ queryKey, exact: true });
-        client.setQueryData<ListData>(queryKey, (data) => data && withNewArticles(data, look), { updatedAt: Date.parse(look.asOf) });
+
+        const shown = client.setQueryData<ListData>(queryKey, (data) => data && withNewArticles(data, look), { updatedAt: Date.parse(lookAsOf) });
+        const loaded = shownIds(shown ?? list);
+
         readerNav.getState().setListNews(key, {
-            asOf: look.asOf,
+            asOf: lookAsOf,
             total: latest ? (itemTotal ?? null) : (note?.lookTotal ?? null),
             lookTotal: null,
             isDismissed: false,
             told: 0,
-            newIds: [...newArticleIds(list, look), ...(note?.newIds ?? [])],
+            newIds: [...newIds, ...(note?.newIds ?? [])],
         });
         window.scrollTo({ top: 0 });
         titleRef.current?.focus({ preventScroll: true });
-        announce(`${newArticlesSpoken(news)} loaded.`);
+        announce(newArticlesShown(news, newIds.filter((id) => !loaded.has(id)).length));
     }
 
     function dismiss() {
