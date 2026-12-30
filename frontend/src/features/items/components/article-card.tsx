@@ -22,12 +22,12 @@ interface ArticleCardProps extends ComponentProps<typeof ArticleRowTitle> {
 // link has focus (its only link, G16). Focus scrolled into view clears the shell header and the sticky date heading
 // (WCAG 2.4.11): a link or the menu by its ring, a title by the whole card.
 export const CARD_ITEM = `article-row group relative rounded-control ${TITLE_FOCUS} [&_:is(a,button)]:scroll-mt-[calc(var(--shell-header-h)+var(--date-heading-h)+0.5rem)]`;
-// The card's font is the summary's, so its 15em (E6) and the feed line's sticker follow it. Shared with the skeleton.
+// The card's font is the summary's, so its 15em and the feed line's sticker follow it. Shared with the skeleton.
 export const CARD_ARTICLE = `@container flex h-full flex-col gap-2 text-meta ${ROW_ARTICLE}`;
 // Above the title's card-wide click area: only the feed's link, so a click anywhere else on the card opens the article.
 // A failing feed's mark wraps under its name on a narrow card; a healthy one keeps its dot on the name's line.
 export const CARD_FEED_LINE = 'flex min-w-0 items-start gap-2 empty:hidden has-[[data-health]]:flex-wrap';
-// A picture card's summary shows only on a card at least 15em wide (E6).
+// A picture card's summary shows only on a card at least 15em wide.
 export const PICTURE_SUMMARY = '@max-[15em]:hidden';
 // As tall as the menu's trigger (RowActions: 2.75rem, 2rem at lg+ with a mouse), so a loading card's foot matches. The read
 // dot sits at the card's edge: a narrow container would hang it in a row's padding.

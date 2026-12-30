@@ -2,7 +2,7 @@
 
 The design system, and how the lists, the sidebar and Settings behave.
 
-**Browser support:** Chrome and Edge 117+, Firefox 128+, Safari 17.4+ (`browserslist` in `frontend/package.json`). The code sets these floors: menus use the native popover (Safari 17, Chrome 114), the reader's lists use `Map.groupBy` and `AbortSignal.any` and moving focus uses `checkVisibility` (Safari 17.4, Chrome 117), and Tailwind CSS v4 needs Firefox 128. An older browser still loads the site, but menus or list updates can fail there.
+**Browser support:** Chrome and Edge 119+, Firefox 128+, Safari 17.4+ (`browserslist` in `frontend/package.json`). The code sets these floors: menus use the native popover (Safari 17, Chrome 114), the reader's lists use `Map.groupBy` and `AbortSignal.any` and moving focus uses `checkVisibility` (Safari 17.4, Chrome 117), hovers and the current sidebar row work their colors out with `oklch(from …)` (Chrome 119), and Tailwind CSS v4 needs Firefox 128. An older browser still loads the site, but menus or list updates can fail there.
 
 ## Design system
 

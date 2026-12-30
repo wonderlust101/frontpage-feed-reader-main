@@ -43,7 +43,7 @@ export function ArticleBody({ html, language }: { html: string; language?: strin
             wrapper.className = 'table-scroll';
 
             if (caption) {
-                caption.id ||= `${idBase}-table-${index + 1}`;
+                caption.id = caption.id || `${idBase}-table-${index + 1}`;
                 wrapper.dataset.labelledby = caption.id;
             } else {
                 wrapper.dataset.label = `Table ${index + 1}`;

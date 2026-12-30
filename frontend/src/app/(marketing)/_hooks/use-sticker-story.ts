@@ -4,6 +4,8 @@
 import { useEffect, useRef } from 'react';
 import { scrollRestored } from '../_lib/scroll-restored';
 
+const loadStory = () => import('../_lib/sticker-story');
+
 export function useStickerStory<T extends HTMLElement>() {
     const ref = useRef<T>(null);
 
@@ -14,7 +16,7 @@ export function useStickerStory<T extends HTMLElement>() {
 
         async function start() {
             try {
-                const [{ startStickerStory }] = await Promise.all([import('../_lib/sticker-story'), document.fonts.ready, scrollRestored()]);
+                const [{ startStickerStory }] = await Promise.all([loadStory(), document.fonts.ready, scrollRestored()]);
 
                 if (pin && !isGone)
                     stop = startStickerStory(pin);

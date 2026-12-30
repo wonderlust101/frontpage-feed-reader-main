@@ -66,7 +66,7 @@ function FeedCategory({ category, picks, onChange }: { category: WelcomeCategory
             </label>
             <div className="tear-feeds">
                 {/* The role is spelled out: Safari drops it from a list without bullets. */}
-                <ul role="list" aria-label={`${category.name}, already on`} className="tear-start">
+                <ul role="list" aria-label={`Start with these in ${category.name}`} className="tear-start">
                     {starting.map(drawFeed)}
                 </ul>
                 {others.length > 0 && (

@@ -1,5 +1,5 @@
 // Whether the sidebar keeps Uncategorized's row: once shown (it holds feeds, or its own page is open) it stays, at 0 if
-// need be, until the next full load, so filing its last feed or leaving its page never moves the rows below it (E5).
+// need be, until the next full load, so filing its last feed or leaving its page never moves the rows below it.
 
 import { useState } from 'react';
 

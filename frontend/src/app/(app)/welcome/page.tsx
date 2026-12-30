@@ -37,7 +37,7 @@ async function NewReader() {
 
     const discover = await readDiscover().then(welcomeDiscover).catch(() => null);
     const startingPicks = readPicks((await cookies()).get(PICKS_COOKIE)?.value, user.id);
-    const [firstName = user.name] = user.name.trim().split(/\s+/);
+    const [firstName] = user.name.trim().split(/\s+/);
 
-    return <WelcomeScreen userId={user.id} readerName={firstName} discover={discover} startingPicks={startingPicks} />;
+    return <WelcomeScreen userId={user.id} readerName={firstName ?? user.name} discover={discover} startingPicks={startingPicks} />;
 }

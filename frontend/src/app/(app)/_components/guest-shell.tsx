@@ -24,6 +24,7 @@ import { seedReaderCache } from './reader-session';
 import { LostCountNote } from './lost-count-note';
 import { ShellFeedback } from './shell-feedback';
 import { useGuestLibrary } from '../_hooks/use-guest-library';
+import { GuestFieldsContext } from '../_hooks/use-item-feed';
 import { useListRefresh } from '../_hooks/use-list-refresh';
 import { GUEST_SOURCE } from '../_lib/guest-source';
 import { LibrarySourceContext } from '../_lib/library-source';
@@ -136,19 +137,21 @@ function GuestShellContent({ sections, sources, account, headerEnd, children }: 
             <LayoutActionsContext value={layoutActions}>
                 <UnreadCountContext value={unreadCount}>
                     <ListRefreshContext value={listRefresh}>
-                        <AppShell
-                            homeHref={READER_HOME}
-                            sections={sections}
-                            tabRoom={READER_SECTIONS}
-                            categories={shellCategories}
-                            sources={feedSources ?? sources}
-                            account={account}
-                            headerEnd={headerEnd}
-                            nav={<ShellCategoryList rowMenu={rowMenu} homeCount={homeCount} lostCounts={unreadCount.isLost && <LostCountNote className="mt-3 mr-2 mb-1.5" />} />}
-                            feedback={<ShellFeedback />}
-                        >
-                            {children}
-                        </AppShell>
+                        <GuestFieldsContext value={fields}>
+                            <AppShell
+                                homeHref={READER_HOME}
+                                sections={sections}
+                                tabRoom={READER_SECTIONS}
+                                categories={shellCategories}
+                                sources={feedSources ?? sources}
+                                account={account}
+                                headerEnd={headerEnd}
+                                nav={<ShellCategoryList rowMenu={rowMenu} homeCount={homeCount} lostCounts={unreadCount.isLost && <LostCountNote className="mt-3 mr-2 mb-1.5" />} />}
+                                feedback={<ShellFeedback />}
+                            >
+                                {children}
+                            </AppShell>
+                        </GuestFieldsContext>
                     </ListRefreshContext>
                 </UnreadCountContext>
             </LayoutActionsContext>

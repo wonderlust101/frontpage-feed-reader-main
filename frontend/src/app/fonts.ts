@@ -25,6 +25,9 @@ const atkinson = Atkinson_Hyperlegible_Next({
     variable: '--font-atkinson',
     subsets: ['latin'],
     preload: false,
+    // Next has no measures for it: its stand-in is ours (tokens.css).
+    adjustFontFallback: false,
+    fallback: ['Atkinson Fallback'],
 });
 
 const lexend = Lexend({

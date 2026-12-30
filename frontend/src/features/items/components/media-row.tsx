@@ -13,7 +13,7 @@ interface MediaRowProps extends ComponentProps<typeof ArticleRowText> {
 }
 
 // Shared with the skeleton, as the List row's are. Time, the 150px picture (its cell's 1.5rem left padding is the gap from
-// the time's rule), then the text; from 34em to 52em the time leads the byline line instead (F1), so the title keeps the width.
+// the time's rule), then the text; from 34em to 52em the time leads the byline line instead, so the title keeps the width.
 export const MEDIA_GRID =
     'grid grid-cols-[minmax(0,1fr)] @min-[34em]:grid-cols-[calc(150px+1.25rem)_minmax(0,1fr)] @min-[52em]:grid-cols-[9.5em_calc(150px+1.5rem)_minmax(0,1fr)]';
 export const MEDIA_TIME_MID = '@min-[34em]:@max-[52em]:sr-only';

@@ -210,13 +210,6 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
         feedback.announce('Stopped.');
     }
 
-    function changeAddress(next: string) {
-        setAddress(next);
-        setHelpOpen(false);
-        setStep(withoutAddressAnswer);
-        requestAnimationFrame(measureMore);
-    }
-
     // Against the most the dialog may grow to, not its height now, which may still be gliding there (useScreenMotion).
     // shortcut: measured on scroll, typing and a category change, not on a window resize; a ResizeObserver if that shows.
     function measureMore() {
@@ -228,6 +221,13 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
         const room = parseFloat(getComputedStyle(dialog).maxHeight) - (dialog.offsetHeight - dialog.clientHeight);
 
         setMoreBelow(dialog.scrollHeight - dialog.scrollTop - room > 1);
+    }
+
+    function changeAddress(next: string) {
+        setAddress(next);
+        setHelpOpen(false);
+        setStep(withoutAddressAnswer);
+        requestAnimationFrame(measureMore);
     }
 
     // "New category…" opens its fields under the select: they scroll into view, but focus stays, since arrow keys on a

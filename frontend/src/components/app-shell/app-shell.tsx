@@ -53,12 +53,14 @@ interface AppShellProps {
 
 const SIDEBAR_ID = 'shell-sidebar';
 
+const inPlace = (sidebar: ReactNode) => sidebar;
+
 // The shell without reading the URL, so no row is marked as the page: for a fallback that mustn't suspend on it.
 export function ShellFrame({
     homeHref,
     sections,
     tabRoom,
-    placeSidebar = (sidebar) => sidebar,
+    placeSidebar = inPlace,
     contentId = 'main',
     previews = [],
     categories = [],

@@ -5,6 +5,7 @@ import { DESK } from '../_data/desk';
 import type { Box, DeskPiece, DeskView } from './desk-layout';
 import { barHeight } from './bar-height';
 import { clamp } from './easing';
+import { isPhone } from './phone';
 
 export interface DeskParts {
     main: HTMLElement;
@@ -26,7 +27,6 @@ export interface MeasuredDesk {
     pinTop: number;
 }
 
-const PHONE_WIDTH = 760;
 const WIDE_WIDTH = 2200;
 
 // The words the stickers keep clear of.
@@ -37,7 +37,7 @@ const PHONE_WHOLES = '.landing-dateline, .landing-bar a';
 export function measureDesk(parts: DeskParts): MeasuredDesk {
     const { main, hero, pin, stage, pieces, title, paper } = parts;
     const width = main.clientWidth;
-    const size = width < PHONE_WIDTH ? 'phone' : width >= WIDE_WIDTH ? 'wide' : 'desktop';
+    const size = isPhone() ? 'phone' : width >= WIDE_WIDTH ? 'wide' : 'desktop';
     const origin = main.getBoundingClientRect();
     const held = stage.getBoundingClientRect().top - pin.getBoundingClientRect().top;
     const fromMain = (box: DOMRect, lift = 0): Box => ({

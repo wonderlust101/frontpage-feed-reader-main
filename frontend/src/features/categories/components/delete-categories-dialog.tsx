@@ -20,7 +20,7 @@ export function DeleteCategoriesDialog({ names, feedCount, onConfirm, onCancel }
     const title = isOne ? `Delete ${names[0]}?` : `Delete ${names.length} Categories?`;
     const owner = isOne ? 'Its' : 'Their';
     const feeds = feedCount === 1 ? `${owner} 1 feed moves` : `${owner} ${feedCount.toLocaleString('en')} feeds move`;
-    const whatMoves = feedCount === 0 ? `${isOne ? 'It has' : 'They have'} no feeds.` : `${feeds} to Uncategorized, and their articles stay.`;
+    const whatMoves = feedCount === 0 ? `${isOne ? 'It has' : 'They have'} no feeds.` : `${feeds} to Uncategorized, and ${feedCount === 1 ? 'its' : 'their'} articles stay.`;
 
     return (
         <ConfirmDialog open={names.length > 0} title={title} confirmLabel={isOne ? 'Delete Category' : `Delete ${names.length} Categories`} onConfirm={onConfirm} onCancel={onCancel}>

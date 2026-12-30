@@ -9,6 +9,9 @@ import { Icon } from '@/components/ui/icon';
 import { loadPage } from '@/lib/full-page-load';
 import { authRequest } from '../auth-request';
 
+// Loaded on the press: the auth client and its checks (Better Auth, zod) stay out of every reader page's bundle.
+const loadAuth = () => Promise.all([import('../auth-client'), import('../auth-errors'), import('../email-storage')]);
+
 export function SignOutButton() {
     const [signingOut, setSigningOut] = useState(false);
     // `tries`: a new alert for each failure, so the same words twice running are read again.
@@ -18,12 +21,7 @@ export function SignOutButton() {
         // The last failure stays until this try's answer is in.
         setSigningOut(true);
 
-        // Loaded on the press: the auth client and its checks (Better Auth, zod) stay out of every reader page's bundle.
-        const [{ authClient }, { authErrorMessage }, { forgetEmailChange, forgetPendingEmail }] = await Promise.all([
-            import('../auth-client'),
-            import('../auth-errors'),
-            import('../email-storage'),
-        ]);
+        const [{ authClient }, { authErrorMessage }, { forgetEmailChange, forgetPendingEmail }] = await loadAuth();
         const { failure } = await authRequest((fetchOptions) => authClient.signOut({ fetchOptions }));
 
         if (failure) {

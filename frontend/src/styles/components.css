@@ -39,9 +39,11 @@
         inset: -5px -1.5px;
     }
 
-    .capsule:hover {
-        background: var(--color-ground-2);
-        border-color: var(--color-ink);
+    @media (hover: hover) {
+        .capsule:hover {
+            background: var(--color-ground-2);
+            border-color: var(--color-ink);
+        }
     }
 
     .capsule-mark {
@@ -66,8 +68,10 @@
     }
 
     /* Hover darkens the field a clear step at full chroma (so Lemon deepens to amber, not olive); the edge stays 1.5px, so nothing thickens or shifts. */
-    .capsule:is([aria-pressed='true'], [aria-checked='true']):hover {
-        background: oklch(from var(--capsule-field) calc(l - 0.1) c h);
+    @media (hover: hover) {
+        .capsule:is([aria-pressed='true'], [aria-checked='true']):hover {
+            background: oklch(from var(--capsule-field) calc(l - 0.1) c h);
+        }
     }
 
     /* The Unread filter, when off: an empty circle where the check goes, not a swatch (a filled dot means "unread"), and
@@ -307,8 +311,10 @@
     }
 
     /* Off, hover darkens the thumb from ink-2 to ink; it reads on any stage, where a tinted track would vanish. */
-    .switch:hover .switch-thumb {
-        background: var(--color-ink);
+    @media (hover: hover) {
+        .switch:hover .switch-thumb {
+            background: var(--color-ink);
+        }
     }
 
     .switch[aria-checked='true'] .switch-track {
@@ -317,8 +323,10 @@
     }
 
     /* On, hover darkens the Lemon a step, like an on capsule. */
-    .switch[aria-checked='true']:hover .switch-track {
-        background: oklch(from var(--color-field-lemon) calc(l - 0.1) c h);
+    @media (hover: hover) {
+        .switch[aria-checked='true']:hover .switch-track {
+            background: oklch(from var(--color-field-lemon) calc(l - 0.1) c h);
+        }
     }
 
     .switch[aria-checked='true'] .switch-thumb {
@@ -369,11 +377,13 @@
         opacity: 0;
     }
 
-    .field-swatch:hover .field-swatch-dot {
-        box-shadow:
-            inset 0 0 0 1px var(--color-fill-edge),
-            0 0 0 3px var(--color-ground),
-            0 0 0 4px var(--color-edge);
+    @media (hover: hover) {
+        .field-swatch:hover .field-swatch-dot {
+            box-shadow:
+                inset 0 0 0 1px var(--color-fill-edge),
+                0 0 0 3px var(--color-ground),
+                0 0 0 4px var(--color-edge);
+        }
     }
 
     .field-swatch:has(:checked) .field-swatch-dot {
@@ -2054,11 +2064,16 @@
     }
 
     .lib-row:last-child::after,
-    .lib-row:hover::after,
     .lib-row.row-picked::after,
-    .lib-row:has(+ .lib-row:hover)::after,
     .lib-row:has(+ .lib-row.row-picked)::after {
         display: none;
+    }
+
+    @media (hover: hover) {
+        .lib-row:hover::after,
+        .lib-row:has(+ .lib-row:hover)::after {
+            display: none;
+        }
     }
 
     /* A phone's selection bar measures itself into --bottom-bar-height; the page's 6rem foot covers a one-line bar. */
@@ -2275,8 +2290,10 @@
         white-space: nowrap;
     }
 
-    .lib-row:hover .lib-unread {
-        background: var(--color-workspace);
+    @media (hover: hover) {
+        .lib-row:hover .lib-unread {
+            background: var(--color-workspace);
+        }
     }
 
     /* The word is for screen readers until a phone row has room to say it. */
@@ -2792,9 +2809,11 @@
         border-color 160ms var(--ease-out),
         scale 150ms var(--ease-out);
 
-    &:hover {
-        border-color: var(--color-ink);
-        background: var(--color-ground-2);
+    @media (hover: hover) {
+        &:hover {
+            border-color: var(--color-ink);
+            background: var(--color-ground-2);
+        }
     }
 
     &:active {
@@ -3548,8 +3567,10 @@
     border-color: var(--color-control-edge);
     background: transparent;
 
-    &:hover {
-        background: var(--color-ground-2);
+    @media (hover: hover) {
+        &:hover {
+            background: var(--color-ground-2);
+        }
     }
 }
 
@@ -3558,8 +3579,10 @@
         border-color: var(--color-control-edge);
         background: transparent;
 
-        &:hover {
-            background: var(--color-ground-2);
+        @media (hover: hover) {
+            &:hover {
+                background: var(--color-ground-2);
+            }
         }
     }
 }
@@ -3831,8 +3854,10 @@
         content: '' / ' (opens in new tab)';
     }
 
-    .article-body a:hover {
-        text-decoration-thickness: 2px;
+    @media (hover: hover) {
+        .article-body a:hover {
+            text-decoration-thickness: 2px;
+        }
     }
 
     .article-body :is(ul, ol) {
@@ -3986,8 +4011,10 @@
         text-decoration: none;
     }
 
-    .article-body :is(a[data-media='audio'], a[data-media='embed'], figure[data-media='video'] > a):hover {
-        background: var(--color-ground-2);
+    @media (hover: hover) {
+        .article-body :is(a[data-media='audio'], a[data-media='embed'], figure[data-media='video'] > a):hover {
+            background: var(--color-ground-2);
+        }
     }
 
     /* The Postmark (components/ui/postmark.tsx): on-field ink on paper in both themes, so its colours are fixed. */
@@ -4577,8 +4604,10 @@
         white-space: nowrap;
     }
 
-    .reader-aa:hover {
-        background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+    @media (hover: hover) {
+        .reader-aa:hover {
+            background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+        }
     }
 
     /* Open: Settings' selected tint (Row picked) under its bold Aa, quieter than an on-switch: the popup it opens is the */
@@ -4668,8 +4697,10 @@
         color: var(--color-ink);
     }
 
-    .reader-tuner-close:hover {
-        background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+    @media (hover: hover) {
+        .reader-tuner-close:hover {
+            background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+        }
     }
 
     .reader-tuner-body {
@@ -4696,8 +4727,10 @@
         text-decoration: none;
     }
 
-    .reader-tuner-foot > a:hover {
-        background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+    @media (hover: hover) {
+        .reader-tuner-foot > a:hover {
+            background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+        }
     }
 
     /* On a phone held sideways, or at 200% text, the head and foot let go, so the settings get the whole sheet. */

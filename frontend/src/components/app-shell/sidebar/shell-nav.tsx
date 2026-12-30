@@ -29,11 +29,15 @@ export function ShellNav({ account }: { account: ReactNode }) {
 
         // A feed's row comes a frame or two after its category's (it is drawn deferred), so look for a moment.
         let frames = 0;
-        let frame = requestAnimationFrame(function reveal() {
+        let frame = 0;
+
+        const reveal = () => {
             const row = scroller.querySelector('nav[data-category-list] [aria-current]');
 
             if (!row) {
-                if (++frames < 10)
+                frames += 1;
+
+                if (frames < 10)
                     frame = requestAnimationFrame(reveal);
 
                 return;
@@ -45,7 +49,9 @@ export function ShellNav({ account }: { account: ReactNode }) {
 
             if (box.top < from || box.bottom > to)
                 scroller.scrollTop += box.top + box.height / 2 - (from + to) / 2;
-        });
+        };
+
+        frame = requestAnimationFrame(reveal);
 
         return () => cancelAnimationFrame(frame);
     }, []);

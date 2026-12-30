@@ -105,7 +105,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     if (typeof firstHasPictures === 'boolean' && pictures?.pageKey !== pageKey)
         setPictures({ pageKey, hasPictures: firstHasPictures });
 
-    // Band cards only on a text feed's own page (E1), and its skeleton's ghosts once the flag is known.
+    // Band cards only on a text feed's own page, and its skeleton's ghosts once the flag is known.
     const variant = scope.kind === 'feed' && pictures?.pageKey === pageKey && !pictures.hasPictures ? 'band' : 'picture';
 
     useFreshOnReturn(scope, unreadOnly);

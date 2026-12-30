@@ -7,9 +7,6 @@ import { DEVICE_REDUCES_MOTION, isMotionReduced } from '@/lib/preferences/reduce
 // Milliseconds from the start; the last one is the end. Kept outside the component, so it is the same list every time.
 export type Cues = readonly number[];
 
-// Where the pictures change to a phone's (landing.css), for a scene that is another one there.
-export const PHONE = '(max-width: 760px)';
-
 // In one column the words sit over the picture, so the picture's own place counts (landing.css).
 const ONE_COLUMN = '(max-width: 960px)';
 // A row starts once it covers a third of the screen, whichever way it comes in.

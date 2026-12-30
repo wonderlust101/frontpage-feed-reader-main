@@ -200,7 +200,9 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
 
         async function worker() {
             while (next < pages.length) {
-                const scope = pages[next++]!;
+                const scope = pages[next]!;
+
+                next += 1;
 
                 const saved = await save(scope, layout, undefined, (failure) => failures.push(failure));
 

@@ -177,7 +177,7 @@ describe('a category', () => {
 
         const names = (list: string) => within(screen.getByRole('list', { name: list })).getAllByRole('listitem').map((item) => item.textContent);
 
-        expect(names('Science, already on')).toEqual(['SScience 1', 'SScience 2', 'SScience 3']);
+        expect(names('Start with these in Science')).toEqual(['SScience 1', 'SScience 2', 'SScience 3']);
         expect(names('More in Science')).toEqual(['SScience 4', 'FfreeCodeCamp Posts a Lot']);
     });
 });

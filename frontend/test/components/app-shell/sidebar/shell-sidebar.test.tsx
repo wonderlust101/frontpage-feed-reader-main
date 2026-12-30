@@ -27,6 +27,18 @@ function renderSidebar() {
 }
 
 describe('ShellSidebar rail', () => {
+    test('a category whose name starts with an emoji has the whole emoji as its letter', () => {
+        const categories = [{ href: readerCategoryHref('games'), name: '🎮 Games', color: 'var(--color-field-coral)' }];
+
+        render(
+            <ShellProvider homeHref={READER_HOME} sections={[]} previews={[]} categories={categories} pinned={[]} nav={null}>
+                <ShellSidebar id="shell-sidebar" />
+            </ShellProvider>,
+        );
+
+        expect(screen.getByRole('link', { name: '🎮 Games' }).textContent).toBe('🎮');
+    });
+
     test('given places (Settings\' pages), the rail lists them under its own name, the way back first, and marks the current one', () => {
         const rail = {
             label: 'Settings pages',

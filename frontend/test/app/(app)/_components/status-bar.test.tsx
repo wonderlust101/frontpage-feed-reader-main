@@ -150,12 +150,21 @@ describe('StatusBar', () => {
     });
 
     test('in Settings, with no article list on screen, offline says that changes won’t save', async () => {
-        path.name = '/settings/reading';
+        path.name = '/settings/account';
         await show(null);
         act(() => setOnline(false));
 
         expect(bar('You’re offline').textContent).toContain('Changes won’t save until you’re back');
         expect(said()).toBe('You’re offline.');
+    });
+
+    // Its settings are kept on the device, so they save at once.
+    test('on the Reading page it doesn’t say so', async () => {
+        path.name = '/settings/reading';
+        await show(null);
+        act(() => setOnline(false));
+
+        expect(bar('You’re offline').textContent).not.toContain('Changes');
     });
 
     test('a refresh that fails shows the bar over the old articles, and a Try Again that works takes it away', async () => {
