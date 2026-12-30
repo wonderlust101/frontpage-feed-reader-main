@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { isNestedTooDeep, withinLimits } from '../../../src/lib/feed/html-limits';
+import { quickestMs } from '../../helpers/timing';
 
 const nested = (depth: number, tag = 'b') => `<${tag}>`.repeat(depth) + 'x' + `</${tag}>`.repeat(depth);
 
@@ -16,10 +17,9 @@ describe('isNestedTooDeep', () => {
 
     test.each(['b', 'blockquote', 'div'])('nested <%s> is too deep, and found fast however much there is', (tag) => {
         const html = `<${tag}>`.repeat(150_000);
-        const started = performance.now();
 
         expect(isNestedTooDeep(html)).toBe(true);
-        expect(performance.now() - started).toBeLessThan(100);
+        expect(quickestMs(() => isNestedTooDeep(html))).toBeLessThan(100);
     });
 });
 

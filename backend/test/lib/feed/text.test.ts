@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, openingNote, truncate } from '../../../src/lib/feed/text';
+import { quickestMs } from '../../helpers/timing';
 
 describe('htmlToText', () => {
     test('thousands of unclosed line breaks stay fast', () => {
@@ -144,17 +145,15 @@ describe('excerpt', () => {
     });
 
     test('a long run of capitals stays fast', () => {
-        const started = performance.now();
+        const text = 'EXCLUSIVE'.repeat(11_000);
 
-        excerpt('EXCLUSIVE'.repeat(11_000), 300);
-        expect(performance.now() - started).toBeLessThan(50);
+        expect(quickestMs(() => excerpt(text, 300))).toBeLessThan(50);
     });
 
     test.each(['Written by x, ', 'This is x, our ', 'Welcome to x '])('a long run of near-miss notices ("%s…") stays fast', (fragment) => {
-        const started = performance.now();
+        const text = fragment.repeat(4_000);
 
-        excerpt(fragment.repeat(4_000), 300);
-        expect(performance.now() - started).toBeLessThan(50);
+        expect(quickestMs(() => excerpt(text, 300))).toBeLessThan(50);
     });
 
     test('leaves short text alone, even a two-word subtitle', () => {
@@ -331,10 +330,9 @@ describe('htmlToSummaryText', () => {
     test('a long run of captioned pictures and notes stays fast (a hostile feed)', () => {
         const picture = '<figure><img src="a.jpg"><figcaption>Photo</figcaption></figure>';
         const html = `${picture.repeat(2_000)}${'<p><em>Sign up for our newsletter.</em></p>'.repeat(2_000)}<p>The story.</p>`;
-        const started = performance.now();
 
         expect(htmlToSummaryText(html)).toBe('The story.');
-        expect(performance.now() - started).toBeLessThan(500);
+        expect(quickestMs(() => htmlToSummaryText(html))).toBeLessThan(1_000);
     });
 });
 

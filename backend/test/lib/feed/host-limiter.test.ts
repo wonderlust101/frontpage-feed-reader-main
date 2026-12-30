@@ -1,8 +1,12 @@
-// createHostLimiter with real but tiny waits: the per-host cap, the gap between starts (also after the host goes idle),
+// createHostLimiter, mostly with real but short waits: the per-host cap, the gap between starts (also after the host goes idle),
 // hosts not blocking each other, giving up after the wait, a cancelled wait, and releasing twice.
 
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { createHostLimiter } from '../../../src/lib/feed/host-limiter';
+
+afterEach(() => {
+    setSystemTime();
+});
 
 describe('createHostLimiter', () => {
     test('allows up to maxConcurrent fetches per host, then makes the next one wait', async () => {
@@ -30,15 +34,15 @@ describe('createHostLimiter', () => {
     });
 
     test('starts fetches to one host at least minIntervalMs apart', async () => {
-        const limiter = createHostLimiter({ maxConcurrent: 5, minIntervalMs: 60 });
+        const limiter = createHostLimiter({ maxConcurrent: 5, minIntervalMs: 300 });
         const startedAt = Date.now();
 
         await limiter.acquire('a.test', 0);
 
         expect(await limiter.acquire('a.test', 0)).toBeNull();
-        expect(await limiter.acquire('a.test', 500)).toBeFunction();
+        expect(await limiter.acquire('a.test', 2_000)).toBeFunction();
         // Timers can fire a millisecond early.
-        expect(Date.now() - startedAt).toBeGreaterThanOrEqual(59);
+        expect(Date.now() - startedAt).toBeGreaterThanOrEqual(299);
     });
 
     test("one host's limit doesn't hold up another host", async () => {
@@ -87,14 +91,14 @@ describe('createHostLimiter', () => {
     });
 
     test('a host whose fetches all finished still waits out the gap before the next start', async () => {
-        const limiter = createHostLimiter({ maxConcurrent: 1, minIntervalMs: 40 });
+        const limiter = createHostLimiter({ maxConcurrent: 1, minIntervalMs: 10_000 });
         const release = await limiter.acquire('a.test', 0);
 
         release!();
 
         expect(await limiter.acquire('a.test', 0)).toBeNull();
 
-        await Bun.sleep(60);
+        setSystemTime(new Date(Date.now() + 10_001));
 
         expect(await limiter.acquire('a.test', 0)).toBeFunction();
     });
