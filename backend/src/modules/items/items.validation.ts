@@ -1,5 +1,5 @@
 import { ITEM_PAGE_SIZE, MAX_ITEM_PAGE_SIZE, SHORT_ID_PATTERN, UNCATEGORIZED, type ItemOrder } from '@frontpage/shared';
-import { markAllReadBody } from '@frontpage/shared/requests';
+import { markAllReadBody, utcTimestamp } from '@frontpage/shared/requests';
 import { z } from 'zod';
 import { BadRequestError } from '../../errors';
 import { parseInput, requireId } from '../../lib/validation';
@@ -31,6 +31,7 @@ const listQuery = z
         ...SCOPE_SHAPE,
         unread: z.stringbool({ truthy: ['true'], falsy: ['false'], case: 'sensitive' }).default(false),
         ...PAGE_SHAPE,
+        since: utcTimestamp.transform((value) => new Date(value)).optional(),
     })
     .refine(...ONE_SCOPE);
 
@@ -46,11 +47,11 @@ const listQuery = z
  * parseItemListQuery({ category: 'uncategorized', unread: 'true' }) // → Uncategorized, unread only, newest first, 30
  */
 export function parseItemListQuery(query: unknown): ItemListQuery {
-    const { feed, category, unread, order, limit, cursor } = parseInput(listQuery, query);
+    const { feed, category, unread, order, limit, cursor, since } = parseInput(listQuery, query);
     const decoded = parseCursor(cursor, order);
 
     // Last, so that every 400 above wins over its 404s.
-    return { scope: toScope(feed, category), unreadOnly: unread, order, limit, cursor: decoded };
+    return { scope: toScope(feed, category), unreadOnly: unread, order, limit, cursor: decoded, since };
 }
 
 /**

@@ -34,6 +34,11 @@ describe('parseItemListQuery', () => {
         expect(parseItemListQuery({ unread: 'false', order: 'oldest', limit: '1' })).toMatchObject({ unreadOnly: false, order: 'oldest', limit: 1 });
     });
 
+    test('reads since, the time an article must have arrived after', () => {
+        expect(parseItemListQuery({ since: '2026-03-01T10:00:00.123Z' }).since).toEqual(new Date('2026-03-01T10:00:00.123Z'));
+        expect(parseItemListQuery({}).since).toBeUndefined();
+    });
+
     test('a limit with leading zeros is still a whole number', () => {
         expect(parseItemListQuery({ limit: '030' }).limit).toBe(30);
     });
@@ -58,6 +63,10 @@ describe('parseItemListQuery', () => {
         ['limit', { limit: '' }],
         ['cursor', { cursor: 'garbage' }],
         ['cursor', { cursor: '' }],
+        ['since', { since: 'yesterday' }],
+        ['since', { since: '' }],
+        ['since', { since: '2026-02-30T10:00:00.000Z' }],
+        ['since', { since: '0000-01-01T00:00:00.000Z' }],
     ])('a bad %s (%p) → 400 bad_request', (_name, query) => {
         expect(httpErrorThrownBy(() => parseItemListQuery(query))).toMatchObject({ status: 400, code: 'bad_request' });
     });
@@ -66,7 +75,7 @@ describe('parseItemListQuery', () => {
         expect(httpErrorThrownBy(() => parseItemListQuery({ order: 'oldest', cursor: NEWEST_CURSOR }))).toMatchObject({ status: 400, code: 'bad_request' });
     });
 
-    test.each(['feed', 'category', 'unread', 'order', 'limit', 'cursor'])('%s sent twice → 400 bad_request naming it', (name) => {
+    test.each(['feed', 'category', 'unread', 'order', 'limit', 'cursor', 'since'])('%s sent twice → 400 bad_request naming it', (name) => {
         const err = httpErrorThrownBy(() => parseItemListQuery({ [name]: ['a', 'b'] }));
 
         expect(err).toMatchObject({ status: 400, code: 'bad_request' });

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import type { ItemDetail, ItemListResponse, ItemNeighbour, ItemResponse, ItemSummary } from '@frontpage/shared';
 import type { Database } from '../../db';
 import { databaseNow, microsecondUtcText } from '../../db/time';
@@ -221,7 +221,7 @@ function selectPerFeed(db: Database, userId: string, query: ItemListQuery) {
         .select({ ...SUMMARY_COLUMNS, isRead: IS_READ.as('is_read') })
         .from(items)
         .leftJoin(itemReadStates, readStateJoin(userId))
-        .where(and(eq(items.feedId, subscriptions.feedId), afterCursor(query), query.unreadOnly ? isUnmarkedUnread : undefined))
+        .where(and(eq(items.feedId, subscriptions.feedId), afterCursor(query), arrivedSince(query), query.unreadOnly ? isUnmarkedUnread : undefined))
         .orderBy(direction(items.sortAt), direction(items.id))
         .limit(pageSize)
         .as('feed_items');
@@ -256,7 +256,7 @@ function selectMarkedUnread(db: Database, userId: string, query: ItemListQuery) 
         .innerJoin(items, eq(items.id, itemReadStates.itemId))
         .innerJoin(subscriptions, and(eq(subscriptions.feedId, items.feedId), eq(subscriptions.userId, itemReadStates.userId)))
         .innerJoin(feeds, eq(feeds.id, subscriptions.feedId))
-        .where(and(eq(itemReadStates.userId, userId), eq(itemReadStates.isRead, false), afterCursor(query), scopeCondition(query.scope)))
+        .where(and(eq(itemReadStates.userId, userId), eq(itemReadStates.isRead, false), afterCursor(query), arrivedSince(query), scopeCondition(query.scope)))
         .orderBy(direction(items.sortAt), direction(items.id))
         .limit(query.limit + 1);
 }
@@ -270,6 +270,16 @@ function selectMarkedUnread(db: Database, userId: string, query: ItemListQuery) 
 function afterCursor({ order, cursor }: ItemListQuery): SQL | undefined {
     // Compares (sort time, id) as a pair, so items with the same time are split by id. The time stays text: a JS Date would round it.
     return cursor ? sql`(${items.sortAt}, ${items.id}) ${KEYSET[order].after} (${cursor.sortAt}::timestamptz, ${cursor.id}::uuid)` : undefined;
+}
+
+/**
+ * The condition for the items that arrived after the query's `since`, however old their own date.
+ *
+ * @param query - The list query.
+ * @returns The condition, or undefined when it has no `since`.
+ */
+function arrivedSince({ since }: ItemListQuery): SQL | undefined {
+    return since && gt(items.firstSeenAt, since);
 }
 
 /**

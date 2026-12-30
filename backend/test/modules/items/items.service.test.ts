@@ -453,6 +453,63 @@ describe('listItems: the read rule', () => {
     });
 });
 
+describe('listItems: since', () => {
+    // Two feeds, each with one article from before minute 100 and two that arrived after it: one new, one dated long before.
+    async function newArrivals() {
+        const reader = await newUser(testDb.db);
+        const stranger = await newUser(testDb.db);
+        const [a, b, theirs] = [await newHealthyFeed('A'), await newHealthyFeed('B'), await newHealthyFeed('Theirs')];
+
+        await follow(reader, a);
+        await follow(reader, b);
+        await follow(stranger, theirs);
+        await newItem(theirs, minutes(101));
+        await newItem(a, minutes(90));
+        // Exactly then is before it: the list that says "as of then" has it.
+        await newItem(b, minutes(100));
+
+        return {
+            reader,
+            a,
+            newest: await newItem(a, minutes(110)),
+            newer: await newItem(b, minutes(105)),
+            late: await newItem(a, minutes(120), { publishedAt: minutes(2) }),
+            later: await newItem(b, minutes(121), { publishedAt: minutes(1) }),
+        };
+    }
+
+    const since = new Date(minutes(100));
+
+    test('lists only what arrived after it, however old its date, in the usual order', async () => {
+        const { reader, a, newest, newer, late, later } = await newArrivals();
+
+        expect(idsOf(await listAll(reader, { since }))).toEqual([newest, newer, late, later]);
+        expect(idsOf(await listAll(reader, { since, order: 'oldest', limit: 1 }))).toEqual([later, late, newer, newest]);
+        expect(idsOf(await listAll(reader, { since, scope: { kind: 'feed', feedId: a } }))).toEqual([newest, late]);
+    });
+
+    test('carries on from the cursor of a list without it, and a list without it carries on from its cursor', async () => {
+        const { reader, newer, late, later } = await newArrivals();
+        const first = await listItems(testDb.db, reader, query({ limit: 2 }), NOW);
+        const next = await listItems(testDb.db, reader, query({ since, limit: 1, cursor: decodeCursor(first.nextCursor!) }), NOW);
+
+        expect(first.items.at(-1)?.id).toBe(newer);
+        expect(idsOf(next.items)).toEqual([late]);
+        expect(idsOf((await listItems(testDb.db, reader, query({ cursor: decodeCursor(next.nextCursor!) }), NOW)).items)).toEqual([later]);
+    });
+
+    test('with unread, leaves out those read since, and keeps those marked unread', async () => {
+        const { reader, a, newest, newer, late, later } = await newArrivals();
+
+        await mark(reader, late, true);
+        await mark(reader, later, false);
+        // Marked unread, but from before.
+        await mark(reader, await newItem(a, minutes(50)), false);
+
+        expect(idsOf(await listAll(reader, { since, unreadOnly: true }))).toEqual([newest, newer, later]);
+    });
+});
+
 describe('listItems: order and paging', () => {
     test('newest and oldest across three interleaved feeds, two per page, give the full order with no repeats', async () => {
         const reader = await newUser(testDb.db);
