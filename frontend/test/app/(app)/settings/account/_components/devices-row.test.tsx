@@ -9,26 +9,33 @@ import { fullLoads, trackNavigations } from '../../../../../helpers/navigation';
 import type { Device } from '@frontpage/shared';
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
+
+const { markSignedOut } = await import('../../../../../../src/app/(app)/settings/account/_lib/devices-query');
 
 withDom();
 
-const IPHONE: Device = { id: 'iphone', name: 'Safari on iOS', kind: 'phone', ipAddress: '198.51.100.24', lastActiveAt: '2026-12-23T12:00:00.000Z', isCurrent: false };
-const WINDOWS: Device = { id: 'windows', name: 'Chrome on Windows', kind: 'computer', ipAddress: null, lastActiveAt: '2026-12-09T12:00:00.000Z', isCurrent: false };
-const UNKNOWN: Device = { id: 'unknown', name: null, kind: 'unknown', ipAddress: '2001:db8:85a3:8d3:1319:8a2e:370:7348', lastActiveAt: '2026-12-02T12:00:00.000Z', isCurrent: false };
+const IPHONE: Device = { id: 'iphone', name: 'Safari on iOS', kind: 'phone', ipAddress: '198.51.100.24', signedInAt: '2026-12-05T12:00:00.000Z', lastActiveAt: '2026-12-23T12:00:00.000Z', isCurrent: false };
+const WINDOWS: Device = { id: 'windows', name: 'Chrome on Windows', kind: 'computer', ipAddress: null, signedInAt: '2025-11-20T12:00:00.000Z', lastActiveAt: '2026-12-09T12:00:00.000Z', isCurrent: false };
+const UNKNOWN: Device = { id: 'unknown', name: null, kind: 'unknown', ipAddress: '2001:db8:85a3:8d3:1319:8a2e:370:7348', signedInAt: '2026-12-02T12:00:00.000Z', lastActiveAt: '2026-12-02T12:00:00.000Z', isCurrent: false };
 const ALL = [THIS_DEVICE, IPHONE, WINDOWS];
 const SERVER_ERROR = { status: 500, body: { error: { code: 'internal_error', message: 'Something went wrong', retryable: false } } };
 
 let api: ApiStub;
 
 beforeEach(() => {
+    // A day in another year is said with its year.
+    setSystemTime(new Date('2026-12-25T12:00:00.000Z'));
     trackNavigations();
     authServer.answer = { data: { token: null }, error: null };
     authChanges.length = 0;
     api = stubApi();
 });
 
-afterEach(() => api.restore());
+afterEach(() => {
+    setSystemTime();
+    api.restore();
+});
 
 const devices = () => within(row('Devices'));
 const items = () => devices().getAllByRole('listitem');
@@ -36,6 +43,7 @@ const isLoading = () => row('Devices').querySelector('[data-loading]') !== null;
 // What each shows: a signed-out row keeps its old words and button unseen, for their height.
 const texts = () => items().map((item) => shownText(item));
 const signOut = (name: string) => devices().getByRole('button', { name: `Sign Out ${name}` });
+const signedOutButtonIsBusy = () => items()[1]!.querySelector('button')?.getAttribute('aria-busy') === 'true';
 const others = () => devices().queryByRole('button', { name: /Other Devices$/ });
 // Every request also says whose devices the page shows.
 const sent = () => api.requests.filter(({ method }) => method === 'DELETE').map(({ path }) => path);
@@ -52,19 +60,18 @@ function shownText(item: HTMLElement): string {
 const lookAway = () => act(() => window.dispatchEvent(new Event('visibilitychange')));
 
 // The list comes back on its own, or late: focus must not fall to the top of the page.
-const firstDevice = 'Firefox on LinuxThis deviceSigned in from 203.0.113.7';
-
-const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+const day = (iso: string, year?: 'numeric') => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year });
+const firstDevice = `Firefox on LinuxThis deviceSigned in ${day(THIS_DEVICE.signedInAt)} from 203.0.113.7`;
 
 describe('the list', () => {
     test('this device is first and has no button; each other says when it was active and where it signed in from', () => {
         renderAccountPage({ devices: ALL });
 
-        expect(texts()[0]).toBe('Firefox on LinuxThis deviceSigned in from 203.0.113.7');
+        expect(texts()[0]).toBe(firstDevice);
         expect(within(items()[0]!).queryByRole('button')).toBeNull();
-        expect(texts()[1]).toStartWith(`Safari on iOSActive around ${day(IPHONE.lastActiveAt)} · Signed in from 198.51.100.24`);
-        // No address: that part is left out.
-        expect(texts()[2]).toStartWith(`Chrome on WindowsActive around ${day(WINDOWS.lastActiveAt)}Sign Out`);
+        expect(texts()[1]).toStartWith(`Safari on iOSActive around ${day(IPHONE.lastActiveAt)} · Signed in ${day(IPHONE.signedInAt)} from 198.51.100.24`);
+        // No address: that part is left out. Another year is said.
+        expect(texts()[2]).toStartWith(`Chrome on WindowsActive around ${day(WINDOWS.lastActiveAt)} · Signed in ${day(WINDOWS.signedInAt, 'numeric')}Sign Out`);
         expect(api.requests).toEqual([]);
     });
 
@@ -145,11 +152,26 @@ describe('signing one out', () => {
         fireEvent.click(signOut('Safari on iOS'));
         await waitFor(() => expect(texts()[1]).toContain('Couldn’t sign out. That’s a hiccup on our side. Try again in a moment.'));
 
-        expect(texts()[1]).toContain('Signed in from 198.51.100.24');
+        expect(texts()[1]).toContain('from 198.51.100.24');
         expect(said).toEqual(['Couldn’t sign out Safari on iOS. That’s a hiccup on our side. Try again in a moment.']);
 
         fireEvent.click(signOut('Safari on iOS'));
         await waitFor(() => expect(texts()[1]).toBe('Safari on iOSSigned out just now'));
+    });
+
+    test('a failure that comes once another button has signed it out is not said', async () => {
+        api.answer('DELETE', '/api/devices/iphone', { ...SERVER_ERROR, held: true });
+
+        const { said, client } = renderAccountPage({ devices: ALL });
+
+        fireEvent.click(signOut('Safari on iOS'));
+        await waitFor(() => expect(sent()).toHaveLength(1));
+        act(() => markSignedOut(client, 'others'));
+        await waitFor(() => expect(texts()[1]).toBe('Safari on iOSSigned out just now'));
+        await act(async () => api.release());
+        await waitFor(() => expect(signedOutButtonIsBusy()).toBe(false));
+
+        expect(said.join()).not.toContain('Couldn’t');
     });
 
     test('a failure after the page was left is a toast', async () => {
@@ -256,7 +278,7 @@ describe('signing out all the others', () => {
         expect(devices().getByRole('button', { name: 'Signing Out…' }).getAttribute('aria-busy')).toBe('true');
 
         act(() => api.release());
-        await waitFor(() => expect(row('Devices').textContent).toContain('Couldn’t sign them out.'));
+        await waitFor(() => expect(row('Devices').textContent).toContain('Couldn’t sign out your other devices.'));
         expect(devices().getByRole('button', { name: 'Sign Out 1 Other Device' })).not.toBeNull();
     });
 
@@ -266,10 +288,10 @@ describe('signing out all the others', () => {
         const { said } = renderAccountPage({ devices: ALL });
 
         fireEvent.click(others()!);
-        await waitFor(() => expect(row('Devices').textContent).toContain('Couldn’t sign them out. Frontpage isn’t answering right now. Try again in a few minutes.'));
+        await waitFor(() => expect(row('Devices').textContent).toContain('Couldn’t sign out your other devices. Frontpage isn’t answering right now. Try again in a few minutes.'));
 
         expect(others()).not.toBeNull();
-        expect(said).toEqual(['Couldn’t sign them out. Frontpage isn’t answering right now. Try again in a few minutes.']);
+        expect(said).toEqual(['Couldn’t sign out your other devices. Frontpage isn’t answering right now. Try again in a few minutes.']);
     });
 });
 
@@ -308,7 +330,7 @@ describe('beside a password change', () => {
         await changePassword({ signsOutOthers: true });
         act(() => api.release());
 
-        await waitFor(() => expect(texts()).toEqual(['Firefox on LinuxThis deviceSigned in from 203.0.113.7']));
+        await waitFor(() => expect(texts()).toEqual([firstDevice]));
         expect(api.requests).toHaveLength(2);
     });
 

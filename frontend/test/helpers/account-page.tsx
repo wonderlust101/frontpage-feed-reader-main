@@ -21,7 +21,7 @@ const { AccountLedger } = await import('../../src/app/(app)/settings/account/_co
 
 export const ADA: SessionUser = { id: 'user-1', name: 'Ada Lovelace', email: 'ada@example.com', emailVerified: true, image: null };
 
-export const THIS_DEVICE: Device = { id: 'here', name: 'Firefox on Linux', kind: 'computer', ipAddress: '203.0.113.7', lastActiveAt: '2026-12-25T09:00:00.000Z', isCurrent: true };
+export const THIS_DEVICE: Device = { id: 'here', name: 'Firefox on Linux', kind: 'computer', ipAddress: '203.0.113.7', signedInAt: '2026-12-01T09:00:00.000Z', lastActiveAt: '2026-12-25T09:00:00.000Z', isCurrent: true };
 
 interface AccountPageOptions {
     // What the list already holds; null reads it from the API, which the test then stubs.

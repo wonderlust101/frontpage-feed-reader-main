@@ -7,11 +7,13 @@ export interface PanelText { headline: string; line: string }
 
 export interface Heading { title: string; description: string; panel?: PanelText }
 
-export type SignInArrival = 'reset' | null;
+export type SignInArrival = 'reset' | 'ended' | null;
 
 export const SIGN_IN_HEADINGS = {
     default: { title: 'Sign In', description: 'Good to see you again. Your front page is waiting.' },
     reset: { title: 'Password Changed', description: 'Your new password is set. Sign in with it and you’re back.' },
+    // From a page only a reader can see, once their session has ended: signed out on another device, say.
+    ended: { title: 'You Were Signed Out', description: 'Sign in again and you’ll be right back where you were.' },
 } satisfies Record<string, Heading>;
 
 export const SIGN_UP_HEADING = {
@@ -77,5 +79,8 @@ export function maybeCodeStepHeading(email: string): Heading {
 }
 
 export function signInArrival(params: Record<string, string | string[] | undefined>): SignInArrival {
-    return params.reset ? 'reset' : null;
+    if (params.reset)
+        return 'reset';
+
+    return params.ended ? 'ended' : null;
 }

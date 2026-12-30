@@ -46,6 +46,9 @@ interface EmailCodeFormProps extends Pick<OpenableRowProps, 'onClose' | 'onSavin
 // Its room is kept under the box from the start (account.css), so no error moves the links below.
 const LONGEST_ERROR = authErrorMessage({ status: 400, code: 'INVALID_OTP' });
 
+// Letters. Up to here the sentence takes the three lines account.css keeps for it, on a phone too.
+const LONG_ADDRESS = 28;
+
 export function EmailCodeForm({ user, email, isNewCode, onChanged, onAskAgain, onHide, onClose, onSaving }: EmailCodeFormProps) {
     const descriptionId = useId();
     const fields = useRef<HTMLDivElement>(null);
@@ -161,10 +164,10 @@ export function EmailCodeForm({ user, email, isNewCode, onChanged, onAskAgain, o
                 <div className="flex flex-col gap-1">
                     <h3 className="text-title leading-tight font-bold">Confirm Your New Email</h3>
                     {/* Both sentences in one place, the other one unseen, so the box below stands still from one code to the next. */}
-                    <div className="grid text-ui [overflow-wrap:anywhere] text-ink-2 *:col-start-1 *:row-start-1">
-                        <p id={descriptionId}>{isNewCode ? newCodeSentence : codeSentence}</p>
+                    <div className="grid grid-cols-[minmax(0,1fr)] text-ui [overflow-wrap:anywhere] text-ink-2 *:col-start-1 *:row-start-1">
+                        <p id={descriptionId}><Sentence text={isNewCode ? newCodeSentence : codeSentence} email={email} /></p>
                         <p aria-hidden="true" className="invisible">
-                            {isNewCode ? codeSentence : newCodeSentence}
+                            <Sentence text={isNewCode ? codeSentence : newCodeSentence} email={email} />
                         </p>
                     </div>
                 </div>
@@ -191,5 +194,28 @@ export function EmailCodeForm({ user, email, isNewCode, onChanged, onAskAgain, o
                 </div>
             </div>
         </LedgerForm>
+    );
+}
+
+// A very long address keeps to one line, or it would push what is below down: its name is cut, its domain stays, and all of
+// it is read out. Any other stands in the sentence as it is.
+function Sentence({ text, email }: { text: string; email: string }) {
+    if (email.length <= LONG_ADDRESS)
+        return text;
+
+    const [before, after = ''] = text.split(email);
+    const at = email.lastIndexOf('@');
+
+    return (
+        <>
+            {before}
+            <span title={email} className="inline-flex max-w-full align-bottom">
+                <span className="truncate">{email.slice(0, at)}</span>
+                <span className="max-w-[70%] flex-none truncate">{email.slice(at)}</span>
+                {/* The full stop, which would start the next line by itself. */}
+                {after.slice(0, 1)}
+            </span>
+            {after.slice(1)}
+        </>
     );
 }

@@ -24,7 +24,7 @@ export default function AccountPage() {
                         <Icon name="account" />
                     </span>
                     <div className="min-w-0">
-                        <h1 tabIndex={-1} className="type-headline leading-none font-extrabold tracking-[-0.03em]">
+                        <h1 tabIndex={-1} className="type-headline">
                             Account
                         </h1>
                         <p className="mt-2 max-w-[40em] text-ui text-ink-2">Your name, email and password, and where you’re signed in.</p>

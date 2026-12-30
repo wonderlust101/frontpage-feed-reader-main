@@ -17,7 +17,7 @@ export function ReadingHeader({ isSavedShown, isBlocked }: ReadingHeaderProps) {
                     <Icon name="reading" />
                 </span>
                 <div className="min-w-0">
-                    <h1 tabIndex={-1} className="type-headline leading-none font-extrabold tracking-[-0.03em]">
+                    <h1 tabIndex={-1} className="type-headline">
                         Reading
                     </h1>
                     <p className="mt-2 flex max-w-[40em] flex-wrap items-center gap-x-4 gap-y-1.5 text-ui text-ink-2">

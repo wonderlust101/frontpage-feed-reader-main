@@ -20,6 +20,7 @@ import { LedgerListRow } from './ledger-row';
 import { RowNote } from './row-note';
 
 const ONLY_HERE = 'You’re only signed in here.';
+const SIGN_OUT_FAILED = 'Couldn’t sign out your other devices';
 
 interface DevicesRowProps {
     readerId: string;
@@ -59,7 +60,7 @@ interface DeviceListProps extends DevicesRowProps {
 
 function DeviceList({ readerId, devices, isLocked, focusOwedRef }: DeviceListProps) {
     const { announce } = useFeedbackActions();
-    const { signOut, isBusy, error } = useSignOutDevices({ readerId, target: 'others', lead: 'Couldn’t sign them out' });
+    const { signOut, isBusy, error } = useSignOutDevices({ readerId, target: 'others', lead: SIGN_OUT_FAILED });
     const list = useRef<HTMLUListElement>(null);
     const onlyHere = useRef<HTMLParagraphElement>(null);
     const pressedWith = useRef(0);
@@ -127,7 +128,7 @@ function DeviceList({ readerId, devices, isLocked, focusOwedRef }: DeviceListPro
                         </Button>
                         {error && (
                             <div className="mt-2">
-                                <RowNote tone="error">{`Couldn’t sign them out. ${error}`}</RowNote>
+                                <RowNote tone="error">{`${SIGN_OUT_FAILED}. ${error}`}</RowNote>
                             </div>
                         )}
                     </div>

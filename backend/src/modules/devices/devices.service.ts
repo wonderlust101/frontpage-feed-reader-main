@@ -22,17 +22,18 @@ const MAX_USER_AGENT_LENGTH = 512;
  */
 export async function listDevices(db: Database, userId: string, currentId: string): Promise<Device[]> {
     const rows = await db
-        .select({ id: sessions.id, userAgent: sql<string | null>`left(${sessions.userAgent}, ${MAX_USER_AGENT_LENGTH})`, ipAddress: sessions.ipAddress, updatedAt: sessions.updatedAt })
+        .select({ id: sessions.id, userAgent: sql<string | null>`left(${sessions.userAgent}, ${MAX_USER_AGENT_LENGTH})`, ipAddress: sessions.ipAddress, createdAt: sessions.createdAt, updatedAt: sessions.updatedAt })
         .from(sessions)
         .where(and(eq(sessions.userId, userId), gt(sessions.expiresAt, sql`now()`)))
         .orderBy(desc(eq(sessions.id, currentId)), desc(sessions.updatedAt), sessions.id)
         .limit(MAX_DEVICES);
 
-    return rows.map(({ id, userAgent, ipAddress, updatedAt }) => ({
+    return rows.map(({ id, userAgent, ipAddress, createdAt, updatedAt }) => ({
         id,
         ...describeDevice(userAgent),
         // Better Auth saves an empty one when the proxy sent none.
         ipAddress: ipAddress ? shortenAddress(ipAddress) : null,
+        signedInAt: createdAt.toISOString(),
         lastActiveAt: updatedAt.toISOString(),
         isCurrent: id === currentId,
     }));

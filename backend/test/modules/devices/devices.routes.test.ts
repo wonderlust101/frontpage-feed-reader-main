@@ -68,9 +68,10 @@ describe('GET /api/devices', () => {
             { name: 'Safari on iOS', kind: 'phone', isCurrent: false },
             { name: null, kind: 'unknown', isCurrent: false },
         ]);
-        expect(Object.keys(devices[0]!).sort()).toEqual(['id', 'ipAddress', 'isCurrent', 'kind', 'lastActiveAt', 'name']);
+        expect(Object.keys(devices[0]!).sort()).toEqual(['id', 'ipAddress', 'isCurrent', 'kind', 'lastActiveAt', 'name', 'signedInAt']);
         expect(devices[0]!.ipAddress).toBe('127.0.0.1');
         expect(new Date(devices[0]!.lastActiveAt).toISOString()).toBe(devices[0]!.lastActiveAt);
+        expect(new Date(devices[0]!.signedInAt).toISOString()).toBe(devices[0]!.signedInAt);
     });
 
     // Better Auth saves an IPv6 address's network part (its first half), every zero written out.
