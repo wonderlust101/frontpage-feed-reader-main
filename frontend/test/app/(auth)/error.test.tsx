@@ -3,14 +3,17 @@
 
 import { withDom } from '../../helpers/dom';
 import { render } from '@testing-library/react';
-import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import '../../helpers/navigation';
 
 const { default: AuthError } = await import('../../../src/app/(auth)/error');
 
 withDom();
 
-spyOn(console, 'error').mockImplementation(() => {});
+const logged = spyOn(console, 'error').mockImplementation(() => {});
+
+// Every file shares the console.
+afterAll(() => logged.mockRestore());
 
 beforeEach(() => {
     document.title = 'Sign in · Frontpage';
