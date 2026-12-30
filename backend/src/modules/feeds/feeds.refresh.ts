@@ -1,19 +1,11 @@
 import { and, asc, inArray, isNull, lt, lte, or } from 'drizzle-orm';
 import type { Database } from '../../db';
-import { env } from '../../config/env';
 import { logger } from '../../config/logger';
 import { HttpError, TooManyRequestsError } from '../../errors';
 import { describeError } from '../../lib/error-code';
-import { refreshDueIcons } from '../images/images.icons';
-import { fillDueBlurbs } from './feeds.blurbs';
 import { ingestFeed } from './feeds.ingest';
 import { isShown } from './feeds.queries';
 import { feeds } from './feeds.schema';
-
-export interface FeedScheduler {
-    /** Stops claiming feeds; resolves once the burst in progress has finished. */
-    stop: () => Promise<void>;
-}
 
 export type RefreshSummary = Record<RefreshOutcome, number>;
 
@@ -41,58 +33,6 @@ const MINUTE_MS = 60 * 1000;
 const CONCURRENCY = 5;
 // A claimed feed stays out of reach this long past the burst's window: far longer than one ingest takes.
 const CLAIM_MS = 2 * MINUTE_MS;
-
-/**
- * Starts refreshing stored feeds in the background: a burst now, then the next one `tickMs` after each burst ends, so
- * two bursts never overlap. Each burst refreshes every followed or starter feed due before the next burst, 5 at a
- * time, then looks for the icons of those feeds not checked in 7 days.
- *
- * @remarks Between bursts nothing touches the database, so Neon can scale to zero.
- * @param db - Database to refresh.
- * @param options - `tickMs`, the time between bursts (FEED_REFRESH_TICK_MINUTES by default).
- * @returns A handle whose `stop` ends the loop gracefully.
- */
-export function startFeedScheduler(db: Database, { tickMs = env.FEED_REFRESH_TICK_MINUTES * MINUTE_MS } = {}): FeedScheduler {
-    let stopping = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let burst = runBurst();
-
-    /** Runs one burst, then schedules the next unless the scheduler is stopping. */
-    async function runBurst() {
-        const startedAt = Date.now();
-        const summary = await refreshDueFeeds(db, { dueWithinMs: tickMs, isStopping: () => stopping });
-
-        logSummary(summary, Date.now() - startedAt);
-
-        // Icons get half a tick at most, and a failure never stops the next burst.
-        try {
-            await refreshDueIcons(db, { deadline: Date.now() + tickMs / 2, isStopping: () => stopping });
-        } catch (err) {
-            logger.error({ error: describeError(err) }, 'Icon refresh failed');
-        }
-
-        // Summaries from article pages get a quarter tick, and a failure never stops the next burst either.
-        try {
-            await fillDueBlurbs(db, { deadline: Date.now() + tickMs / 4, isStopping: () => stopping });
-        } catch (err) {
-            logger.error({ error: describeError(err) }, 'Page summary pass failed');
-        }
-
-        if (!stopping) {
-            timer = setTimeout(() => {
-                burst = runBurst();
-            }, tickMs);
-        }
-    }
-
-    return {
-        stop: async () => {
-            stopping = true;
-            clearTimeout(timer);
-            await burst;
-        },
-    };
-}
 
 /**
  * One burst: workers claim and ingest due feeds until none are left, each feed at most once.
@@ -192,19 +132,4 @@ async function refreshFeed(db: Database, feed: ClaimedFeed, now: Date): Promise<
 
         return 'crashed';
     }
-}
-
-/**
- * Logs one line per burst that found work; quiet bursts log nothing.
- *
- * @param summary - The burst's counts.
- * @param durationMs - How long it took.
- */
-function logSummary(summary: RefreshSummary, durationMs: number) {
-    const total = Object.values(summary).reduce((sum, count) => sum + count, 0);
-
-    if (total === 0)
-        return;
-
-    logger.info({ total, durationMs, ...summary }, 'Feed refresh burst');
 }

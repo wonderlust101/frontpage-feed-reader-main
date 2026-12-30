@@ -34,7 +34,7 @@ beforeEach(() => {
     replaced = [];
     trackNavigations();
     // Adding a feed reloads the categories (their counts changed).
-    api.answer('GET', '/api/categories', ...Array.from({ length: 5 }, () => ({ body: CATEGORY_LIST })));
+    api.answer('GET', '/api/categories', ...Array.from({ length: 5 }, () => ({ body: { ...CATEGORY_LIST, counts: COUNTS } })));
 });
 
 afterEach(() => {
@@ -85,7 +85,6 @@ const SLOW = 'Some sites are slow. Still looking.';
 
 function answerAdded() {
     api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: null } });
-    api.answer('GET', '/api/items/counts', ...Array.from({ length: 2 }, () => ({ body: COUNTS })));
     api.answer('GET', '/api/items', ...Array.from({ length: 2 }, () => ({ body: FIRST_PAGE })));
 }
 
@@ -285,7 +284,6 @@ describe('AddFeedDialog', () => {
             { status: 422, body: { error: { code: 'not_a_feed', message: '', retryable: false } } },
             { status: 201, body: { subscription: NNG, foundOn: null } },
         );
-        api.answer('GET', '/api/items/counts', { body: COUNTS });
         api.answer('GET', '/api/items', { body: FIRST_PAGE });
         open(null);
 
@@ -380,7 +378,6 @@ describe('AddFeedDialog', () => {
 
     test('a new feed: the card says what was added and where, then Add another brings the form back on the same category', async () => {
         api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: 'https://www.nngroup.com/' } });
-        api.answer('GET', '/api/items/counts', { body: COUNTS });
         api.answer('GET', '/api/items', { body: FIRST_PAGE });
         open('design');
 
@@ -401,7 +398,6 @@ describe('AddFeedDialog', () => {
 
     test('Done closes the card and hands back the feed added', async () => {
         api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: null } });
-        api.answer('GET', '/api/items/counts', { body: COUNTS });
         api.answer('GET', '/api/items', { body: FIRST_PAGE });
         open(null);
 
@@ -414,7 +410,6 @@ describe('AddFeedDialog', () => {
 
     test('Start reading opens the new feed and hands back the feeds added', async () => {
         api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: null } });
-        api.answer('GET', '/api/items/counts', { body: COUNTS });
         api.answer('GET', '/api/items', { body: FIRST_PAGE });
         open(null);
 
@@ -427,7 +422,6 @@ describe('AddFeedDialog', () => {
 
     test('Start reading focuses the feed page’s heading once it is there', async () => {
         api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: null } });
-        api.answer('GET', '/api/items/counts', { body: COUNTS });
         api.answer('GET', '/api/items', { body: FIRST_PAGE });
 
         // happy-dom runs animation frames only once the test is idle, which waitFor never is: frames run on a timer here.
@@ -452,7 +446,6 @@ describe('AddFeedDialog', () => {
 
     test('Undo takes the feed back and returns to the form with its address', async () => {
         api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: null } });
-        api.answer('GET', '/api/items/counts', ...Array.from({ length: 2 }, () => ({ body: COUNTS })));
         api.answer('GET', '/api/items', ...Array.from({ length: 2 }, () => ({ body: FIRST_PAGE })));
         api.answer('POST', '/api/subscriptions/delete', { body: { undo: null } });
         open(null);
@@ -488,7 +481,6 @@ describe('AddFeedDialog', () => {
 
     test('Undo that fails keeps the card and says why', async () => {
         api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: null } });
-        api.answer('GET', '/api/items/counts', { body: COUNTS });
         api.answer('GET', '/api/items', { body: FIRST_PAGE });
         api.answer('POST', '/api/subscriptions/delete', { networkError: true });
         open(null);
@@ -505,7 +497,6 @@ describe('AddFeedDialog', () => {
 
         api.answer('POST', '/api/categories', { status: 201, body: { category: MUSIC } });
         api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: { ...NNG, categoryId: 'music' }, foundOn: null } });
-        api.answer('GET', '/api/items/counts', { body: COUNTS });
         api.answer('GET', '/api/items', { body: FIRST_PAGE });
         open(null);
 
@@ -567,7 +558,6 @@ describe('AddFeedDialog', () => {
     test('"found on" shows only when the feed came from another site than the one typed', async () => {
         api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: 'https://www.nngroup.com/' } });
         // Each add and the Undo reload the counts and the feed's first page.
-        api.answer('GET', '/api/items/counts', ...Array.from({ length: 4 }, () => ({ body: COUNTS })));
         api.answer('GET', '/api/items', ...Array.from({ length: 4 }, () => ({ body: FIRST_PAGE })));
         api.answer('POST', '/api/subscriptions/delete', { body: { undo: null } });
         api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: 'https://blog.nngroup.org/' } });
@@ -585,7 +575,6 @@ describe('AddFeedDialog', () => {
         // In the article's own year: a date from another one is written with its year.
         setSystemTime(new Date('2026-12-28T12:00:00Z'));
         api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: { ...NNG, health: 'stale' }, foundOn: null } });
-        api.answer('GET', '/api/items/counts', { body: COUNTS });
         api.answer('GET', '/api/items', { body: { ...FIRST_PAGE, items: [{ sortAt: '2026-06-10T18:00:00.000Z' }] } });
         open(null);
 
@@ -601,7 +590,6 @@ describe('AddFeedDialog', () => {
 
     test('a healthy feed reads "latest", however old its newest article', async () => {
         api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: null } });
-        api.answer('GET', '/api/items/counts', { body: COUNTS });
         api.answer('GET', '/api/items', { body: { ...FIRST_PAGE, items: [{ sortAt: '2026-06-10T18:00:00.000Z' }] } });
         open(null);
 
@@ -630,7 +618,6 @@ describe('AddFeedDialog', () => {
         const repeated = { ...NNG, title: 'Articles on Smashing', description: 'Recent content in Articles on Smashing' };
 
         api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: repeated, foundOn: null } });
-        api.answer('GET', '/api/items/counts', { body: COUNTS });
         api.answer('GET', '/api/items', { body: FIRST_PAGE });
         open(null);
 

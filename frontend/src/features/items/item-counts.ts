@@ -1,4 +1,4 @@
-// The numbers under a list's title: totals from /api/items/counts, unread from the sidebar's list.
+// The numbers under a list's title: totals from itemCountsQuery, unread from the sidebar's list.
 
 import { UNCATEGORIZED, type CategoryListResponse, type ItemCountsResponse } from '@frontpage/shared';
 import type { ItemScope, ScopeIds } from './items-query';

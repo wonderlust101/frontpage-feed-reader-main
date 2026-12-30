@@ -1,6 +1,6 @@
 import { and, eq, ne } from 'drizzle-orm';
 import type { Database, Transaction } from '../../db';
-import { NotFoundError } from '../../errors';
+import { ConflictError, NotFoundError } from '../../errors';
 import { subscriptions } from './subscriptions.schema';
 
 /**
@@ -27,7 +27,7 @@ export async function assertFollowsFeed(db: Database, userId: string, feedId: st
  * @param exceptId - A subscription whose own slug stays free to it (the one being renamed).
  * @returns The taken slugs.
  */
-export async function takenSlugs(db: Database | Transaction, userId: string, exceptId?: string): Promise<Set<string>> {
+export async function takenSubscriptionSlugs(db: Database | Transaction, userId: string, exceptId?: string): Promise<Set<string>> {
     const rows = await db
         .select({ slug: subscriptions.slug })
         .from(subscriptions)
@@ -60,4 +60,14 @@ export async function findSubscriptionId(db: Database, userId: string, feedId: s
         .where(and(eq(subscriptions.userId, userId), eq(subscriptions.feedId, feedId)));
 
     return row?.id;
+}
+
+/**
+ * The error for a feed the reader already follows.
+ *
+ * @param subscriptionId - Their existing subscription, when known.
+ * @returns `already_subscribed` (409) pointing at it.
+ */
+export function alreadySubscribedError(subscriptionId: string | undefined): ConflictError {
+    return new ConflictError('already_subscribed', 'You already follow this feed', { subscriptionId });
 }

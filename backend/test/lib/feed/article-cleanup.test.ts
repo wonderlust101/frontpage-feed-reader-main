@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { DomUtils, parseDocument } from 'htmlparser2';
 import { cleanArticle, findRepeatedBlocks } from '../../../src/lib/feed/article-cleanup';
 import { fingerprint } from '../../../src/lib/feed/repeats';
-import { excerpt } from '../../../src/lib/feed/sanitize';
+import { excerpt } from '../../../src/lib/feed/text';
 
 const BODY = '<p>The article itself, a whole paragraph of it.</p>';
 const MORE = '<p>And then the article goes on with another paragraph.</p>';

@@ -8,7 +8,7 @@ import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { PageBar } from '@/components/feedback/page-bar';
 import { useOnline } from '@/lib/hooks/use-online';
 import { busyAtLeast } from '@/lib/min-busy';
-import { ITEM_COUNTS_KEY } from '@/lib/query/keys';
+import { CATEGORIES_KEY } from '@/lib/query/keys';
 import { READING_PAGE, SETTINGS_HOME } from '@/lib/routes';
 import { focusHeadingIfLost, focusPageHeading } from '../_lib/focus-page-heading';
 import { ListRefreshContext } from '../_lib/list-refresh';
@@ -44,7 +44,7 @@ export function StatusBar() {
         void client.refetchQueries(
             {
                 type: 'active',
-                predicate: ({ state, queryKey }) => (state.status === 'error' && state.data === undefined) || queryKey[0] === ITEM_COUNTS_KEY[0],
+                predicate: ({ state, queryKey }) => (state.status === 'error' && state.data === undefined) || queryKey[0] === CATEGORIES_KEY[0],
             },
             { cancelRefetch: false },
         );

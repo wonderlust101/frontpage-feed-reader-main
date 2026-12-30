@@ -7,7 +7,7 @@ interface ClosableServer {
 
 interface Closers {
     /** Called at once, so the refresh claims nothing new; resolves when the burst in progress has finished. */
-    stopScheduler?: () => Promise<void>;
+    stopJobs?: () => Promise<void>;
     closeDatabase: () => Promise<void>;
 }
 
@@ -21,13 +21,13 @@ interface Closers {
  * @returns Once it has called `exit`. Never rejects: a failed close is logged and exits with 1, so the process can't hang
  * on an unhandled rejection.
  */
-export async function shutdown(server: ClosableServer, { stopScheduler, closeDatabase }: Closers, exit: (code: number) => void = process.exit): Promise<void> {
+export async function shutdown(server: ClosableServer, { stopJobs, closeDatabase }: Closers, exit: (code: number) => void = process.exit): Promise<void> {
     const serverClosed = new Promise<void>((resolve) => {
         server.close(() => resolve());
     });
 
     try {
-        await Promise.all([serverClosed, stopScheduler?.()]);
+        await Promise.all([serverClosed, stopJobs?.()]);
         await closeDatabase();
         exit(0);
     } catch (err) {

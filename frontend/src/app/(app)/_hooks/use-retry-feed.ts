@@ -13,7 +13,7 @@ import { failureMessage } from '@/lib/failure-message';
 import { useListWrite } from '@/lib/hooks/use-list-write';
 import { busyAtLeast } from '@/lib/min-busy';
 import { reloadList } from '@/lib/query/client';
-import { ITEM_COUNTS_KEY, ITEMS_KEY, SUBSCRIPTIONS_KEY, SUBSCRIPTIONS_ONLY } from '@/lib/query/keys';
+import { CATEGORIES_KEY, ITEMS_KEY, SUBSCRIPTIONS_KEY, SUBSCRIPTIONS_ONLY } from '@/lib/query/keys';
 import type { RetryWaitReason } from '../_lib/feed-status';
 
 export type RetryState =
@@ -63,7 +63,7 @@ export function useRetryFeed(subscriptionId: string, report?: (outcome: RetryOut
         if (subscription.lastError === null) {
             // Every article list, this feed's included: bylines elsewhere show its health.
             void reloadList(client, ITEMS_KEY);
-            void reloadList(client, ITEM_COUNTS_KEY);
+            void reloadList(client, CATEGORIES_KEY);
             failedTries.current = 0;
             setState({ kind: 'recovered' });
 

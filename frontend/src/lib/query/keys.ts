@@ -56,7 +56,6 @@ export type ListKey =
     | typeof SUBSCRIPTIONS_KEY
     | typeof PREFERENCES_KEY
     | typeof ITEMS_KEY
-    | typeof ITEM_COUNTS_KEY
     | typeof DEVICES_KEY;
 
 // What a write holds back reads of (useListWrite), made once: a new list each render would make a new write function too.

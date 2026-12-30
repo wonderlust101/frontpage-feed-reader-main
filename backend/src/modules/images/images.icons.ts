@@ -5,6 +5,7 @@ import { env } from '../../config/env';
 import { HttpError } from '../../errors';
 import { fetchFeed, findIconLinks, type FetchFeedOptions } from '../../lib/feed';
 import { ICON_SIZE, PIXEL_ART_MAX_SIDE, prepareIcon, type PreparedIcon } from '../../lib/images/process';
+import { runWorkers } from '../../lib/run-workers';
 import { isShown } from '../feeds/feeds.queries';
 import { feeds } from '../feeds/feeds.schema';
 import { feedIcons } from './images.schema';
@@ -76,41 +77,24 @@ export async function refreshDueIcons(db: Database, options: IconPassOptions = {
         return result;
 
     const claimed = await claimDueFeeds(db, now, limit);
-    const failures: unknown[] = [];
+    const { left, failures } = await runWorkers(claimed, { concurrency: ICON_PASS_CONCURRENCY, shouldStop }, async (feed) => {
+        result.checked++;
 
-    /** One worker: checks claimed feeds until none are left or the pass should stop. */
-    async function work() {
-        while (!shouldStop()) {
-            const feed = claimed.shift();
+        const { icon, conclusive } = await findIcon(feed, shouldStop, catalogueIcons.get(feed.url));
 
-            if (!feed)
-                return;
+        // The place that didn't answer may hold a better icon: only a sharp one replaces what is stored.
+        const canStore = conclusive || feed.iconHash === null || (icon?.side ?? 0) >= ICON_SIZE;
 
-            result.checked++;
-
-            // One feed's database error (e.g. it was deleted mid-pass) must not stop the others.
-            try {
-                const { icon, conclusive } = await findIcon(feed, shouldStop, catalogueIcons.get(feed.url));
-
-                // The place that didn't answer may hold a better icon: only a sharp one replaces what is stored.
-                const canStore = conclusive || feed.iconHash === null || (icon?.side ?? 0) >= ICON_SIZE;
-
-                if (icon && canStore && icon.hash !== feed.iconHash) {
-                    await storeIcon(db, feed.id, icon);
-                    result.stored++;
-                } else if (!icon && conclusive && feed.iconHash !== null) {
-                    await removeIcon(db, feed.id);
-                }
-            } catch (err) {
-                failures.push(err);
-            }
+        if (icon && canStore && icon.hash !== feed.iconHash) {
+            await storeIcon(db, feed.id, icon);
+            result.stored++;
+        } else if (!icon && conclusive && feed.iconHash !== null) {
+            await removeIcon(db, feed.id);
         }
-    }
+    });
 
-    await Promise.all(Array.from({ length: ICON_PASS_CONCURRENCY }, work));
-
-    if (claimed.length > 0)
-        await db.update(feeds).set({ iconCheckedAt: null }).where(inArray(feeds.id, claimed.map((feed) => feed.id)));
+    if (left.length > 0)
+        await db.update(feeds).set({ iconCheckedAt: null }).where(inArray(feeds.id, left.map((feed) => feed.id)));
 
     if (failures.length > 0)
         throw failures[0];

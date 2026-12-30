@@ -1,6 +1,7 @@
 import { decode } from 'html-entities';
 import sanitize from 'sanitize-html';
-import { isOnlyLinkText, LINK_LINE_MAX_TEXT, NON_TEXT_TAGS } from './sanitize';
+import { NON_TEXT_TAGS } from './sanitize';
+import { isOnlyLinkText, LINK_LINE_MAX_TEXT } from './text';
 
 // More links than this is a list of links (a roundup), which is something to read.
 const LINK_ONLY_MAX_LINKS = 2;

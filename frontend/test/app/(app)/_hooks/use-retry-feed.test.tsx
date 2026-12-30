@@ -14,7 +14,7 @@ import { feedStatus } from '../../../../src/app/(app)/_lib/feed-status';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { itemsKey } from '../../../../src/features/items/items-query';
 import { subscriptionsQuery } from '../../../../src/features/subscriptions/subscriptions-query';
-import { ITEM_COUNTS_KEY } from '../../../../src/lib/query/keys';
+import { CATEGORIES_KEY } from '../../../../src/lib/query/keys';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { refreshes, trackNavigations } from '../../../helpers/navigation';
 import { CATEGORY_LIST, found, subscription, PREFERENCES } from '../../../helpers/reader';
@@ -143,14 +143,14 @@ describe('useRetryFeed', () => {
         api.answer('POST', RETRY_PATH, { body: { subscription: working } });
         renderBox();
         found(client).setQueryData(itemsKey({ kind: 'feed', id: 'f1' }), { pages: [], pageParams: [] });
-        found(client).setQueryData(ITEM_COUNTS_KEY, { total: { items: 0, unread: 0 }, categories: [], feeds: [] });
+        found(client).setQueryData(CATEGORIES_KEY, CATEGORY_LIST);
         await pressRetry();
 
         expect(control?.state).toEqual({ kind: 'recovered' });
         expect(cached('s1')).toMatchObject({ health: 'active', lastError: null });
         expect(cached('s2')).toEqual(OTHER);
         expect(client?.getQueryState(itemsKey({ kind: 'feed', id: 'f1' }))?.isInvalidated).toBe(true);
-        expect(client?.getQueryState(ITEM_COUNTS_KEY)?.isInvalidated).toBe(true);
+        expect(client?.getQueryState(CATEGORIES_KEY)?.isInvalidated).toBe(true);
         expect(said()).toBe('This feed is back.');
         expect(screen.getByRole('region', { name: 'This Feed Is Back' })).toBeTruthy();
     });

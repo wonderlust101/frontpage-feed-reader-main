@@ -3,7 +3,7 @@
 
 import { path } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
-import { onlineManager, QueryClient, QueryClientProvider, useInfiniteQuery } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test';
 import { useEffect, type ReactNode } from 'react';
@@ -11,6 +11,7 @@ import { BACK_ONLINE_MS, SAME_OUTAGE_MS, StatusBar } from '../../../../src/app/(
 import { useListRefresh } from '../../../../src/app/(app)/_hooks/use-list-refresh';
 import { ListRefreshContext } from '../../../../src/app/(app)/_lib/list-refresh';
 import { FeedbackProvider, useFeedback } from '../../../../src/components/feedback/feedback-store';
+import { CATEGORIES_KEY } from '../../../../src/lib/query/keys';
 
 withDom();
 
@@ -147,6 +148,23 @@ describe('StatusBar', () => {
         fails = false;
         await act(async () => setOnline(true));
         await waitFor(() => expect(client.getQueryState(['items', 'all'])?.status).toBe('success'));
+    });
+
+    test('coming back reads the sidebar’s counts again, though they are fresh', async () => {
+        let reads = 0;
+
+        function Sidebar() {
+            useQuery({ queryKey: CATEGORIES_KEY, queryFn: () => Promise.resolve((reads += 1)), staleTime: Infinity, refetchOnReconnect: false });
+
+            return null;
+        }
+
+        await show(<><List /><Sidebar /></>);
+        await waitFor(() => expect(reads).toBe(1));
+        act(() => setOnline(false));
+        act(() => setOnline(true));
+
+        await waitFor(() => expect(reads).toBe(2));
     });
 
     test('in Settings, with no article list on screen, offline says that changes won’t save', async () => {

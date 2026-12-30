@@ -1,8 +1,8 @@
-// useArticleCheck: while a list is on screen, the sidebar's counts are read every 15 minutes, and the totals only when
-// articles arrived; never while hidden, offline or saving.
+// useArticleCheck: while a list is on screen, the sidebar's counts are read every 15 minutes, and the lists' totals with
+// them; never while hidden, offline or saving.
 
 import { withDom } from '../../../helpers/dom';
-import type { CategoryListResponse } from '@frontpage/shared';
+import type { CategoriesResponse } from '@frontpage/shared';
 import { focusManager, onlineManager, QueryClientProvider, useQuery, type QueryClient } from '@tanstack/react-query';
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
@@ -18,7 +18,9 @@ withDom();
 
 const COUNTS = { total: { items: 10, unread: 4 }, categories: [], feeds: [] };
 const SAME = { body: CATEGORY_LIST };
-const MORE: { body: CategoryListResponse } = { body: { ...CATEGORY_LIST, unreadTotal: 9, itemTotal: 15 } };
+const MORE: { body: CategoriesResponse } = {
+    body: { ...CATEGORY_LIST, unreadTotal: 9, itemTotal: 15, counts: { total: { items: 15, unread: 9 }, categories: [], feeds: [] } },
+};
 
 let api: ApiStub;
 let client: QueryClient;
@@ -92,13 +94,13 @@ describe('useArticleCheck', () => {
         expect(asked()).toEqual(['/api/categories', '/api/categories']);
     });
 
-    test('asks for the totals too when articles arrived', async () => {
+    test('the totals come with that answer when articles arrived', async () => {
         api.answer('GET', '/api/categories', MORE);
-        api.answer('GET', '/api/items/counts', { body: COUNTS });
         render(app());
         await pass(ARTICLE_CHECK_MS);
 
-        expect(asked()).toEqual(['/api/categories', '/api/items/counts']);
+        expect(asked()).toEqual(['/api/categories']);
+        expect(client.getQueryData(itemCountsQuery.queryKey)?.total.items).toBe(15);
     });
 
     test.each([

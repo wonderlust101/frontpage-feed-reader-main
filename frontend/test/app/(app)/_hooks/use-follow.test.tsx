@@ -4,7 +4,7 @@
 import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import type { CategoryListResponse, Subscription } from '@frontpage/shared';
-import { QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClientProvider, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { act, render, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { useEffect, type ReactNode } from 'react';
@@ -65,8 +65,8 @@ function renderFollows(wrapper: (props: { children: ReactNode }) => ReactNode = 
 }
 
 // A second list for a follow to read again.
-function Totals() {
-    useQuery(READER_SOURCE.counts);
+function FrontPageList() {
+    useInfiniteQuery(READER_SOURCE.items({ kind: 'all' }, null));
 
     return null;
 }
@@ -185,9 +185,12 @@ describe('a press', () => {
 
     test('is announced as soon as the category is known, not when every list is in', async () => {
         api.answer('POST', FOLLOW, followed(NASA, ['science']));
-        api.answer('GET', '/api/items/counts', { body: { total: 1, today: 1 } }, { held: true, body: { total: 2, today: 2 } });
 
-        const result = renderFollows(({ children }) => <ReaderScreen><Totals />{children}</ReaderScreen>);
+        const page = { items: [], nextCursor: null, asOf: '2026-12-20T10:00:00.000Z', hasPictures: null };
+
+        api.answer('GET', '/api/items', { body: page }, { held: true, body: page });
+
+        const result = renderFollows(({ children }) => <ReaderScreen><FrontPageList />{children}</ReaderScreen>);
 
         await waitFor(() => expect(api.requests).toHaveLength(1));
         await press(result, 'nasa');

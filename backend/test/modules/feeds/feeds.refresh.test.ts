@@ -1,18 +1,16 @@
 // The background refresh against an in-memory Postgres (PGlite) and the fake feed server, with a fixed clock: which feeds a
-// burst picks, backoff, 304s, isolation of slow and broken feeds, claims, and starting and stopping the scheduler.
+// burst picks, backoff, 304s, isolation of slow and broken feeds, and claims.
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { DrizzleQueryError, eq, sql } from 'drizzle-orm';
-import express from 'express';
 import { logger } from '../../../src/config/logger';
 import { feeds, items, starterFeeds, subscriptions } from '../../../src/db/schema';
 import * as feedsIngest from '../../../src/modules/feeds/feeds.ingest';
-import { refreshDueFeeds, startFeedScheduler } from '../../../src/modules/feeds/feeds.scheduler';
+import { refreshDueFeeds } from '../../../src/modules/feeds/feeds.refresh';
 import { hostLimiter } from '../../../src/modules/feeds/feeds.fetch';
 import { ETAG, startFeedServer } from '../../helpers/feed-server';
 import { newFeed, newUser, uniqueSlug } from '../../helpers/factories';
 import { createTestDb } from '../../helpers/test-db';
-import { startTestServer } from '../../helpers/test-server';
 
 const T1 = new Date('2026-02-01T10:00:00.000Z');
 const MINUTE_MS = 60 * 1000;
@@ -243,106 +241,3 @@ describe('claims', () => {
         expect(logged.mock.calls[0]?.[1]).toBe('Feed refresh: claiming due feeds failed');
     });
 });
-
-describe('startFeedScheduler', () => {
-    test('runs a burst at once, and the next one tickMs after it ends', async () => {
-        const first = await followedFeed('/feed.xml', new Date());
-        const scheduler = startFeedScheduler(testDb.db, { tickMs: 30 });
-
-        try {
-            await waitFor(async () => (await feedRow(first)).lastSuccessAt !== null);
-
-            const second = await followedFeed('/cached.xml', new Date());
-
-            await waitFor(async () => (await feedRow(second)).lastSuccessAt !== null);
-        } finally {
-            await scheduler.stop();
-        }
-    });
-
-    test('stop() waits for the burst in progress, and no burst starts after it', async () => {
-        const slow = await followedFeed('/slow', new Date());
-        const scheduler = startFeedScheduler(testDb.db, { tickMs: 20 });
-
-        // The burst is fetching /slow, which only fails when the 500 ms test timeout passes.
-        await waitFor(() => (server.hits['/slow'] ?? 0) > 0);
-        await scheduler.stop();
-
-        expect((await feedRow(slow)).lastErrorCode).toBe('timeout');
-
-        const hitsAfterStop = server.hits['/feed.xml'] ?? 0;
-
-        await followedFeed('/feed.xml', new Date());
-        await Bun.sleep(100);
-
-        expect(server.hits['/feed.xml'] ?? 0).toBe(hitsAfterStop);
-    });
-
-    test("a failing icon pass doesn't fail the burst", async () => {
-        const logged = spyOn(logger, 'error');
-        const closedDb = await createTestDb();
-
-        await closedDb.close();
-
-        const scheduler = startFeedScheduler(closedDb.db, { tickMs: 60_000 });
-
-        await waitFor(() => logged.mock.calls.some((call) => call[1] === 'Icon refresh failed'));
-        await expect(scheduler.stop()).resolves.toBeUndefined();
-    });
-
-    test("a failing page summary pass doesn't fail the burst either", async () => {
-        const logged = spyOn(logger, 'error');
-        const closedDb = await createTestDb();
-
-        await closedDb.close();
-
-        const scheduler = startFeedScheduler(closedDb.db, { tickMs: 60_000 });
-
-        await waitFor(() => logged.mock.calls.some((call) => call[1] === 'Page summary pass failed'));
-        await expect(scheduler.stop()).resolves.toBeUndefined();
-    });
-
-    test('stop() resolves promptly during an icon pass', async () => {
-        const app = express();
-        let homeRequested = false;
-
-        // Every page answers after 2 s, long past the 500 ms test timeout: going on to /favicon.ico would cost another 500 ms.
-        app.use((_req, res) => {
-            homeRequested = true;
-            setTimeout(() => res.send('<html></html>'), 2_000);
-        });
-
-        const site = await startTestServer(app);
-        // Not due in this burst, so the refresh doesn't replace its site_url.
-        const feedId = await followedFeed('/feed.xml', new Date(Date.now() + 120 * MINUTE_MS));
-
-        await testDb.db.update(feeds).set({ siteUrl: site.url }).where(eq(feeds.id, feedId));
-
-        const scheduler = startFeedScheduler(testDb.db, { tickMs: 60 * MINUTE_MS });
-
-        try {
-            await waitFor(() => homeRequested);
-
-            const stoppedAt = Date.now();
-
-            await scheduler.stop();
-            // One fetch timeout (500 ms), not two: no candidate is tried once stopping.
-            expect(Date.now() - stoppedAt).toBeLessThan(900);
-        } finally {
-            await scheduler.stop();
-            await site.close();
-        }
-    });
-});
-
-// Polls `condition` every 10 ms until it holds; fails the test after 2 s.
-async function waitFor(condition: () => boolean | Promise<boolean>) {
-    const deadline = Date.now() + 2_000;
-
-    while (!(await condition())) {
-        if (Date.now() > deadline)
-            throw new Error('Timed out waiting for the condition');
-
-        await Bun.sleep(10);
-    }
-}

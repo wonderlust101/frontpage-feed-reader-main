@@ -1,6 +1,6 @@
 import { type Handler, Parser } from 'htmlparser2';
 import { IMAGE_ALT_MAX, imageKey } from './image-keys';
-import { htmlToText, truncate } from './sanitize';
+import { htmlToText, truncate } from './text';
 import { resolveUrl } from './urls';
 
 interface RankedIcon {

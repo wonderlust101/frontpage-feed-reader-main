@@ -1,31 +1,38 @@
-import { ITEM_PAGE_SIZE, MAX_ITEM_PAGE_SIZE, SHORT_ID_PATTERN, UNCATEGORIZED } from '@frontpage/shared';
+import { ITEM_PAGE_SIZE, MAX_ITEM_PAGE_SIZE, SHORT_ID_PATTERN, UNCATEGORIZED, type ItemOrder } from '@frontpage/shared';
 import { markAllReadBody } from '@frontpage/shared/requests';
 import { z } from 'zod';
 import { BadRequestError } from '../../errors';
 import { parseInput, requireId } from '../../lib/validation';
 import { decodeCursor } from './items.cursor';
-import type { ItemListQuery, ItemRef, ItemScope, MarkAllReadCommand } from './items.types';
+import type { ItemCursor, ItemListQuery, ItemRef, ItemScope, MarkAllReadCommand } from './items.types';
 
 // Digits only, so "1.5", "1e2", "-1", " 5" and "" are refused.
 const WHOLE_NUMBER = /^\d+$/;
 
-const FEED_OR_CATEGORY = 'Filter by feed or by category, not both';
+// The parameters a guest's lists take too (guest.validation.ts): which list, and which page of it.
+export const SCOPE_SHAPE = { feed: z.string().optional(), category: z.string().optional() };
+export const PAGE_SHAPE = {
+    order: z.enum(['newest', 'oldest']).default('newest'),
+    limit: z.string().regex(WHOLE_NUMBER, 'must be a whole number').transform(Number).pipe(z.int().min(1).max(MAX_ITEM_PAGE_SIZE)).default(ITEM_PAGE_SIZE),
+    cursor: z.string().optional(),
+};
+
+// The rule on the two of them, and what a request that breaks it is told.
+export const ONE_SCOPE = [
+    (query: { feed?: string; category?: string }) => query.feed === undefined || query.category === undefined,
+    'Filter by feed or by category, not both',
+] as const;
 
 // Unknown parameters (feed[], page, …) are dropped; one sent twice arrives as a list and is refused.
-const itemScopeQuery = z
-    .object({ feed: z.string().optional(), category: z.string().optional() })
-    .refine((query) => query.feed === undefined || query.category === undefined, FEED_OR_CATEGORY);
+const itemScopeQuery = z.object(SCOPE_SHAPE).refine(...ONE_SCOPE);
 
 const listQuery = z
     .object({
-        feed: z.string().optional(),
-        category: z.string().optional(),
+        ...SCOPE_SHAPE,
         unread: z.stringbool({ truthy: ['true'], falsy: ['false'], case: 'sensitive' }).default(false),
-        order: z.enum(['newest', 'oldest']).default('newest'),
-        limit: z.string().regex(WHOLE_NUMBER, 'must be a whole number').transform(Number).pipe(z.int().min(1).max(MAX_ITEM_PAGE_SIZE)).default(ITEM_PAGE_SIZE),
-        cursor: z.string().optional(),
+        ...PAGE_SHAPE,
     })
-    .refine((query) => query.feed === undefined || query.category === undefined, FEED_OR_CATEGORY);
+    .refine(...ONE_SCOPE);
 
 /**
  * Checks GET /api/items's query. Every 400 is found before any 404, so a request with both kinds of problem gets the
@@ -40,14 +47,30 @@ const listQuery = z
  */
 export function parseItemListQuery(query: unknown): ItemListQuery {
     const { feed, category, unread, order, limit, cursor } = parseInput(listQuery, query);
-    const decoded = cursor === undefined ? null : decodeCursor(cursor);
-
-    // A malformed cursor, or one made for the other order.
-    if (cursor !== undefined && decoded?.order !== order)
-        throw new BadRequestError('bad_request', 'cursor: not valid for this list; load the first page again');
+    const decoded = parseCursor(cursor, order);
 
     // Last, so that every 400 above wins over its 404s.
     return { scope: toScope(feed, category), unreadOnly: unread, order, limit, cursor: decoded };
+}
+
+/**
+ * Reads a list's `cursor` parameter. Guest lists use it too.
+ *
+ * @param cursor - The parameter, if any.
+ * @param order - The list's order.
+ * @returns The cursor, or null for the first page.
+ * @throws {BadRequestError} `bad_request` (400) for a malformed cursor, or one made for the other order.
+ */
+export function parseCursor(cursor: string | undefined, order: ItemOrder): ItemCursor | null {
+    if (cursor === undefined)
+        return null;
+
+    const decoded = decodeCursor(cursor);
+
+    if (decoded?.order !== order)
+        throw new BadRequestError('bad_request', 'cursor: not valid for this list; load the first page again');
+
+    return decoded;
 }
 
 /**

@@ -1,10 +1,10 @@
-// While a list is on screen, asks every 15 minutes whether articles have arrived: the sidebar's counts are read again, and
-// the lists' totals only when there are more. The server collects feeds about that often, so sooner would find nothing new.
+// While a list is on screen, asks every 15 minutes whether articles have arrived: the sidebar's counts are read again,
+// and the lists' totals with them. The server collects feeds about that often, so sooner would find nothing new.
 
 import type { CategoryListResponse } from '@frontpage/shared';
 import { focusManager, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { CATEGORIES_KEY, ITEM_COUNTS_KEY, NEW_ITEMS_KEY } from '@/lib/query/keys';
+import { CATEGORIES_KEY, NEW_ITEMS_KEY } from '@/lib/query/keys';
 
 export const ARTICLE_CHECK_MS = 15 * 60_000;
 
@@ -29,10 +29,8 @@ async function check(client: QueryClient): Promise<void> {
 
     await client.refetchQueries({ queryKey: CATEGORIES_KEY, type: 'active' }, { cancelRefetch: false });
 
-    if (articleTotal(client) > before)
-        await client.refetchQueries({ queryKey: ITEM_COUNTS_KEY, type: 'active' }, { cancelRefetch: false });
-    else
-        // The look for them that failed: no larger total would ask for another.
+    // The look for them that failed: no larger total would ask for another.
+    if (articleTotal(client) <= before)
         await client.refetchQueries({ queryKey: NEW_ITEMS_KEY, type: 'active', predicate: (query) => query.state.status === 'error' });
 }
 

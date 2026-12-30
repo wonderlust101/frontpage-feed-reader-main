@@ -3,14 +3,15 @@
 
 import { categoryColor } from '@/features/categories/category-field-vars';
 import { fieldOrNone } from '@/features/categories/fields';
-import { guestCategoriesQuery, guestCountsQuery, guestItemQuery, guestItemsQuery, guestPreferencesQuery, guestSubscriptionsQuery } from '@/features/guest/guest-query';
+import { guestCategoriesQuery, guestItemQuery, guestItemsQuery, guestPreferencesQuery, guestSubscriptionsQuery } from '@/features/guest/guest-query';
 import { readMarks } from '@/features/guest/hooks/use-read-marks';
+import { itemCountsQuery } from '@/lib/query/item-queries';
 import { LIBRARY_PLACES, type LibrarySource } from './library-source';
 
 export const GUEST_SOURCE: LibrarySource = {
     items: (scope, firstPage, unreadOnly = false) => guestItemsQuery(scope, firstPage, unreadOnly, readMarks),
     item: (scope, shortId, first = null) => guestItemQuery(scope, shortId, first, readMarks),
-    counts: guestCountsQuery,
+    counts: itemCountsQuery,
     categories: guestCategoriesQuery,
     subscriptions: guestSubscriptionsQuery,
     preferences: guestPreferencesQuery,

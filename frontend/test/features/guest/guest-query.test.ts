@@ -4,9 +4,10 @@
 import type { ItemListResponse, ItemResponse, ItemSummary } from '@frontpage/shared';
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { guestCountsQuery, guestFeedsQuery, guestItemQuery, guestItemsQuery } from '../../../src/features/guest/guest-query';
+import { guestFeedsQuery, guestItemQuery, guestItemsQuery } from '../../../src/features/guest/guest-query';
 import type { ReadMarks } from '../../../src/features/guest/read-marks';
 import { RequestError } from '../../../src/lib/api/browser';
+import { itemCountsQuery } from '../../../src/lib/query/item-queries';
 import { ITEM_COUNTS_KEY, itemKey, itemsKey } from '../../../src/lib/query/keys';
 
 interface Call { url: string; init: RequestInit }
@@ -167,15 +168,16 @@ describe('guestItemQuery', () => {
     });
 });
 
-describe('guestCountsQuery', () => {
-    test('never asks the API itself: the shell is the counts\' one writer', async () => {
-        const unsubscribe = new QueryObserver(client, guestCountsQuery).subscribe(() => {});
+describe('itemCountsQuery', () => {
+    test('never asks the API itself: a guest\'s shell, or a reader\'s categories, write the counts', async () => {
+        const unsubscribe = new QueryObserver(client, itemCountsQuery).subscribe(() => {});
 
         await new Promise((resolve) => setTimeout(resolve, 10));
         unsubscribe();
 
         expect(calls).toEqual([]);
-        expect(client.getQueryData(ITEM_COUNTS_KEY)).toBeUndefined();
+        // Waiting, not failed: it never tried.
+        expect(client.getQueryState(ITEM_COUNTS_KEY)?.status).toBe('pending');
     });
 });
 

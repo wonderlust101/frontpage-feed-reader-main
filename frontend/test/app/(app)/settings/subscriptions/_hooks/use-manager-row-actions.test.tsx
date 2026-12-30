@@ -110,6 +110,7 @@ describe("a broken feed's ⋯", () => {
     test('leads with Retry, which retries the feed', async () => {
         open('feeds', { subscriptions: BROKEN });
         api.answer('POST', '/api/subscriptions/s-css/retry', { body: { subscription: SUBSCRIPTION_LIST.subscriptions.find((feed) => feed.id === 's-css') } });
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
         act(() => screen.getByRole('button', { name: 'Actions for CSS-Tricks' }).click());
 
         const [first] = screen.getAllByRole('menuitem');

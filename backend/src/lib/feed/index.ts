@@ -5,5 +5,6 @@ export { limitItems } from './raw-xml';
 export { createHostLimiter, type HostLimiter } from './host-limiter';
 export { findFeedLink, findIconLinks, findImageAlts, findLeadParagraph, findPageDescription } from './discover';
 export { imageKey, undescribedImageKeys } from './image-keys';
-export { excerpt, htmlToText } from './sanitize';
+export { excerpt, htmlToText } from './text';
+export { pageBlurb, pageLead } from './page-summary';
 export { findRepeatedBlocks } from './article-cleanup';

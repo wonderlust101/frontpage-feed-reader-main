@@ -1,7 +1,7 @@
 // Stands in for the API on a signed-in article page: one reader with one feed and one long article, always the same answers,
 // so the browser tests need no database. playwright.config.ts starts it.
 
-import type { CategoryListResponse, ItemCountsResponse, ItemResponse, PreferencesResponse, SessionResponse, SubscriptionListResponse } from '@frontpage/shared';
+import type { CategoriesResponse, ItemCountsResponse, ItemResponse, PreferencesResponse, SessionResponse, SubscriptionListResponse } from '@frontpage/shared';
 
 const FEED = { id: 'feed-1', title: 'Orbit Daily', slug: 'orbit-daily', iconUrl: null };
 const NOW = '2026-12-01T08:00:00.000Z';
@@ -12,12 +12,15 @@ const SESSION = {
     session: { id: 'session-1' },
 } as unknown as SessionResponse;
 
-const CATEGORIES: CategoryListResponse = {
+const COUNTS: ItemCountsResponse = { total: COUNT, categories: [{ ...COUNT, categoryId: null }], feeds: [{ ...COUNT, feedId: FEED.id, categoryId: null }] };
+
+const CATEGORIES: CategoriesResponse = {
     categories: [],
     uncategorized: { unread: 0 },
     feeds: [{ feedId: FEED.id, unread: 0 }],
     unreadTotal: 0,
     itemTotal: 1,
+    counts: COUNTS,
 };
 
 const SUBSCRIPTIONS: SubscriptionListResponse = {
@@ -69,14 +72,11 @@ const ARTICLE: ItemResponse = {
     older: null,
 };
 
-const COUNTS: ItemCountsResponse = { total: COUNT, categories: [{ ...COUNT, categoryId: null }], feeds: [{ ...COUNT, feedId: FEED.id, categoryId: null }] };
-
 const ANSWERS: Record<string, unknown> = {
     '/api/auth/get-session': SESSION,
     '/api/categories': CATEGORIES,
     '/api/subscriptions': SUBSCRIPTIONS,
     '/api/preferences': PREFERENCES,
-    '/api/items/counts': COUNTS,
     [`/api/items/${ARTICLE.item.shortId}`]: ARTICLE,
 };
 
