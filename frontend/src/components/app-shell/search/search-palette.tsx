@@ -210,7 +210,7 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
                             Cancel
                         </button>
                     </div>
-                    <div className="min-h-0 flex-1 overflow-y-auto py-2 md:min-h-80">
+                    <div className="min-h-0 flex-1 overflow-y-auto py-2 md:min-h-[min(20rem,calc(80dvh-7rem))]">
                         {trimmedQuery && notice?.bar}
                         {options.length > 0 ? (
                             <ul id={listId} role="listbox" aria-label="Results">
