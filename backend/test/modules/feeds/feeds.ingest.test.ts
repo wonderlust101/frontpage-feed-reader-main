@@ -20,7 +20,7 @@ import { httpErrorFrom } from '../../helpers/errors';
 import { recordOutput } from '../../helpers/output';
 import { newUser, uniqueSlug } from '../../helpers/factories';
 
-interface TestItem { guid: string; title: string; date?: string; content?: string; link?: string }
+interface TestItem { guid: string | null; title: string; date?: string; content?: string; link?: string }
 
 const T1 = new Date('2026-01-01T10:00:00.000Z');
 const T2 = new Date('2026-01-02T10:00:00.000Z');
@@ -55,7 +55,7 @@ afterEach(() => {
 function rss(posts: TestItem[]): string {
     const entries = posts.map(
         (post) =>
-            `<item><guid>${post.guid}</guid><title>${post.title}</title><link>${post.link ?? `https://ingest.example/${post.guid}`}</link>` +
+            `<item>${post.guid === null ? '' : `<guid>${post.guid}</guid>`}<title>${post.title}</title><link>${post.link ?? `https://ingest.example/${post.guid}`}</link>` +
             `<description>About ${post.title}</description>${post.date ? `<pubDate>${post.date}</pubDate>` : ''}` +
             `${post.content ? `<content:encoded><![CDATA[${post.content}]]></content:encoded>` : ''}</item>`,
     );
@@ -1072,5 +1072,78 @@ describe('images with no alt text', () => {
         await ingestFeed(testDb.db, url, { now: T3 });
 
         expect((await itemsOf(feedId)).get('a')!.imageAlts).toBeNull();
+    });
+});
+
+// Status pages and alerts: no id, and every item links to the same page.
+describe('items without an id that share one link', () => {
+    const alert = (title: string, day: number): TestItem => ({ guid: null, title, date: `Mon, ${String(day).padStart(2, '0')} Dec 2025 09:00:00 GMT`, link: 'https://ingest.example/status' });
+    const [A, B, C, D] = [alert('Alert A', 1), alert('Alert B', 2), alert('Alert C', 3), alert('Alert D', 4)] as const;
+
+    // What the feed listed at each fetch → the titles stored in the end, and how many articles were ever new.
+    async function fetchEach(listings: TestItem[][]) {
+        const url = `${server.url}/alerts.xml`;
+        let inserted = 0;
+
+        for (const listing of listings) {
+            server.serve('/alerts.xml', rss(listing));
+            inserted += (await ingestFeed(testDb.db, url, { now: T1 })).inserted;
+        }
+
+        return { titles: [...(await itemsOf((await feedAt(url))!.id)).values()].map((item) => item.title).sort(), inserted };
+    }
+
+    test.each([
+        ['three at a time, one of them new each time', [[A, B, C], [B, C, D]], ['Alert A', 'Alert B', 'Alert C', 'Alert D']],
+        ['one, two, one, two', [[A], [B, A], [B], [C, B]], ['Alert A', 'Alert B', 'Alert C']],
+        ['two at first, then a new one alone', [[B, A], [C]], ['Alert A', 'Alert B', 'Alert C']],
+        ['the same two every time', [[B, A], [B, A], [B, A]], ['Alert A', 'Alert B']],
+        ['one listed twice', [[A, A], [A]], ['Alert A']],
+    ])('%s: each is an article of its own, new once', async (_name, listings, titles) => {
+        expect(await fetchEach(listings)).toEqual({ titles, inserted: titles.length });
+    });
+
+    // "Current conditions": one item that is written over all day.
+    test('one item that keeps changing stays one article', async () => {
+        expect(await fetchEach([[A], [B], [C], [D]])).toEqual({ titles: ['Alert D'], inserted: 1 });
+    });
+
+    test('items with links of their own keep their link as their id', async () => {
+        const post = (name: string): TestItem => ({ guid: null, title: name, link: `https://ingest.example/${name}` });
+
+        await fetchEach([[post('one'), post('two')]]);
+
+        expect([...(await itemsOf((await feedAt(`${server.url}/alerts.xml`))!.id)).keys()].sort()).toEqual(['https://ingest.example/one', 'https://ingest.example/two']);
+    });
+});
+
+describe('a feed over the size limit', () => {
+    const LONG = '<p>word </p>'.repeat(60_000);
+    const posts = (order: (day: number) => number) => Array.from({ length: 10 }, (_, index): TestItem => {
+        const day = order(index + 1);
+
+        return { guid: `p${day}`, title: `Post ${day}`, date: `Mon, ${String(day).padStart(2, '0')} Dec 2025 09:00:00 GMT`, content: LONG };
+    });
+
+    test('is read up to there: its newest articles, each whole', async () => {
+        const xml = rss(posts((day) => 11 - day));
+
+        expect(xml.length).toBeGreaterThan(5 * 1024 * 1024);
+        server.serve('/big.xml', xml);
+
+        const { feedId, inserted, warnings } = await ingestFeed(testDb.db, `${server.url}/big.xml`, { now: T1 });
+        const stored = await itemsOf(feedId);
+
+        expect(inserted).toBe(7);
+        expect([...stored.keys()].sort()).toEqual(['p10', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9']);
+        expect(new Set([...stored.values()].map((item) => item.contentHtml.length)).size).toBe(1);
+        expect(warnings).toEqual(['The feed is over the size limit; only its first 7 items were read']);
+    });
+
+    // Its new articles come last, past what is read: it would look healthy, and never bring one.
+    test('is refused when it lists its oldest first', async () => {
+        server.serve('/big.xml', rss(posts((day) => day)));
+
+        expect((await httpErrorFrom(ingestFeed(testDb.db, `${server.url}/big.xml`, { now: T1 }))).code).toBe('too_large');
     });
 });

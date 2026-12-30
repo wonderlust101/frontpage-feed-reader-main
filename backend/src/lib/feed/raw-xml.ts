@@ -25,13 +25,20 @@ const TAIL_CHARS = 4096;
  * (`<item/>`).
  * @param xml - The feed's XML.
  * @param max - How many items to keep.
+ * @param isCut - Whether the document is only the start of a feed over the size limit: then its last, half item goes too.
  * @returns The XML (without the other items when there were more) and whether it was cut.
+ * @throws {UnprocessableEntityError} `too_large` (422) when that start holds no whole item, or the feed's oldest ones: its
+ * new articles would never be read.
  */
-export function limitItems(xml: string, max: number): { xml: string; limited: boolean } {
+export function limitItems(xml: string, max: number, isCut = false): { xml: string; limited: boolean } {
     const { start, ends, isCutOff } = findItems(xml);
-    const lastKept = ends[max - 1];
 
-    if (!lastKept || (ends.length === max && !isCutOff))
+    if (isCut && (ends.length === 0 || isOldestFirst(xml, start, ends)))
+        throw new UnprocessableEntityError('too_large', 'The feed is over the size limit');
+
+    const lastKept = ends[isCut ? Math.min(max, ends.length) - 1 : max - 1];
+
+    if (!lastKept || (!isCut && ends.length === max && !isCutOff))
         return { xml, limited: false };
 
     if (ends.length > max && isOldestFirst(xml, start, ends))

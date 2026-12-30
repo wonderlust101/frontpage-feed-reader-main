@@ -1,7 +1,7 @@
 import type { FeedCacheValidators, NormalizedFeed } from '@frontpage/shared';
 import { env } from '../../config/env';
 import { BadGatewayError, TooManyRequestsError } from '../../errors';
-import { createHostLimiter, decodeFeed, fetchFeed, normalizeFeed, type FetchFeedResult } from '../../lib/feed';
+import { createHostLimiter, decodeFeed, DEFAULT_MAX_BYTES, fetchFeed, normalizeFeed, type FetchFeedResult } from '../../lib/feed';
 
 export type NotModifiedResult = Extract<FetchFeedResult, { notModified: true }>;
 
@@ -21,7 +21,8 @@ export const hostLimiter = createHostLimiter({
 
 /**
  * The one way the server downloads a feed (subscribe, manual retry, background refresh): at most FEED_HOST_MAX_CONCURRENT
- * fetches per host, with the server's fetch settings.
+ * fetches per host, with the server's fetch settings. Of a feed over the size limit only the start is downloaded, one byte
+ * past the limit: {@link readFetchedFeed} tells by that.
  *
  * @param url - The feed URL.
  * @param validators - The ETag / Last-Modified from the last fetch, so an unchanged feed answers 304.
@@ -44,6 +45,7 @@ export async function fetchUpstream(url: URL, validators: Validators, signal?: A
         return await fetchFeed(url, {
             ...validators,
             timeoutMs,
+            readAtMost: DEFAULT_MAX_BYTES + 1,
             userAgent: env.FEED_USER_AGENT,
             allowLoopback: env.FEED_ALLOW_LOOPBACK,
             signal,
@@ -64,17 +66,17 @@ export function unexpectedNotModifiedError(detail: string): BadGatewayError {
 }
 
 /**
- * Reads a fresh download into a NormalizedFeed.
+ * Reads a fresh download into a NormalizedFeed: of one over the size limit, the items that came in whole.
  *
  * @param result - The download.
  * @param requestedUrl - The URL asked for, kept beside the final URL.
  * @returns The feed.
- * @throws {UnprocessableEntityError} `not_a_feed` / `parse_error` (422) from {@link normalizeFeed}.
+ * @throws {UnprocessableEntityError} `not_a_feed` / `parse_error` / `too_large` (422) from {@link normalizeFeed}.
  */
 export function readFetchedFeed(result: FreshResult, requestedUrl: string): NormalizedFeed {
     const xml = decodeFeed(result.bytes, result.contentType);
 
-    return normalizeFeed(xml, { url: result.finalUrl, requestedUrl });
+    return normalizeFeed(xml, { url: result.finalUrl, requestedUrl, isCut: result.bytes.length > DEFAULT_MAX_BYTES });
 }
 
 /**

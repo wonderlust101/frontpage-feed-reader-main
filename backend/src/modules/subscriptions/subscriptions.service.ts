@@ -10,9 +10,8 @@ import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
 import { iconLink } from '../images/images.links';
 import { ingestFeed } from '../feeds/feeds.ingest';
 import { feeds } from '../feeds/feeds.schema';
-import { itemReadStates, items } from '../items/items.schema';
 import { findFeed, findUnfollowedFeed } from './subscriptions.discover';
-import { alreadySubscribedError, findSubscriptionId, subscriptionNotFoundError, takenSubscriptionSlugs } from './subscriptions.queries';
+import { alreadySubscribedError, findSubscriptionId, markNewestUnread, NEW_FEED_UNREAD, subscriptionNotFoundError, takenSubscriptionSlugs } from './subscriptions.queries';
 import { subscriptions } from './subscriptions.schema';
 
 type SubscriptionRow = Awaited<ReturnType<typeof selectSubscriptions>>[number];
@@ -36,10 +35,6 @@ const SUBSCRIPTION_COLUMNS = {
     lastErrorRetryable: feeds.lastErrorRetryable,
     ...FEED_HEALTH_COLUMNS,
 };
-
-// A new subscription starts with this many of its newest articles unread, the rest read, so a feed with a long back
-// catalogue doesn't bury the reader's unread counts (FRR-31).
-export const NEW_FEED_UNREAD = 10;
 
 export const SLUG_UNIQUE_INDEX = 'subscriptions_user_id_slug_unique';
 
@@ -136,31 +131,6 @@ async function subscribeOnce(db: Database, userId: string, input: SubscribeReque
         throw alreadySubscribedError(await findSubscriptionId(db, userId, feedId));
 
     return { subscription: await findSubscription(db, userId, created.id, now), foundOn };
-}
-
-/**
- * Marks the newest `count` articles of each new subscription unread, as exceptions to its read cutoff. One statement,
- * however many feeds.
- *
- * @remarks A cutoff alone can't pick them: a feed's first fetch stores every article with the same `first_seen_at`.
- * @param tx - The subscribe's transaction.
- * @param userId - The signed-in reader.
- * @param feedIds - The feeds just followed.
- * @param count - How many articles of each.
- */
-export async function markNewestUnread(tx: Transaction, userId: string, feedIds: string[], count: number): Promise<void> {
-    await tx.execute(sql`
-        insert into ${itemReadStates} (user_id, item_id, is_read)
-        select ${userId}, newest.id, false
-        from unnest(${sql.param(feedIds)}::uuid[]) as followed(feed_id)
-        cross join lateral (
-            select ${items.id} from ${items}
-            where ${items.feedId} = followed.feed_id
-            order by ${items.sortAt} desc, ${items.id} desc
-            limit ${count}
-        ) as newest
-        on conflict do nothing
-    `);
 }
 
 /**
