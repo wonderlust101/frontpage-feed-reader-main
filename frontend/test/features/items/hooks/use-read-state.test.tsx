@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { itemsKey } from '../../../../src/features/items/items-query';
 import { newItemsKey } from '../../../../src/lib/query/keys';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { MESSAGE_WINDOW_MS } from '../../../../src/components/feedback/toast-queue';
+import { MESSAGE_WINDOW_MS, UNDO_WINDOW_MS } from '../../../../src/components/feedback/toast-queue';
 import { renderReaderLibrary, shownToast } from '../../../helpers/reader';
 
 const MARKED: MarkAllReadResponse = { asOf: '2026-12-03T10:00:00.000Z', undo: { asOf: '2026-12-03T10:00:00.000Z', cutoffs: [], marks: [] } as unknown as ReadUndo, counts: { feeds: [] } };
@@ -212,7 +212,7 @@ describe('markAllRead', () => {
         expect(api.requests.at(-1)?.body).toEqual({ category: 'design', asOf: '2026-12-01T09:00:00.000Z' });
         expect(readStates(client)).toEqual([true, true]);
         await waitFor(() => expect(result.current.categories.state.categories[0]?.unread).toBe(1));
-        expect(shownToast()).toMatchObject({ lead: 'Marked as read', name: 'Everything in Design', windowMs: MESSAGE_WINDOW_MS });
+        expect(shownToast()).toMatchObject({ lead: 'Marked as read', name: 'Everything in Design', windowMs: UNDO_WINDOW_MS });
         expect(shownToast()?.onUndo).toBeFunction();
         expect(api.requests.some((request) => request.method === 'GET')).toBe(false);
     });
@@ -265,7 +265,7 @@ describe('markAllRead', () => {
 
         await act(async () => void (await result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design')));
 
-        expect(shownToast()?.message).toBe('This one was too big to undo.');
+        expect(shownToast()).toMatchObject({ message: 'This one was too big to undo.', windowMs: MESSAGE_WINDOW_MS });
         expect(shownToast()?.onUndo).toBeUndefined();
     });
 

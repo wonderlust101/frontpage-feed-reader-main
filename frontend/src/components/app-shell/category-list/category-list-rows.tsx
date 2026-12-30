@@ -201,8 +201,9 @@ function FeedRow({ feed, from, context }: { feed: ShellCategory; from: string; c
     const editor = context.rename && rowKey('feeds', rowId(feed)) === context.rename.editingKey ? context.rename.editor(feed, 'feeds') : undefined;
 
     return (
-        // Out of view, a feed row skips style and layout (a category can hold hundreds), keeping the height it last had.
-        <li ref={attach} data-row-key={rowKey('feeds', rowId(feed))} className="[contain-intrinsic-size:auto_2.75rem] [content-visibility:auto] lg:[contain-intrinsic-size:auto_2.5rem]">
+        // Out of view, a feed row skips style and layout (a category can hold hundreds), keeping the height it last had. That cuts
+        // off what is drawn outside the row, in view too: the focus ring, and a rename's note.
+        <li ref={attach} data-row-key={rowKey('feeds', rowId(feed))} className="[contain-intrinsic-size:auto_2.75rem] [content-visibility:auto] focus-within:[content-visibility:visible] lg:[contain-intrinsic-size:auto_2.5rem]">
             {editor ?? <Row row={feed} group="feeds" inset="nested" context={context} health={feed.health} drag={rowDrag} />}
         </li>
     );

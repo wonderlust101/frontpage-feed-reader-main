@@ -1,12 +1,13 @@
 'use client';
 
 // The sidebar's one row editor, for a new category and a rename: a row-height box with the colour, the name typed in place
-// and a check. Enter saves, Escape cancels; its note floats under the box, so nothing below it moves.
+// and a check. Enter saves, Escape (on touch, a rename's ×) cancels; its note floats under the box, so nothing moves.
 
 import { MAX_CATEGORY_NAME_LENGTH } from '@frontpage/shared';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import type { FieldId } from '../fields';
 import type { FormProblem } from '../reader-categories';
 import { CategoryColorButton } from './category-color-button';
@@ -50,6 +51,8 @@ export function CategoryRowEditor(props: CategoryRowEditorProps) {
     const [isSaving, setIsSaving] = useState(false);
     const [announcement, setAnnouncement] = useState('');
     const inputRef = useRef<HTMLInputElement>(null);
+    // No Esc key there, and the drawer keeps the draft. (A new category's "+" closes its editor.)
+    const isTouchRename = useMediaQuery('(pointer: coarse)', false) && isInPlace;
 
     useEffect(() => {
         // The panel and the phone drawer both draw the editor; only the one on screen takes focus. The name is selected,
@@ -100,7 +103,8 @@ export function CategoryRowEditor(props: CategoryRowEditorProps) {
         }
     }
 
-    const note = name.length >= maxLength - COUNT_LEAD ? `${name.length} of ${maxLength} characters` : `Enter to ${submitLabel.toLowerCase()} · Esc to cancel`;
+    const keys = isTouchRename ? null : `Enter to ${submitLabel.toLowerCase()} · Esc to cancel`;
+    const note = name.length >= maxLength - COUNT_LEAD ? `${name.length} of ${maxLength} characters` : keys;
     const edge = problem ? 'shadow-[inset_0_0_0_2px_var(--color-error)]' : 'shadow-[inset_0_0_0_2px_var(--color-ink)]';
 
     return (
@@ -127,10 +131,16 @@ export function CategoryRowEditor(props: CategoryRowEditorProps) {
                     readOnly={isSaving}
                     autoComplete="off"
                     aria-invalid={problem?.onField ? true : undefined}
-                    aria-describedby={`${id}-note`}
+                    aria-describedby={problem || note ? `${id}-note` : undefined}
                     className={`row-editor-input h-8 min-w-0 flex-1 bg-transparent text-field font-semibold text-ink placeholder:text-muted ${color ? '' : 'pl-1.5'}`}
                 />
-                <Button type="submit" size="icon" aria-label={isSaving ? busyLabel : submitLabel} title={`${submitLabel} (Enter)`} aria-disabled={isSaving || undefined} aria-busy={isSaving || undefined}>
+                {isTouchRename && (
+                    <button type="button" onClick={onCancel} aria-label="Cancel" className="mr-0.5 grid size-11 flex-none place-items-center rounded-toggle text-ink-2">
+                        <Icon name="close" size="text" />
+                    </button>
+                )}
+                {/* 44px to a finger, as it looks to a mouse. */}
+                <Button type="submit" size="icon" className="pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:-inset-2" aria-label={isSaving ? busyLabel : submitLabel} title={`${submitLabel} (Enter)`} aria-disabled={isSaving || undefined} aria-busy={isSaving || undefined}>
                     <Icon name={isSaving ? 'loading' : 'mark-read'} size="inline" className={isSaving ? 'motion-safe:animate-spin' : undefined} />
                 </Button>
             </div>
@@ -142,7 +152,7 @@ export function CategoryRowEditor(props: CategoryRowEditorProps) {
                     <Icon name={problem.onField ? 'error' : 'cloud-off'} size="inline" className="mt-0.5" />
                     {problem.message}
                 </p>
-            ) : (
+            ) : note && (
                 <p id={`${id}-note`} className={`${NOTE} truncate text-ink-2 ${isInPlace ? `${IN_PLACE_NOTE} border-ink bg-workspace` : 'left-2.5'}`}>
                     {note}
                 </p>

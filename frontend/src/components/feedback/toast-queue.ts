@@ -4,7 +4,8 @@
 import type { Route } from 'next';
 import type { IconName } from '@/components/ui/icon';
 
-// How long a message shows. Deleting and unsubscribing keep their Undo longer: they take something away.
+// How long a message shows. Deleting, unsubscribing and marking a whole list read keep their Undo longer: nothing else
+// brings back what they take, and hearing the message alone takes about four seconds.
 export const MESSAGE_WINDOW_MS = 4_000;
 export const UNDO_WINDOW_MS = 10_000;
 

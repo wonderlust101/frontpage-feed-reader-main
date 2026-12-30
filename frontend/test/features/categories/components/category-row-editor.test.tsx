@@ -4,11 +4,12 @@
 import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, jest, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import { useState } from 'react';
 import { CategoryRowEditor } from '../../../../src/features/categories/components/category-row-editor';
 import type { FieldId } from '../../../../src/features/categories/fields';
 import type { FormProblem } from '../../../../src/features/categories/reader-categories';
+import { resetMedia, setMedia } from '../../../helpers/media';
 
 withDom();
 
@@ -18,9 +19,10 @@ interface EditorSetup {
     onCancel?: () => void;
     onColor?: (field: FieldId) => void;
     initialProblem?: FormProblem;
+    isInPlace?: boolean;
 }
 
-function Editor({ start = '', onSubmit = async () => undefined, onCancel = () => {}, onColor = () => {}, initialProblem }: EditorSetup) {
+function Editor({ start = '', onSubmit = async () => undefined, onCancel = () => {}, onColor = () => {}, initialProblem, isInPlace }: EditorSetup) {
     const [name, setName] = useState(start);
     const [field, setField] = useState<FieldId>('sky');
 
@@ -42,6 +44,7 @@ function Editor({ start = '', onSubmit = async () => undefined, onCancel = () =>
             onSubmit={onSubmit}
             onCancel={onCancel}
             initialProblem={initialProblem}
+            isInPlace={isInPlace}
         />
     );
 }
@@ -58,6 +61,37 @@ describe('CategoryRowEditor', () => {
 
         expect(document.activeElement === field).toBe(true);
         expect(noteOf(field)?.textContent).toBe('Enter to create · Esc to cancel');
+    });
+
+    describe('on touch, where there is no Esc key', () => {
+        beforeEach(() => setMedia('(pointer: coarse)', true));
+        afterEach(resetMedia);
+
+        test('a rename has a × that cancels it, and no note about keys', () => {
+            const onCancel = jest.fn();
+
+            render(<Editor start="Design" isInPlace onCancel={onCancel} />);
+
+            const field = screen.getByRole('textbox', { name: 'New Category' });
+
+            fireEvent.change(field, { target: { value: 'Designs' } });
+            expect(noteOf(field)).toBeNull();
+
+            fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+            expect(onCancel).toHaveBeenCalledTimes(1);
+        });
+
+        test('near the limit the count shows as ever', () => {
+            render(<Editor start={'x'.repeat(45)} isInPlace />);
+
+            expect(noteOf(screen.getByRole('textbox', { name: 'New Category' }))?.textContent).toBe('45 of 50 characters');
+        });
+    });
+
+    test('with a keyboard there is no ×: Esc does it', () => {
+        render(<Editor start="Design" isInPlace />);
+
+        expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
     });
 
     test('Enter submits the trimmed name', async () => {
