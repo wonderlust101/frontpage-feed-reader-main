@@ -2,8 +2,9 @@
 
 import { withDom } from '../../../helpers/dom';
 import { fireEvent, render, waitFor } from '@testing-library/react';
-import { beforeEach, expect, test } from 'bun:test';
-import { authServer } from '../../../helpers/auth-client';
+import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { readPendingEmail, readSignInEmail } from '../../../../src/features/auth/email-storage';
+import { authChanges, authServer } from '../../../helpers/auth-client';
 import { navigations, trackNavigations } from '../../../helpers/navigation';
 
 const { SignUpForm } = await import('../../../../src/features/auth/components/sign-up-form');
@@ -12,6 +13,11 @@ withDom();
 
 beforeEach(() => {
     trackNavigations();
+});
+
+afterEach(() => {
+    sessionStorage.clear();
+    localStorage.clear();
 });
 
 function signUp() {
@@ -31,6 +37,8 @@ test('a new account goes to the code step, which leads on to the welcome', async
     signUp();
 
     await waitFor(() => expect(navigations).toEqual(['/verify-email?from=sign-up']));
+    expect(authChanges).toEqual([{ route: 'signUp', body: { name: 'Sam', email: 'sam@example.test', password: 'correct horse battery staple 42' } }]);
+    expect(readPendingEmail()).toBe('sam@example.test');
 });
 
 test('an email that is taken leaves the password as typed: it wasn’t the mistake', async () => {
@@ -40,4 +48,28 @@ test('an email that is taken leaves the password as typed: it wasn’t the mista
 
     await view.findByText('Couldn’t create your account.');
     expect((view.container.querySelector('#password') as HTMLInputElement).value).toBe('correct horse battery staple 42');
+});
+
+test.each(['Sign In', 'Reset Password'])('an email that is taken: no code step, but %s, with the address carried over', async (way) => {
+    authServer.answer = { data: null, error: { status: 422, code: 'USER_ALREADY_EXISTS' } };
+
+    const view = signUp();
+    const link = await view.findByRole('link', { name: way });
+
+    expect(navigations).toEqual([]);
+    expect(link.getAttribute('href')).toBe(way === 'Sign In' ? '/sign-in' : '/forgot-password');
+    link.addEventListener('click', (event) => event.preventDefault());
+    fireEvent.click(link);
+    expect(readSignInEmail()).toBe('sam@example.test');
+});
+
+test('a failure on the server says so, and offers no way in to an account that may not exist', async () => {
+    authServer.answer = { data: null, error: { status: 500 } };
+
+    const view = signUp();
+
+    expect(await view.findByText('That’s a hiccup on our side. Try again in a moment.')).toBeTruthy();
+    expect(view.queryByRole('link', { name: 'Sign In' })).toBeNull();
+    expect(navigations).toEqual([]);
+    expect(readPendingEmail()).toBeNull();
 });

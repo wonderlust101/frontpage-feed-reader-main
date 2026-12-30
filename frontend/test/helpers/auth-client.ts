@@ -2,6 +2,7 @@
 // partial stubs broke each other depending on which ran first. Nothing reaches a network.
 
 import { afterEach, mock } from 'bun:test';
+import type { AuthFailure } from '../../src/features/auth/auth-request';
 
 // `wait`: the seconds a 429 asks for, in the header the API sends.
 interface AuthAnswer { data: unknown; error: { status: number; code?: string } | null; wait?: number }
@@ -10,7 +11,7 @@ interface FetchOptions { onError: (context: { response: Response }) => void; sig
 
 type Answer = AuthAnswer | (() => Promise<AuthAnswer>);
 
-type ChangeRoute = 'updateUser' | 'changePassword' | 'deleteUser' | 'verifyEmail' | 'requestEmailChange' | 'changeEmail' | 'resetPassword';
+type ChangeRoute = 'signIn' | 'signUp' | 'requestPasswordReset' | 'updateUser' | 'changePassword' | 'deleteUser' | 'verifyEmail' | 'requestEmailChange' | 'changeEmail' | 'resetPassword';
 
 // What the auth server answers the next request (a function holds it, or fails it); each test sets it.
 export const authServer: { answer: Answer } = { answer: { data: null, error: null } };
@@ -18,7 +19,10 @@ export const authServer: { answer: Answer } = { answer: { data: null, error: nul
 // What getSession answers (a live session or none); a test sets it. `limit`: the time limit the last one was asked with.
 export const authSession: { answer: AuthAnswer; limit?: AbortSignal } = { answer: { data: null, error: null } };
 
-// The account changes sent, in order; a test that reads them empties it first.
+// Why a code can't be sent (null: it is), which a test sets, and the addresses one was asked for.
+export const codeSending: { failure: AuthFailure | null; askedFor: string[] } = { failure: null, askedFor: [] };
+
+// What was sent, in order: signing in and up, and the account changes.
 export const authChanges: { route: ChangeRoute; body: unknown }[] = [];
 
 // Whose page each of them came from, in the same order.
@@ -30,12 +34,14 @@ afterEach(() => {
     authSession.answer = { data: null, error: null };
     authChanges.length = 0;
     changedFrom.length = 0;
+    codeSending.failure = null;
+    codeSending.askedFor.length = 0;
 });
 
 mock.module('../../src/features/auth/auth-client', () => ({
     authClient: {
-        signIn: { email: answer },
-        signUp: { email: answer },
+        signIn: { email: (body: unknown, options: FetchOptions) => change('signIn', body, options) },
+        signUp: { email: (body: unknown, options: FetchOptions) => change('signUp', body, options) },
         signOut: answer,
         getSession: async (_: unknown, options?: FetchOptions) => {
             authSession.limit = options?.signal;
@@ -46,6 +52,7 @@ mock.module('../../src/features/auth/auth-client', () => ({
         updateUser: (body: unknown, options: FetchOptions) => change('updateUser', body, options),
         changePassword: (body: unknown, options: FetchOptions) => change('changePassword', body, options),
         deleteUser: (body: unknown, options: FetchOptions) => change('deleteUser', body, options),
+        requestPasswordReset: (body: unknown, options: FetchOptions) => change('requestPasswordReset', body, options),
         resetPassword: (body: unknown, options: FetchOptions) => change('resetPassword', body, options),
         emailOtp: {
             verifyEmail: (body: unknown, options: FetchOptions) => change('verifyEmail', body, options),
@@ -53,7 +60,11 @@ mock.module('../../src/features/auth/auth-client', () => ({
             changeEmail: (body: unknown, options: FetchOptions) => change('changeEmail', body, options),
         },
     },
-    sendVerificationCode: async () => ({ data: null, failure: null }),
+    sendVerificationCode: async (email: string) => {
+        codeSending.askedFor.push(email);
+
+        return { data: null, failure: codeSending.failure };
+    },
 }));
 
 async function answer(): Promise<AuthAnswer> {

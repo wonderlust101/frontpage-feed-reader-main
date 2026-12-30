@@ -3,7 +3,7 @@
 // Next's own matcher helper (next/experimental/testing/server) loads its server runtime, which breaks later DOM tests.
 
 import { describe, expect, test } from 'bun:test';
-import { config } from '../src/proxy';
+import { config, proxy } from '../src/proxy';
 
 const PREFETCH_MARKERS = [
     { type: 'header', key: 'next-router-prefetch' },
@@ -19,5 +19,21 @@ describe('proxy matcher', () => {
     test('skips both kinds of prefetch on every path', () => {
         for (const entry of config.matcher)
             expect(entry.missing).toEqual(PREFETCH_MARKERS);
+    });
+});
+
+describe('proxy', () => {
+    function ask(path: string, cookie?: string) {
+        const nextUrl = new URL(path, 'http://localhost:3000');
+
+        return proxy({ headers: new Headers(cookie ? { cookie } : {}), nextUrl, url: nextUrl.href } as never).headers.get('location');
+    }
+
+    test('sends a visitor to Sign In, and back to where they were going, its query too', () => {
+        expect(ask('/settings/account?open=password')).toBe('http://localhost:3000/sign-in?next=%2Fsettings%2Faccount%3Fopen%3Dpassword');
+    });
+
+    test('lets a reader through', () => {
+        expect(ask('/settings', 'better-auth.session_token=abc')).toBeNull();
     });
 });
