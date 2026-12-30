@@ -27,7 +27,7 @@ export function SpaceSection() {
                     </ul>
                 </Specimen>
 
-                <Specimen title="Density" description="Set with Aa in the hero. Rows below use calc(var(--density) × 1rem) for their padding.">
+                <Specimen title="Density" description="Set in Settings › Reading. Rows below use calc(var(--density) × 1rem) for their padding.">
                     <ul className="rule-t">
                         {DENSITY_ROWS.map((row) => (
                             <li key={row} className="border-b border-rule-soft py-[calc(var(--density)*1rem)] text-ui">
@@ -55,7 +55,7 @@ export function SpaceSection() {
                     </figure>
                     <figure>
                         <div className="h-32 bg-field-leaf" />
-                        <figcaption className="mt-3 text-ui text-ink-2">Square fields for category color. Only the edge of the hero swells.</figcaption>
+                        <figcaption className="mt-3 text-ui text-ink-2">Square fields for category color, the hero’s too.</figcaption>
                     </figure>
                     <figure>
                         <div className="flex h-32 flex-col justify-center">

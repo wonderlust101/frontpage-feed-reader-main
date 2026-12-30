@@ -5,10 +5,9 @@ import { PICKABLE_FIELDS } from '@/features/categories/fields';
 import { ItemPicture } from '@/components/ui/item-picture';
 import { MediaRow } from '@/features/items/components/media-row';
 import { ReadDot } from '@/features/items/components/read-dot';
-import { readerArticleHref } from '@/lib/routes';
 import desk from '../../_assets/desk.jpg';
 import { getCategory } from '../../_data/sample-data';
-import { SampleByline } from '../sample-item-row';
+import { SAMPLE_HREF, SampleByline } from '../sample-item-row';
 
 interface SampleArticle {
     id: string;
@@ -52,7 +51,7 @@ export function MediaRowsDemo() {
                         key={article.id}
                         item={item}
                         time={TIME}
-                        target={{ kind: 'reader', href: readerArticleHref({ kind: 'all' }, article.id) }}
+                        target={{ kind: 'reader', href: SAMPLE_HREF }}
                         hasOriginal
                         status={<ReadDot isRead={false} />}
                         picture={<ItemPicture src={article.imageUrl} seed={article.id} color={color} sticker={sticker} ratio="3/2" />}

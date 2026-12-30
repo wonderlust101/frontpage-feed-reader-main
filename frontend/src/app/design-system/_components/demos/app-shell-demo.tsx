@@ -34,7 +34,7 @@ import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-ca
 import { ChoiceControl } from '@/features/preferences/components/choice-control';
 import { HOME_KEYWORDS, HOME_NAME } from '@/lib/home-name';
 import { deleteCategory, updateCategory, type Library, type LibraryCategory } from '../../_data/demo-library';
-import { CATEGORIES, READER_CATEGORIES, SAMPLE_ITEMS, SAMPLE_READER } from '../../_data/sample-data';
+import { CATEGORIES, getCategory, READER_CATEGORIES, SAMPLE_ITEMS, SAMPLE_READER } from '../../_data/sample-data';
 import { SampleFolders } from '../sample-item-row';
 
 type DemoMode = 'reader' | 'guest';
@@ -55,7 +55,17 @@ const UNREAD_COUNTS = [12, 8, 5, 3, 9, 0, 4, 2, 140];
 
 const SECTIONS = [{ href: THIS_PAGE, label: HOME_NAME, icon: 'all-items', keywords: HOME_KEYWORDS }] satisfies ShellView[];
 
-const FIRST_CATEGORY = 'category-0';
+// The category the signed-in shell is open on.
+const OPEN_SAMPLE = getCategory('programming');
+const OPEN_CATEGORY = `category-${CATEGORIES.indexOf(OPEN_SAMPLE)}`;
+
+// Drawn, and no more: the real one would sign out whoever is looking at this page.
+const STILL_SIGN_OUT = (
+    <Button variant="quiet">
+        <Icon name="sign-out" />
+        Sign Out
+    </Button>
+);
 
 // Reader category i is named after sample category i and takes its feeds, so search can scope a reader row to it.
 const READER_SAMPLES = READER_CATEGORIES.map((category, index) => ({ id: `category-${index}`, category, sample: CATEGORIES[index] }));
@@ -326,12 +336,12 @@ function demoShell(mode: DemoMode, library: Library) {
             sidebarAction: undefined,
             title: HOME_NAME,
             titleColor: BRAND_FIELD.color,
-            summary: '37 unread · 19 feeds',
+            summary: `${UNREAD_COUNTS.reduce((sum, count) => sum + count, 0)} unread · ${CATEGORIES.flatMap((category) => category.sources).length} feeds`,
             items: SAMPLE_ITEMS.slice(0, 4),
         };
     }
 
-    const firstCategory = library.categories.find((category) => category.id === FIRST_CATEGORY);
+    const openCategory = library.categories.find((category) => category.id === OPEN_CATEGORY);
 
     return {
         homeHref: '#patterns' as const,
@@ -345,10 +355,10 @@ function demoShell(mode: DemoMode, library: Library) {
                 count: COUNT_BY_ID.get(category.id),
             })),
         ],
-        account: <AccountMenu user={SAMPLE_READER} settingsHref="#patterns" />,
+        account: <AccountMenu user={SAMPLE_READER} settingsHref="#patterns" signOut={STILL_SIGN_OUT} />,
         headerEnd: (
             <div className="flex items-center max-lg:hidden">
-                <AccountMenu user={SAMPLE_READER} settingsHref="#patterns" />
+                <AccountMenu user={SAMPLE_READER} settingsHref="#patterns" signOut={STILL_SIGN_OUT} />
             </div>
         ),
         // As the reader's shell draws it: Add feed beside the sidebar's toggle (the dialog is in the Components section).
@@ -358,10 +368,10 @@ function demoShell(mode: DemoMode, library: Library) {
                 Add Feed
             </Button>
         ),
-        title: firstCategory?.name ?? 'Frontend',
-        titleColor: fieldOrNone(firstCategory?.fieldId).color,
-        summary: '12 unread · 6 feeds',
-        items: SAMPLE_ITEMS.filter((item) => item.category === 'programming'),
+        title: openCategory?.name ?? OPEN_SAMPLE.name,
+        titleColor: fieldOrNone(openCategory?.fieldId).color,
+        summary: `${COUNT_BY_ID.get(OPEN_CATEGORY)} unread · ${OPEN_SAMPLE.sources.length} feeds`,
+        items: SAMPLE_ITEMS.filter((item) => item.category === OPEN_SAMPLE.id),
     };
 }
 
@@ -379,9 +389,9 @@ function sampleCategoryHref(id: string): Route {
     return `#category-${id}`;
 }
 
-// This page for the first category, so the matcher marks it current; an anchor for the rest.
+// This page for the open category, so the matcher marks it current; an anchor for the rest.
 function readerCategoryHref(id: string): Route {
-    return id === FIRST_CATEGORY ? THIS_PAGE : `#${id}`;
+    return id === OPEN_CATEGORY ? THIS_PAGE : `#${id}`;
 }
 
 function searchSamples(query: string, scopeHref: string | null): SearchResults {

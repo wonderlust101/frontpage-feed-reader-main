@@ -121,14 +121,14 @@ export function StatesSection() {
 
                 <Specimen
                     title="Toast with Undo"
-                    description="For actions that can be taken back: solid ink on the slab at the foot of the workspace, a round Lemon sticker, a bold lead, Undo, and a Lemon line running down the time (paused on hover and focus, still under reduced motion)."
+                    description="For actions that can be taken back: outlined, on the slab at the foot of the workspace, a round Lemon sticker, a bold lead, Undo, and a Lemon line running down the time (paused on hover and focus, still under reduced motion)."
                 >
                     <ToastDemo />
                 </Specimen>
 
                 <Specimen
                     title="Error Toast"
-                    description="The mirror image, for a save that failed and was put back: a red edge, the red diamond and lead, Try again, and no timer. It waits for the reader."
+                    description="The mirror image, for a save that failed and was put back: the same message with a red error sticker, Try Again, and no timer. It waits for the reader."
                 >
                     <ErrorToastDemo />
                 </Specimen>

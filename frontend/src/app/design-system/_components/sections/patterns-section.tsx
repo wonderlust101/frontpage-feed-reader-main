@@ -3,16 +3,15 @@ import { buttonClassName } from '@/components/ui/button';
 import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline } from '@/features/items/components/article-view';
 import { BRAND_FIELD } from '@/features/categories/fields';
 import { HOME_NAME } from '@/lib/home-name';
-import { readerFeedHref } from '@/lib/routes';
 import { SAMPLE_ITEMS, getCategory } from '../../_data/sample-data';
 import { MediaCardDemo, PostmarkDemo } from '../demos/reader-pieces-demo';
 import { AppShellDemo } from '../demos/app-shell-demo';
 import { DocSection, Specimen } from './doc-section';
-import { SampleFolders } from '../sample-item-row';
+import { SAMPLE_HREF, SampleFolders } from '../sample-item-row';
 
 const FRONTEND_CATEGORY = getCategory('programming');
 const SAMPLE_FEED = { id: 'sample-feed', title: 'CSS-Tricks', iconUrl: null };
-const SAMPLE_URL = 'https://css-tricks.com/container-queries-in-practice';
+const SAMPLE_URL = 'https://example.com/container-queries-in-practice';
 const SAMPLE_FACTS = { publishedAt: '2026-12-04T09:15:00Z', sortAt: '2026-12-04T09:15:00Z', updatedAt: '2026-12-04T11:02:00Z', readingMinutes: 6 };
 
 const CODE_SAMPLE = `.card-grid {
@@ -30,7 +29,7 @@ export function PatternsSection() {
         <DocSection
             id="patterns"
             title="Patterns"
-            intro="The feed is a run of days under sticky date headings, newest first, with the time leading each row and the feed’s sticker, name and arrow in its byline. Change the density in the reader settings at the top of this page and watch the rows breathe."
+            intro="The feed is a run of days under sticky date headings, newest first, with the time leading each row and the feed’s sticker and name in its byline. Density, in Settings › Reading, gives the rows more room or less."
         >
             <Specimen
                 title="App Shell"
@@ -54,7 +53,7 @@ export function PatternsSection() {
                     title="Feed List"
                     stage="frame"
                     className="xl:col-span-2"
-                    description={`Day folders in the page colour (Lemon on ${HOME_NAME}): Today’s tab solid, older days tinted. The title opens the original in a new tab, and the whole row is its target; hover or keyboard focus underlines it in ink and shows the Postmark. A row with no link to the original shows its whole excerpt instead. Sample data: titles are illustrative.`}
+                    description={`Day folders in the page colour (Lemon on ${HOME_NAME}): Today’s tab solid, older days tinted. The title opens the article here in Frontpage, and the whole row is its target; hover or keyboard focus underlines it in ink. An article with nothing to read here opens its own site, in a new tab. Sample data: titles are illustrative.`}
                 >
                     <SampleFolders items={SAMPLE_ITEMS} color={BRAND_FIELD.color} />
                 </Specimen>
@@ -63,12 +62,12 @@ export function PatternsSection() {
                     title="Article View"
                     stage="frame"
                     className="xl:col-span-2"
-                    description="The reading column follows the reader settings (face, size, line height, measure). The byline links the feed to its page and ends with the Postmark; from a 55em container the facts sit in a 280px margin, and below it they fold into one line under the byline. A feed that sends only the opening ends with a note and the way to the rest."
+                    description="The reading column follows the reader settings (face, size, line height, measure). The byline links the feed to its page; from a 55em container the facts sit in a 280px margin, and below it they fold into one line under the byline. A feed that sends only the opening ends with a note and the way to the rest."
                 >
                     <ArticleView
                         titleAs="h4"
                         title="Container queries in practice: three real layouts"
-                        byline={<ArticleViewByline feed={SAMPLE_FEED} feedHref={readerFeedHref(SAMPLE_FEED.id)} color={FRONTEND_CATEGORY.field.color} author="Jane Doe" facts={<ArticleFacts form="line" {...SAMPLE_FACTS} />} />}
+                        byline={<ArticleViewByline feed={SAMPLE_FEED} feedHref={SAMPLE_HREF} color={FRONTEND_CATEGORY.field.color} author="Jane Doe" facts={<ArticleFacts form="line" {...SAMPLE_FACTS} />} />}
                         facts={<ArticleFacts {...SAMPLE_FACTS} />}
                         end={<ArticleEnd feedTitle={SAMPLE_FEED.title} url={SAMPLE_URL} hasFullContent={false} />}
                     >

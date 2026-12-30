@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Toast } from '@/components/feedback/toast';
+import { UNDO_WINDOW_MS } from '@/components/feedback/toast-queue';
 import { HOME_NAME } from '@/lib/home-name';
 
 interface DemoToast { icon: IconName; lead: string; name: string }
@@ -17,7 +18,7 @@ const MARKED_READ: DemoToast = { icon: 'mark-all-read', lead: 'Marked as read', 
 const UNDONE: DemoToast = { icon: 'undo', lead: 'Undone', name: '12 items are unread again' };
 
 export function ToastDemo() {
-    const [toast, setToast] = useState<DemoToast | null>(MARKED_READ);
+    const [toast, setToast] = useState<DemoToast | null>(null);
 
     return (
         <div className="flex flex-col items-start gap-6">
@@ -34,6 +35,7 @@ export function ToastDemo() {
                         lead={toast.lead}
                         onUndo={toast === MARKED_READ ? () => setToast(UNDONE) : undefined}
                         name={toast.name}
+                        windowMs={UNDO_WINDOW_MS}
                         onDismiss={() => setToast(null)}
                     />
                 )}

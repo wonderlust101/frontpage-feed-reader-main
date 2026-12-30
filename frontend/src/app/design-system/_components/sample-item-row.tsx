@@ -1,13 +1,15 @@
-// Sample articles drawn as the reader's list draws them: date-headed days of rows, each byline the feed's sticker, name and arrow.
+// Sample articles drawn as the reader's list draws them: date-headed days of rows, each byline the feed's sticker and name.
 
 import type { ItemSummary } from '@frontpage/shared';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { ArticleRow, type ArticleTarget } from '@/features/items/components/article-row';
 import { DateHeading } from '@/features/items/components/date-heading';
 import type { DayGroup } from '@/features/items/day-groups';
-import { readerArticleHref } from '@/lib/routes';
 import { isWebUrl, siteHost } from '@/lib/web-url';
 import type { SampleItem } from '../_data/sample-data';
+
+// A sample has no article or feed page of its own, so its link stays on this one.
+export const SAMPLE_HREF = '#patterns' as const;
 
 const FOLDERS: Omit<DayGroup, 'items'>[] = [
     { key: 'today', kind: 'today', label: 'Today', range: 'Friday, Dec 4' },
@@ -43,8 +45,7 @@ export function SampleFolders({ items, color }: { items: SampleItem[]; color: st
     );
 }
 
-// The reader's "● Name →" feed link (ArticleByline), drawn still: the demo has no feed pages to open. The arrow rides on the
-// name's last letter (the demo names are plain ASCII).
+// The reader's feed link (ArticleByline), drawn still: the demo has no feed pages to open.
 export function SampleByline({ source }: { source: string }) {
     return (
         <span className="flex min-w-0 max-w-full items-start gap-2">
@@ -60,7 +61,7 @@ export function SampleByline({ source }: { source: string }) {
 function sampleTarget(item: SampleItem): ArticleTarget {
     const site = item.isLinkOnly && isWebUrl(item.url) ? siteHost(item.url) : null;
 
-    return item.url && site ? { kind: 'site', href: item.url, site } : { kind: 'reader', href: readerArticleHref({ kind: 'all' }, item.id) };
+    return item.url && site ? { kind: 'site', href: item.url, site } : { kind: 'reader', href: SAMPLE_HREF };
 }
 
 function toSummary(item: SampleItem): ItemSummary {

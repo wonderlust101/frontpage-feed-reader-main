@@ -37,7 +37,7 @@ export const SAMPLE_CATEGORY = getCategory('technology');
 
 export const READER_CATEGORIES: { name: string; field: Field }[] = [
     ...CATEGORIES.map((category) => ({ name: category.name, field: category.field })),
-    { name: 'World news', field: NO_FIELD },
+    { name: 'Local News', field: NO_FIELD },
     { name: 'Film & TV', field: fieldOrNone('rose') },
     { name: 'Football', field: fieldOrNone('leaf') },
     { name: 'Cooking', field: NO_FIELD },

@@ -3,7 +3,7 @@
 
 import type { Route } from 'next';
 import type { SessionUser } from '@frontpage/shared';
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { PopoverMenu } from '@/components/ui/popover-menu';
 import { Icon } from '@/components/ui/icon';
 import { TextLink } from '@/components/ui/text-link';
@@ -17,9 +17,11 @@ interface AccountMenuProps {
     settingsHref: Route;
     // As its link leads to the front page, where the tour starts. None where there is no tour (/design-system).
     onTakeTour?: (event: MouseEvent) => void;
+    // In place of the button that signs the reader out (/design-system, whose menu is nobody's).
+    signOut?: ReactNode;
 }
 
-export function AccountMenu({ user, settingsHref, onTakeTour }: AccountMenuProps) {
+export function AccountMenu({ user, settingsHref, onTakeTour, signOut }: AccountMenuProps) {
     const avatar = (
         <span aria-hidden="true" className="grid aspect-square min-h-9 min-w-9 max-h-[calc(var(--shell-header-h)-0.5rem)] flex-none place-items-center rounded-full border-[1.5px] border-control-edge bg-ground-2 text-meta font-bold text-ink">
             {initialsOf(user.name, user.email)}
@@ -73,7 +75,7 @@ export function AccountMenu({ user, settingsHref, onTakeTour }: AccountMenuProps
                 </li>
             </ul>
             <div className="mt-3 border-t border-edge pt-1">
-                <SignOutButton />
+                {signOut ?? <SignOutButton />}
             </div>
         </PopoverMenu>
     );
