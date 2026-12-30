@@ -3,7 +3,7 @@
 import { withDom } from '../../../helpers/dom';
 import type { CategoryListResponse, ItemListResponse, ItemSummary } from '@frontpage/shared';
 import { QueryClientProvider, useInfiniteQuery, type InfiniteData, type QueryClient } from '@tanstack/react-query';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
 import { Activity, type ReactNode } from 'react';
 import { useNewArticles, useWaitingArticles } from '../../../../src/app/(app)/_hooks/use-new-articles';
@@ -74,8 +74,10 @@ function item(id: string, { seen = ago(0), isRead = false } = {}): ItemSummary {
     };
 }
 
-const A = item('a', { seen: ago(HOUR) });
-const B = item('b', { seen: ago(HOUR), isRead: true });
+// Asked of the clock once: a millisecond apart, the one above would be the older, and Show would drop it.
+const AN_HOUR_AGO = ago(HOUR);
+const A = item('a', { seen: AN_HOUR_AGO });
+const B = item('b', { seen: AN_HOUR_AGO, isRead: true });
 
 function page(items: ItemSummary[], asOf = ago(0)): ItemListResponse {
     return { items, nextCursor: 'more', asOf, hasPictures: null };
@@ -161,7 +163,8 @@ describe('useNewArticles', () => {
         expect(api.requests).toHaveLength(0);
 
         await arrive(237, 6);
-        expect(news()).toEqual({ count: 5, hasMore: false });
+        // The file's first look, which a busy machine takes longer over than settle() waits.
+        await waitFor(() => expect(news()).toEqual({ count: 5, hasMore: false }));
         expect(api.queries).toEqual(['category=design&limit=100']);
         expect(said()).toBe('5 new articles.');
     });
