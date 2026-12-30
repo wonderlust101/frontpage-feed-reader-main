@@ -1,6 +1,7 @@
 // What Frontpage keeps about people, who else sees it, and how to delete it. Every line describes what the code
 // does: change the code, and this page and its date change with it.
 
+import { OLD_EMAIL_DAYS } from '@frontpage/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -17,7 +18,7 @@ interface PartProps {
     children: ReactNode;
 }
 
-const UPDATED = { date: '2026-12-27', label: 'December 27, 2026' };
+const UPDATED = { date: '2026-12-30', label: 'December 30, 2026' };
 
 const HISTORY = 'https://github.com/wonderlust101/frontpage-feed-reader-main/commits/development/frontend/src/app/(marketing)/privacy/page.tsx';
 
@@ -107,6 +108,7 @@ export default function Privacy() {
                         <li>The feeds you follow, how you’ve sorted them, and which articles you’ve read.</li>
                         <li>Where you’re signed in: which browser and device, its IP address, and roughly when you last used it.</li>
                     </ul>
+                    <p>If you change your email, we keep the old one for {OLD_EMAIL_DAYS} days, so you can get your account back if it wasn’t you.</p>
                     {/* The 30 days are SESSION_DAYS in the backend's auth.service.ts. Nothing clears out an ended one. */}
                     <p>
                         You can see where you’re signed in under Settings, then Account, and sign out your other devices there. One you don’t use for

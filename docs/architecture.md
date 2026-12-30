@@ -65,6 +65,7 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 │       │   ├── pins/         #   /api/pins (routes → controller → service; the pin lock in pins.queries.ts); no table: a pin_position column on "categories" and "subscriptions"
 │       │   ├── preferences/  #   "user_preferences" table
 │       │   ├── devices/      #   /api/devices (routes → controller → validation → service; a browser's name in devices.name.ts); no table: reads and deletes "sessions"
+│       │   ├── email-undo/   #   /api/email-undo (routes → controller): the old address takes the account back; the work is in auth/auth.email-undo.ts
 │       │   └── bookmarks/    #   "bookmarks" table
 │       ├── db/               # createDatabase() (index.ts), the database clock (time.ts) + schema registry (schema.ts re-exports every module's tables)
 │       ├── lib/              # framework-free helpers used across modules: feed/ (fetch, decode, raw-xml scans, normalize, sanitize, text), images/, email, logger, slugs and short ids, validation (parseInput, requireId)

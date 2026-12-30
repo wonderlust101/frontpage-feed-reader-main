@@ -39,6 +39,8 @@ export type CategoryUndo = z.infer<typeof categoryUndo>;
 // were deleted, oldest first: two that ended up with the same position are put back in their original order that way.
 export type CategoriesUndo = z.infer<typeof categoriesUndoBody>;
 
+export type EmailUndoRequest = z.infer<typeof emailUndoBody>;
+
 export type SubscribeRequest = z.infer<typeof subscribeBody>;
 
 export type FollowCatalogueRequest = z.infer<typeof followCatalogueBody>;
@@ -240,6 +242,10 @@ export const markAllReadBody = requestBody({ feed: z.string().optional(), catego
     (body) => body.feed === undefined || body.category === undefined,
     'Mark a feed or a category as read, not both',
 );
+
+// The token from the link in the "your email was changed" email. `deletesNewAccount`: an unconfirmed account that was started
+// with the old email since may go.
+export const emailUndoBody = requestBody({ token: z.string().min(1).max(100), deletesNewAccount: z.boolean().default(false) });
 
 // It comes back from the client, so every field is checked again.
 export const readUndoBody = requestBody({

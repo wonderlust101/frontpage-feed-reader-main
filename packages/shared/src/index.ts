@@ -11,6 +11,7 @@ export type {
     CategoryIdsRequest,
     CategoryUndo,
     CreateCategoryRequest,
+    EmailUndoRequest,
     FollowCatalogueRequest,
     MarkAllReadRequest,
     MarkItemsReadRequest,

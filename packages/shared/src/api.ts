@@ -84,6 +84,9 @@ export type ApiErrorCode =
     | 'item_not_found'
     | 'image_not_found'
     | 'device_not_found'
+    | 'undo_link_invalid'
+    | 'old_email_taken'
+    | 'old_email_started'
     | 'rate_limited'
     | 'internal_error';
 
@@ -154,6 +157,12 @@ export interface Device {
 export interface DeviceListResponse {
     // This device first, then the most recently active.
     devices: Device[];
+}
+
+// The old address has its account back. `passwordToken` is what a reset link carries: the account has no password now.
+export interface EmailUndoResponse {
+    email: string;
+    passwordToken: string;
 }
 
 export type FeedHealth = 'active' | 'stale' | 'error' | 'dead';

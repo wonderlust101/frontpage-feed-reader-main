@@ -1,6 +1,6 @@
-import { CODE_LENGTH, CODE_LIFETIME_MINUTES, RESET_TOKEN_MINUTES } from '@frontpage/shared';
+import { CODE_LENGTH, CODE_LIFETIME_MINUTES, EMAIL_UNDO_DAYS, RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import type { Email } from '../../lib/email';
-import { displayName, renderEmail } from '../../lib/email-template';
+import { displayName, renderEmail, type EmailBlock } from '../../lib/email-template';
 
 interface EmailUser { email: string; name: string; emailVerified: boolean }
 
@@ -104,16 +104,36 @@ export function emailChangeCodeEmail(to: string, code: string, siteUrl: string):
 }
 
 /**
- * The heads-up to the old address once the email is changed. It never names the new address, and has no button: the
- * reader it wasn't acts from a device that is still signed in.
+ * The heads-up to the old address once the email is changed. It never names the new address. The reader it wasn't gets the
+ * link that takes the account back, or, without one, the steps for a device that is still signed in.
  *
  * @param user - The reader as they were before the change: the email goes to the old address.
  * @param siteUrl - The website the email's images and footer link come from.
  * @param changedAt - When it changed, shown in UTC.
+ * @param undoUrl - The link; null when this address may not take the account back (auth.email-undo.ts).
  * @returns The email to send.
  */
-export function emailChangedEmail(user: EmailUser, siteUrl: string, changedAt: Date): Email {
+export function emailChangedEmail(user: EmailUser, siteUrl: string, changedAt: Date, undoUrl: string | null): Email {
     const name = displayName(user);
+    const wayBack: EmailBlock[] = undoUrl
+        ? [
+                { kind: 'text', text: 'Then someone else has your password. Take your account back: this email address returns, everyone is signed out, and you choose a new password.' },
+                { kind: 'button', label: 'Take your account back', url: undoUrl, look: 'secondary' },
+                { kind: 'text', text: `The link works once, for ${EMAIL_UNDO_DAYS} days after we sent it.` },
+                { kind: 'backup', url: undoUrl },
+            ]
+        : [
+                { kind: 'text', text: "Then someone else has your password. On a device where you're still signed in, do this right away:" },
+                {
+                    kind: 'steps',
+                    // The email before the password: until it is back, the account's codes and reset links go to the thief's inbox.
+                    items: [
+                        'Open Settings, then Account.',
+                        'Change your email back to this one.',
+                        'Change your password, and leave "Sign out other devices" ticked to lock them out.',
+                    ],
+                },
+            ];
 
     return renderEmail(
         {
@@ -129,16 +149,7 @@ export function emailChangedEmail(user: EmailUser, siteUrl: string, changedAt: D
                     text: `${name ? `Hi ${name}. ` : ''}Your Frontpage account got a new email address just before we sent this, at ${utcStamp(changedAt)}. If that was you, you're all set. Use the new address next time you sign in.`,
                 },
                 { kind: 'question', text: "Wasn't you?" },
-                { kind: 'text', text: "Then someone else has your password. On a device where you're still signed in, do this right away:" },
-                {
-                    kind: 'steps',
-                    // The email before the password: until it is back, the account's codes and reset links go to the thief's inbox.
-                    items: [
-                        'Open Settings, then Account.',
-                        'Change your email back to this one.',
-                        'Change your password, and leave "Sign out other devices" ticked to lock them out.',
-                    ],
-                },
+                ...wayBack,
             ],
             addressNote: 'the old address on your Frontpage account',
         },

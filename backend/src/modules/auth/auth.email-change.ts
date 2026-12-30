@@ -2,7 +2,7 @@ import { MAX_PASSWORD_LENGTH } from '@frontpage/shared';
 import type { GenericEndpointContext } from 'better-auth';
 import { APIError, getSessionFromCtx } from 'better-auth/api';
 import { eq, like } from 'drizzle-orm';
-import type { Database } from '../../db';
+import type { Database, Transaction } from '../../db';
 import { verifications } from './auth.schema';
 
 /** The answer for an address that has an account, whether it had one before the code was sent or got one since. */
@@ -54,7 +54,7 @@ export async function checkEmailChange(ctx: GenericEndpointContext): Promise<voi
  * @param database - Database to write.
  * @param readerId - The reader's id, which is what a reset link's row holds.
  */
-export async function cancelResetLinks(database: Database, readerId: string): Promise<void> {
+export async function cancelResetLinks(database: Database | Transaction, readerId: string): Promise<void> {
     await database.delete(verifications).where(eq(verifications.value, readerId));
 }
 
