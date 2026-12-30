@@ -1,7 +1,7 @@
 'use client';
 
-// A signed-in reader's categories, read from the query cache (which refreshes them; lib/query-client.ts). Create and
-// rename wait for the server; recolor, reorder and delete show at once and roll back if it refuses. Delete offers Undo.
+// A signed-in reader's categories, read from the query cache (which refreshes them; lib/query/client.ts). Create waits
+// for the server; rename, recolor, reorder and delete show at once and roll back if it refuses. Delete offers Undo.
 
 import type { Route } from 'next';
 import {

@@ -1,14 +1,13 @@
 // The reader's time zone, locale and first day of the week, kept on the device in a cookie the server reads, so a list comes
 // drawn in the reader's own days and times. Until a visit has written it, only the browser can draw them.
 
+import { siteCookie } from '@/lib/browser-cookie';
 import type { DayOptions } from './day-groups';
 
 export const DAY_OPTIONS_COOKIE = 'frontpage-days';
 
-const A_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
-
 export function dayOptionsCookie({ timeZone, locale, weekStart }: DayOptions): string {
-    return `${DAY_OPTIONS_COOKIE}=${timeZone}|${locale}|${weekStart}; path=/; max-age=${A_YEAR_IN_SECONDS}; samesite=lax`;
+    return siteCookie(DAY_OPTIONS_COOKIE, `${timeZone}|${locale}|${weekStart}`);
 }
 
 // null for a missing or edited cookie, and for a zone or a locale this server doesn't know.

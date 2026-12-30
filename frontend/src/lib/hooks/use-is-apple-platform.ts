@@ -1,14 +1,10 @@
 // Whether shortcuts should say ⌘ instead of Ctrl. False on the server and while hydrating, so both renders agree.
 
 import { useSyncExternalStore } from 'react';
+import { subscribeToNothing } from './use-is-hydrated';
 
 export function useIsApplePlatform(): boolean {
     return useSyncExternalStore(subscribeToNothing, isApplePlatform, () => false);
-}
-
-// The platform never changes while the page is open.
-function subscribeToNothing() {
-    return () => {};
 }
 
 // navigator.platform is deprecated, so: Client Hints where the browser sends a platform, else the user agent.

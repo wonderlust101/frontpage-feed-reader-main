@@ -13,6 +13,7 @@ import { FormAlert } from '@/components/ui/form-alert';
 import { FormSkeleton } from '@/components/ui/form-skeleton';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { loadPage } from '@/lib/full-page-load';
+import { subscribeToNothing, useIsHydrated } from '@/lib/hooks/use-is-hydrated';
 import { ACCOUNT_PAGE, CHANGE_EMAIL_HREF, READER_HOME, WELCOME_PAGE } from '@/lib/routes';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { forgetPendingEmail, readLinkedEmail, readPendingEmail, rememberPendingEmail } from '../email-storage';
@@ -51,11 +52,8 @@ const NO_LINKS: FrameLinks = { switchLink: null, guestLink: false };
 // A skeleton shows until storage and the session are read, so neither step flashes before the other.
 export function VerifyEmailForm() {
     const { data: session, isPending } = authClient.useSession();
-    const mounted = useSyncExternalStore(
-        subscribeToNothing,
-        () => true,
-        () => false,
-    );
+    const mounted = useIsHydrated();
+    // sessionStorage has no change events in a tab.
     const storedEmail = useSyncExternalStore(subscribeToNothing, readPendingEmail, () => null);
     const linkedEmail = useSyncExternalStore(subscribeToNothing, readLinkedEmail, () => null);
     const { href, links } = useSyncExternalStore(subscribeToNothing, readWayOn, () => TO_FRONT_PAGE);
@@ -154,11 +152,6 @@ function wayOn(href: Route, label: string): WayOn {
     }
 
     return { href, links: { switchLink: { prompt: 'Not now?', label, href, onClick: leave }, guestLink: false } };
-}
-
-// sessionStorage has no change events in a tab; this still reads it safely, and tells whether it runs in the browser yet.
-function subscribeToNothing(): () => void {
-    return () => {};
 }
 
 function EmailStep({ defaultEmail, focusEmail, onSent, onChangeAccountEmail }: EmailStepProps) {

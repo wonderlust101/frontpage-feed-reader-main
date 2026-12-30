@@ -16,8 +16,8 @@ export function revealRow(expand: () => void): void {
     const opener = document.querySelector<HTMLElement>('[data-drawer-open]');
     const drawer = document.querySelector<HTMLDialogElement>('dialog[data-drawer]');
 
-    // shortcut: opens the drawer by clicking its button, since AppShell's props stay as they are for now; give the drawer
-    // an open() to call when the shell's props are reworked (frontend cleanup step 2e).
+    // shortcut: opens the drawer by clicking its button, since AppShell gives no way to; pass it an open() when its props
+    // next change.
     if (opener?.checkVisibility() && !drawer?.open)
         opener.click();
 }

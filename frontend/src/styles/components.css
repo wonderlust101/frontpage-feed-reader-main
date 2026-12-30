@@ -648,8 +648,8 @@
     /* in from it. "Below" opens under a header button (the account, Aa), and above the account row in the drawer, */
     /* "row" to the right of a panel row (under it where there is no room), "row-menu" a category's */
     /* compact menu beside its "⋯", and "field" under a form control; */
-    /* without anchor positioning each falls back to a fixed spot near its button. Flat, like every layer: an edge, */
-    /* no shadow. */
+    /* without anchor positioning each falls back to a fixed spot near its button. An edge, and the 2px slab of */
+    /* everything raised. */
     .menu-panel {
         inset: auto;
         margin: 0;

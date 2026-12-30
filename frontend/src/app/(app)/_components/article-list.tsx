@@ -5,7 +5,7 @@
 
 import { UNCATEGORIZED, type ItemListResponse, type PageLayout } from '@frontpage/shared';
 import { hashKey, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
+import { use, useEffect, useEffectEvent, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { useTryAgain } from '@/components/feedback/hooks/use-try-again';
 import { ListEmpty } from '@/features/items/components/list-empty';
@@ -16,6 +16,7 @@ import { totalFor, unreadFor } from '@/features/items/item-counts';
 import type { ItemScope } from '@/features/items/items-query';
 import type { RequestFailure } from '@/lib/api/browser';
 import { useFreshOnReturn } from '../_hooks/use-fresh-on-return';
+import { useListFocus } from '../_hooks/use-list-focus';
 import { useMissingLists } from '../_hooks/use-missing-lists';
 import { emptyKind, guestEmptyKind } from '../_lib/empty-kind';
 import { needsAttention } from '../_lib/feed-status';
@@ -23,7 +24,7 @@ import { focusHeadingIfLost } from '../_lib/focus-page-heading';
 import type { ItemViewProps } from '../_lib/item-view';
 import { listEndState } from '../_lib/list-end-state';
 import { nextUnread } from '../_lib/next-unread';
-import { useReaderNav, useReaderNavStore } from '../_lib/reader-nav-store';
+import { useReaderNav } from '../_lib/reader-nav-store';
 import { useListClock } from '../_lib/server-clock';
 import { AddFeedButton } from './add-feed';
 import { ArticleListRow } from './article-list-row';
@@ -83,7 +84,6 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     const { data: subscriptions } = useQuery(source.subscriptions);
     const clock = useListClock(query.dataUpdatedAt);
     const { announce } = useFeedbackActions();
-    const readerNav = useReaderNavStore();
     // What Show put in this list since it was read.
     const newIds = useReaderNav((state) => state.listNews[hashKey(source.items(scope, null, unreadOnly).queryKey)]?.newIds) ?? NO_IDS;
     const listRef = useRef<HTMLDivElement>(null);
@@ -94,9 +94,6 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     // The sidebar's lists were gone too when Try Again was pressed: its card stays until every answer is in.
     const [isRetryingEverything, setRetryingEverything] = useState(false);
     const isEverythingMissing = (missing.categories && missing.feeds) || (retry.state.isBusy && isRetryingEverything);
-    // Where the page being loaded starts, what had focus when it was asked for and whether to move it (never for an
-    // auto-load), until its rows are on screen. Hiding or leaving the list drops it, so focus never moves on return.
-    const loading = useRef<{ from: number; focus: Element | null; moveFocus: boolean } | null>(null);
     // A snapshot, not derived data: H22 reads the flag once per page load, so a refetch never restyles the cards. Kept
     // with its page, so another feed's page reads its own.
     const [pictures, setPictures] = useState<{ pageKey: string; hasPictures: boolean } | null>(null);
@@ -110,94 +107,19 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
 
     useFreshOnReturn(scope, unreadOnly);
 
-    // A layout changed from this tab keeps the row that was at the top where it was (a change from another tab has no
-    // anchor), before the new layout is painted. The row that had focus was drawn anew, so its title takes focus back,
-    // only while focus is nowhere: Undo may have sent it to its own control.
-    useLayoutEffect(() => {
-        const anchor = readerNav.getState().takeLayoutAnchor();
-        const title = (shortId: string) => listRef.current?.querySelector<HTMLElement>(`article h3 a[href$="/${CSS.escape(shortId)}"]`);
-        const article = anchor && title(anchor.shortId)?.closest('article');
-        const focused = anchor?.focusedId && title(anchor.focusedId);
-
-        // A page still at its top stays there: the new layout starts from its header, not mid-list.
-        if (anchor && article && !anchor.atTop)
-            window.scrollBy(0, article.getBoundingClientRect().top - anchor.top);
-
-        if (focused && (document.activeElement === null || document.activeElement === document.body))
-            focused.focus({ preventScroll: true });
-    }, [layout, readerNav]);
-
-    useEffect(() => () => {
-        loading.current = null;
-    }, []);
-
-    // After the commit that draws a loaded page: say how many came, then focus the first one on the next frame, so the
-    // move doesn't cut the announcement off. Only when focus is still where Load more left it: never mid-typing elsewhere.
-    useEffect(() => {
-        const mark = loading.current;
-        const rows = listRef.current?.querySelectorAll('article');
-        const article = mark === null ? undefined : rows?.[mark.from];
-
-        if (mark === null || !rows || !article)
-            return;
-
-        const added = rows.length - mark.from;
-
-        loading.current = null;
-        announce(`${added} more ${added === 1 ? 'article' : 'articles'}`);
-
-        requestAnimationFrame(() => {
-            const active = document.activeElement;
-
-            // An auto-load never moves focus, unless it has landed on Load more meanwhile: its next Enter would skip these rows.
-            if (mark.moveFocus ? active === mark.focus || active === null || active === document.body : active?.hasAttribute('data-load-more'))
-                (article.querySelector<HTMLElement>('h3 a') ?? article).focus();
-        });
-    });
-
-    // Back from the reader asks for the row it opened: once that row is drawn, its title takes focus where the list's scroll
-    // came back to, so the next Tab carries on from it. Only while focus is nowhere: it never takes focus from elsewhere.
-    useEffect(() => {
-        const nav = readerNav.getState();
-        const link = nav.returnTo === null ? null : listRef.current?.querySelector<HTMLElement>(`article h3 a[href$="/${CSS.escape(nav.returnTo)}"]`);
-
-        if (!link)
-            return;
-
-        nav.setReturnTo(null);
-
-        if (document.activeElement === null || document.activeElement === document.body) {
-            link.focus({ preventScroll: true });
-
-            // A rotation or resize can change Cards' columns and move the card off screen or under the sticky headings (its
-            // scroll margin); one fully clear of both stays where it is. A frame later: the browser restores the list's old
-            // scroll after this effect.
-            const card = link.closest('article');
-
-            requestAnimationFrame(() => {
-                if (!card?.isConnected)
-                    return;
-
-                const { top, bottom } = card.getBoundingClientRect();
-                const clearOf = parseFloat(getComputedStyle(card).scrollMarginTop) || 0;
-
-                if (top < clearOf || bottom > window.innerHeight)
-                    card.scrollIntoView({ block: 'nearest' });
-            });
-        }
-    });
+    const { expectRows, expectNone } = useListFocus(listRef, layout);
 
     async function loadMore({ moveFocus }: { moveFocus: boolean }) {
         const before = query.data?.length ?? 0;
 
-        loading.current = { from: before, focus: document.activeElement, moveFocus };
+        expectRows(before, moveFocus);
 
         // An auto-load joins a read already in flight rather than cancel it, so two quick sightings make one request.
         const result = await query.fetchNextPage(moveFocus ? undefined : { cancelRefetch: false });
 
         // Nothing new to draw (a failure, or only repeats): no rows will consume the mark.
         if (result.isFetchNextPageError || (result.data?.length ?? 0) <= before)
-            loading.current = null;
+            expectNone();
 
         if (result.isFetchNextPageError)
             announce('Couldn’t load more.');
