@@ -19,6 +19,7 @@ import { unreadByFeed } from '@/features/categories/unread-by-feed';
 import type { ScopeIds } from '@/features/items/items-query';
 import { preferencesQuery } from '@/features/preferences/preferences-query';
 import { useRowMotion } from '@/lib/hooks/use-row-motion';
+import { useSayCount } from '@/lib/hooks/use-say-count';
 import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import {
     categoryRows,
@@ -41,7 +42,6 @@ import { plural } from '../../_lib/plural';
 import { SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
 import { useManagerRename } from '../_hooks/use-manager-rename';
 import { useManagerRowActions } from '../_hooks/use-manager-row-actions';
-import { useSayCount } from '../_hooks/use-say-count';
 import { useSelectMode } from '../_hooks/use-select-mode';
 import { useTourJob } from '../_hooks/use-tour-job';
 import { AllItemsView } from './all-items-view';

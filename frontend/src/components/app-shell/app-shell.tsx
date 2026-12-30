@@ -21,6 +21,8 @@ interface AppShellProps {
     tabRoom?: ShellView[];
     // Draws the sidebar in its place, or nothing on a page with a list of its own there (Discover). The drawer keeps it.
     placeSidebar?: (sidebar: ReactNode) => ReactNode;
+    // Where Skip to Content leads, on a page whose own list comes before its content.
+    contentId?: string;
     previews?: ShellPreview[];
     categories?: ShellCategory[];
     // Pinned categories and feeds, above the categories in the sidebar and the drawer (see CategoryList).
@@ -57,6 +59,7 @@ export function ShellFrame({
     sections,
     tabRoom,
     placeSidebar = (sidebar) => sidebar,
+    contentId = 'main',
     previews = [],
     categories = [],
     pinned = [],
@@ -77,7 +80,7 @@ export function ShellFrame({
 }: AppShellProps) {
     const shell = (
         <div className="flex flex-1 flex-col bg-workspace">
-            <SkipLink href="#main" className="focus:top-3 focus:left-3">
+            <SkipLink href={`#${contentId}`} className="focus:top-3 focus:left-3">
                 Skip to Content
             </SkipLink>
             <SkipLink href="#shell-search" className="focus:top-3 focus:left-3">

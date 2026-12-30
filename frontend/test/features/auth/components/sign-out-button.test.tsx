@@ -45,4 +45,30 @@ describe('SignOutButton', () => {
         expect(navigations).toEqual([]);
         expect(heldEmails()).toEqual(['new@example.com', 'ada@example.com']);
     });
+
+    test('at work it keeps the focus, and a second press does nothing', async () => {
+        let calls = 0;
+        let settle = () => {};
+
+        authServer.answer = () => {
+            calls += 1;
+
+            return new Promise((resolve) => (settle = () => resolve({ data: null, error: { status: 500 } })));
+        };
+
+        const { getByRole, findByRole } = render(<SignOutButton />);
+        const button = getByRole('button', { name: 'Sign Out' }) as HTMLButtonElement;
+
+        button.focus();
+        fireEvent.click(button);
+        await waitFor(() => expect(calls).toBe(1));
+        expect(button.disabled).toBe(false);
+        expect(button.getAttribute('aria-busy')).toBe('true');
+        fireEvent.click(button);
+        settle();
+
+        expect(await findByRole('alert')).toBeTruthy();
+        expect(calls).toBe(1);
+        expect(document.activeElement === button).toBe(true);
+    });
 });

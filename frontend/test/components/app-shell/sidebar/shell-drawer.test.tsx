@@ -23,18 +23,21 @@ const List = ({ keys }: { keys: string[] }) => (
     </div>
 );
 
-function draw(inSidebar: string[]) {
+// `inSidebar`: null on Discover, which has none.
+function draw(inSidebar: string[] | null) {
     render(
         <>
             <header>
-                <button type="button" aria-controls="shell-sidebar">Close Sidebar</button>
                 <ShellDrawer>
                     <List keys={['design', 'film']} />
                 </ShellDrawer>
             </header>
-            <aside id="shell-sidebar">
-                <List keys={inSidebar} />
-            </aside>
+            {inSidebar && (
+                <aside id="shell-sidebar">
+                    <button type="button" aria-controls="shell-sidebar">Sidebar</button>
+                    <List keys={inSidebar} />
+                </aside>
+            )}
             <main id="main" tabIndex={-1}>The page</main>
         </>,
     );
@@ -73,5 +76,13 @@ describe('a tablet turned to the wide layout', () => {
         await turn();
 
         await waitFor(() => expect(focused()?.getAttribute('aria-controls')).toBe('shell-sidebar'));
+    });
+
+    test('on a page without a sidebar it goes to the page', async () => {
+        draw(null);
+        screen.getByRole('button', { name: 'Open Menu' }).focus();
+        await turn();
+
+        await waitFor(() => expect(focused()?.id).toBe('main'));
     });
 });

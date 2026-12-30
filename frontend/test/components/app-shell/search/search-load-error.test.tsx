@@ -2,7 +2,7 @@
 // read out.
 
 import { withDom } from '../../../helpers/dom';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, mock, test } from 'bun:test';
 import { MIN_BUSY_MS } from '../../../../src/lib/min-busy';
 import { SearchLoadError } from '../../../../src/components/app-shell/search/search-load-error';
@@ -27,11 +27,20 @@ describe('SearchLoadError', () => {
         render(<SearchLoadError missing={{ categories: false, feeds: true }} onTryAgain={onTryAgain} />);
 
         await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try Again' })));
-        expect(screen.getByRole('status').textContent).toBe('Your feeds still didn’t show up.');
+        await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Your feeds still didn’t show up.'));
         await act(() => new Promise((resolve) => setTimeout(resolve, MIN_BUSY_MS + 20)));
 
         await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try Again' })));
-        expect(screen.getByRole('status').textContent).toBe('Your feeds still didn’t show up. Tried 2 times.');
+        await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Your feeds still didn’t show up. Tried 2 times.'));
         expect(onTryAgain).toHaveBeenCalledTimes(2);
+    });
+
+    test('a try that works never says it failed: the bar has gone by then', async () => {
+        const { unmount } = render(<SearchLoadError missing={{ categories: false, feeds: true }} onTryAgain={() => Promise.resolve()} />);
+        const status = screen.getByRole('status');
+
+        await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try Again' })));
+        expect(status.textContent).toBe('Your feeds didn’t show up.');
+        unmount();
     });
 });

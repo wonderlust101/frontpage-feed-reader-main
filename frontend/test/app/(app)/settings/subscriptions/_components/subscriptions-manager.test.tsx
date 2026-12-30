@@ -227,6 +227,20 @@ describe('?feed=', () => {
     });
 });
 
+describe('New Category, given up', () => {
+    test.each([
+        ['Escape', () => fireEvent.keyDown(screen.getByRole('textbox', { name: /name/i }), { key: 'Escape' })],
+        ['Cancel', () => fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))],
+    ])('with %s, the focus is back on its button', async (_, giveUp) => {
+        open('', LISTS);
+        fireEvent.click(await screen.findByRole('button', { name: 'New Category' }));
+        await screen.findByRole('textbox', { name: /name/i });
+        giveUp();
+
+        await waitFor(() => expect(document.activeElement === screen.getByRole('button', { name: 'New Category' })).toBe(true));
+    });
+});
+
 describe('?into=', () => {
     const LISTS = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES };
 
@@ -478,7 +492,7 @@ describe('Escape on the select-all box', () => {
         open('', LISTS);
         act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
 
-        const box = within(listHead()).getByRole('checkbox', { name: 'Select every feed shown' });
+        const box = within(listHead()).getByRole('checkbox', { name: /Select every feed shown$/ });
 
         box.focus();
         act(() => {
@@ -531,7 +545,7 @@ describe('the views, on the shared rows', () => {
     test('in select mode, the list head can pick every row shown', () => {
         open('', LISTS);
         act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
-        fireEvent.click(within(listHead()).getByRole('checkbox', { name: 'Select every feed shown' }));
+        fireEvent.click(within(listHead()).getByRole('checkbox', { name: /Select every feed shown$/ }));
 
         expect(screen.getAllByRole<HTMLInputElement>('checkbox', { name: /^Select (CSS|UX|Misc)/ }).every((box) => box.checked)).toBe(true);
     });

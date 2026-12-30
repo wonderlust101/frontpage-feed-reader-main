@@ -69,6 +69,18 @@ describe('ReaderShell on Discover', () => {
         expect(sidebar()).not.toBeNull();
     });
 
+    // Its list of categories is the page's own, so the content starts after it.
+    test('Skip to Content passes its list of categories; elsewhere it leads to the page', async () => {
+        const open = await openShell('/discover');
+        const skip = () => screen.getByRole('link', { name: 'Skip to Content' }).getAttribute('href');
+
+        expect(skip()).toBe('#discover-content');
+        open('/discover/nasa/x7Kp2mQa');
+        expect(skip()).toBe('#main');
+        open('/all');
+        expect(skip()).toBe('#main');
+    });
+
     test('Settings opened from it leads back to it', async () => {
         const open = await openShell('/discover');
 

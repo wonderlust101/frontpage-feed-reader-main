@@ -6,7 +6,7 @@ import { navigations, trackNavigations } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, jest, mock, spyOn, test } from 'bun:test';
 import type { ShellCategory, ShellView } from '../../../../src/components/app-shell/nav-entries';
 import { SearchPalette } from '../../../../src/components/app-shell/search/search-palette';
 import type { DiscoverSearch } from '../../../../src/components/app-shell/search/search-results';
@@ -58,6 +58,9 @@ function resultTitles(): string[] {
 function activePosition(): number {
     return results().findIndex((option) => option.id === input().getAttribute('aria-activedescendant'));
 }
+
+// What stands in the list's place when nothing matches; the other status says how many were found.
+const noResults = () => dialog().querySelector<HTMLElement>('[role="status"]:not(.sr-only)');
 
 function openWithShortcut() {
     act(() => {
@@ -190,7 +193,7 @@ describe('SearchPalette', () => {
         fireEvent.change(input(), { target: { value: 'zzz' } });
         fireEvent.keyDown(input(), { key: 'Enter' });
 
-        expect(screen.getByRole('status').textContent).toContain('Nothing Matches “zzz”');
+        expect(noResults()?.textContent).toContain('Nothing Matches “zzz”');
         expect(navigations).toEqual([]);
         expect(dialog().open).toBe(true);
     });
@@ -206,7 +209,7 @@ describe('SearchPalette', () => {
         expect(resultTitles()).toEqual(['Design']);
 
         fireEvent.change(input(), { target: { value: 'zzz' } });
-        expect(screen.getByRole('status').textContent).toBe('Nothing Matches “zzz” So FarIt could be one of your feeds, which didn’t load.');
+        expect(noResults()?.textContent).toBe('Nothing Matches “zzz” So FarIt could be one of your feeds, which didn’t load.');
     });
 
     test('once the rest loads, focus goes from its Try Again back to the field', () => {
@@ -247,7 +250,7 @@ describe('SearchPalette', () => {
         openWithShortcut();
 
         expect(input().getAttribute('placeholder')).toBe('Views, categories, feeds');
-        expect(screen.getByRole('status').textContent).toContain('Type a view, a category or a feed.');
+        expect(noResults()?.textContent).toContain('Type a view, a category or a feed.');
     });
 
     test('the active option is selected and carries a forced-colours outline', () => {
@@ -286,6 +289,78 @@ describe('SearchPalette', () => {
         fireEvent.keyDown(cancel, { key: 'Tab', isComposing: true });
 
         expect(document.activeElement).toBe(cancel);
+    });
+
+    // Enter accepts the word being composed in a Japanese, Chinese or Korean keyboard.
+    test('Enter while composing text opens nothing', () => {
+        renderPalette();
+        openWithShortcut();
+        fireEvent.change(input(), { target: { value: 'design' } });
+        fireEvent.keyDown(input(), { key: 'Enter', isComposing: true });
+
+        expect(navigations).toEqual([]);
+        expect(dialog().open).toBe(true);
+    });
+
+    describe('what a screen reader hears', () => {
+        const heard = () => dialog().querySelector('[role="status"].sr-only')?.textContent;
+        const type = (value: string) => fireEvent.change(input(), { target: { value } });
+
+        beforeEach(() => void jest.useFakeTimers());
+
+        afterEach(() => {
+            act(() => void jest.runOnlyPendingTimers());
+            jest.useRealTimers();
+        });
+
+        test('how much was found, once the reader stops typing', () => {
+            renderPalette();
+            openWithShortcut();
+            expect(heard()).toBe('');
+
+            type('se');
+            type('e');
+            act(() => void jest.advanceTimersByTime(500));
+            expect(heard()).toBe('');
+            act(() => void jest.advanceTimersByTime(200));
+            expect(heard()).toBe(`${results().length} results`);
+
+            // As many again: said again.
+            type('se');
+            type('e');
+            expect(heard()).toBe('');
+            act(() => void jest.advanceTimersByTime(700));
+            expect(heard()).toBe(`${results().length} results`);
+        });
+
+        test('one; none is said by the words in the list’s place', () => {
+            renderPalette();
+            openWithShortcut();
+            type('film');
+            act(() => void jest.advanceTimersByTime(700));
+            expect(heard()).toBe('1 result');
+
+            type('knitting');
+            act(() => void jest.advanceTimersByTime(700));
+            expect(heard()).toBe('');
+            expect(noResults()?.textContent).toContain('knitting');
+        });
+    });
+
+    test('Ctrl K leaves an open question alone; over the menu drawer it opens', () => {
+        renderPalette();
+
+        const other = document.createElement('dialog');
+
+        document.body.append(other);
+        other.showModal();
+        openWithShortcut();
+        expect(dialog().open).toBe(false);
+
+        other.toggleAttribute('data-drawer', true);
+        openWithShortcut();
+        expect(dialog().open).toBe(true);
+        other.remove();
     });
 
     test('Tab on the last control goes to the input, and Shift+Tab on the input to the last control', () => {
@@ -363,18 +438,18 @@ describe('SearchPalette with Discover', () => {
         renderWithDiscover(() => ({ isLoading: true, feeds: [] }));
         type('zzz');
         fireEvent.change(screen.getByRole('combobox', { name: 'Search in' }), { target: { value: readerCategoryHref('film') } });
-        expect(screen.getByRole('status').textContent).toContain('zzz');
+        expect(noResults()?.textContent).toContain('zzz');
     });
 
     test('nothing found leads to Discover, and waits for the feeds before saying so', () => {
         renderWithDiscover(() => ({ isLoading: true, feeds: [] }));
         type('zzz');
-        expect(screen.queryByRole('status')).toBeNull();
+        expect(noResults()).toBeNull();
         cleanup();
 
         renderWithDiscover(() => ({ isLoading: false, feeds: [] }));
         type('zzz');
-        expect(screen.getByRole('status').textContent).toContain('Try fewer letters, or see what’s on Discover.');
+        expect(noResults()?.textContent).toContain('Try fewer letters, or see what’s on Discover.');
         fireEvent.click(screen.getByRole('link', { name: 'Browse Discover' }));
         expect(dialog().open).toBe(false);
     });

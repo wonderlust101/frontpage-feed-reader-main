@@ -24,6 +24,10 @@ export const panelId = (mood: MoodId) => `welcome-feeds-${mood}`;
 
 export function MoodStrip({ moods, openMood, countOf, onOpen }: MoodStripProps) {
     function move(event: KeyboardEvent) {
+        // With Alt, Ctrl or ⌘ the arrows are the browser's (Alt+← is Back).
+        if (event.altKey || event.ctrlKey || event.metaKey)
+            return;
+
         const at = moods.findIndex((mood) => mood.id === openMood);
         const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: -1 }[event.key];
         const mood = to === undefined ? undefined : moods.at(to % moods.length);

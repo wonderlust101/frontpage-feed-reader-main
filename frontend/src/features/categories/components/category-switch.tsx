@@ -20,6 +20,10 @@ export function CategorySwitch({ options, value, onChange, label, className = ''
     const groupRef = useRef<HTMLDivElement>(null);
 
     function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+        // With Alt, Ctrl or ⌘ the arrows are the browser's (Alt+← is Back).
+        if (event.altKey || event.ctrlKey || event.metaKey)
+            return;
+
         const step = ARROW_STEPS[event.key];
 
         if (!step)

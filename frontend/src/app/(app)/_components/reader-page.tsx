@@ -201,15 +201,11 @@ export function ReaderPage(props: ReaderPageProps) {
     const { item, newer, older } = query.data;
 
     async function toggleRead() {
-        if (!item.isRead) {
-            void setRead([item], true);
-
-            return;
-        }
+        const isRead = !item.isRead;
 
         // No toast: the same menu item flips it back.
-        if (await setRead([item], false))
-            toasts.announce('Kept unread');
+        if (await setRead([item], isRead))
+            toasts.announce(isRead ? 'Marked as read' : 'Kept unread');
     }
 
     const isDiscover = isFollowed !== undefined;

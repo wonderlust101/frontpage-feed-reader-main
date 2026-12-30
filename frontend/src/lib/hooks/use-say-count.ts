@@ -1,7 +1,7 @@
 'use client';
 
-// A search or filter's result, said once it settles: what the list head shows ("2 of 5 feeds"), which a screen reader
-// would otherwise never hear. Opening the page, or a view, says nothing.
+// A search or filter's result, said once it settles ("2 of 5 feeds", "3 results"), which a screen reader would otherwise
+// never hear. Opening the page, or a view, says nothing.
 
 import { useEffect, useEffectEvent, useRef } from 'react';
 

@@ -62,7 +62,7 @@ export function QuietBarButton({ label, busyLabel, onPress }: QuietBarButtonProp
 }
 
 // How long after a try its failure is said: one that worked has taken the bar away by then.
-const SAY_AFTER_MS = 150;
+export const SAY_AFTER_MS = 150;
 
 // A QuietBarButton whose failed tries are read out: on screen only its label changes back.
 export function QuietRetryButton({ onPress, ...labels }: QuietBarButtonProps) {

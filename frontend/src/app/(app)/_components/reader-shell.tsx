@@ -355,6 +355,7 @@ function ReaderShellContent({ account, readerKey, readerName, verifyFor, childre
                                 homeHref={READER_HOME}
                                 sections={SECTIONS}
                                 placeSidebar={(sidebar) => !isDiscoverPath(pathname) && sidebar}
+                                contentId={pathname === DISCOVER_PAGE ? 'discover-content' : undefined}
                                 categories={shellCategories}
                                 pinned={shellPinned}
                                 account={account}

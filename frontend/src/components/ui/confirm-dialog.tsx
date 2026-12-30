@@ -23,6 +23,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel, onConfirm, 
     const dialogRef = useRef<HTMLDialogElement>(null);
     const cancelRef = useRef<HTMLButtonElement>(null);
     const titleId = useId();
+    const textId = useId();
 
     useEffect(() => {
         const dialog = dialogRef.current;
@@ -47,6 +48,8 @@ export function ConfirmDialog({ open, title, children, confirmLabel, onConfirm, 
         <dialog
             ref={dialogRef}
             aria-labelledby={titleId}
+            // Read out as it opens: Cancel has the focus, which is past the text.
+            aria-describedby={textId}
             onClose={(event) => {
                 // Closed by leaving the page.
                 if (open && !event.currentTarget.open)
@@ -61,7 +64,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel, onConfirm, 
             <h2 id={titleId} className="type-headline">
                 {title}
             </h2>
-            <div className="mt-3 text-ui text-ink-2">{children}</div>
+            <div id={textId} className="mt-3 text-ui text-ink-2">{children}</div>
             {/* Cancel takes focus, so Enter never confirms by accident; the confirm still comes first, on top on phones. */}
             <div className={`mt-8 ${ACTION_ROW}`}>
                 <Button variant={tone} className={ACTION_BUTTON} onClick={onConfirm}>

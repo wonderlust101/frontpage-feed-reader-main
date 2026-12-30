@@ -229,6 +229,17 @@ describe('ReaderPage', () => {
         expect(feedback?.getState().queue.shown).toBeNull();
     });
 
+    test('Mark as Read is said too', async () => {
+        await show(reader('a', settled({ ...A, item: { ...A.item, isRead: false } })));
+        await waitFor(() => expect(readActions.marks).toHaveLength(1));
+        expect(feedback?.getState().said.message).toBe('');
+
+        act(() => screen.getByRole('button', { name: 'More actions for Article A' }).click());
+        await act(async () => screen.getByRole('menuitem', { name: 'Mark as Read' }).click());
+
+        await waitFor(() => expect(feedback?.getState().said.message).toBe('Marked as read'));
+    });
+
     // One article bar at a time (FR-17): at the top the Back row holds Aa and ⋯, the bars only placeholders, and the
     // byline no longer carries ⋯.
     test('only one place renders Aa and More, the Back row at the top, and the byline has neither', async () => {

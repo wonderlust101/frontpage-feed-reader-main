@@ -83,9 +83,10 @@ export function CategoryForm(props: CategoryFormProps) {
         inputRef.current?.focus();
     }
 
-    // An Escape while the colour popover is open only closes the popover, wherever focus is.
+    // An Escape while the colour popover is open only closes the popover, wherever focus is. One while a word is
+    // being composed (Japanese, Chinese) only cancels the word.
     function cancelOnEscape(event: KeyboardEvent<HTMLFormElement>) {
-        if (event.key === 'Escape' && !event.currentTarget.querySelector(':popover-open')) {
+        if (event.key === 'Escape' && !event.nativeEvent.isComposing && !event.currentTarget.querySelector(':popover-open')) {
             event.preventDefault();
             onCancel();
         }
@@ -114,6 +115,8 @@ export function CategoryForm(props: CategoryFormProps) {
                     onChange={(event) => {
                         onNameChange(event.target.value);
                         setProblem(undefined);
+                        // Emptied, so the same reason is read out again.
+                        setAnnouncement('');
                     }}
                     maxLength={maxLength}
                     placeholder={placeholder}

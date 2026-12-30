@@ -1,8 +1,8 @@
 // The search's quiet bar when the reader's feeds or categories didn't load, over what it did find: without it, "Nothing
 // matches" would be untrue.
 
-import { useState } from 'react';
-import { QuietBar, QuietBarButton } from '@/components/feedback/quiet-bar';
+import { useEffect, useRef, useState } from 'react';
+import { QuietBar, QuietBarButton, SAY_AFTER_MS } from '@/components/feedback/quiet-bar';
 
 export interface MissingLists { categories: boolean; feeds: boolean }
 
@@ -19,7 +19,14 @@ export function SearchLoadError({ missing, onTryAgain }: SearchLoadErrorProps) {
     const lost = lostWords(missing, 'and');
     const found = missing.categories && missing.feeds ? 'pages' : missing.feeds ? 'categories and pages' : 'feeds and pages';
 
-    const tryAgain = () => onTryAgain().finally(() => setFailedTries((tries) => tries + 1));
+    const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+    useEffect(() => () => clearTimeout(timer.current), []);
+
+    // A moment later: a try that worked has taken the bar away by then.
+    const tryAgain = () => onTryAgain().finally(() => {
+        timer.current = setTimeout(() => setFailedTries((tries) => tries + 1), SAY_AFTER_MS);
+    });
 
     return (
         <QuietBar

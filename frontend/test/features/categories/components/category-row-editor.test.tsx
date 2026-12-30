@@ -116,6 +116,29 @@ describe('CategoryRowEditor', () => {
         expect(onCancel).toHaveBeenCalledTimes(1);
     });
 
+    test('Escape while composing text only cancels the word', () => {
+        const onCancel = jest.fn();
+
+        render(<Editor onCancel={onCancel} />);
+        fireEvent.keyDown(screen.getByRole('textbox', { name: 'New Category' }), { key: 'Escape', isComposing: true });
+
+        expect(onCancel).not.toHaveBeenCalled();
+    });
+
+    // The live region has to change to be read: typing empties it.
+    test('a name refused twice for the same reason is read out twice', async () => {
+        render(<Editor />);
+
+        const field = screen.getByRole('textbox', { name: 'New Category' });
+        const refuse = () => act(async () => fireEvent.submit(field.closest('form') as HTMLFormElement));
+
+        await refuse();
+        fireEvent.change(field, { target: { value: ' ' } });
+        expect(screen.getByRole('status').textContent).toBe('');
+        await refuse();
+        expect(screen.getByRole('status').textContent).toBe('Give it a name.');
+    });
+
     test('the colour button picks another colour', async () => {
         const onColor = jest.fn();
 

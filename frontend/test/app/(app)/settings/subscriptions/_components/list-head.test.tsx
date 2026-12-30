@@ -2,7 +2,7 @@
 // "14 unread" and "List layout", so the labels are hidden from them.
 
 import { withDom } from '../../../../../helpers/dom';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
 import { ListHead } from '../../../../../../src/app/(app)/settings/subscriptions/_components/list-head';
 
@@ -23,5 +23,12 @@ describe('ListHead', () => {
         const { container } = render(<ListHead count="0 feeds" isNarrowed={false} isSelecting={false} onSelecting={() => {}} selectAll={SELECT_ALL} hasRows={false} />);
 
         expect(container.querySelector('.lib-columns')).toBeNull();
+    });
+
+    // Voice control goes by the words on the screen.
+    test('the box that picks every row is named by the words beside it first', () => {
+        render(<ListHead count="3 feeds" isNarrowed={false} isSelecting onSelecting={() => {}} selectAll={SELECT_ALL} hasRows />);
+
+        expect(screen.getByRole('checkbox').getAttribute('aria-label')).toBe('3 feeds, Select every feed shown');
     });
 });

@@ -25,7 +25,8 @@ export function ListHead({ count, isNarrowed, isSelecting, onSelecting, selectAl
                 {isSelecting ? (
                     <label className="mr-auto flex min-h-11 cursor-pointer items-center gap-3 text-ui text-ink-2">
                         <SelectCheckbox
-                            label={selectAll.label}
+                            // The words beside it first: voice control goes by them.
+                            label={`${count}, ${selectAll.label}`}
                             data-select-all
                             checked={selectAll.checked}
                             mixed={selectAll.mixed}
