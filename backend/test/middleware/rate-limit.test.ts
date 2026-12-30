@@ -10,8 +10,7 @@ import type { AuthSession } from '../../src/modules/auth/auth.types';
 import { startTestServer } from '../helpers/test-server';
 
 const LIMIT = 2;
-const WINDOW_MS = 300;
-const LONG_WINDOW_MS = 60_000;
+const WINDOW_MS = 60_000;
 
 let server: Awaited<ReturnType<typeof startTestServer>>;
 // Given the response of a request to /held when it arrives: the route itself never answers.
@@ -28,13 +27,13 @@ beforeAll(async () => {
         res.sendStatus(204);
     });
 
-    const refundable = perUserRateLimit({ limit: LIMIT, windowMs: LONG_WINDOW_MS, message: 'Slow down', isFree: (res) => res.statusCode === 409 });
+    const refundable = perUserRateLimit({ limit: LIMIT, windowMs: WINDOW_MS, message: 'Slow down', isFree: (res) => res.statusCode === 409 });
 
     app.get('/answer/:status', refundable, (req, res) => {
         res.sendStatus(Number(req.params.status));
     });
     app.get('/held', refundable, (_req, res) => onArrival(res));
-    app.get('/per-ip', perIpRateLimit({ limit: LIMIT, windowMs: 60_000, message: 'Too many images' }), (_req, res) => {
+    app.get('/per-ip', perIpRateLimit({ limit: LIMIT, windowMs: WINDOW_MS, message: 'Too many images' }), (_req, res) => {
         res.sendStatus(204);
     });
     app.use(errorHandler);
@@ -89,7 +88,7 @@ describe('perUserRateLimit', () => {
 
         expect((await hit('linus')).status).toBe(429);
 
-        await Bun.sleep(WINDOW_MS + 100);
+        setSystemTime(new Date(Date.now() + WINDOW_MS + 1));
         expect((await hit('linus')).status).toBe(204);
     });
 });
@@ -128,7 +127,7 @@ describe('perUserRateLimit with free answers', () => {
         const held = fetch(`${server.url}/held`, { headers: { 'X-User': 'tony' } });
         const res = await arrived;
 
-        setSystemTime(new Date(Date.now() + LONG_WINDOW_MS + 1));
+        setSystemTime(new Date(Date.now() + WINDOW_MS + 1));
         expect(await answer('tony', 204)).toBe(204);
 
         res.sendStatus(409);
