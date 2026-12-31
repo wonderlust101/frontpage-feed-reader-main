@@ -8,26 +8,34 @@ test.use({ viewport: PHONE });
 
 test('Settings keeps a search for the reader’s return, and no sheet stays open behind them', EVERY_BROWSER, async ({ page, context, baseURL }) => {
     await context.addCookies([{ name: 'better-auth.session_token', value: 'any', url: baseURL }]);
-    await openPage(page, '/settings');
 
     const toSubscriptions = page.getByRole('main').getByRole('link', { name: /^Subscriptions/ });
-
-    // Until React has taken the link over, a press loads the page in full, and nothing is kept across that.
-    await expect.poll(() => toSubscriptions.evaluate((link) => Object.keys(link).some((key) => key.startsWith('__reactProps')))).toBe(true);
-    await toSubscriptions.click();
-
     const search = page.getByRole('searchbox', { name: 'Search feeds and categories' });
+    const isSameLoad = () => page.evaluate(() => 'isSameLoad' in window);
 
-    await search.fill('orbit');
-    await page.getByRole('button', { name: 'change the view and sort' }).click();
-    await expect(page.locator('dialog[open]')).toHaveCount(1);
+    // A press loads the page in full when React hasn't taken the link over yet, or when Next's request for the page's data
+    // fails. Nothing is kept across that, so such a visit is made again. What was kept is asked below, once.
+    await expect(async () => {
+        await openPage(page, '/settings');
+        await page.evaluate(() => Object.assign(window, { isSameLoad: true }));
+        await toSubscriptions.click();
+        await expect(search).toBeVisible();
+        expect(await isSameLoad()).toBe(true);
 
-    await page.goBack();
-    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-    await expect(page.locator('dialog[open]')).toHaveCount(0);
+        await search.fill('orbit');
+        await page.getByRole('button', { name: 'change the view and sort' }).click();
+        await expect(page.locator('dialog[open]')).toHaveCount(1);
 
-    // A sheet left open would block this press.
-    await toSubscriptions.click();
+        await page.goBack();
+        await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+        await expect(page.locator('dialog[open]')).toHaveCount(0);
+
+        // A sheet left open would block this press.
+        await toSubscriptions.click();
+        await expect(search).toBeVisible();
+        expect(await isSameLoad()).toBe(true);
+    }).toPass();
+
     await expect(search).toHaveValue('orbit');
     await expect(page.locator('dialog[open]')).toHaveCount(0);
 });
