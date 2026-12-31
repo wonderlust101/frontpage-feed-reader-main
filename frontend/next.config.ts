@@ -10,6 +10,7 @@ const DEPLOYMENT_ENV = {
     API_URL: process.env.API_URL || DEPLOYMENT.apiUrl,
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || DEPLOYMENT.apiUrl,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || DEPLOYMENT.siteUrl,
+    AUTH_COOKIE_DOMAIN: process.env.AUTH_COOKIE_DOMAIN || DEPLOYMENT.cookieDomain || '',
     AUTH_COOKIE_PREFIX: process.env.AUTH_COOKIE_PREFIX || DEPLOYMENT.cookiePrefix || '',
 };
 

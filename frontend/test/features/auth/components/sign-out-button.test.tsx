@@ -1,74 +1,110 @@
-// Signing out loads the landing page afresh, so nothing of the reader's stays in memory; a failure keeps the button.
+// Signing out loads the landing page afresh, so nothing of the reader's stays in memory. With no answer from the server the
+// reader is out all the same: the page key is gone, and their pages close in place.
 
 import { withDom } from '../../../helpers/dom';
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { pageKeyCookie } from '@frontpage/shared';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { readEmailChange, readPendingEmail, rememberEmailChange, rememberPendingEmail } from '../../../../src/features/auth/email-storage';
-import { authServer } from '../../../helpers/auth-client';
+import { closeReaderPages, useSignedOutHere } from '../../../../src/features/auth/signed-out-here';
+import { readBrowserCookie } from '../../../../src/lib/browser-cookie';
+import { stubApi, type ApiStub, type StubAnswer } from '../../../helpers/api';
 import { navigations, trackNavigations } from '../../../helpers/navigation';
 
 const { SignOutButton } = await import('../../../../src/features/auth/components/sign-out-button');
 
 withDom();
 
+const PAGE_KEY = pageKeyCookie();
+
 // The addresses this tab holds for the reader, while a code sent to them can still be entered.
 const heldEmails = () => [readEmailChange('user-1'), readPendingEmail()];
 
+let api: ApiStub;
+
 beforeEach(() => {
+    api = stubApi();
     trackNavigations();
     rememberEmailChange('user-1', 'new@example.com');
     rememberPendingEmail('ada@example.com');
+    document.cookie = `${PAGE_KEY}=abc; path=/`;
 });
 
-afterEach(() => sessionStorage.clear());
+afterEach(() => {
+    act(() => closeReaderPages(false));
+    Reflect.deleteProperty(document, 'cookie');
+    document.cookie = `${PAGE_KEY}=; path=/; max-age=0`;
+    api.restore();
+    sessionStorage.clear();
+});
+
+function Page() {
+    return useSignedOutHere() ? <p>Closed</p> : <SignOutButton />;
+}
+
+function pressSignOut(...answers: StubAnswer[]) {
+    api.answer('POST', '/api/auth/sign-out', ...answers);
+    render(<Page />);
+
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Sign Out' });
+
+    button.focus();
+    fireEvent.click(button);
+
+    return button;
+}
 
 describe('SignOutButton', () => {
     test('a sign-out that works forgets the reader’s addresses and loads / in full', async () => {
-        authServer.answer = { data: { success: true }, error: null };
-
-        const { getByRole } = render(<SignOutButton />);
-
-        fireEvent.click(getByRole('button', { name: /Sign Out/ }));
+        pressSignOut({ body: { success: true } });
 
         await waitFor(() => expect(navigations).toEqual(['/']));
         expect(heldEmails()).toEqual([null, null]);
+        expect(screen.queryByText('Closed')).toBeNull();
     });
 
-    test('a sign-out that fails keeps the button, says why and forgets nothing', async () => {
-        authServer.answer = { data: null, error: { status: 500 } };
+    test('the page key is gone at the press, before the server answers', async () => {
+        const button = pressSignOut({ body: { success: true }, held: true });
 
-        const { getByRole, findByRole } = render(<SignOutButton />);
+        expect(readBrowserCookie(PAGE_KEY)).toBeFalsy();
 
-        fireEvent.click(getByRole('button', { name: /Sign Out/ }));
+        // At work it keeps the focus, and a second press does nothing.
+        expect([button.disabled, button.getAttribute('aria-busy'), document.activeElement === button]).toEqual([false, 'true', true]);
+        fireEvent.click(button);
+        api.release();
 
-        expect(await findByRole('alert')).toBeTruthy();
+        await waitFor(() => expect(navigations).toEqual(['/']));
+        expect(api.requests.length).toBe(1);
+    });
+
+    test.each([
+        ['offline', { networkError: true }],
+        ['when the server fails', { status: 500 }],
+    ])('%s the reader is signed out here too: their pages close, with no full load to fail', async (_when, answer) => {
+        pressSignOut(answer);
+
+        expect(await screen.findByText('Closed')).toBeTruthy();
+        expect(navigations).toEqual([]);
+        expect(heldEmails()).toEqual([null, null]);
+    });
+
+    // A request that left before the press may renew the session, and its answer brings the key back.
+    test('a page key that came back meanwhile goes again before the reader is told', async () => {
+        pressSignOut({ status: 500, held: true });
+        document.cookie = `${PAGE_KEY}=abc; path=/`;
+        api.release();
+
+        expect(await screen.findByText('Closed')).toBeTruthy();
+        expect(readBrowserCookie(PAGE_KEY)).toBeFalsy();
+    });
+
+    test('if the key can’t be deleted, a failure keeps the button, says why and forgets nothing', async () => {
+        Object.defineProperty(document, 'cookie', { configurable: true, get: () => `${PAGE_KEY}=abc`, set: () => {} });
+        pressSignOut({ status: 500 });
+
+        expect(await screen.findByRole('alert')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Sign Out' })).toBeTruthy();
         expect(navigations).toEqual([]);
         expect(heldEmails()).toEqual(['new@example.com', 'ada@example.com']);
-    });
-
-    test('at work it keeps the focus, and a second press does nothing', async () => {
-        let calls = 0;
-        let settle = () => {};
-
-        authServer.answer = () => {
-            calls += 1;
-
-            return new Promise((resolve) => (settle = () => resolve({ data: null, error: { status: 500 } })));
-        };
-
-        const { getByRole, findByRole } = render(<SignOutButton />);
-        const button = getByRole('button', { name: 'Sign Out' }) as HTMLButtonElement;
-
-        button.focus();
-        fireEvent.click(button);
-        await waitFor(() => expect(calls).toBe(1));
-        expect(button.disabled).toBe(false);
-        expect(button.getAttribute('aria-busy')).toBe('true');
-        fireEvent.click(button);
-        settle();
-
-        expect(await findByRole('alert')).toBeTruthy();
-        expect(calls).toBe(1);
-        expect(document.activeElement === button).toBe(true);
     });
 });

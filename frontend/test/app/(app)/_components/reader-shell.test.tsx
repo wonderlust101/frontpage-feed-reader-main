@@ -1,7 +1,7 @@
 // The signed-in shell around Discover (two tabs, no sidebar, Settings' way back to it) and the welcome (nothing at all), and
 // the layout it hands a new reader's pages: the server's HTML has it, skeleton included, and the browser's first render agrees.
 
-import { navigations, path } from '../../../helpers/navigation';
+import { navigations, path, trackNavigations } from '../../../helpers/navigation';
 import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import type { PageLayout, Preferences } from '@frontpage/shared';
@@ -13,6 +13,7 @@ import { ReaderListPage } from '../../../../src/app/(app)/_components/reader-lis
 import { ReaderShell } from '../../../../src/app/(app)/_components/reader-shell';
 import { DAY_OPTIONS_COOKIE, parseDayOptions } from '../../../../src/features/items/day-options';
 import { readerDayOptions } from '../../../../src/features/items/day-groups';
+import { closeReaderPages } from '../../../../src/features/auth/signed-out-here';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { CATEGORY_LIST, PREFERENCES, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
@@ -111,6 +112,90 @@ describe('ReaderShell after another reader’s page', () => {
         await openShell('/all');
 
         expect(document.querySelector('.toast')).toBeNull();
+    });
+});
+
+describe('ReaderShell once the reader signed out without a connection', () => {
+    const setOnline = (value: boolean) => Object.defineProperty(navigator, 'onLine', { value, configurable: true });
+
+    beforeEach(() => {
+        trackNavigations();
+        setOnline(false);
+    });
+
+    afterEach(() => {
+        act(() => closeReaderPages(false));
+        Reflect.deleteProperty(navigator, 'onLine');
+        document.cookie = 'frontpage-page-key=; path=/';
+        document.title = '';
+    });
+
+    test('nothing of theirs is left: not the page, the sidebar or its title; the focus is on what happened', async () => {
+        document.title = 'A private article · Frontpage';
+        await openShell('/all');
+        act(() => closeReaderPages());
+
+        const heading = screen.getByRole('heading', { level: 1 });
+
+        expect(heading.textContent).toBe('You’re Signed Out');
+        expect(document.activeElement === heading).toBe(true);
+        expect(screen.queryByText('Page')).toBeNull();
+        expect(sidebar()).toBeNull();
+        expect(document.title).toBe('You’re Signed Out · Frontpage');
+    });
+
+    test('it stays closed on every page of theirs, the welcome included', async () => {
+        const open = await openShell('/all');
+
+        act(() => closeReaderPages());
+
+        for (const page of ['/settings', '/welcome', '/feed/nasa']) {
+            open(page);
+            expect([page, screen.queryByText('Page') === null]).toEqual([page, true]);
+        }
+    });
+
+    test('Sign In waits for the connection; back online the server ends the session, and it opens', async () => {
+        await openShell('/all');
+        act(() => closeReaderPages());
+
+        const button = screen.getByRole('button', { name: 'Sign In' });
+
+        expect(button.getAttribute('aria-disabled')).toBe('true');
+        expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toBe('Waiting for your connection');
+        fireEvent.click(button);
+        expect(navigations).toEqual([]);
+
+        api.answer('POST', '/api/auth/sign-out', { body: { success: true } });
+        setOnline(true);
+        await act(async () => window.dispatchEvent(new Event('online')));
+
+        expect(api.requests.filter(({ path }) => path === '/api/auth/sign-out').length).toBe(1);
+        expect(button.getAttribute('aria-disabled')).toBeNull();
+        fireEvent.click(button);
+        expect(navigations).toEqual(['/sign-in']);
+    });
+
+    // The server failed, or the connection was back before the screen was.
+    test('online already, it has the server end the session at once', async () => {
+        setOnline(true);
+        await openShell('/all');
+        api.answer('POST', '/api/auth/sign-out', { body: { success: true } });
+        await act(async () => closeReaderPages());
+
+        expect(api.requests.filter(({ path }) => path === '/api/auth/sign-out').length).toBe(1);
+    });
+
+    test('after a new sign-in in another tab, its button leads to the feeds, and ends nothing', async () => {
+        await openShell('/all');
+        act(() => closeReaderPages());
+        document.cookie = 'frontpage-page-key=new; path=/';
+        setOnline(true);
+        await act(async () => window.dispatchEvent(new Event('online')));
+        fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+
+        expect(navigations).toEqual(['/all']);
+        expect(api.requests.filter(({ path }) => path === '/api/auth/sign-out')).toEqual([]);
     });
 });
 
