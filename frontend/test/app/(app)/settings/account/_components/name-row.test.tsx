@@ -340,7 +340,7 @@ describe('saving', () => {
         const alert = await screen.findByRole('group', { name: 'Couldn’t save your name.' });
 
         expect(alert.textContent).toContain(message);
-        expect(document.activeElement === alert).toBe(true);
+        await waitFor(() => expect(document.activeElement === alert).toBe(true));
         expect(field().value).toBe('Grace Hopper');
         expect(field().getAttribute('aria-invalid')).toBeNull();
         expect(sticker()).toBe('AL');

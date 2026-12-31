@@ -2,7 +2,7 @@
 // what shows (and is read out) while they load, when none match and when they can't be read.
 
 import '../../../helpers/navigation';
-import { nameIgnoringSpaces, withDom } from '../../../helpers/dom';
+import { nameIgnoringSpaces, settle, withDom } from '../../../helpers/dom';
 import type { GuestFeedSummary } from '@frontpage/shared';
 import { act, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -60,7 +60,7 @@ async function show(text: string, followed: string[] = []) {
     );
     const view = render(screenFor(text));
 
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
+    await settle();
 
     return { type: (next: string) => view.rerender(screenFor(next)) };
 }

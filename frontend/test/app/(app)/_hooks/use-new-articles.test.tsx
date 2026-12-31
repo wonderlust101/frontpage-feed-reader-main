@@ -1,6 +1,6 @@
 // useNewArticles: when a list on screen is missing articles, how many it says, and what Show and Dismiss do.
 
-import { withDom } from '../../../helpers/dom';
+import { settle, withDom } from '../../../helpers/dom';
 import type { CategoryListResponse, ItemListResponse, ItemSummary } from '@frontpage/shared';
 import { QueryClientProvider, useInfiniteQuery, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -96,10 +96,6 @@ function count(itemTotal: number, unread: number) {
     const list: CategoryListResponse = { ...CATEGORY_LIST, itemTotal, categories: CATEGORY_LIST.categories.map((entry) => (entry.id === 'design' ? { ...entry, unread } : entry)) };
 
     client.setQueryData(categoriesQuery.queryKey, list);
-}
-
-async function settle() {
-    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 20))));
 }
 
 async function arrive(itemTotal: number, unread: number) {

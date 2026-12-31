@@ -84,7 +84,7 @@ describe('SignInForm', () => {
         await waitFor(() => expect(alert() !== null && alert() !== first).toBe(true));
         observer.disconnect();
         expect(wasGone).toBe(false);
-        expect(document.activeElement === alert()).toBe(true);
+        await waitFor(() => expect(document.activeElement === alert()).toBe(true));
     });
 
     test('too many tries: it says how long to wait', async () => {
