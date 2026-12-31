@@ -4,6 +4,7 @@ import { env } from '../../config/env';
 import { HttpError, NotFoundError } from '../../errors';
 import { fetchFeed } from '../../lib/feed';
 import { prepareFullImage, prepareStillImage, prepareThumbnail } from '../../lib/images/process';
+import { isPhoto } from '../../lib/images/svg-content';
 import { createWorkLimiter } from '../../lib/images/work-limiter';
 import { feeds } from '../feeds/feeds.schema';
 import { feedIcons, imageThumbnails } from './images.schema';
@@ -47,6 +48,10 @@ const downloads = createWorkLimiter({ maxActive: 6, maxPerHost: 2, maxWaiting: 2
 // At most 2 of them are decoded at once: that is what takes the memory. The other 4 wait at most as long as 2 decodes last
 // (10 s each, PROCESS_TIMEOUT).
 const decodes = createWorkLimiter({ maxActive: 2, maxWaiting: 4, maxWaitMs: 30_000 });
+
+// A drawing can take seconds of its own process (lib/images/drawings.ts), so drawings wait for each other, after their
+// download has given its place back: no photo waits for one.
+const drawings = createWorkLimiter({ maxActive: 1, maxWaiting: 20, maxWaitMs: 30_000 });
 
 // Sources not worth asking for again yet (source hash → until when): gone or not images, or a host that didn't answer.
 const missing = new Map<string, number>();
@@ -134,7 +139,7 @@ export async function readFullImage(db: Database, sourceUrl: string, options: { 
 }
 
 /**
- * Downloads and prepares an image in one limiter slot, remembering sources that are gone or not images.
+ * Downloads and prepares an image, a photo in one limiter slot, remembering sources that are gone or not images.
  *
  * @param sourceUrl - The image's address.
  * @param sourceHash - Its sha256, the missing cache's key.
@@ -147,7 +152,7 @@ async function download(sourceUrl: string, sourceHash: string, prepare: Prepare)
         throw new NotFoundError('image_not_found', NOT_FOUND_MESSAGE);
 
     try {
-        return await downloads.run(async () => {
+        const { photo, drawing } = await downloads.run<{ photo: Buffer; drawing?: undefined } | { photo?: undefined; drawing: Uint8Array }>(async () => {
             const source = await fetchFeed(sourceUrl, {
                 maxBytes: IMAGE_MAX_BYTES,
                 timeoutMs: env.FEED_FETCH_TIMEOUT_MS,
@@ -158,8 +163,10 @@ async function download(sourceUrl: string, sourceHash: string, prepare: Prepare)
             // No validators are sent, so a 304 can't happen; empty bytes would answer not_an_image.
             const bytes = source.notModified ? new Uint8Array() : source.bytes;
 
-            return decodes.run(() => prepare(bytes));
+            return isPhoto(bytes) ? { photo: await decodes.run(() => prepare(bytes)) } : { drawing: bytes };
         }, new URL(sourceUrl).hostname);
+
+        return photo ?? (await drawings.run(() => prepare(drawing)));
     } catch (err) {
         if (!(err instanceof HttpError))
             throw err;

@@ -26,4 +26,10 @@ describe('resolveUrl', () => {
         expect(resolveUrl('http://', BASE)).toBeNull();
         expect(resolveUrl(`https://site.example/${'a'.repeat(2_100)}`, BASE)).toBeNull();
     });
+
+    test('a short URL that comes out overlong, by its letters or its base, is null', () => {
+        expect(resolveUrl(`https://site.example/${'€'.repeat(300)}`, BASE)).toBeNull();
+        expect(resolveUrl('b', `https://site.example/${'a'.repeat(2_100)}/`)).toBeNull();
+        expect(resolveUrl(`https://site.example/${'é'.repeat(300)}`, BASE)).toHaveLength(21 + 300 * 6);
+    });
 });

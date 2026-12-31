@@ -231,6 +231,25 @@ describe('sanitizeFeedHtml', () => {
         });
     });
 
+    test('short links can only make an article so much longer: past that, a link keeps its words and a picture goes', () => {
+        const base = `https://site.example/${'a'.repeat(1_900)}/`;
+        const html = `${'<a href=b>c</a>'.repeat(2_000)}<img src=b><a href="https://other.example/x">c</a>`;
+        const out = sanitizeFeedHtml(html, base);
+
+        expect(out.length).toBeLessThan(400_000);
+        expect(htmlToText(out)).toBe('c'.repeat(2_001));
+        expect(out).toContain(`href="${base}b"`);
+        expect(out).not.toContain('<img');
+        // One that is absolute already makes nothing longer.
+        expect(out).toContain('href="https://other.example/x"');
+    });
+
+    test('an ordinary page of relative links keeps every one', () => {
+        const out = sanitizeFeedHtml('<li><a href="/recipes/lemon-cake">Lemon cake</a></li>'.repeat(1_000), BASE);
+
+        expect(out.match(/href="https:\/\/blog\.example\/recipes\/lemon-cake"/g)).toHaveLength(1_000);
+    });
+
     test('returns an empty string for empty input', () => {
         expect(sanitizeFeedHtml(null)).toBe('');
         expect(sanitizeFeedHtml('')).toBe('');

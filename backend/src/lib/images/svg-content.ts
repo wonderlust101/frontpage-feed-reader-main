@@ -21,6 +21,41 @@ const DISGUISED_LETTER = /&#(?:0*(?:40|58|6[5-9]|[78]\d|9[0278]|99|1[01]\d|12[0-
 // one read from elsewhere could be a picture.
 const PLAIN_ENTITY = /^<!ENTITY\s+[^\s%"'<>&]{1,100}\s+(?:"[^"<&%]{0,2000}"|'[^'<&%]{0,2000}')\s*>/;
 
+// How a file of each photo format starts: PNG, JPEG, GIF, WebP, TIFF (either byte order), ICO.
+const PHOTO_SIGNATURES = [
+    [0x89, 0x50, 0x4e, 0x47],
+    [0xff, 0xd8, 0xff],
+    [0x47, 0x49, 0x46, 0x38],
+    [0x52, 0x49, 0x46, 0x46],
+    [0x49, 0x49, 0x2a, 0x00],
+    [0x4d, 0x4d, 0x00, 0x2a],
+    [0x00, 0x00, 0x01, 0x00],
+];
+
+/**
+ * Whether a file is a photo by how it starts, so surely not an SVG: that is text, and can hide what it is behind any
+ * amount of comment. Only a photo is safe to open in the server's own process.
+ *
+ * @param source - The file's bytes.
+ * @returns False for a drawing, and for anything else we don't know.
+ */
+export function isPhoto(source: Uint8Array): boolean {
+    // An AVIF starts with the length of its first box, under 16 MB, and the box's name.
+    const isAvif = source[0] === 0 && [0x66, 0x74, 0x79, 0x70].every((byte, i) => source[4 + i] === byte);
+
+    return isAvif || PHOTO_SIGNATURES.some((signature) => signature.every((byte, i) => source[i] === byte));
+}
+
+/**
+ * Whether a file is compressed with gzip, as a .svgz is.
+ *
+ * @param source - The file's bytes.
+ * @returns True when it starts like one.
+ */
+function isGzip(source: Uint8Array): boolean {
+    return GZIP_SIGNATURE.every((byte, i) => source[i] === byte);
+}
+
 /**
  * Whether an SVG has a picture inside, or could hide one. librsvg decodes such a picture whole, whatever size the SVG
  * itself declares, so the pixel cap never sees it: 645 KB took 1.5 GB of memory.
@@ -31,7 +66,7 @@ const PLAIN_ENTITY = /^<!ENTITY\s+[^\s%"'<>&]{1,100}\s+(?:"[^"<&%]{0,2000}"|'[^'
  * @returns False only when every tag and address can be seen, and none is a picture or could bring one in.
  */
 export function hidesPicture(source: Uint8Array): boolean {
-    if (GZIP_SIGNATURE.every((byte, i) => source[i] === byte))
+    if (isGzip(source))
         return true;
 
     const text = new TextDecoder().decode(source);

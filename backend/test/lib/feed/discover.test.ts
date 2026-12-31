@@ -194,6 +194,15 @@ describe('findPageDescription', () => {
     const TWITTER = '<meta name="twitter:description" content="The Twitter blurb.">';
     const META = '<meta name="description" content="The plain blurb.">';
 
+    test('a description of nothing but nested tags is not read, in a tag or in JSON-LD', () => {
+        // A longer JSON-LD script is skipped as it is; one that says nothing leads to the next.
+        const script = `<script type="application/ld+json">${JSON.stringify({ '@type': 'Article', description: '<q>'.repeat(20_000) })}</script>`;
+        const pages = [page(`<meta name="description" content="${'<b>'.repeat(80_000)}x">`), page(script.repeat(4))];
+
+        for (const html of pages)
+            expect(quickestMs(() => findPageDescription(html))).toBeLessThan(50);
+    });
+
     test('Open Graph first, then Twitter, then the plain description', () => {
         expect(findPageDescription(page(META + TWITTER + OG))).toBe('The Open Graph blurb.');
         expect(findPageDescription(page(META + TWITTER))).toBe('The Twitter blurb.');

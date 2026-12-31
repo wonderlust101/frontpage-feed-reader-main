@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { and, eq, inArray, like, or, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import type { FeedCacheValidators, FeedErrorCode, NormalizedFeed, NormalizedItem } from '@frontpage/shared';
+import type { FeedCacheValidators, FeedErrorCode } from '@frontpage/shared';
 import type { Database, Transaction } from '../../db';
-import { findRepeatedBlocks, parseFeedUrl, SHARED_LINK_ID_PREFIX, undescribedImageKeys } from '../../lib/feed';
+import { parseFeedUrl, SHARED_LINK_ID_PREFIX, type ReadFeed, type ReadItem } from '../../lib/feed';
 import { HttpError, ServiceUnavailableError, TooManyRequestsError, UnprocessableEntityError } from '../../errors';
 import { describeError, isRefusedValue, retryOnClash } from '../../lib/error-code';
 import { logger } from '../../config/logger';
@@ -25,7 +25,7 @@ interface StoredFeed {
 }
 
 type FetchOutcome =
-    | { kind: 'fresh'; result: FreshResult; feed: NormalizedFeed }
+    | { kind: 'fresh'; result: FreshResult; feed: ReadFeed }
     | { kind: 'notModified'; result: NotModifiedResult; stored: StoredFeed };
 
 type ItemRow = Omit<typeof items.$inferInsert, 'firstSeenAt'> & { firstSeenAt: SQL };
@@ -143,7 +143,7 @@ async function fetchForIngest(db: Database, feedUrl: string, stored: StoredFeed 
         const result = await fetchUpstream(new URL(feedUrl), sentValidators, limits.signal, limits.timeoutMs);
 
         if (!result.notModified)
-            return { kind: 'fresh', result, feed: readFetchedFeed(result, feedUrl) };
+            return { kind: 'fresh', result, feed: await readFetchedFeed(result, feedUrl) };
 
         if (!stored)
             throw unexpectedNotModifiedError('to a request without validators');
@@ -244,7 +244,7 @@ function successColumns(now: Date) {
  * @returns The feed's id.
  * @throws {Error} When the upsert returns no row (never expected).
  */
-async function upsertFeed(tx: Transaction, url: string, feed: NormalizedFeed, validators: FeedCacheValidators, now: Date): Promise<string> {
+async function upsertFeed(tx: Transaction, url: string, feed: ReadFeed, validators: FeedCacheValidators, now: Date): Promise<string> {
     const columns = {
         title: feed.title,
         description: feed.description,
@@ -253,7 +253,7 @@ async function upsertFeed(tx: Transaction, url: string, feed: NormalizedFeed, va
         format: feed.format,
         language: feed.language,
         // From this fetch's articles: a block most of them share is the feed's, not any article's.
-        repeatedBlocks: findRepeatedBlocks(feed.items.map((item) => item.contentHtml)),
+        repeatedBlocks: feed.repeatedBlocks,
         etag: validators.etag,
         lastModified: validators.lastModified,
         ...successColumns(now),
@@ -284,7 +284,7 @@ async function upsertFeed(tx: Transaction, url: string, feed: NormalizedFeed, va
  * @param fetched - The fetched items.
  * @returns The items, with the ids to store them under.
  */
-async function settleSharedLinks(tx: Transaction, feedId: string, fetched: NormalizedItem[]): Promise<NormalizedItem[]> {
+async function settleSharedLinks(tx: Transaction, feedId: string, fetched: ReadItem[]): Promise<ReadItem[]> {
     const links = fetched.flatMap((item) => (item.sharedLinkId && item.url ? [item.url] : []));
 
     if (links.length === 0)
@@ -321,7 +321,7 @@ async function settleSharedLinks(tx: Transaction, feedId: string, fetched: Norma
  * @param fetched - The fetched items.
  * @returns How many were inserted, updated and unchanged; ones past the daily limit are in none of these.
  */
-async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedItem[]): Promise<ItemCounts> {
+async function writeItems(tx: Transaction, feedId: string, fetched: ReadItem[]): Promise<ItemCounts> {
     if (fetched.length === 0)
         return { inserted: 0, updated: 0, unchanged: 0 };
 
@@ -426,7 +426,7 @@ async function upsertItems(tx: Transaction, rows: ItemRow[]): Promise<void> {
  * @param item - The fetched item.
  * @returns Its SHA-256, in hex.
  */
-function hashItem(item: NormalizedItem): string {
+function hashItem(item: ReadItem): string {
     const fields = [
         item.title,
         item.url,
@@ -453,7 +453,7 @@ function hashItem(item: NormalizedItem): string {
  * @param contentHash - Its hash ({@link hashItem}).
  * @returns The row to insert.
  */
-function toItemRow(feedId: string, item: NormalizedItem, position: number, contentHash: string): ItemRow {
+function toItemRow(feedId: string, item: ReadItem, position: number, contentHash: string): ItemRow {
     return {
         feedId,
         guid: item.id,
@@ -465,7 +465,7 @@ function toItemRow(feedId: string, item: NormalizedItem, position: number, conte
         hasFullContent: item.hasFullContent,
         isLinkOnly: item.isLinkOnly,
         discussionUrl: item.discussionUrl,
-        hasUndescribedImages: undescribedImageKeys(item.contentHtml).length > 0,
+        hasUndescribedImages: item.hasUndescribedImages,
         imageUrl: item.imageUrl,
         publishedAt: item.publishedAt ? new Date(item.publishedAt) : null,
         updatedAt: item.updatedAt ? new Date(item.updatedAt) : null,

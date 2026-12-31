@@ -44,6 +44,12 @@ beforeAll(async () => {
         else
             res.socket?.destroy();
     });
+    // A second of drawing in a few kilobytes: every mask is drawn over the whole picture.
+    app.get('/slow-drawing/{*path}', (_req, res) => {
+        const mask = '<mask id="m"><rect width="6000" height="6000" fill="#fff"/></mask>';
+
+        res.type('svg').send(`<svg xmlns="http://www.w3.org/2000/svg" width="6000" height="6000">${mask}${'<rect width="6000" height="6000" mask="url(#m)"/>'.repeat(400)}</svg>`);
+    });
     app.get('/{*path}', (_req, res) => {
         res.type('png').send(png);
     });
@@ -149,6 +155,22 @@ describe('a host that stops answering', () => {
         expect((await httpErrorFrom(readFullImage(testDb.db, url, { still: false }))).code).toBe('timeout');
         expect(hits).toHaveLength(2);
     });
+});
+
+describe('drawings that take long', () => {
+    test('hold up each other, never a photo', async () => {
+        const ended: string[] = [];
+        const photo = `${server.url}/photo.png`;
+        const read = (url: string) => readThumbnail(testDb.db, url, { now: NOW }).finally(() => ended.push(url));
+        // More than one host's share of the downloads: a drawing gives its place back before it is drawn.
+        const drawings = [1, 2, 3].map((name) => read(`${server.url}/slow-drawing/${name}`));
+
+        await Bun.sleep(100);
+        await read(photo);
+        expect(ended).toEqual([photo]);
+
+        await Promise.all(drawings);
+    }, 20_000);
 });
 
 describe('readFullImage', () => {
