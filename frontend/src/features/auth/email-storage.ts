@@ -3,14 +3,18 @@
 
 import { CODE_LIFETIME_MINUTES, RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import { siteCookie } from '@/lib/browser-cookie';
-import { CHANGE_KEY, EMAIL_CHANGE_COOKIE, forgetEmailChange, PENDING_KEY, tryStorage } from './forget-emails';
 import { emailSchema } from './schemas';
-
-export { EMAIL_CHANGE_COOKIE, forgetEmailChange, forgetPendingEmail } from './forget-emails';
 
 interface EmailChange { readerId: string; email: string; savedAt: number; isNewCode: boolean }
 
+const PENDING_KEY = 'frontpage-pending-email';
+
 const SIGN_IN_KEY = 'frontpage-sign-in-email';
+
+const CHANGE_KEY = 'frontpage-email-change';
+
+// Whose code is waiting, never for which address: the server can't see sessionStorage, and draws the form open by this.
+export const EMAIL_CHANGE_COOKIE = 'frontpage-email-change';
 
 const PENDING_MAX_AGE_MS = CODE_LIFETIME_MINUTES * 60 * 1000;
 
@@ -23,6 +27,10 @@ export function rememberPendingEmail(email: string): void {
 // null when there is none, its code has expired, or storage is unavailable.
 export function readPendingEmail(): string | null {
     return tryStorage(() => readFreshEmail(sessionStorage.getItem(PENDING_KEY), PENDING_MAX_AGE_MS), null);
+}
+
+export function forgetPendingEmail(): void {
+    tryStorage(() => sessionStorage.removeItem(PENDING_KEY), undefined);
 }
 
 // The address a signed-in reader is moving to, while its code lasts. `isNewCode`: an earlier code was sent before it.
@@ -38,6 +46,13 @@ export function readEmailChange(readerId: string): string | null {
 // About the change readEmailChange just gave.
 export function isNewCodeRemembered(): boolean {
     return tryStorage(() => (JSON.parse(sessionStorage.getItem(CHANGE_KEY) ?? 'null') as { isNewCode?: unknown } | null)?.isNewCode === true, false);
+}
+
+export function forgetEmailChange(): void {
+    tryStorage(() => {
+        sessionStorage.removeItem(CHANGE_KEY);
+        document.cookie = siteCookie(EMAIL_CHANGE_COOKIE, '', 0);
+    }, undefined);
 }
 
 // Forgets the change while its code is being checked. The answer puts it back, with its own time so it never outlives the
@@ -85,6 +100,14 @@ function saveEmailChange(change: EmailChange): void {
 
     sessionStorage.setItem(CHANGE_KEY, JSON.stringify(change));
     document.cookie = siteCookie(EMAIL_CHANGE_COOKIE, encodeURIComponent(change.readerId), Math.max(0, Math.ceil(msLeft / 1000)));
+}
+
+function tryStorage<T>(action: () => T, fallback: T): T {
+    try {
+        return action();
+    } catch {
+        return fallback;
+    }
 }
 
 // Throws on invalid JSON; tryStorage turns that into null.
