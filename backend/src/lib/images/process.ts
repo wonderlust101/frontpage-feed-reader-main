@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import decodeBmp from 'decode-bmp';
 import sharp, { type Sharp } from 'sharp';
 import { UnprocessableEntityError } from '../../errors';
-import { hidesPicture } from './svg-content';
+import { draw } from './drawings';
+import { hidesPicture, isPhoto } from './svg-content';
 
 export interface PreparedImage {
     bytes: Buffer;
@@ -60,7 +61,7 @@ interface IconPlacement {
     pixelArt: { width: number; height: number } | null;
 }
 
-interface ResizeOptions {
+export interface ResizeOptions {
     width: number;
     animated: boolean;
 }
@@ -74,6 +75,14 @@ interface IcoFrame {
 export const ICON_SIZE = 96;
 export const ICON_MAX_PIXELS = 4_000_000;
 export const IMAGE_MAX_FRAME_PIXELS = 40_000_000;
+// Decoding keeps rows in memory, so a wide picture costs more than its pixels say: 2,000,000 × 20 took over 2 GB. This is
+// the widest a WebP can be.
+const IMAGE_MAX_WIDTH = 16_383;
+// An AVIF takes about 18 bytes a pixel to decode, four times as much as any other format.
+const AVIF_MAX_PIXELS = 16_000_000;
+// An ICO's directory can't name a frame over 256 px. A BMP is decoded in this process, pixel by pixel.
+const ICO_BMP_MAX_PIXELS = 512 * 512;
+
 export const MAX_ANIMATION_FRAMES = 100;
 // Every frame of an animation is decoded, so this caps the memory one job can take.
 export const MAX_ANIMATION_TOTAL_PIXELS = 400_000_000;
@@ -126,9 +135,24 @@ sharp.concurrency(1);
  * less is enlarged with hard pixel edges.
  * @param source - The icon file's bytes (PNG, SVG, ICO, …).
  * @returns The WebP and its hash, or null when the bytes aren't an image, show nothing (fully transparent, or a white
- * square), are under 16×16, wider or taller than 2:1, or over 4 000 000 pixels.
+ * square), are under 16×16, wider or taller than 2:1, or over 4 000 000 pixels, or an SVG that takes too long to draw.
  */
 export async function prepareIcon(source: Uint8Array): Promise<PreparedIcon | null> {
+    if (isPhoto(source))
+        return iconFrom(source);
+
+    const icon = await draw({ source }).catch(() => null);
+
+    return icon && { ...icon, bytes: Buffer.from(icon.bytes) };
+}
+
+/**
+ * {@link prepareIcon} in the process it is called from.
+ *
+ * @param source - The icon file's bytes.
+ * @returns The WebP and its hash, or null.
+ */
+export async function iconFrom(source: Uint8Array): Promise<PreparedIcon | null> {
     try {
         const openOptions = { maxPixels: ICON_MAX_PIXELS, animated: false, svgMinSide: ICON_SVG_MIN_SIDE };
         const { image, width, height, isVector } = await openImage(source, openOptions);
@@ -168,11 +192,11 @@ export async function prepareIcon(source: Uint8Array): Promise<PreparedIcon | nu
  * @param source - The image file's bytes.
  * @param width - The widest it may be; 640 by default.
  * @returns The WebP's bytes.
- * @throws {UnprocessableEntityError} not_an_image (422) when the bytes aren't an image or a frame is over 40 000 000
- * pixels.
+ * @throws {UnprocessableEntityError} not_an_image (422) when the bytes aren't an image, a frame is over 40 000 000 pixels
+ * (an AVIF's over 16 000 000) or 16 383 px wide, or an SVG takes too long to draw.
  */
 export async function prepareThumbnail(source: Uint8Array, width = THUMBNAIL_WIDTH): Promise<Buffer> {
-    return resizeImage(source, { width, animated: false });
+    return prepareImage(source, { width, animated: false });
 }
 
 /**
@@ -180,11 +204,11 @@ export async function prepareThumbnail(source: Uint8Array, width = THUMBNAIL_WID
  *
  * @param source - The image file's bytes.
  * @returns The WebP's bytes.
- * @throws {UnprocessableEntityError} not_an_image (422) when the bytes aren't an image or a frame is over 40 000 000
- * pixels.
+ * @throws {UnprocessableEntityError} not_an_image (422) when the bytes aren't an image, a frame is over 40 000 000 pixels
+ * (an AVIF's over 16 000 000) or 16 383 px wide, or an SVG takes too long to draw.
  */
 export async function prepareFullImage(source: Uint8Array): Promise<Buffer> {
-    return resizeImage(source, { width: FULL_IMAGE_WIDTH, animated: true });
+    return prepareImage(source, { width: FULL_IMAGE_WIDTH, animated: true });
 }
 
 /**
@@ -192,11 +216,11 @@ export async function prepareFullImage(source: Uint8Array): Promise<Buffer> {
  *
  * @param source - The image file's bytes.
  * @returns The WebP's bytes.
- * @throws {UnprocessableEntityError} not_an_image (422) when the bytes aren't an image or a frame is over 40 000 000
- * pixels.
+ * @throws {UnprocessableEntityError} not_an_image (422) when the bytes aren't an image, a frame is over 40 000 000 pixels
+ * (an AVIF's over 16 000 000) or 16 383 px wide, or an SVG takes too long to draw.
  */
 export async function prepareStillImage(source: Uint8Array): Promise<Buffer> {
-    return resizeImage(source, { width: FULL_IMAGE_WIDTH, animated: false });
+    return prepareImage(source, { width: FULL_IMAGE_WIDTH, animated: false });
 }
 
 /**
@@ -236,8 +260,11 @@ async function openImage(source: Uint8Array, { maxPixels, animated, svgMinSide }
     if (isVector && hidesPicture(source))
         throw new Error('An SVG with a picture inside');
 
-    if (width * frameHeight > maxPixels)
+    if (width * frameHeight > (format === 'heif' ? Math.min(maxPixels, AVIF_MAX_PIXELS) : maxPixels))
         throw new Error(`A ${width}×${frameHeight} frame is over the ${maxPixels}-pixel cap`);
+
+    if (!isVector && width > IMAGE_MAX_WIDTH)
+        throw new Error(`A picture ${width} px wide is over the cap`);
 
     if (isVector && svgMinSide)
         return openSvg(source, { width, height, maxPixels, minSide: svgMinSide });
@@ -277,7 +304,7 @@ function openSvg(source: Uint8Array, { width, height, maxPixels, minSide }: SvgS
 function openIcoFrame(source: Uint8Array, maxPixels: number): OpenedImage {
     const frame = largestIcoFrame(source);
 
-    if (!frame || frame.width * frame.height > maxPixels)
+    if (!frame || frame.width * frame.height > maxPixels || frame.width > IMAGE_MAX_WIDTH)
         throw new Error('The ICO has no usable frame');
 
     if (startsWith(frame.bytes, PNG_SIGNATURE))
@@ -286,7 +313,7 @@ function openIcoFrame(source: Uint8Array, maxPixels: number): OpenedImage {
     const bmpView = new DataView(frame.bytes.buffer, frame.bytes.byteOffset, frame.bytes.byteLength);
 
     // The BMP header's own size is what decode-bmp allocates for, so it is checked too (its height counts the mask).
-    if (Math.abs(bmpView.getInt32(4, true) * bmpView.getInt32(8, true)) / 2 > maxPixels)
+    if (Math.abs(bmpView.getInt32(4, true) * bmpView.getInt32(8, true)) / 2 > ICO_BMP_MAX_PIXELS)
         throw new Error('The ICO frame is over the pixel cap');
 
     const { width, height, data } = decodeBmp(frame.bytes, { icon: true });
@@ -420,19 +447,48 @@ async function placeIcon(image: Sharp, { isSolid, isOnInk, pixelArt }: IconPlace
 }
 
 /**
- * Re-saves an article image as WebP, no wider than `width`.
+ * {@link resizeImage}, in a process of its own for anything but a photo.
+ *
+ * @param source - The image file's bytes.
+ * @param options - The widest it may be, and whether to keep animation.
+ * @returns The WebP's bytes.
+ * @throws {UnprocessableEntityError} not_an_image (422) when the bytes can't be opened or decoded, or an SVG takes too
+ * long to draw.
+ */
+async function prepareImage(source: Uint8Array, options: ResizeOptions): Promise<Buffer> {
+    if (isPhoto(source))
+        return resizeImage(source, options);
+
+    try {
+        return Buffer.from(await draw({ source, resize: options }));
+    } catch {
+        throw notAnImageError();
+    }
+}
+
+/**
+ * Re-saves an article image as WebP, no wider than `width`, in the process it is called from.
  *
  * @param source - The image file's bytes.
  * @param options - The widest it may be, and whether to keep animation.
  * @returns The WebP's bytes.
  * @throws {UnprocessableEntityError} not_an_image (422) when the bytes can't be opened or decoded.
  */
-async function resizeImage(source: Uint8Array, { width, animated }: ResizeOptions): Promise<Buffer> {
+export async function resizeImage(source: Uint8Array, { width, animated }: ResizeOptions): Promise<Buffer> {
     try {
         const { image } = await openImage(source, { maxPixels: IMAGE_MAX_FRAME_PIXELS, animated });
 
         return await image.resize({ width, withoutEnlargement: true }).webp({ quality: IMAGE_QUALITY }).timeout(PROCESS_TIMEOUT).toBuffer();
     } catch {
-        throw new UnprocessableEntityError('not_an_image', "The file isn't an image we can show");
+        throw notAnImageError();
     }
+}
+
+/**
+ * The error for a file that can't be shown as a picture.
+ *
+ * @returns The 422 to throw.
+ */
+function notAnImageError(): UnprocessableEntityError {
+    return new UnprocessableEntityError('not_an_image', "The file isn't an image we can show");
 }

@@ -1,7 +1,7 @@
-import type { FeedCacheValidators, NormalizedFeed } from '@frontpage/shared';
+import type { FeedCacheValidators } from '@frontpage/shared';
 import { env } from '../../config/env';
 import { BadGatewayError, TooManyRequestsError } from '../../errors';
-import { createHostLimiter, decodeFeed, DEFAULT_MAX_BYTES, fetchFeed, normalizeFeed, type FetchFeedResult } from '../../lib/feed';
+import { createHostLimiter, DEFAULT_MAX_BYTES, fetchFeed, readFeed, type FetchFeedResult, type ReadFeed } from '../../lib/feed';
 
 export type NotModifiedResult = Extract<FetchFeedResult, { notModified: true }>;
 
@@ -66,17 +66,16 @@ export function unexpectedNotModifiedError(detail: string): BadGatewayError {
 }
 
 /**
- * Reads a fresh download into a NormalizedFeed: of one over the size limit, the items that came in whole.
+ * Reads a fresh download into a feed, outside this process ({@link readFeed}): of one over the size limit, the
+ * items that came in whole.
  *
  * @param result - The download.
  * @param requestedUrl - The URL asked for, kept beside the final URL.
  * @returns The feed.
- * @throws {UnprocessableEntityError} `not_a_feed` / `parse_error` / `too_large` (422) from {@link normalizeFeed}.
+ * @throws {UnprocessableEntityError} `not_a_feed` / `parse_error` / `too_large` (422) from {@link readFeed}.
  */
-export function readFetchedFeed(result: FreshResult, requestedUrl: string): NormalizedFeed {
-    const xml = decodeFeed(result.bytes, result.contentType);
-
-    return normalizeFeed(xml, { url: result.finalUrl, requestedUrl, isCut: result.bytes.length > DEFAULT_MAX_BYTES });
+export async function readFetchedFeed({ bytes, contentType, finalUrl }: FreshResult, requestedUrl: string): Promise<ReadFeed> {
+    return readFeed({ bytes, contentType, url: finalUrl, requestedUrl, isCut: bytes.length > DEFAULT_MAX_BYTES, now: Date.now() });
 }
 
 /**

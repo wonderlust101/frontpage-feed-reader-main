@@ -1,12 +1,30 @@
 import { createHash } from 'node:crypto';
 import { inArray, ne, or } from 'drizzle-orm';
 import { decode } from 'html-entities';
+import { DomUtils, type parseDocument } from 'htmlparser2';
 import type { Database } from '../../db';
 import { logger } from '../../config/logger';
 import { describeError } from '../../lib/error-code';
 import { resolveUrl } from '../../lib/feed/urls';
 import { frameSize, type FrameSize } from '../../lib/images/process';
 import { imageSizes } from './images.schema';
+
+/**
+ * How many of an article's pictures are shown: each costs two signatures as the article is opened. The most in 1,865 real
+ * articles is 44.
+ */
+const ARTICLE_MAX_PICTURES = 500;
+
+/**
+ * Drops an article's pictures past the most we show.
+ *
+ * @param document - The parsed article, changed in place.
+ */
+export function dropExtraPictures(document: ReturnType<typeof parseDocument>): void {
+    // From the last one, which its parent finds at once.
+    for (const extra of DomUtils.getElementsByTagName('img', document).slice(ARTICLE_MAX_PICTURES).reverse())
+        DomUtils.removeElement(extra);
+}
 
 /**
  * The key a picture's address is stored under.
@@ -54,6 +72,9 @@ export async function readImageSizes(db: Database, html: string): Promise<Map<st
     const urls = new Map<string, string>();
 
     for (const [tag] of html.matchAll(/<img\s[^<>]*>/g)) {
+        if (urls.size === ARTICLE_MAX_PICTURES)
+            break;
+
         const url = /\s(?:width|height)="/.test(tag) ? null : resolveUrl(decode(/\ssrc="([^"]*)"/.exec(tag)?.[1]));
 
         if (url)

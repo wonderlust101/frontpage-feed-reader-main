@@ -5,9 +5,9 @@ import { databaseNow, microsecondUtcText } from '../../db/time';
 import { NotFoundError } from '../../errors';
 import { feeds } from '../feeds/feeds.schema';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
-import { iconLink, prepareArticleHtml, proxiedLink } from '../images/images.links';
+import { prepareArticle } from '../images/images.article';
+import { iconLink, proxiedLink } from '../images/images.links';
 import { readImageSizes } from '../images/images.sizes';
-import { hasNothingToRead } from '../../lib/feed/nothing-to-read';
 import type { FrameSize } from '../../lib/images/process';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { encodeCursor } from './items.cursor';
@@ -174,7 +174,7 @@ export async function getItem(db: Database, userId: string, ref: ItemRef, scope:
         readImageSizes(db, row.contentHtml),
     ]);
 
-    return { item: toItemDetail(row, imageSizes, now), newer, older };
+    return { item: await toItemDetail(row, imageSizes, now), newer, older };
 }
 
 /**
@@ -325,13 +325,13 @@ export function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
  * @param now - The time to judge the feed's health at.
  * @returns The summary, plus the cleaned-up content, the update time and the reading time.
  */
-export function toItemDetail(
+export async function toItemDetail(
     row: SummaryRow & { contentHtml: string; repeatedBlocks: string[]; imageAlts: Record<string, string> | null; updatedAt: Date | null },
     imageSizes: ReadonlyMap<string, FrameSize>,
     now: Date,
-): ItemDetail {
+): Promise<ItemDetail> {
     // The feed's content gets its feed's cleanup (repeated blocks), and nothing else: never text from the web page.
-    const { html, readingMinutes } = prepareArticleHtml(row.contentHtml, {
+    const { html, readingMinutes, isLinkOnly } = await prepareArticle(row.contentHtml, {
         articleUrl: row.url,
         repeatedBlocks: new Set(row.repeatedBlocks),
         author: row.author,
@@ -342,7 +342,7 @@ export function toItemDetail(
     return {
         ...toItemSummary(row, now),
         // From the body sent, not the stored flag: right for items stored before the flag, and after its rule changes.
-        isLinkOnly: hasNothingToRead(html),
+        isLinkOnly,
         contentHtml: html,
         updatedAt: row.updatedAt?.toISOString() ?? null,
         readingMinutes,

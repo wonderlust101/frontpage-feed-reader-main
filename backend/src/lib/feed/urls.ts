@@ -11,7 +11,8 @@ const URL_MAX = 2_048;
  * @param value - The URL as the feed wrote it, possibly relative.
  * @param base - What a relative URL is resolved against (the feed's or the item's page).
  * @param protocols - The protocols to keep: web links by default; article HTML also allows `mailto:`.
- * @returns The absolute URL, or null when it's blank, longer than 2048 characters, invalid, or another protocol.
+ * @returns The absolute URL, or null when it's blank, invalid, another protocol, or longer than 2048 characters, as
+ * written or once absolute.
  * @example
  * resolveUrl('/post/1', 'https://blog.example/feed.xml') // → 'https://blog.example/post/1'
  * resolveUrl('javascript:alert(1)') // → null
@@ -25,7 +26,7 @@ export function resolveUrl(value: string | null | undefined, base?: string, prot
     try {
         const url = new URL(trimmed, base);
 
-        return protocols.has(url.protocol) ? url.href : null;
+        return protocols.has(url.protocol) && url.href.length <= URL_MAX ? url.href : null;
     } catch {
         return null;
     }

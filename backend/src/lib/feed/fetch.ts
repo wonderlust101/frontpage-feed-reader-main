@@ -80,6 +80,10 @@ const DECOMPRESSORS: Record<string, () => Transform> = {
 
 const LOOPBACK = ['127.0.0.1', '::1'];
 
+// Each piece of a body is an object of its own in memory: 10 MB sent byte by byte took over 1 GB. A real 10 MB file comes in
+// under 10,000.
+const MAX_PIECES = 100_000;
+
 // feeds.url has a unique index, and a btree row can't hold much past 2.7 KB (a longer URL fails the insert: a 500).
 const MAX_FEED_URL_LENGTH = 2048;
 
@@ -278,6 +282,9 @@ async function followRedirects(startUrl: URL, context: RequestContext, maxRedire
 /**
  * Sends one GET of the redirect chain.
  *
+ * @remarks A `101 Switching Protocols` answer raises neither `response` nor `error`, and then even the request's own
+ * signal doesn't end it. So that answer is an error of its own, and the signal is listened to here as well: whatever a
+ * server sends, nobody waits past the timeout.
  * @param url - The URL of this hop.
  * @param context - What every request of this fetch shares.
  * @returns The response, once its headers arrive.
@@ -286,7 +293,16 @@ function requestHop(url: URL, context: RequestContext) {
     const [client, agent] = url.protocol === 'https:' ? [https, context.agents.https] : [http, context.agents.http];
 
     return new Promise<IncomingMessage>((resolve, reject) => {
-        client.get(url, { headers: context.headers, agent, signal: context.signal }, resolve).on('error', (err) => reject(toFetchError(err, url, context)));
+        const fail = (err: unknown) => reject(toFetchError(err, url, context));
+
+        context.signal.addEventListener('abort', () => fail(context.signal.reason), { once: true });
+        client
+            .get(url, { headers: context.headers, agent, signal: context.signal }, resolve)
+            .on('error', fail)
+            .on('upgrade', (_res, socket) => {
+                socket.destroy();
+                fail(new BadGatewayError('network', 'The feed server switched to another protocol'));
+            });
     });
 }
 
@@ -342,7 +358,7 @@ function nextRedirectUrl(res: IncomingMessage, currentUrl: URL): URL {
  * @param res - The response.
  * @param maxBytes - The most it may hold once decompressed.
  * @returns The body's bytes.
- * @throws {UnprocessableEntityError} `too_large` (422) past `maxBytes`, declared or read.
+ * @throws {UnprocessableEntityError} `too_large` (422) past `maxBytes`, declared or read, or past MAX_PIECES.
  */
 async function readBody(res: IncomingMessage, maxBytes: number): Promise<Uint8Array> {
     const declared = Number(readHeader(res, 'content-length'));
@@ -356,7 +372,7 @@ async function readBody(res: IncomingMessage, maxBytes: number): Promise<Uint8Ar
     const chunks: Buffer[] = [];
     let total = 0;
 
-    for await (const chunk of body as AsyncIterable<Buffer>) {
+    for await (const chunk of piecesOf(body)) {
         total += chunk.byteLength;
 
         if (total > maxBytes) {
@@ -377,13 +393,14 @@ async function readBody(res: IncomingMessage, maxBytes: number): Promise<Uint8Ar
  * @param res - The response.
  * @param limit - How many bytes to keep, once decompressed.
  * @returns At most `limit` bytes from the start of the body.
+ * @throws {UnprocessableEntityError} `too_large` (422) past MAX_PIECES.
  */
 async function readStart(res: IncomingMessage, limit: number): Promise<Uint8Array> {
     const body = decompress(res);
     const chunks: Buffer[] = [];
     let total = 0;
 
-    for await (const chunk of body as AsyncIterable<Buffer>) {
+    for await (const chunk of piecesOf(body)) {
         chunks.push(chunk);
         total += chunk.byteLength;
 
@@ -395,6 +412,24 @@ async function readStart(res: IncomingMessage, limit: number): Promise<Uint8Arra
     res.destroy();
 
     return new Uint8Array(Buffer.concat(chunks, total).subarray(0, limit));
+}
+
+/**
+ * The pieces of a body as they arrive, refusing one sent in countless tiny ones.
+ *
+ * @param body - The body; closed when the reading stops, whatever stops it.
+ * @yields {Buffer} Each piece.
+ * @throws {UnprocessableEntityError} `too_large` (422) past MAX_PIECES.
+ */
+async function* piecesOf(body: Readable): AsyncGenerator<Buffer> {
+    let count = 0;
+
+    for await (const piece of body as AsyncIterable<Buffer>) {
+        if (++count > MAX_PIECES)
+            throw new UnprocessableEntityError('too_large', 'The answer comes in too many small pieces');
+
+        yield piece;
+    }
 }
 
 /**

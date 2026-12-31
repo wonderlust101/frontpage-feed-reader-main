@@ -59,7 +59,7 @@ const BYTE_ORDER_MARK = /^\uFEFF/;
 // The parser slows down with items² (20,000 items took about 2 minutes), so this cap matters most.
 export const MAX_ITEMS = 500;
 
-// Most real feeds take under 0.1 s, a 5 MB one about 1.5. Checked between items, so one feed holds the other readers up for
+// Most real feeds take under 0.1 s, a 5 MB one about 1.5. Checked between items, so one feed holds the next ones up for
 // little longer than this; what was read by then is kept.
 const READ_BUDGET_MS = 2_000;
 
@@ -68,6 +68,8 @@ const FALLBACK_TITLE_MAX = 80;
 const TITLE_MAX = 300;
 const AUTHOR_MAX = 200;
 const DESCRIPTION_MAX = 1_000;
+// The longest language tag in use ("zh-Hant-HK", "de-CH-1996") is a third of this. Every article in a list carries it.
+const LANGUAGE_MAX = 35;
 const CATEGORIES_MAX = 20;
 const CATEGORY_MAX = 100;
 const ID_MAX = 512;
@@ -122,6 +124,7 @@ export function normalizeFeed(xml: string, options: NormalizeOptions): Normalize
     const siteHostname = new URL(siteUrl).hostname.replace(/^www\./, '');
     const feedAuthor = joinAuthors(feed.authors.map((author) => htmlToText(withinLimits(author.name))));
     const title = htmlToText(withinLimits(feed.title));
+    const language = feed.language?.trim() ?? '';
     // A feed that writes its title twice over ("Design MilkDesign Milk") keeps one copy; only a phrase (it has a space)
     // counts, so a name like "BonBon" stays whole. Every fetch saves the title again, so a stored one fixes itself.
     const titleHalf = title.slice(0, title.length / 2);
@@ -140,7 +143,7 @@ export function normalizeFeed(xml: string, options: NormalizeOptions): Normalize
         description: htmlToText(withinLimits(feed.description), DESCRIPTION_MAX) || null,
         siteUrl,
         imageUrl: resolveUrl(feed.image?.url, siteUrl),
-        language: feed.language?.trim() || null,
+        language: language.length <= LANGUAGE_MAX ? language || null : null,
         updatedAt: firstDate([feed.updated, feed.published], now) ?? newestItemDate,
         items,
         warnings: buildWarnings({
@@ -526,8 +529,26 @@ function settleFlags(items: NormalizedItem[]): NormalizedItem[] {
     return items.map((item) => (item.hasFullContent && !looksFull(item) ? { ...item, hasFullContent: false } : item));
 }
 
+// Of 1,865 real items, the one with the most elements has 127.
+const ITEM_ELEMENTS_MAX = 500;
+
 /**
- * The item's image: the feed's own image, then its first media image, then the first image in its content.
+ * Whether an item has more elements than feed-parser can look for media in: it compares each with all the others, so
+ * 4,000 of them take 16 seconds.
+ *
+ * @param item - The parsed item.
+ * @returns True past 500, counting those in its media groups.
+ */
+function hasTooManyElements(item: ParsedItem): boolean {
+    const { children } = item.element;
+    const grouped = children.reduce((count, child) => (typeof child !== 'string' && child.name === 'group' ? count + child.children.length : count), 0);
+
+    return children.length + grouped > ITEM_ELEMENTS_MAX;
+}
+
+/**
+ * The item's image: the feed's own image, then its first media image, then the first image in its content. An item with
+ * too many elements to look through ({@link hasTooManyElements}) only has the last.
  *
  * @param item - The parsed item.
  * @param contentHtml - The item's sanitized HTML.
@@ -536,6 +557,9 @@ function settleFlags(items: NormalizedItem[]): NormalizedItem[] {
  */
 function itemImageUrl(item: ParsedItem, contentHtml: string, linkBase: string | undefined): string | null {
     const firstContentImage = contentHtml.match(/<img\b[^>]*\bsrc="([^"]+)"/i)?.[1];
+
+    if (hasTooManyElements(item))
+        return resolveUrl(firstContentImage, linkBase);
 
     return (
         resolveUrl(item.image?.url, linkBase) ??

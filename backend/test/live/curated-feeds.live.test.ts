@@ -47,7 +47,7 @@ async function expectCleanFeed(feedUrl: string) {
     // The seed matches feeds by exact URL and a refresh follows a permanent move, so the JSON must hold the final URL.
     expect(result.redirect?.permanent ? result.redirect.to : null).toBeNull();
 
-    const feed = readFetchedFeed(result, feedUrl);
+    const feed = await readFetchedFeed(result, feedUrl);
 
     expect(feed.title).not.toBe('');
     expect(feed.items.length).toBeGreaterThan(0);

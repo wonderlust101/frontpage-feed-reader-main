@@ -3,6 +3,10 @@ import { parseSrcset, stringifySrcset } from 'srcset';
 import { CLUTTER_MAX_TEXT, hasClutterClass } from './boilerplate';
 import { LINK_PROTOCOLS, resolveUrl } from './urls';
 
+interface AddressGrowth {
+    left: number;
+}
+
 const ALLOWED_TAGS = [
     'p',
     'br',
@@ -124,6 +128,10 @@ const FORCED_ATTRIBUTES: Record<string, sanitize.Attributes> = {
     iframe: { sandbox: IFRAME_SANDBOX, loading: 'lazy', referrerpolicy: 'strict-origin-when-cross-origin' },
 };
 
+// Making short links absolute can turn a small article into a huge one ("b" becomes 2,000 characters). It may grow by this
+// much, plus its own length: far more than any real one does.
+const ADDRESS_GROWTH = 50_000;
+
 // The allowlist the read pass in images.links.ts applies again, last, to every article it sends.
 export const FEED_HTML_RULES = {
     allowedTags: ALLOWED_TAGS,
@@ -141,7 +149,8 @@ export const FEED_HTML_RULES = {
  * sandboxed so they can't navigate our page.
  *
  * @remarks Embeds aren't limited to known hosts here: the read pass (`prepareArticleHtml`) decides which play inline
- * and which become a link card, so nothing a feed could forge is stored.
+ * and which become a link card, so nothing a feed could forge is stored. Past ADDRESS_GROWTH, a link keeps only its words
+ * and a picture goes.
  * @param html - The HTML as the feed sent it.
  * @param baseUrl - What relative links resolve against (the item's link, else the site).
  * @returns The safe HTML, or '' when there was none.
@@ -166,7 +175,7 @@ export function sanitizeFeedHtml(html: string | null | undefined, baseUrl?: stri
         allowProtocolRelative: true,
         disallowedTagsMode: 'discard',
         nonTextTags: NON_TEXT_TAGS,
-        transformTags: tagTransforms(baseUrl),
+        transformTags: tagTransforms(baseUrl, { left: ADDRESS_GROWTH + html.length }),
         onOpenTag: (name, attribs) => {
             if (hasClutterClass(attribs.class))
                 clutter.add(attribs);
@@ -228,9 +237,10 @@ function isTrackingPixel(frame: sanitize.IFrame): boolean {
  * attributes.
  *
  * @param baseUrl - What relative URLs resolve against.
+ * @param growth - How many characters longer the article's URLs may still get; counted down.
  * @returns One transform per tag in URL_ATTRIBUTES or FORCED_ATTRIBUTES.
  */
-function tagTransforms(baseUrl: string | undefined): Record<string, sanitize.Transformer> {
+function tagTransforms(baseUrl: string | undefined, growth: AddressGrowth): Record<string, sanitize.Transformer> {
     const tags = new Set([...Object.keys(URL_ATTRIBUTES), ...Object.keys(FORCED_ATTRIBUTES)]);
 
     return Object.fromEntries(
@@ -246,7 +256,7 @@ function tagTransforms(baseUrl: string | undefined): Record<string, sanitize.Tra
                         return { tagName, attribs: withoutTarget(href === undefined ? attribs : { ...attribs, href }) };
                 }
 
-                return { tagName, attribs: { ...withResolvedUrls(attribs, URL_ATTRIBUTES[tag] ?? [], baseUrl), ...FORCED_ATTRIBUTES[tag] } };
+                return { tagName, attribs: { ...withResolvedUrls(attribs, URL_ATTRIBUTES[tag] ?? [], baseUrl, growth), ...FORCED_ATTRIBUTES[tag] } };
             },
         ]),
     );
@@ -298,9 +308,10 @@ export function withoutTarget(attribs: sanitize.Attributes): sanitize.Attributes
  * @param attribs - The tag's attributes.
  * @param names - Which of them hold URLs (href, src, srcset, poster).
  * @param baseUrl - What relative URLs resolve against.
- * @returns A copy with those URLs made absolute; unsafe or invalid ones removed.
+ * @param growth - How many characters longer the article's URLs may still get; counted down.
+ * @returns A copy with those URLs made absolute; unsafe or invalid ones, and ones past `growth`, removed.
  */
-function withResolvedUrls(attribs: sanitize.Attributes, names: string[], baseUrl?: string): sanitize.Attributes {
+function withResolvedUrls(attribs: sanitize.Attributes, names: string[], baseUrl: string | undefined, growth: AddressGrowth): sanitize.Attributes {
     const result = { ...attribs };
 
     for (const name of names) {
@@ -311,7 +322,10 @@ function withResolvedUrls(attribs: sanitize.Attributes, names: string[], baseUrl
 
         const resolved = name === 'srcset' ? resolveSrcset(value, baseUrl) : resolveUrl(value, baseUrl, LINK_PROTOCOLS);
 
-        if (resolved) {
+        const longerBy = Math.max(0, (resolved?.length ?? 0) - value.length);
+
+        if (resolved && longerBy <= growth.left) {
+            growth.left -= longerBy;
             result[name] = resolved;
         } else {
             delete result[name];

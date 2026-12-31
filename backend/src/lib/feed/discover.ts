@@ -1,4 +1,5 @@
 import { type Handler, Parser } from 'htmlparser2';
+import { withinLimits } from './html-limits';
 import { IMAGE_ALT_MAX, imageKey } from './image-keys';
 import { htmlToText, truncate } from './text';
 import { resolveUrl } from './urls';
@@ -112,7 +113,7 @@ export function findPageDescription(html: string): string | null {
     readPage(head, {
         onopentag(name, attributes) {
             const key = (attributes.property ?? attributes.name ?? '').toLowerCase();
-            const text = htmlToText(attributes.content);
+            const text = htmlToText(withinLimits(attributes.content));
 
             if (name === 'meta' && DESCRIPTION_KEYS.includes(key) && text && !found.has(key))
                 found.set(key, text);
@@ -385,7 +386,7 @@ function findDescription(value: unknown, depth: number): string | null {
     if (depth < 0 || !value || typeof value !== 'object')
         return null;
 
-    const own = !Array.isArray(value) && 'description' in value && typeof value.description === 'string' ? htmlToText(value.description) : '';
+    const own = !Array.isArray(value) && 'description' in value && typeof value.description === 'string' ? htmlToText(withinLimits(value.description)) : '';
 
     if (own)
         return own;

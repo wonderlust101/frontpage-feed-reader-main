@@ -1,6 +1,6 @@
 // The image pipeline on inputs built here with sharp and SVG strings, so there are no fixture files.
 
-import { describe, expect, spyOn, test } from 'bun:test';
+import { describe, expect, jest, spyOn, test } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -286,6 +286,13 @@ describe('prepareIcon', () => {
         expect(await prepareIcon(svg(64, 64, `<image href="data:image/png;base64,${inner}" width="64" height="64"/>`))).toBeNull();
     });
 
+    test('a logo with a long licence before its root is drawn', async () => {
+        const logo = Buffer.concat([Buffer.from(`<?xml version="1.0"?><!-- ${'Licensed to anybody. '.repeat(100)}-->`), svg(180, 180, '<rect width="180" height="180" fill="#c03030"/>')]);
+
+        expect((await sharp(await iconBytes(logo)).metadata()).format).toBe('webp');
+        expect((await sharp(await prepareThumbnail(logo)).metadata()).width).toBe(180);
+    });
+
     test('an SVG with a script is rasterised', async () => {
         const body = '<script>alert(1)</script><rect width="180" height="180" fill="#c03030"/>';
 
@@ -336,6 +343,13 @@ describe('prepareIcon', () => {
         expect(await prepareIcon(ico([{ width: 32, height: 32, frame: bmpFrame(2_100) }]))).toBeNull();
     });
 
+    test('a BMP frame is refused past any size an ICO file can name, before it is decoded in this process', async () => {
+        const source = ico([{ width: 0, height: 0, frame: bmpFrame(600) }]);
+
+        expect(await prepareIcon(source)).toBeNull();
+        expect(await httpErrorFrom(prepareThumbnail(source))).toMatchObject({ status: 422, code: 'not_an_image' });
+    });
+
     test("returns null for bytes that aren't an image", async () => {
         expect(await prepareIcon(Buffer.from('<html>'))).toBeNull();
     });
@@ -376,6 +390,50 @@ describe('prepareThumbnail', () => {
 
         expect(await httpErrorFrom(prepareThumbnail(source))).toMatchObject({ status: 422, code: 'not_an_image' });
         expect(await httpErrorFrom(prepareFullImage(source))).toMatchObject({ status: 422, code: 'not_an_image' });
+    });
+
+    test('refuses a picture wider than any real one, whose rows would fill the memory, but not a very long one', async () => {
+        expect(await httpErrorFrom(prepareThumbnail(await solidPng(16_384, 2)))).toMatchObject({ status: 422, code: 'not_an_image' });
+        expect(await httpErrorFrom(prepareFullImage(await solidPng(16_384, 2)))).toMatchObject({ status: 422, code: 'not_an_image' });
+        expect(await httpErrorFrom(prepareThumbnail(ico([{ width: 0, height: 0, frame: await solidPng(16_384, 2) }])))).toMatchObject({ status: 422, code: 'not_an_image' });
+        expect((await sharp(await prepareThumbnail(await solidPng(16_383, 200))).metadata()).width).toBe(640);
+        expect((await sharp(await prepareThumbnail(await solidPng(800, 18_000))).metadata()).width).toBe(640);
+    });
+
+    test('refuses an AVIF over 16 million pixels: decoding it takes four times the memory of other formats', async () => {
+        const avif = async (side: number) => sharp({ create: { width: side, height: side, channels: 3, background: '#c03030' } }).avif({ effort: 0 }).toBuffer();
+
+        expect(await httpErrorFrom(prepareThumbnail(await avif(4_001)))).toMatchObject({ status: 422, code: 'not_an_image' });
+        expect((await sharp(await prepareThumbnail(await avif(1_000))).metadata()).width).toBe(640);
+    });
+
+    test('a drawing that takes too long is refused, as an icon too', async () => {
+        jest.useFakeTimers();
+
+        try {
+            // Seconds of work in half a kilobyte: every mask is drawn over the whole picture.
+            const slow = svg(6_000, 6_000, '<mask id="m"><rect width="6000" height="6000" fill="#fff"/></mask>' + '<rect width="6000" height="6000" mask="url(#m)"/>'.repeat(100));
+            const refused = httpErrorFrom(prepareThumbnail(slow));
+
+            await Promise.resolve();
+            jest.advanceTimersByTime(5_000);
+            expect(await refused).toMatchObject({ status: 422, code: 'not_an_image' });
+
+            // The same behind a long comment, which hides that it is a drawing.
+            const hidden = httpErrorFrom(prepareThumbnail(Buffer.concat([Buffer.from(`<!--${'x'.repeat(20_000)}-->`), slow])));
+
+            await Promise.resolve();
+            jest.advanceTimersByTime(5_000);
+            expect(await hidden).toMatchObject({ status: 422, code: 'not_an_image' });
+
+            const icon = prepareIcon(svg(1_500, 1_500, '<circle cx="750" cy="750" r="700" opacity=".5"/>'.repeat(20_000)));
+
+            await Promise.resolve();
+            jest.advanceTimersByTime(5_000);
+            expect(await icon).toBeNull();
+        } finally {
+            jest.useRealTimers();
+        }
     });
 
     // In a process of its own, so its memory is all this file's. Opened, the picture inside takes about 1.5 GB.
@@ -440,7 +498,7 @@ describe('processing time', () => {
     test('every step that draws is given a 10 second limit: one for a thumbnail, three for an icon', async () => {
         const timeout = spyOn(sharp.prototype, 'timeout');
         // Not solid, so it is measured, drawn and set in its frame.
-        const mark = svg(64, 64, '<circle cx="32" cy="32" r="20" fill="#c03030"/>');
+        const mark = await svgPng(64, '<circle cx="32" cy="32" r="20" fill="#c03030"/>');
 
         try {
             await prepareThumbnail(mark);

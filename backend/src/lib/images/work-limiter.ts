@@ -142,5 +142,5 @@ export function createWorkLimiter({ maxActive, maxPerHost = maxActive, maxWaitin
  * @returns The 503 to throw.
  */
 function busy(): ServiceUnavailableError {
-    return new ServiceUnavailableError('busy', 'Too many images are being prepared', { retryAfterSeconds: 1 });
+    return new ServiceUnavailableError('busy', 'Too much is waiting to be prepared', { retryAfterSeconds: 1 });
 }

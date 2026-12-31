@@ -6,6 +6,7 @@ import sanitize from 'sanitize-html';
 import { decodeFeed, normalizeFeed } from '../../../src/lib/feed';
 import { hasValidSignature, iconLink, prepareArticleHtml, proxiedLink, READ_RULES } from '../../../src/modules/images/images.links';
 import { curatedFixtures, readFixture } from '../../helpers/fixtures';
+import { quickestMs } from '../../helpers/timing';
 
 const SRC = 'https://cdn.example/a.jpg';
 // What a screen reader hears for an image nobody described.
@@ -571,6 +572,24 @@ describe('prepareArticleHtml', () => {
 
         htmlOf(unit.repeat(1_000_000 / unit.length));
         expect(performance.now() - started).toBeLessThan(1_500);
+    });
+
+    // Just under the number of elements that still get their blank lines tidied.
+    test.each([
+        ['at the start of an article', ''],
+        ['between words', 'x'],
+    ])('thousands of line breaks and spaces %s are tidied quickly', (_where, before) => {
+        const html = `${before}${'<br> '.repeat(24_500)}x`;
+
+        expect(quickestMs(() => htmlOf(html))).toBeLessThan(400);
+    });
+
+    test('shows the first 500 pictures of an article, and keeps its words', () => {
+        const out = htmlOf(`${'<img src="https://x.example/a.png">'.repeat(600)}<p>The end.</p>`);
+
+        expect(elementsIn(out, 'img')).toHaveLength(500);
+        expect(out).toContain('<p>The end.</p>');
+        expect(quickestMs(() => htmlOf('<img src=b>'.repeat(80_000)))).toBeLessThan(1_500);
     });
 
     test('a stored article nested too deep opens without its text instead of failing', () => {

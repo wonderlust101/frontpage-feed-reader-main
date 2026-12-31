@@ -7,6 +7,7 @@ import { MAX_ITEMS, normalizeFeed, withoutTitle } from '../../../src/lib/feed/no
 import { limitItems } from '../../../src/lib/feed/raw-xml';
 import { curatedFixtures, qualityFixtures, readFixture } from '../../helpers/fixtures';
 import { httpErrorThrownBy } from '../../helpers/errors';
+import { quickestMs } from '../../helpers/timing';
 import { unsafeMarkup } from '../../helpers/unsafe-markup';
 
 const NOW = Date.parse('2026-01-01T00:00:00Z');
@@ -947,6 +948,35 @@ describe('limits against hostile or huge feeds', () => {
         expect(item.id).toMatch(/^urn:frontpage:[0-9a-f]{32}$/);
         expect(item.categories).toHaveLength(20);
         expect(item.categories.every((category) => category.length <= 100)).toBe(true);
+    });
+
+    test.each([
+        ['media:content', '<media:content url="https://e.x/N.jpg" medium="image"/>'],
+        ['media:content in a group', '<media:group><media:content url="https://e.x/N.jpg" medium="image"/></media:group>'],
+        ['enclosure', '<enclosure url="https://e.x/N.jpg" type="image/jpeg"/>'],
+    ])('an item with thousands of %s is read quickly, with the picture of its article', (_tag, part) => {
+        const parts = Array.from({ length: 5_000 }, (_, index) => part.replace('N', String(index))).join('');
+        const xml = rss(`<item><title>a</title><link>https://e.x/a</link><description><![CDATA[<p>Text</p><img src="/own.jpg">]]></description>${parts}</item>`)
+            .replace('<rss ', '<rss xmlns:media="http://search.yahoo.com/mrss/" ');
+        const read = () => normalizeFeed(xml, { url: FEED_URL, now: NOW });
+
+        expect(read().items[0]).toMatchObject({ title: 'a', imageUrl: 'https://e.x/own.jpg' });
+        expect(quickestMs(read)).toBeLessThan(1_000);
+    });
+
+    test('an item with a whole gallery of media keeps its first picture', () => {
+        const gallery = Array.from({ length: 120 }, (_, index) => `<media:content url="https://e.x/${index}.jpg" medium="image"/>`).join('');
+        const xml = rss(`<item><title>a</title>${gallery}</item>`).replace('<rss ', '<rss xmlns:media="http://search.yahoo.com/mrss/" ');
+
+        expect(normalizeFeed(xml, { url: FEED_URL, now: NOW }).items[0]?.imageUrl).toBe('https://e.x/0.jpg');
+    });
+
+    test('a language is kept only when it is as short as one: every article in a list carries it', () => {
+        const language = (value: string) => normalizeFeed(rss(`<language>${value}</language><item><title>a</title></item>`), { url: FEED_URL, now: NOW }).language;
+
+        expect(language(' en-US ')).toBe('en-US');
+        expect(language('zh-Hant-TW')).toBe('zh-Hant-TW');
+        expect(language(`en${'-abcdefgh'.repeat(10)}`)).toBeNull();
     });
 
     test('hashed ids are stable across fetches', () => {

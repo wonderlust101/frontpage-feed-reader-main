@@ -1,10 +1,43 @@
 import { describe, expect, test } from 'bun:test';
 import { gzipSync } from 'node:zlib';
-import { hidesPicture } from '../../../src/lib/images/svg-content';
+import sharp from 'sharp';
+import { hidesPicture, isPhoto } from '../../../src/lib/images/svg-content';
 
 const PICTURE = 'data:image/png;base64,iVBORw0KGgo=';
 const DRAWING = 'data:image/svg+xml;base64,PHN2Zy8+';
 const svg = (body: string, before = '') => Buffer.from(`${before}<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64">${body}</svg>`);
+
+describe('isPhoto', () => {
+    test('yes for every photo format sharp writes, and an ICO file', async () => {
+        const photo = sharp({ create: { width: 8, height: 8, channels: 3, background: '#c03030' } });
+        const files = await Promise.all(['png', 'jpeg', 'gif', 'webp', 'avif', 'tiff'].map((format) => photo.clone().toFormat(format as 'png').toBuffer()));
+
+        expect(files.map(isPhoto)).toEqual(files.map(() => true));
+        expect(isPhoto(Buffer.from([0, 0, 1, 0, 1, 0]))).toBe(true);
+    });
+
+    test('no for every file sharp takes for a drawing, however its root is hidden', async () => {
+        const drawing = '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>';
+        const hidden = [
+            drawing,
+            ` \n\t${drawing}`,
+            `\uFEFF${drawing}`,
+            `<!--ftypavif-->${drawing}`,
+            ...[999, 1_500, 20_000].flatMap((length) => [`<!--${'x'.repeat(length)}-->${drawing}`, `<?xml version="1.0"?>${' '.repeat(length)}${drawing}`]),
+        ].map((text) => Buffer.from(text));
+        const formats = await Promise.all(hidden.map((source) => sharp(source).metadata().then(({ format }) => format, () => null)));
+
+        expect(formats.filter((format) => format === 'svg').length).toBeGreaterThan(8);
+        expect(hidden.map(isPhoto)).toEqual(hidden.map(() => false));
+        expect(isPhoto(gzipSync(drawing))).toBe(false);
+        expect(isPhoto(Buffer.from(`\uFEFF${drawing}`, 'utf16le'))).toBe(false);
+    });
+
+    test('no for what is neither', () => {
+        expect(isPhoto(Buffer.from('<!doctype html><html></html>'))).toBe(false);
+        expect(isPhoto(new Uint8Array())).toBe(false);
+    });
+});
 
 describe('hidesPicture', () => {
     test.each([

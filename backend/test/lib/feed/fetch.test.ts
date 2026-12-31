@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { createServer, type AddressInfo } from 'node:net';
 import { HttpError } from '../../../src/errors';
 import { fetchFeed, parseFeedUrl, type FetchFeedOptions } from '../../../src/lib/feed/fetch';
 import { ETAG, LAST_MODIFIED, startFeedServer } from '../../helpers/feed-server';
@@ -214,6 +215,49 @@ describe('SSRF protection', () => {
     test('allowLoopback only opens loopback, not other private ranges', async () => {
         await expectError(fetchFeed('http://10.1.2.3/feed.xml', fetchOptions), 'blocked_url');
         await expectError(fetchFeed('http://169.254.169.254/latest/meta-data', fetchOptions), 'blocked_url');
+    });
+});
+
+// A server that sends exactly these bytes and keeps the connection open.
+async function rawServer(answer: string) {
+    const server = createServer((socket) => {
+        socket.on('error', () => {});
+        socket.once('data', () => socket.write(answer));
+    });
+
+    await new Promise<void>((resolve) => {
+        server.listen(0, '127.0.0.1', resolve);
+    });
+
+    return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/feed`, close: () => server.close() };
+}
+
+describe('an answer that switches protocols', () => {
+    test('ends the download at once, as a network error', async () => {
+        const server = await rawServer('HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: x\r\n\r\n');
+
+        try {
+            const unanswered = Bun.sleep(3_000).then(() => 'still waiting');
+
+            expect(await Promise.race([expectError(fetchFeed(server.url, fetchOptions), 'network', true), unanswered])).not.toBe('still waiting');
+        } finally {
+            server.close();
+        }
+    });
+});
+
+describe('a body sent in countless tiny pieces', () => {
+    test.each([
+        ['a whole body', {}],
+        ['only the start', { readAtMost: 5_000_000 }],
+    ])('is refused while its bytes are still few, reading %s', async (_what, options) => {
+        const server = await rawServer(`HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n${'1\r\na\r\n'.repeat(150_000)}`);
+
+        try {
+            await expectError(fetchFeed(server.url, { ...fetchOptions, ...options }), 'too_large', false);
+        } finally {
+            server.close();
+        }
     });
 });
 

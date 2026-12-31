@@ -118,7 +118,7 @@ export async function getGuestItem(db: Database, ref: ItemRef, scope: GuestScope
         readImageSizes(db, row.contentHtml),
     ]);
 
-    return { item: toItemDetail(row, imageSizes, now), newer, older };
+    return { item: await toItemDetail(row, imageSizes, now), newer, older };
 }
 
 /**

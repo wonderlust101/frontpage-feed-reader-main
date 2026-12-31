@@ -68,7 +68,7 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 │       │   ├── email-undo/   #   /api/email-undo (routes → controller): the old address takes the account back; the work is in auth/auth.email-undo.ts
 │       │   └── bookmarks/    #   "bookmarks" table
 │       ├── db/               # createDatabase() (index.ts), the database clock (time.ts) + schema registry (schema.ts re-exports every module's tables)
-│       ├── lib/              # framework-free helpers used across modules: feed/ (fetch, decode, raw-xml scans, normalize, sanitize, text), images/, email, logger, slugs and short ids, validation (parseInput, requireId)
+│       ├── lib/              # framework-free helpers used across modules: feed/ (fetch, decode, raw-xml scans, normalize, sanitize, text), images/, side-process.ts (slow or hostile work in a process of its own), email, logger, slugs and short ids, validation (parseInput, requireId)
 │       ├── types/            # backend-only types shared across modules, e.g. api-request.ts (ApiRequest); API types go in packages/shared
 │       └── scripts/          # one-off scripts run with `bun src/scripts/<name>.ts` (e.g. seeding)
 ├── docs/                     # how it works and why (start at the README), and reports/ on feed quality; the challenge's spec, guidance and brief stay local (git-ignored)

@@ -10,6 +10,7 @@ import { imageKey } from '../../lib/feed/image-keys';
 import { FEED_HTML_RULES, isFragment, withoutTarget } from '../../lib/feed/sanitize';
 import { resolveUrl } from '../../lib/feed/urls';
 import type { FrameSize } from '../../lib/images/process';
+import { dropExtraPictures } from './images.sizes';
 
 export type ProxiedKind = 'thumbnail' | 'full' | 'still';
 
@@ -177,6 +178,9 @@ export function prepareArticleHtml(storedHtml: string, options: ReaderOptions = 
  */
 function reshapeArticle(storedHtml: string, options: ReaderOptions): string {
     const document = parseDocument(storedHtml);
+
+    dropExtraPictures(document);
+
     const elements = DomUtils.getElementsByTagName(() => true, document);
     const taken = new Set(elements.flatMap(({ name, attribs }) => (name === 'a' ? [attribs.id, attribs.name] : [attribs.id]).filter((id) => id !== undefined)));
     const used = new Map<string, number>();
@@ -402,23 +406,34 @@ function dropBlankFiller(document: ReturnType<typeof parseDocument>): void {
 
     // A <br> only breaks a line between inline content. Beside a block, or at the start or end of a block's own content,
     // it draws an empty line on top of the gap between blocks.
-    const isBreak = (node: Node) => 'name' in node && node.name === 'br';
+    const isBreak = (node: Node): node is Element => 'name' in node && node.name === 'br';
     const isSpace = (node: Node) => 'data' in node && !('name' in node) && /^\s*$/.test(node.data);
-    const nearest = (node: Node, side: 'prev' | 'next') => {
-        let sibling = node[side];
-
-        while (sibling && (isSpace(sibling) || (side === 'next' && isBreak(sibling))))
-            sibling = sibling[side];
-
-        return sibling;
-    };
     const atEdge = (sibling: Node | null, parent: Element['parent']) =>
         sibling === null ? !parent || !('name' in parent) || LINE_PARENTS.has(parent.name) : 'name' in sibling && BLOCK_TAGS.has(sibling.name);
+    const seen = new Set<Element>();
 
-    for (const lineBreak of DomUtils.getElementsByTagName('br', document)) {
-        if (atEdge(nearest(lineBreak, 'prev'), lineBreak.parent) || atEdge(nearest(lineBreak, 'next'), lineBreak.parent)) {
-            DomUtils.removeElement(lineBreak);
+    // By run (breaks with only spaces between them), since all of one stand between the same two neighbours: looking for
+    // those from each break took the square of a run's length.
+    for (const first of DomUtils.getElementsByTagName('br', document)) {
+        if (seen.has(first))
+            continue;
+
+        const run = [first];
+        let before = first.prev;
+        let after = first.next;
+
+        while (before && isSpace(before))
+            before = before.prev;
+
+        for (; after && (isSpace(after) || isBreak(after)); after = after.next) {
+            if (isBreak(after))
+                run.push(after);
         }
+
+        run.forEach((lineBreak) => seen.add(lineBreak));
+
+        if (atEdge(before, first.parent) || atEdge(after, first.parent))
+            run.forEach((lineBreak) => DomUtils.removeElement(lineBreak));
     }
 }
 
