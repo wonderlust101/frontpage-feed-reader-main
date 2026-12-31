@@ -9540,7 +9540,7 @@ exports[`what readers see curated/css-tricks 1`] = `
     "images": 0,
     "publishedAt": "2026-12-11T14:41:32.000Z",
     "summary": "We style our images with CSS, obviously. But what about styling videos? Or audio? Declan Chidlow dives into the tricky terrain that is styling audio and video in CSS.",
-    "title": "Styling and with CSS",
+    "title": "Styling <audio> and <video> with CSS",
   },
   {
     "bodyEnd": "",

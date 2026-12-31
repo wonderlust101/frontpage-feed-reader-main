@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
-import { encode } from 'html-entities';
+import { decode, encode } from 'html-entities';
 import { parseFeed } from '@rowanmanning/feed-parser';
 import type { FeedFormat, NormalizedFeed, NormalizedItem } from '@frontpage/shared';
 import { UnprocessableEntityError } from '../../errors';
 import { parseFeedDate } from './dates';
 import { errorMessage, hasCode } from '../error-code';
+import { namedTagsHtml, titleHtml, xhtmlInside } from './feed-markup';
 import { withinLimits } from './html-limits';
 import { isRdf, limitItems, looksTruncated, rejectNonFeeds } from './raw-xml';
 import { COMMENTS_LABEL, READ_MORE_LABEL } from './boilerplate';
@@ -123,7 +124,7 @@ export function normalizeFeed(xml: string, options: NormalizeOptions): Normalize
     const siteUrl = resolveUrl(feed.url, feedUrl) ?? new URL('/', feedUrl).href;
     const siteHostname = new URL(siteUrl).hostname.replace(/^www\./, '');
     const feedAuthor = joinAuthors(feed.authors.map((author) => htmlToText(withinLimits(author.name))));
-    const title = htmlToText(withinLimits(feed.title));
+    const title = htmlToText(withinLimits(titleHtml(feed.title)));
     const language = feed.language?.trim() ?? '';
     // A feed that writes its title twice over ("Design MilkDesign Milk") keeps one copy; only a phrase (it has a space)
     // counts, so a name like "BonBon" stays whole. Every fetch saves the title again, so a stored one fixes itself.
@@ -375,7 +376,7 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
     // A description that is only a link label (Hacker News's "Comments") says nothing about the article.
     const descriptionText = isOnlyLinkText(description) ? '' : htmlToText(description);
     const contentText = htmlToText(content);
-    const titleText = htmlToText(withinLimits(item.title));
+    const titleText = htmlToText(withinLimits(titleHtml(item.title)));
     const summary = itemSummary({ description: descriptionText && description, content, contentText, titleText });
     const contentHtml = articleBody({ content, contentText, description, descriptionText }, linkBase);
 
@@ -465,9 +466,9 @@ function discussionUrl(item: ParsedItem, url: string | null, base: string): stri
  * an escaped `<code>&lt;div&gt;</code>` would become a real `<div>` that the sanitizer then drops (Smashing Magazine).
  *
  * @param item - The parsed item.
- * @param field - RSS `content:encoded` or Atom `<content type="html">`; RSS `<description>` or Atom `<summary type="html">`.
- * @returns The HTML, or null to keep feed-parser's value: no such element, an Atom type other than html (xhtml, text),
- * or HTML escaped twice (no tag, but an escaped one), which the second decode is there for.
+ * @param field - RSS `content:encoded` or Atom `<content>`; RSS `<description>` or Atom `<summary>`.
+ * @returns The HTML, or null to keep feed-parser's value: no such element, Atom text that names no tag, or HTML escaped
+ * twice (no tag, but an escaped one), which the second decode is there for.
  */
 function feedHtml(item: ParsedItem, field: 'content' | 'description'): string | null {
     // By namespace: media:content and media:description (an image's caption, Google) share the names.
@@ -475,8 +476,15 @@ function feedHtml(item: ParsedItem, field: 'content' | 'description'): string | 
         item.element.findElementsWithName(name).find((element) => (namespace ? element.namespace === namespace : typeof element.namespace !== 'string'));
     const rss = field === 'content' ? named('encoded', 'content') : named('description');
     const atom = named(field === 'content' ? 'content' : 'summary');
-    const element = rss ?? (atom && /^(?:text\/)?html$/.test(atom.getAttribute('type') ?? '') ? atom : null);
-    const raw = element?.textContent.trim();
+    const type = atom?.getAttribute('type') ?? 'text';
+
+    if (!rss && type === 'xhtml')
+        return xhtmlInside(atom);
+
+    const raw = (rss ?? atom)?.textContent.trim();
+
+    if (!rss && raw && !/^(?:text\/)?html$/.test(type))
+        return namedTagsHtml(raw);
 
     if (!raw || (!/<[a-z!/]/i.test(raw) && /&lt;[a-z!/]/i.test(raw)))
         return null;
@@ -556,7 +564,8 @@ function hasTooManyElements(item: ParsedItem): boolean {
  * @returns The image's absolute URL, or null.
  */
 function itemImageUrl(item: ParsedItem, contentHtml: string, linkBase: string | undefined): string | null {
-    const firstContentImage = contentHtml.match(/<img\b[^>]*\bsrc="([^"]+)"/i)?.[1];
+    // Decoded: in HTML, the "&" of an address is written "&amp;".
+    const firstContentImage = decode(contentHtml.match(/<img\b[^>]*\bsrc="([^"]+)"/i)?.[1]);
 
     if (hasTooManyElements(item))
         return resolveUrl(firstContentImage, linkBase);

@@ -55,7 +55,8 @@ function expectCleanFeed(feed: NormalizedFeed, slug = '') {
         expect(ids.has(item.id)).toBe(false);
         ids.add(item.id);
         expect(item.title.trim()).not.toBe('');
-        expect(item.title).not.toMatch(/<[a-z/][^>]*>|&[a-z]+;|&#\d+;/i);
+        // A tag the title names ("Styling <audio>") is its own words; formatting must be gone.
+        expect(item.title).not.toMatch(/<\/?(?:a|b|br|em|i|p|span|strong|sub|sup)\b[^>]*>|&[a-z]+;|&#\d+;/i);
         expect(item.url).toMatch(/^https?:\/\//);
 
         if (item.publishedAt)
@@ -257,6 +258,65 @@ describe('escaped markup', () => {
             '<feed xmlns="http://www.w3.org/2005/Atom"><title>t</title><entry><title>Post</title><id>urn:1</id><link href="https://e.x/p"/><updated>2025-01-01T00:00:00Z</updated><content type="html"><![CDATA[<p>a <code>&lt;div&gt;</code> b</p>]]></content></entry></feed>';
 
         expect(contentOf(atom)).toContain('<code>&lt;div&gt;</code>');
+    });
+
+    // An Atom entry with this XML in it.
+    const atomItem = (parts: string) =>
+        normalizeFeed(`<feed xmlns="http://www.w3.org/2005/Atom"><title>t</title><entry><title>Post</title><id>urn:1</id><link href="https://e.x/p"/>${parts}</entry></feed>`, { url: FEED_URL, now: NOW }).items[0]!;
+
+    test('keeps it in Atom <content type="xhtml">, whose markup is not escaped, with its spaces, attributes and line breaks', () => {
+        const div = '<div xmlns="http://www.w3.org/1999/xhtml"><p>Write <code>&lt;div&gt;</code> &amp; <b>go</b> on.<br/>Next</p><pre>if (a &lt; b) {\n  return "&lt;p&gt;";\n}</pre><img src="/a.png?x=1&amp;y=2" alt="A &quot;b&quot;"/></div>';
+        const { contentHtml, imageUrl } = atomItem(`<content type="xhtml">${div}</content>`);
+
+        expect(contentHtml).toContain('<p>Write <code>&lt;div&gt;</code> &amp; <b>go</b> on.<br />Next</p><pre>if (a &lt; b) {\n  return "&lt;p&gt;";\n}</pre>');
+        expect(contentHtml).toContain('alt="A &quot;b&quot;"');
+        expect(imageUrl).toBe('https://e.x/a.png?x=1&y=2');
+    });
+
+    test('reads XHTML with a prefix, and a summary in it', () => {
+        const prefixed = '<x:div xmlns:x="http://www.w3.org/1999/xhtml"><x:p>The <x:code>&lt;p&gt;</x:code> tag.</x:p></x:div>';
+
+        expect(atomItem(`<content type="xhtml">${prefixed}</content>`).contentHtml).toBe('<p>The <code>&lt;p&gt;</code> tag.</p>');
+        expect(atomItem(`<summary type="xhtml">${prefixed}</summary>`).summary).toBe('The <p> tag.');
+    });
+
+    test.each([['no type', ''], ['type="text"', ' type="text"']])('an Atom summary with %s is text: a tag it names stays', (_label, type) => {
+        const item = atomItem(`<summary${type}>How the &lt;video&gt; tag works, and why you should use it today.</summary>`);
+
+        expect(item.summary).toBe('How the <video> tag works, and why you should use it today.');
+        expect(item.contentHtml).toBe('How the &lt;video&gt; tag works, and why you should use it today.');
+    });
+
+    test('an Atom summary without a type that is HTML all the same is read as HTML', () => {
+        expect(atomItem('<summary>&lt;p&gt;Two &lt;em&gt;words&lt;/em&gt;.&lt;/p&gt;</summary>').contentHtml).toBe('<p>Two <em>words</em>.</p>');
+        expect(atomItem('<summary>One.&lt;br&gt;Two.</summary>').contentHtml).toBe('One.<br />Two.');
+    });
+});
+
+describe('titles', () => {
+    const titleOf = (title: string) => normalizeFeed(`<rss version="2.0"><channel><title>t</title><item><title>${title}</title><link>https://e.x/p</link></item></channel></rss>`, { url: FEED_URL, now: NOW }).items[0]?.title;
+
+    test.each([
+        ['tags it names', 'Styling &#060;audio&gt; and &lt;video&gt; with CSS', 'Styling <audio> and <video> with CSS'],
+        ['a formatting tag it names', 'When to use the &lt;strong&gt; tag', 'When to use the <strong> tag'],
+        ['a tag whose text is never shown', 'The &lt;script&gt; element, explained', 'The <script> element, explained'],
+        ['a component and a type', '&lt;Suspense /&gt; and Map&lt;string, number&gt;', '<Suspense /> and Map<string, number>'],
+        ['the same in CDATA', '<![CDATA[The <dialog> element]]>', 'The <dialog> element'],
+    ])('keeps %s', (_what, title, expected) => {
+        expect(titleOf(title)).toBe(expected);
+    });
+
+    test.each([
+        ['formatting', '&lt;em&gt;Science&lt;/em&gt;’s CO&lt;sub&gt;2&lt;/sub&gt; record', 'Science’s CO2 record'],
+        ['a line break', 'One&lt;br&gt;Two', 'One Two'],
+        ['a tag with attributes', '&lt;span class="x"&gt;Hello&lt;/span&gt; &lt;img src=x onerror=alert(1)&gt;there', 'Hello there'],
+        ['a script', '&lt;script&gt;alert(1)&lt;/script&gt;Hello', 'Hello'],
+    ])('drops %s', (_what, title, expected) => {
+        expect(titleOf(title)).toBe(expected);
+    });
+
+    test('the feed\'s own title follows the same rule', () => {
+        expect(normalizeFeed('<rss version="2.0"><channel><title>All about &lt;canvas&gt;</title><item><title>a</title></item></channel></rss>', { url: FEED_URL, now: NOW }).title).toBe('All about <canvas>');
     });
 });
 

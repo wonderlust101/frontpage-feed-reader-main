@@ -318,6 +318,22 @@ describe('cleanArticle: related links', () => {
         expect(clean(`${BODY}<h2>Kwizly poll: How many games did you finish this year?</h2>${footer}`)).toBe(BODY);
     });
 
+    test('keeps a closing list that a line ending in a colon introduces, however long the line', () => {
+        for (const intro of ['Version 2.0 is out today, and it is the biggest release we have made. Get it for your system:', 'Here are the best things I read this week, from all over the web:']) {
+            const html = `${BODY}${MORE}<p>${intro}</p><ul>${links(3)}</ul>`;
+
+            expect(clean(html)).toBe(html);
+        }
+
+        // "Related:" introduces one too, but not the author's.
+        expect(clean(`${BODY}${MORE}<p>Related:</p><ul>${links(3)}</ul>`)).toBe(`${BODY}${MORE}`);
+    });
+
+    test('drops a closing list under a line that invites to more of the site', () => {
+        for (const invitation of ['Follow us on social media so you never miss a story:', 'If you liked this, you might also enjoy these from our archive:', 'Subscribe to one of our newsletters for more like this:'])
+            expect(clean(`${BODY}${MORE}<p>${invitation}</p><ul>${links(3)}</ul>`)).not.toContain('<ul>');
+    });
+
     test('drops a link list before the article starts', () => {
         expect(clean(`<ul>${links(4)}</ul>${BODY}${MORE}`)).toBe(`${BODY}${MORE}`);
     });
