@@ -40,8 +40,9 @@ export async function replacePassword(database: Database, ctx: GenericEndpointCo
 }
 
 /**
- * Refuses a sign-in whose password stopped working while it was being checked: it was changed meanwhile, or the account was
- * taken back (auth.email-undo.ts) and has none until its owner chooses one.
+ * Refuses a new session whose password stopped working before the session was stored: it was changed meanwhile, or the account
+ * was taken back (auth.email-undo.ts) and has none until its owner chooses one. A change in Settings starts a session too, for
+ * the password it has just saved.
  *
  * @remarks After the route, not before it: the session is stored by now, so a change that comes later ends it
  * ({@link endOtherSessions}). The password is checked twice only just after a change: that is slow on purpose.
@@ -55,9 +56,10 @@ export async function endOutdatedSession(ctx: GenericEndpointContext): Promise<v
         return;
 
     const account = await ctx.context.internalAdapter.findCredentialAccount(session.userId);
-    const mayBeOutdated = ctx.path === '/sign-in/email' && account && Date.now() - account.updatedAt.getTime() < RECENT_CHANGE_MS;
+    const mayBeOutdated = account && Date.now() - account.updatedAt.getTime() < RECENT_CHANGE_MS;
+    const password: unknown = ctx.path === '/change-password' ? ctx.body?.newPassword : ctx.body?.password;
 
-    if (account && (!mayBeOutdated || (await isPassword(ctx, session.userId, ctx.body?.password))))
+    if (account && (!mayBeOutdated || (await isPassword(ctx, session.userId, password))))
         return;
 
     await ctx.context.internalAdapter.deleteSession(session.token);
