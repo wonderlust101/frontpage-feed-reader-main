@@ -58,6 +58,10 @@ const DENSE_MAX_ARTICLE_SHARE = 0.3;
 // it is a "Read next" line.
 const RELATED_RUN_MIN = 2;
 
+// What a site's own line says above its links ("Follow us for more stories like this:"), where an author's introduces them
+// ("Get it for your system:").
+const INVITES = /\b(?:follow|subscribe|sign up|join us|share this|stay (?:up|in|connected)|keep up|newsletter|related|recommended|might also|may also|more (?:from|stories|news|articles|posts|reading|on)|(?:read|see|check out) (?:more|next|also|our|these))\b/i;
+
 // A line of at most this many words with no closing punctuation reads as a heading.
 const HEADING_MAX_WORDS = 6;
 
@@ -246,7 +250,7 @@ function textLength(block: DomNode): number {
 /**
  * Removes the link-dense blocks at an article's start and end that the rules above leave: a nav row, "Subscribe here:
  * …", "Follow us: …". Each edge is a run from the outside in, stopping at the first block that isn't one, at most
- * TRAILING_MAX (end) and LEADING_MAX (start); a block under its own heading is the article's ("Further reading"), and
+ * TRAILING_MAX (end) and LEADING_MAX (start); a block under its own title is the article's ("Further reading"), and
  * runs that together are a large part of the article (a link roundup) stay.
  *
  * @param blocks - The article's top-level blocks with text or media, in order.
@@ -261,7 +265,7 @@ function dropLinkDenseEdges(blocks: DomNode[], removable: (block: DomNode | unde
         const block = blocks[index]!;
         const before = blocks[index - 1];
         // A short line reads as a heading, but another row of links is no heading.
-        const isTitled = before !== undefined && isHeading(before) && !isRelatedHeading(before) && !isLinkDense(before);
+        const isTitled = before !== undefined && isTitle(before) && !isLinkDense(before);
 
         if (!removable(block) || isTitled || !isLinkDense(block))
             break;
@@ -318,8 +322,8 @@ function textOutsideLinks(node: DomNode): string {
 
 /**
  * Whether the article's last block is something a feed added: its sign-off, a related-links list or its heading, or a
- * heading with nothing under it. A link list under its own heading ("References") is the article's, unless it holds
- * images (a promo).
+ * heading with nothing under it. A link list is the article's under its own heading ("References") or a line that
+ * introduces it ("Get it for your system:"), unless it holds images (a promo).
  *
  * @param last - The last block.
  * @param blocks - All the article's blocks, `last` at the end.
@@ -328,7 +332,7 @@ function textOutsideLinks(node: DomNode): string {
  */
 function isTrailingClutter(last: DomNode, blocks: DomNode[], articleUrl: string | null): boolean {
     const before = blocks.at(-2);
-    const isTitled = before !== undefined && isHeading(before) && !isRelatedHeading(before) && !hasMedia(last);
+    const isTitled = before !== undefined && isTitle(before) && !hasMedia(last);
     const isHeadingElement = (block: DomNode) => 'name' in block && /^h[1-6]$/.test(block.name);
     const isEmptySection = isHeadingElement(last) && blocks.some((block) => !isHeadingElement(block));
 
@@ -743,6 +747,19 @@ function isHeading(block: DomNode): boolean {
     const text = DomUtils.textContent(block).trim();
 
     return ('name' in block && /^h[1-6]$/.test(block.name)) || (text.split(/\s+/).length <= HEADING_MAX_WORDS && !/[.!?…,;]$/.test(text));
+}
+
+/**
+ * Whether a block is the author's title for the links under it: a heading, or a line of any length that ends in a colon
+ * ("Here are the best things I read this week:").
+ *
+ * @param block - The block above the links.
+ * @returns False for the heading of a related-links list, and for a line that invites the reader to more of the site.
+ */
+function isTitle(block: DomNode): boolean {
+    const text = DomUtils.textContent(block).trim();
+
+    return !isRelatedHeading(block) && (isHeading(block) || (text.endsWith(':') && !INVITES.test(text)));
 }
 
 /**
