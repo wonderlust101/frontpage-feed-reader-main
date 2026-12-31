@@ -7,7 +7,7 @@ import { eq, like, sql } from 'drizzle-orm';
 import { createApp } from '../../../src/app';
 import { logger } from '../../../src/config/logger';
 import type { Email } from '../../../src/lib/email';
-import { users, verifications } from '../../../src/modules/auth/auth.schema';
+import { sessions, users, verifications } from '../../../src/modules/auth/auth.schema';
 import { SITE_PATHS } from '../../../src/modules/auth/auth.routes';
 import { createAuth } from '../../../src/modules/auth/auth.service';
 import { holdNextQuery } from '../../helpers/hold-query';
@@ -267,6 +267,24 @@ describe('a sign-in with the old password, while it is being changed', () => {
         expect(await isSignedIn(late.cookie)).toBe(false);
         expect(await canSignIn(account.email, NEW_PASSWORD)).toBe(true);
         expect(await canSignIn(account.email, 'chosen by somebody else')).toBe(false);
+    });
+
+    // Its password is saved before its new session is: the reset came in between.
+    test('a change in Settings that a reset link overtook starts no session', async () => {
+        const account = await reader('overtaken');
+        const other = await post('sign-in/email', { email: account.email, password: OLD_PASSWORD });
+        const reset = await ways[0][1](account);
+        const held = await holdNextQuery(server.db, isSessionInsert, () =>
+            post(`change-password?reader=${account.id}`, { currentPassword: OLD_PASSWORD, newPassword: 'chosen by somebody else', revokeOtherSessions: true }, other.cookie));
+
+        expect((await reset()).status).toBe(200);
+
+        const late = await held.release();
+
+        expect(late.status).toBe(401);
+        expect(await isSignedIn(late.cookie)).toBe(false);
+        expect(await server.db.select().from(sessions).where(eq(sessions.userId, account.id))).toEqual([]);
+        expect(await canSignIn(account.email, NEW_PASSWORD)).toBe(true);
     });
 
     test('in Settings, leaving the others signed in: they stay', async () => {
