@@ -14,7 +14,10 @@ test('Settings keeps a search for the reader’s return, and no sheet stays open
     const isSameLoad = () => page.evaluate(() => 'isSameLoad' in window);
 
     // A press loads the page in full when React hasn't taken the link over yet, or when Next's request for the page's data
-    // fails. Nothing is kept across that, so such a visit is made again. What was kept is asked below, once.
+    // fails. Nothing is kept across that, so such a visit is made again. What was kept is judged below, once: an empty search
+    // there is a real loss.
+    let kept = '';
+
     await expect(async () => {
         await openPage(page, '/settings');
         await page.evaluate(() => Object.assign(window, { isSameLoad: true }));
@@ -32,10 +35,11 @@ test('Settings keeps a search for the reader’s return, and no sheet stays open
 
         // A sheet left open would block this press.
         await toSubscriptions.click();
-        await expect(search).toBeVisible();
+        kept = await search.inputValue();
+        // After the read: a full load can still come once the page shows.
         expect(await isSameLoad()).toBe(true);
     }).toPass();
 
-    await expect(search).toHaveValue('orbit');
+    expect(kept).toBe('orbit');
     await expect(page.locator('dialog[open]')).toHaveCount(0);
 });
