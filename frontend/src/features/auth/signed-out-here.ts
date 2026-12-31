@@ -29,10 +29,6 @@ export function dropPageKey(): boolean {
     return true;
 }
 
-export function hasPageKey(): boolean {
-    return Boolean(readBrowserCookie(PAGE_KEY));
-}
-
 export function closeReaderPages(isClosed = true): void {
     isSignedOut = isClosed;
     listeners.forEach((listener) => listener());
@@ -43,10 +39,18 @@ export function useSignedOutHere(): boolean {
 }
 
 // Online, the server ends the session, which leaves the reader's devices. Not once there is a page key again: somebody has
-// signed in since. A failure is left to this browser's next visit, which ends it too.
-export async function finishSignOut(): Promise<void> {
-    if (!hasPageKey())
-        await apiRequest('POST', '/api/auth/sign-out', {});
+// signed in since. A failure is left to this browser's next visit, which ends it too. False when nothing answered.
+export async function finishSignOut(): Promise<boolean> {
+    if (hasPageKey())
+        return true;
+
+    const { failure } = await apiRequest('POST', '/api/auth/sign-out', {});
+
+    return failure?.status !== 0;
+}
+
+function hasPageKey(): boolean {
+    return Boolean(readBrowserCookie(PAGE_KEY));
 }
 
 function subscribe(listener: () => void) {

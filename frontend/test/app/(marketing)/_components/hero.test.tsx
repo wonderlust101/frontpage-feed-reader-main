@@ -37,7 +37,7 @@ describe('Hero', () => {
     });
 
     test('signed in, offers the reader’s own page alone', async () => {
-        request.cookie = 'better-auth.session_token=any';
+        request.cookie = 'better-auth.session_token=any; frontpage-page-key=any';
 
         const page = await renderPage(<Hero />);
 

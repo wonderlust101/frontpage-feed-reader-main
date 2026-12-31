@@ -77,14 +77,20 @@ describe('SignOutButton', () => {
         expect(api.requests.length).toBe(1);
     });
 
-    test.each([
-        ['offline', { networkError: true }],
-        ['when the server fails', { status: 500 }],
-    ])('%s the reader is signed out here too: their pages close, with no full load to fail', async (_when, answer) => {
-        pressSignOut(answer);
+    test('offline the reader is signed out here too: their pages close, with no full load to fail', async () => {
+        pressSignOut({ networkError: true });
 
         expect(await screen.findByText('Closed')).toBeTruthy();
         expect(navigations).toEqual([]);
+        expect(heldEmails()).toEqual([null, null]);
+    });
+
+    // They are out by then, and there is a connection.
+    test('when the server fails, it loads / as ever', async () => {
+        pressSignOut({ status: 500 });
+
+        await waitFor(() => expect(navigations).toEqual(['/']));
+        expect(screen.queryByText('Closed')).toBeNull();
         expect(heldEmails()).toEqual([null, null]);
     });
 
@@ -94,7 +100,7 @@ describe('SignOutButton', () => {
         document.cookie = `${PAGE_KEY}=abc; path=/`;
         api.release();
 
-        expect(await screen.findByText('Closed')).toBeTruthy();
+        await waitFor(() => expect(navigations).toEqual(['/']));
         expect(readBrowserCookie(PAGE_KEY)).toBeFalsy();
     });
 

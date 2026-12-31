@@ -38,7 +38,8 @@ export function SignOutButton() {
         forgetEmailChange();
         forgetPendingEmail();
 
-        if (failure)
+        // No answer at all: the landing page wouldn't load either.
+        if (failure?.status === 0)
             closeReaderPages();
         else
             loadPage('/');

@@ -22,7 +22,7 @@ describe('LandingFooter', () => {
     });
 
     test('signed in, has the reader’s own page instead', async () => {
-        request.cookie = 'better-auth.session_token=any';
+        request.cookie = 'better-auth.session_token=any; frontpage-page-key=any';
 
         expect(linksIn(await renderPage(<LandingFooter />))).toEqual([['', '#content'], ['Your Front Page', READER_HOME], ...CREDITS]);
     });

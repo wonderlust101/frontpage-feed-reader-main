@@ -1,5 +1,5 @@
-// Unknown addresses. The way on is All Items for a reader with a session cookie (only its presence is checked, as the
-// proxy does), the home page otherwise; the cookie is read under Suspense, so the rest of the page is static.
+// Unknown addresses. The way on is All Items for a reader with a sign-in's cookies (only their presence is checked), the
+// home page otherwise; the cookies are read under Suspense, so the rest of the page is static.
 
 import type { Metadata, Route } from 'next';
 import { headers } from 'next/headers';
@@ -10,7 +10,7 @@ import { StatePage } from '@/components/feedback/state-page';
 import { buttonClassName } from '@/components/ui/button';
 import { HOME_NAME } from '@/lib/home-name';
 import { READER_HOME } from '@/lib/routes';
-import { hasSessionCookie } from '@/lib/session-cookie';
+import { hasSignInCookies } from '@/lib/session-cookie';
 
 export const metadata: Metadata = { title: 'This Page Isn’t Here' };
 
@@ -29,7 +29,7 @@ export default function NotFound() {
 }
 
 async function WayOn() {
-    return hasSessionCookie(await headers()) ? <WayOnLink href={READER_HOME} label={`Go to ${HOME_NAME}`} /> : HOME_LINK;
+    return hasSignInCookies(await headers()) ? <WayOnLink href={READER_HOME} label={`Go to ${HOME_NAME}`} /> : HOME_LINK;
 }
 
 function WayOnLink({ href, label }: { href: Route; label: string }) {

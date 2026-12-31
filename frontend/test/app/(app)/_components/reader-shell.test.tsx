@@ -5,7 +5,7 @@ import { navigations, path, trackNavigations } from '../../../helpers/navigation
 import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import type { PageLayout, Preferences } from '@frontpage/shared';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
@@ -155,47 +155,71 @@ describe('ReaderShell once the reader signed out without a connection', () => {
         }
     });
 
-    test('Sign In waits for the connection; back online the server ends the session, and it opens', async () => {
+    const signOuts = () => api.requests.filter(({ path }) => path === '/api/auth/sign-out').length;
+
+    async function comeOnline() {
+        setOnline(true);
+        await act(async () => window.dispatchEvent(new Event('online')));
+    }
+
+    test('it says where it leads and offers nothing to press; back online the server ends the session, and the landing page loads', async () => {
         await openShell('/all');
         act(() => closeReaderPages());
 
-        const button = screen.getByRole('button', { name: 'Sign In' });
-
-        expect(button.getAttribute('aria-disabled')).toBe('true');
-        expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toBe('Waiting for your connection');
-        fireEvent.click(button);
+        expect(screen.getByRole('status').textContent).toBe('When you’re back online, we’ll take you to the home page.');
+        expect(screen.queryByRole('button')).toBeNull();
         expect(navigations).toEqual([]);
 
         api.answer('POST', '/api/auth/sign-out', { body: { success: true } });
-        setOnline(true);
-        await act(async () => window.dispatchEvent(new Event('online')));
+        await comeOnline();
 
-        expect(api.requests.filter(({ path }) => path === '/api/auth/sign-out').length).toBe(1);
-        expect(button.getAttribute('aria-disabled')).toBeNull();
-        fireEvent.click(button);
-        expect(navigations).toEqual(['/sign-in']);
+        await waitFor(() => expect(navigations).toEqual(['/']));
+        expect(signOuts()).toBe(1);
     });
 
-    // The server failed, or the connection was back before the screen was.
-    test('online already, it has the server end the session at once', async () => {
+    // Another tab signed out with a connection.
+    test('online already, it does so at once, also when the server fails', async () => {
         setOnline(true);
         await openShell('/all');
-        api.answer('POST', '/api/auth/sign-out', { body: { success: true } });
+        api.answer('POST', '/api/auth/sign-out', { status: 500 });
         await act(async () => closeReaderPages());
 
-        expect(api.requests.filter(({ path }) => path === '/api/auth/sign-out').length).toBe(1);
+        await waitFor(() => expect(navigations).toEqual(['/']));
     });
 
-    test('after a new sign-in in another tab, its button leads to the feeds, and ends nothing', async () => {
+    // A browser counts a Wi-Fi that leads nowhere as online: the landing page would be its own error page.
+    test('with no answer it stays, with a button for the way on', async () => {
+        setOnline(true);
+        await openShell('/all');
+        api.answer('POST', '/api/auth/sign-out', { networkError: true });
+        await act(async () => closeReaderPages());
+
+        const button = await screen.findByRole('button', { name: 'Back to the Home Page' });
+
+        expect(navigations).toEqual([]);
+        fireEvent.click(button);
+        expect(navigations).toEqual(['/']);
+    });
+
+    test('a session that somebody has started since, in another tab, is left alone', async () => {
         await openShell('/all');
         act(() => closeReaderPages());
         document.cookie = 'frontpage-page-key=new; path=/';
-        setOnline(true);
-        await act(async () => window.dispatchEvent(new Event('online')));
-        fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+        await comeOnline();
 
-        expect(navigations).toEqual(['/all']);
-        expect(api.requests.filter(({ path }) => path === '/api/auth/sign-out')).toEqual([]);
+        await waitFor(() => expect(navigations).toEqual(['/']));
+        expect(signOuts()).toBe(0);
+    });
+
+    test('the browser’s Back to it leads to the landing page again', async () => {
+        await openShell('/all');
+        act(() => closeReaderPages());
+        api.answer('POST', '/api/auth/sign-out', { body: { success: true } }, { body: { success: true } });
+        await comeOnline();
+        await waitFor(() => expect(navigations).toEqual(['/']));
+
+        await act(async () => window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true })));
+        await waitFor(() => expect(navigations).toEqual(['/', '/']));
     });
 });
 

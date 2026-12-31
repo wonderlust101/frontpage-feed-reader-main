@@ -153,17 +153,20 @@ describe('useSignedOutHere', () => {
 });
 
 describe('finishSignOut', () => {
-    test('has the server end the session', async () => {
-        api.answer('POST', '/api/auth/sign-out', { body: { success: true } });
+    test.each([
+        ['has the server end the session', { body: { success: true } }, true],
+        ['counts a failing server as reached', { status: 500 }, true],
+        ['says when nothing answered', { networkError: true }, false],
+    ])('%s', async (_what, answer, isReached) => {
+        api.answer('POST', '/api/auth/sign-out', answer);
         dropPageKey();
-        await finishSignOut();
 
+        expect(await finishSignOut()).toBe(isReached);
         expect(api.requests.map(({ path }) => path)).toEqual(['/api/auth/sign-out']);
     });
 
     test('leaves a session alone that somebody has started since', async () => {
-        await finishSignOut();
-
+        expect(await finishSignOut()).toBe(true);
         expect(api.requests).toEqual([]);
     });
 });

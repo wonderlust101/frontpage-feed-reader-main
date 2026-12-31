@@ -54,11 +54,22 @@ test('signing out offline closes every tab, and the cookie left behind opens not
     await elsewhere.addCookies(await context.cookies());
     expect((await elsewhere.request.get(`${API}/api/categories`)).status()).toBe(401);
     expect(await (await elsewhere.request.get(`${API}/api/auth/get-session`)).json()).toBeNull();
+
+    // The landing page doesn't take them for a signed-in reader either.
+    const landing = await elsewhere.newPage();
+
+    await landing.goto(baseURL!);
+    await expect(landing.getByRole('link', { name: 'Sign In' }).first()).toBeVisible();
+    await expect(landing.getByText('You’re already signed in')).toBeHidden();
     await elsewhere.close();
 
-    // Back online the server ends the session, and the way back in opens.
+    // Back online the server ends the session, and every tab goes on to the landing page.
     await context.setOffline(false);
-    await expect.poll(cookieNames).not.toContain('better-auth.session_token');
-    await page.getByRole('button', { name: 'Sign In' }).click();
-    await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
+
+    for (const tab of [page, otherTab]) {
+        await expect(tab).toHaveURL(`${baseURL}/`);
+        await expect(tab.getByRole('link', { name: 'Sign In' }).first()).toBeVisible();
+    }
+
+    expect(await cookieNames()).not.toContain('better-auth.session_token');
 });
