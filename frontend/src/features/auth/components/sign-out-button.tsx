@@ -6,11 +6,10 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { apiRequest } from '@/lib/api/browser';
+import { failureMessage } from '@/lib/failure-message';
 import { loadPage } from '@/lib/full-page-load';
-import { authRequest } from '../auth-request';
-
-// Loaded on the press: the auth client and its checks (Better Auth, zod) stay out of every reader page's bundle.
-const loadAuth = () => Promise.all([import('../auth-client'), import('../auth-errors'), import('../email-storage')]);
+import { forgetEmailChange, forgetPendingEmail } from '../forget-emails';
 
 export function SignOutButton() {
     const [signingOut, setSigningOut] = useState(false);
@@ -21,12 +20,12 @@ export function SignOutButton() {
         // The last failure stays until this try's answer is in.
         setSigningOut(true);
 
-        const [{ authClient }, { authErrorMessage }, { forgetEmailChange, forgetPendingEmail }] = await loadAuth();
-        const { failure } = await authRequest((fetchOptions) => authClient.signOut({ fetchOptions }));
+        // Better Auth's own route, without its client: that is big, and downloading it on the press could fail.
+        const { failure } = await apiRequest('POST', '/api/auth/sign-out', {});
 
         if (failure) {
             setSigningOut(false);
-            setProblem((last) => ({ message: authErrorMessage(failure), tries: (last?.tries ?? 0) + 1 }));
+            setProblem((last) => ({ message: failureMessage(failure, {}), tries: (last?.tries ?? 0) + 1 }));
 
             return;
         }
