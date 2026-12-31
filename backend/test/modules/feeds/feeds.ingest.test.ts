@@ -1143,7 +1143,8 @@ describe('items without an id that share one link', () => {
 });
 
 describe('a feed over the size limit', () => {
-    const LONG = '<p>word </p>'.repeat(60_000);
+    // One paragraph: thousands would take long enough to clean for a busy machine to reach the limit on reading time first.
+    const LONG = `<p>${'word '.repeat(144_000)}</p>`;
     const posts = (order: (day: number) => number) => Array.from({ length: 10 }, (_, index): TestItem => {
         const day = order(index + 1);
 
