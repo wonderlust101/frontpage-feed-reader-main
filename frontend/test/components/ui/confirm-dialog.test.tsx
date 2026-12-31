@@ -26,6 +26,20 @@ describe('ConfirmDialog', () => {
         expect(renderDialog('primary')[0]?.className).toContain('bg-field-lemon');
     });
 
+    // It fades for a moment, and can still be pressed.
+    test('a press on the confirm as the box fades away confirms nothing', () => {
+        const onConfirm = mock();
+        const box = (open: boolean) => <ConfirmDialog open={open} title="Mark All as Read?" confirmLabel="Mark as Read" onConfirm={onConfirm} onCancel={() => {}}>Everything.</ConfirmDialog>;
+        const { rerender } = render(box(true));
+        const confirm = screen.getByRole('button', { name: 'Mark as Read' });
+
+        fireEvent.click(confirm);
+        rerender(box(false));
+        fireEvent.click(confirm);
+
+        expect(onConfirm).toHaveBeenCalledTimes(1);
+    });
+
     // The browser picks the first button of a dialog, the confirm, unless it is told otherwise.
     test('opens on Cancel, so a second Enter confirms nothing, and closes again', () => {
         const box = (open: boolean) => (

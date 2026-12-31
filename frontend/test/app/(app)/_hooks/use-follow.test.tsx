@@ -169,7 +169,8 @@ describe('a press', () => {
     });
 
     test('is not taken back by a read of the list that began before it', async () => {
-        api.answer('GET', '/api/subscriptions', { held: true, body: { subscriptions: [] } });
+        // The second is the first one made again, once the follow is saved.
+        api.answer('GET', '/api/subscriptions', { held: true, body: { subscriptions: [] } }, { body: { subscriptions: [NASA] } });
         api.answer('POST', FOLLOW, followed(NASA, ['science']));
 
         const { result } = renderHook(() => ({ nasa: useFollow(NASA_FEED), client: useQueryClient() }), { wrapper: ReaderScreen });
@@ -180,6 +181,7 @@ describe('a press', () => {
         await waitFor(() => expect(result.current.nasa.categoryName).toBe('Science'));
         await act(async () => api.release());
 
+        await waitFor(() => expect(api.requests.filter(({ path }) => path === '/api/subscriptions')).toHaveLength(2));
         expect(result.current.nasa.state).toBe('followed-now');
     });
 

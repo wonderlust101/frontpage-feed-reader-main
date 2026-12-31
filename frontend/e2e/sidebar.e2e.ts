@@ -53,3 +53,23 @@ test('in the phone drawer, a feed let go over the account row stays where it was
 
     expect(filed).toEqual([]);
 });
+
+// The mouse goes down, slips and comes up before the page has drawn a thing: all three are sent without waiting. In
+// Chromium only: Playwright's own mouse waits after each.
+test('a press that slips on a row leaves the page working', async ({ page }) => {
+    await openPage(page, '/all');
+    await expect.poll(() => row(page, 'Category 2').evaluate((link) => Object.keys(link).some((key) => key.startsWith('__reactProps')))).toBe(true);
+
+    const mouse = await page.context().newCDPSession(page);
+    const { x, y } = await middleOf(page, 'Category 1');
+    const send = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', by = 0) => mouse.send('Input.dispatchMouseEvent', { type, x, y: y + by, button: 'left', buttons: 1, clickCount: 1 });
+
+    for (let slip = 0; slip < 5; slip++) {
+        await Promise.all([send('mousePressed'), send('mouseMoved', 9), send('mouseReleased', 9)]);
+        await page.waitForTimeout(300);
+        await expect(page.locator('[data-dragging]')).toHaveCount(0);
+    }
+
+    await row(page, 'Category 2').click();
+    await expect(page).toHaveURL('/category/category-2');
+});

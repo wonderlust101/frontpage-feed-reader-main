@@ -4,6 +4,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { MouseEvent } from 'react';
 import { itemsKey } from '@/lib/query/keys';
+import { isSettingsPath } from '@/lib/routes';
 import { articleFromPath, resolvePathScope, scopeFromPath } from '../_lib/page-scope';
 import { isPlainClick } from '../_lib/plain-click';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
@@ -43,8 +44,14 @@ export function useOpenFresh(lookups: Parameters<typeof resolvePathScope>[1]): O
         const link = event.target instanceof Element ? event.target.closest('a') : null;
 
         // A hash is a place on a page, as the skip links' are, not a list to open.
-        if (link && isPlainClick(event) && link.origin === window.location.origin && !link.hash)
-            openFresh(link.href);
+        if (!link || !isPlainClick(event) || link.origin !== window.location.origin || link.hash)
+            return;
+
+        // Settings' link back to the article: the page before it is Settings now, not the list a row opened it from.
+        if (isSettingsPath(window.location.pathname) && articleFromPath(link.pathname) !== null)
+            readerNav.getState().setOpenedFrom(null);
+
+        openFresh(link.href);
     }
 
     return { openFresh, onLinkClick };

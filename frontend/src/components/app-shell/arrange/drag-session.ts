@@ -110,6 +110,18 @@ export function blockReleaseClick(): () => void {
     };
 }
 
+// dnd-kit says nothing of a drag let go before React has drawn its pickup (a press that slips a few px): neither its end nor
+// its cancel, and what the pickup switched on would stay on, every click on the page blocked. `finish` runs just after
+// each release, once dnd-kit has had its turn; the function returned stops listening.
+export function onRelease(finish: () => void): () => void {
+    const releases = ['mouseup', 'touchend', 'touchcancel'] as const;
+    const later = () => setTimeout(finish);
+
+    releases.forEach((type) => window.addEventListener(type, later, { capture: true }));
+
+    return () => releases.forEach((type) => window.removeEventListener(type, later, { capture: true }));
+}
+
 // The release's click follows it within the same input; this leaves it room.
 const RELEASE_CLICK_MS = 50;
 

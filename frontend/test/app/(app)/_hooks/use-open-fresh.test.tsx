@@ -123,6 +123,28 @@ describe('useOpenFresh', () => {
         expect(scrollTo).not.toHaveBeenCalled();
     });
 
+    // The link puts a page more between the article and its list than when a row opened it: a step back in the history is
+    // Settings now.
+    test('a link from Settings to the article forgets that a row opened it; one to another page of Settings doesn\'t', async () => {
+        window.history.replaceState(null, '', '/settings/reading');
+        renderShell();
+        act(() => nav.getState().setOpenedFrom({ href: '/feed/f-css', shortId: 'x7Kp2mQa' }));
+        await press('Elsewhere');
+        await press('Front Page', { ctrlKey: true });
+        expect(nav.getState().openedFrom).not.toBeNull();
+
+        await press('An article');
+        expect(nav.getState().openedFrom).toBeNull();
+    });
+
+    test('a row\'s own link to its article keeps where it was opened from', async () => {
+        renderShell();
+        act(() => nav.getState().setOpenedFrom({ href: '/category/design', shortId: 'x7Kp2mQa' }));
+        await press('An article');
+
+        expect(nav.getState().openedFrom).toEqual({ href: '/category/design', shortId: 'x7Kp2mQa' });
+    });
+
     test('Back marks nothing: its list keeps the place it was left at', async () => {
         window.history.replaceState(null, '', '/feed/f-css/x7Kp2mQa');
         renderShell();

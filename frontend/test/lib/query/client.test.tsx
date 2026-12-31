@@ -186,8 +186,9 @@ describe('no read during a write', () => {
         await waitFor(() => expect(reads()).toBe(1));
     });
 
-    test('a reload asked for during a write only marks the list stale', async () => {
+    test('a reload asked for during a write waits for it, and is not lost to what the write puts in the list', async () => {
         api.answer('PATCH', '/api/categories/design', { held: true, body: {} });
+        api.answer('GET', '/api/categories', { body: LIST });
         client.setQueryData(CATEGORIES_KEY, LIST);
 
         const { result } = renderHook(() => ({ list: useQuery(READ), send: useListWrite([CATEGORIES_KEY]) }), { wrapper });
@@ -197,8 +198,53 @@ describe('no read during a write', () => {
         await act(async () => reloadList(client, CATEGORIES_KEY));
 
         expect(reads()).toBe(0);
-        expect(client.getQueryState(CATEGORIES_KEY)?.isInvalidated).toBeTrue();
-        await act(async () => api.release());
+
+        // As every write does with its answer: the list counts as fresh from then on.
+        act(() => void client.setQueryData(CATEGORIES_KEY, { ...LIST }));
+        await act(async () => {
+            api.release();
+            await settle();
+        });
+
+        await waitFor(() => expect(reads()).toBe(1));
+        await act(async () => settle());
+        expect(reads()).toBe(1);
+    });
+
+    test('a read that a write cancels is made again once the writes have ended', async () => {
+        api.answer('GET', '/api/categories', { held: true, body: LIST }, { body: LIST });
+        api.answer('PATCH', '/api/categories/design', { body: {} }, { held: true, body: {} });
+        client.setQueryData(CATEGORIES_KEY, LIST);
+
+        const { result } = renderHook(() => ({ list: useQuery(READ), send: useListWrite([CATEGORIES_KEY]) }), { wrapper });
+
+        act(() => void reloadList(client, CATEGORIES_KEY));
+        await waitFor(() => expect(reads()).toBe(1));
+        await act(async () => {
+            void result.current.send('PATCH', '/api/categories/design', {});
+            void result.current.send('PATCH', '/api/categories/design', {});
+            await settle();
+        });
+        expect(reads()).toBe(1);
+
+        await act(async () => {
+            api.release();
+            await settle();
+        });
+        await waitFor(() => expect(reads()).toBe(2));
+        await act(async () => settle());
+        expect(reads()).toBe(2);
+    });
+
+    test('a write with no read on its way asks for none', async () => {
+        api.answer('PATCH', '/api/categories/design', { body: {} });
+        client.setQueryData(CATEGORIES_KEY, LIST);
+
+        const { result } = renderHook(() => ({ list: useQuery(READ), send: useListWrite([CATEGORIES_KEY]) }), { wrapper });
+
+        await act(async () => void (await result.current.send('PATCH', '/api/categories/design', {})));
+        await act(async () => settle());
+        expect(reads()).toBe(0);
     });
 
     // The article lists never read again on a return to the tab, so one held back would stay as it was.

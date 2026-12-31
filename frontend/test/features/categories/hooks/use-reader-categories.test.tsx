@@ -401,8 +401,10 @@ describe('names', () => {
 });
 
 describe('staying in step with the server', () => {
-    test('a list read in flight when a write starts never lands', async () => {
-        api.answer('GET', '/api/categories', { held: true, body: CATEGORY_LIST });
+    test('a list read in flight when a write starts never lands, and is made again after it', async () => {
+        const recolored = { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.map((category) => ({ ...category, color: category.id === 'design' ? 'lemon' : category.color, unread: 40 })) };
+
+        api.answer('GET', '/api/categories', { held: true, body: CATEGORY_LIST }, { body: recolored });
         api.answer('PATCH', '/api/categories/design', { body: { category: {} } });
 
         const { result, client } = renderReaderLibrary();
@@ -411,8 +413,8 @@ describe('staying in step with the server', () => {
         await act(async () => result.current.categories.recolor(design(result.current), 'lemon'));
         await act(async () => api.release());
 
+        await waitFor(() => expect(design(result.current)).toMatchObject({ color: 'lemon', unread: 40 }));
         await waitFor(() => expect(client.isFetching() + client.isMutating()).toBe(0));
-        expect(design(result.current)).toMatchObject({ color: 'lemon' });
     });
 
     test('a 401 on a write ends the session', async () => {

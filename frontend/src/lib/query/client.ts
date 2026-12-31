@@ -65,14 +65,14 @@ export function holdEndingSession(client: QueryClient): () => void {
     };
 }
 
-// Asks for a list again (the article lists bring the cached articles along). During a write it is only marked stale, and the
-// next return to the tab reads it; the article lists, which a return leaves alone, are read once the writes have ended.
+// Asks for a list again (the article lists bring the cached articles along). During a write it waits until the writes have
+// ended: a read then could bring back what the write just changed.
 export async function reloadList(client: QueryClient, key: ListKey): Promise<void> {
     const isWaiting = isHeldBack(client, key);
     const refetchType = isWaiting ? 'none' : 'active';
 
-    if (isWaiting && key === ITEMS_KEY)
-        readOnceQuiet(client);
+    if (isWaiting)
+        readOnceQuiet(client, key);
 
     await Promise.all([
         client.invalidateQueries({ queryKey: key, refetchType }),
@@ -80,25 +80,39 @@ export async function reloadList(client: QueryClient, key: ListKey): Promise<voi
     ]);
 }
 
-const waitingToRead = new WeakSet<QueryClient>();
+// The lists to read again once no write is on its way. Kept here, as the cache forgets it: a write's answer put in a list
+// makes the list count as fresh.
+const waitingToRead = new WeakMap<QueryClient, Set<ListKey>>();
 
-function readOnceQuiet(client: QueryClient) {
-    if (waitingToRead.has(client))
+// Has a list read again, once, after the writes now on their way: a reload asked for meanwhile, or one a write cancelled.
+export function readOnceQuiet(client: QueryClient, key: ListKey) {
+    const waiting = waitingToRead.get(client);
+
+    if (waiting) {
+        waiting.add(key);
+
         return;
+    }
 
-    waitingToRead.add(client);
+    const keys = new Set([key]);
+
+    waitingToRead.set(client, keys);
 
     const stop = client.getMutationCache().subscribe(() => {
         // A moment later: a write waiting for this one's turn begins right after it.
         setTimeout(() => {
-            if (!waitingToRead.has(client) || isHeldBack(client, ITEMS_KEY))
+            if (waitingToRead.get(client) !== keys || [...keys].some((list) => isHeldBack(client, list)))
                 return;
 
             waitingToRead.delete(client);
             stop();
 
-            for (const queryKey of [ITEMS_KEY, ITEM_KEY])
-                void client.refetchQueries({ queryKey, type: 'active', predicate: (query) => query.state.isInvalidated });
+            for (const list of keys) {
+                if (list === ITEMS_KEY)
+                    [ITEMS_KEY, ITEM_KEY].forEach((queryKey) => void client.refetchQueries({ queryKey, type: 'active', predicate: (query) => query.state.isInvalidated }));
+                else
+                    void client.refetchQueries({ queryKey: list, type: 'active' });
+            }
         });
     });
 }

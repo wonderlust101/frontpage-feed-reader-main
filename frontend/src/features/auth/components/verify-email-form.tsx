@@ -51,6 +51,13 @@ const TO_ACCOUNT = wayOn(ACCOUNT_PAGE, 'Back to Account');
 // A skeleton shows until storage and the session are read, so neither step flashes before the other.
 export function VerifyEmailForm() {
     const { data: session, isPending } = authClient.useSession();
+    // Signed out, it asks again on each return to the tab, from the inbox say: only the first answer is waited for, or the
+    // form would go, with what is typed in it.
+    const [isSessionKnown, setSessionKnown] = useState(false);
+
+    if (!isPending && !isSessionKnown)
+        setSessionKnown(true);
+
     const mounted = useIsHydrated();
     // sessionStorage has no change events in a tab.
     const storedEmail = useSyncExternalStore(subscribeToNothing, readPendingEmail, () => null);
@@ -104,7 +111,7 @@ export function VerifyEmailForm() {
     if (needsPassword)
         return <ChoosePasswordStep {...needsPassword} doneHref={href} />;
 
-    if (!confirmed && (!mounted || isPending))
+    if (!confirmed && (!mounted || !isSessionKnown))
         return <FormSkeleton fields={1} />;
 
     const step = confirmed ?? (codeSentTo && { email: codeSentTo, heading: codeHeading, accountReady: signedIn && sentTo === null, mayBeConfirmed: !wasSent });

@@ -36,6 +36,8 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
     const marking = useRef(new Set<Set<string>>());
     // The articles each mark of a whole list, still on its way, turned read: a refusal puts them back.
     const listMarks = useRef(new Set<Set<string>>());
+    // The marks of a whole list still on their way, by list.
+    const listsMarking = useRef(new Map<string, Promise<boolean>>());
 
     function send<T>(method: Method, path: string, body: unknown): Promise<RequestResult<T>> {
         const next = queue.current.then(() => write<T>(method, path, body));
@@ -136,7 +138,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
     // Everything in `scope` the server had when the list was read, so articles that arrived since stay unread. Resolves
     // true once saved. `refocus`: where focus goes after Undo, which takes the toast away from under it. `marking`: how many
     // the button said (null: it didn't know).
-    const markAllRead = async (scope: ScopeIds, name: string, refocus?: () => void, marking?: number | null): Promise<boolean> => {
+    const sendMarkAllRead = async (scope: ScopeIds, name: string, refocus?: () => void, marking?: number | null): Promise<boolean> => {
         const asOf = firstPageAsOf(client, scope);
         const body = { ...scopeRequest(scope), ...(asOf && { asOf }) } satisfies MarkAllReadRequest;
 
@@ -167,6 +169,22 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         toasts.show(markedToast(whatWasMarked(name, left, marking), undo && (() => void unmark(undo, name, refocus)), refocus));
 
         return true;
+    };
+
+    // A second press before the first is answered is the same mark: sent again, it would change nothing, and its empty Undo
+    // would take the place of the one that brings the articles back.
+    const markAllRead: typeof sendMarkAllRead = (scope, ...rest) => {
+        const list = JSON.stringify(scopeRequest(scope));
+        const underWay = listsMarking.current.get(list);
+
+        if (underWay)
+            return underWay;
+
+        const mark = sendMarkAllRead(scope, ...rest).finally(() => listsMarking.current.delete(list));
+
+        listsMarking.current.set(list, mark);
+
+        return mark;
     };
 
     function showFailure(lead: string, name: string, failure: RequestFailure, retry: () => void) {
