@@ -17,7 +17,8 @@ type ChangeRoute = 'signIn' | 'signUp' | 'requestPasswordReset' | 'updateUser' |
 export const authServer: { answer: Answer } = { answer: { data: null, error: null } };
 
 // What getSession answers (a live session or none); a test sets it. `limit`: the time limit the last one was asked with.
-export const authSession: { answer: AuthAnswer; limit?: AbortSignal } = { answer: { data: null, error: null } };
+// `isPending`: useSession is asking, as it does again on each return to the tab.
+export const authSession: { answer: AuthAnswer; isPending: boolean; limit?: AbortSignal } = { answer: { data: null, error: null }, isPending: false };
 
 // Why a code can't be sent (null: it is), which a test sets, and the addresses one was asked for.
 export const codeSending: { failure: AuthFailure | null; askedFor: string[] } = { failure: null, askedFor: [] };
@@ -32,6 +33,7 @@ export const changedFrom: (string | undefined)[] = [];
 afterEach(() => {
     authServer.answer = { data: null, error: null };
     authSession.answer = { data: null, error: null };
+    authSession.isPending = false;
     authChanges.length = 0;
     changedFrom.length = 0;
     codeSending.failure = null;
@@ -48,7 +50,7 @@ mock.module('../../src/features/auth/auth-client', () => ({
 
             return authSession.answer;
         },
-        useSession: () => ({ data: authSession.answer.data, isPending: false }),
+        useSession: () => ({ data: authSession.answer.data, isPending: authSession.isPending }),
         updateUser: (body: unknown, options: FetchOptions) => change('updateUser', body, options),
         changePassword: (body: unknown, options: FetchOptions) => change('changePassword', body, options),
         deleteUser: (body: unknown, options: FetchOptions) => change('deleteUser', body, options),

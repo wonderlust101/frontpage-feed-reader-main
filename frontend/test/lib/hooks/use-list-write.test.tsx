@@ -52,7 +52,7 @@ async function settled<T>(write: () => Promise<T>): Promise<T> {
 
 describe('useListWrite', () => {
     test("a read of its list that is on its way never lands over the write's change", async () => {
-        api.answer('GET', '/api/categories', { held: true, body: { name: 'from an old read' } });
+        api.answer('GET', '/api/categories', { held: true, body: { name: 'from an old read' } }, { held: true, body: { name: 'read after it' } });
         api.answer('PATCH', '/api/categories/design', { body: {} });
         client.setQueryData(CATEGORIES_KEY, { name: 'before' });
 
@@ -68,6 +68,10 @@ describe('useListWrite', () => {
 
         await waitFor(() => expect(client.isMutating()).toBe(0));
         expect(result.current.list.data).toEqual({ name: 'written' });
+
+        await waitFor(() => expect(api.requests.filter(({ method }) => method === 'GET')).toHaveLength(2));
+        await act(async () => api.release());
+        await waitFor(() => expect(result.current.list.data).toEqual({ name: 'read after it' }));
     });
 
     test('counts as a write in flight until it answers', async () => {

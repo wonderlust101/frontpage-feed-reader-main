@@ -25,7 +25,7 @@ import type { Arrange } from './arrange-kit';
 import { FEED_CHIP, HELD_AT_PICKUP, ROW_CHIP } from './chip-modifiers';
 import { dataOf, detect, isFeed, zoneOf, type RowData } from './collision';
 import { DragChip } from './drag-chip';
-import { blockReleaseClick, IN_PLACE_PX, keepEscapeForDrag, noteEnd, notePickUp, noteShift, picked, pointer, refocusIfLost, shownRow, trackPointer } from './drag-session';
+import { blockReleaseClick, IN_PLACE_PX, keepEscapeForDrag, noteEnd, notePickUp, noteShift, onRelease, picked, pointer, refocusIfLost, shownRow, trackPointer } from './drag-session';
 import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { tokenEasing } from '@/lib/token-easing';
 
@@ -57,6 +57,30 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
     const measureAgain = useRef<() => void>(() => {});
     // Lets the click through again once the button that picked the row up is let go (see blockReleaseClick).
     const unblockClick = useRef<() => void>(() => {});
+    // Stops waiting for the release of the drag in progress (see onRelease). null: there is none.
+    const stopHearingRelease = useRef<(() => void) | null>(null);
+
+    // However a drag ends (a drop, a release in place, Escape), the row it picked up had focus and was hidden while
+    // carried, which took the focus away: it goes back to the row, unless a move puts it somewhere else.
+    function onDragDone({ active }: { active: { id: UniqueIdentifier; data: { current?: unknown } } }) {
+        const data = dataOf(active);
+
+        // Where the row (its dashed place) is as it's let go, to hold it there once the feed lists come back.
+        if (data && !data.blocked && data.group !== 'feeds')
+            Object.assign(picked, { href: data.row.href, released: shownRow(picked.key)?.querySelector(ROW_LINK)?.getBoundingClientRect().top ?? null });
+
+        setDragged(null);
+        pinSlotRef.current = null;
+        setPinSlot(null);
+        setIsPinning(false);
+        unblockClick.current();
+        stopHearingRelease.current?.();
+        stopHearingRelease.current = null;
+        window.removeEventListener('keydown', keepEscapeForDrag, { capture: true });
+        window.removeEventListener('mousemove', trackPointer, { capture: true });
+        window.removeEventListener('touchmove', trackPointer, { capture: true });
+        refocusIfLost(String(active.id));
+    }
 
     function onDragStart({ active, activatorEvent }: DragStartEvent) {
         const data = dataOf(active);
@@ -77,6 +101,8 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
         notePickUp(String(active.id), getEventCoordinates(activatorEvent) ?? { x: 0, y: 0 });
         window.addEventListener('mousemove', trackPointer, { capture: true, passive: true });
         window.addEventListener('touchmove', trackPointer, { capture: true, passive: true });
+        // Still there after dnd-kit's own end: it wasn't told.
+        stopHearingRelease.current = onRelease(() => stopHearingRelease.current && onDragDone({ active }));
     }
 
     // Over a pin with a row from below Pinned: before or after it, by which half of it the pointer is in, both read as they
@@ -95,8 +121,6 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
         setIsPinning(dataOf(active)?.group !== 'pinned' && (zoneOf(over) === 'pin' || dataOf(over)?.group === 'pinned'));
     }
 
-    // However a drag ends (a drop, a release in place, Escape), the row it picked up had focus and was hidden while
-    // carried, which took the focus away: it goes back to the row, unless a move puts it somewhere else.
     // Once the pickup is drawn: how far it moved the row (the folding feed lists, the touch tip going), and, where the
     // pickup changed the layout, the drop places where they now are.
     // The chip may take a frame or two to be set down; until then there is nothing to measure it by.
@@ -109,24 +133,6 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
 
         if (isChanged)
             measureAgain.current();
-    }
-
-    function onDragDone({ active }: { active: { id: UniqueIdentifier; data: { current?: unknown } } }) {
-        const data = dataOf(active);
-
-        // Where the row (its dashed place) is as it's let go, to hold it there once the feed lists come back.
-        if (data && !data.blocked && data.group !== 'feeds')
-            Object.assign(picked, { href: data.row.href, released: shownRow(picked.key)?.querySelector(ROW_LINK)?.getBoundingClientRect().top ?? null });
-
-        setDragged(null);
-        pinSlotRef.current = null;
-        setPinSlot(null);
-        setIsPinning(false);
-        unblockClick.current();
-        window.removeEventListener('keydown', keepEscapeForDrag, { capture: true });
-        window.removeEventListener('mousemove', trackPointer, { capture: true });
-        window.removeEventListener('touchmove', trackPointer, { capture: true });
-        refocusIfLost(String(active.id));
     }
 
     function onDragEnd({ active, over, delta }: DragEndEvent) {

@@ -67,7 +67,8 @@ export function ConfirmDialog({ open, title, children, confirmLabel, onConfirm, 
             <div id={textId} className="mt-3 text-ui text-ink-2 wrap-anywhere">{children}</div>
             {/* Cancel takes focus, so Enter never confirms by accident; the confirm still comes first, on top on phones. */}
             <div className={`mt-8 ${ACTION_ROW}`}>
-                <Button variant={tone} className={ACTION_BUTTON} onClick={onConfirm}>
+                {/* Closed, it shows a moment longer as it fades: a second press then is not another yes. */}
+                <Button variant={tone} className={ACTION_BUTTON} onClick={() => dialogRef.current?.open && onConfirm()}>
                     {confirmLabel}
                 </Button>
                 <Button variant="secondary" className={ACTION_BUTTON} onClick={onCancel} ref={cancelRef}>

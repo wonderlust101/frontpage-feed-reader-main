@@ -56,6 +56,37 @@ describe('Use a Different Email', () => {
     });
 });
 
+// Signed out, the client says it is asking again each time the reader comes back to the tab, from the inbox say.
+describe('a look at another tab', () => {
+    const form = () => <AuthStepProvider><VerifyEmailForm /></AuthStepProvider>;
+
+    test.each([
+        ['the address typed', () => sessionStorage.clear(), 'Email', 'sam@example.com'],
+        ['half a code', () => {}, 'Code', '123'],
+    ])('keeps %s', (_what, prepare, label, typed) => {
+        prepare();
+        authSession.isPending = true;
+
+        const { rerender } = render(form());
+
+        expect(screen.queryByLabelText(label)).toBeNull();
+
+        authSession.isPending = false;
+        rerender(form());
+
+        const field = screen.getByLabelText<HTMLInputElement>(label);
+
+        fireEvent.change(field, { target: { value: typed } });
+        authSession.isPending = true;
+        rerender(form());
+        authSession.isPending = false;
+        rerender(form());
+
+        expect(screen.getByLabelText<HTMLInputElement>(label)).toBe(field);
+        expect(field.value).toBe(typed);
+    });
+});
+
 describe('without a code on its way', () => {
     beforeEach(() => sessionStorage.clear());
 

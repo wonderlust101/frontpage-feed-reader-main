@@ -270,6 +270,48 @@ describe('markAllRead', () => {
         expect(api.requests.some((request) => request.method === 'GET')).toBe(false);
     });
 
+    // The button stays until the answer is in: a second press used to be answered "nothing changed", whose Undo took the
+    // place of the first one's.
+    test('pressed twice, it is marked once, and its Undo still brings everything back', async () => {
+        const undo = { asOf: MARKED.asOf, cutoffs: [{ feedId: 'f-css', readCutoff: null }], marks: [] } satisfies ReadUndo;
+
+        api.answer('POST', '/api/items/mark-all-read', { held: true, body: { ...MARKED, undo } }, { body: MARKED });
+
+        const { result, client } = renderReaderLibrary();
+        const answers: boolean[] = [];
+        const press = () => void result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design').then((saved) => answers.push(saved));
+
+        seedList(client);
+        await act(async () => press());
+        await act(async () => press());
+        await act(async () => api.release());
+
+        expect(answers).toEqual([true, true]);
+        expect(api.requests).toHaveLength(1);
+
+        api.answer('POST', '/api/items/mark-all-read/undo', { body: { counts: { feeds: [] } } });
+        await act(async () => shownToast()?.onUndo?.());
+        expect(api.requests.find(({ path }) => path.endsWith('/undo'))?.body).toEqual(undo);
+
+        // Once it has ended, the same list can be marked again.
+        await act(async () => press());
+        expect(api.requests.filter(({ path }) => path === '/api/items/mark-all-read')).toHaveLength(2);
+    });
+
+    test('another list can be marked while one is on its way', async () => {
+        api.answer('POST', '/api/items/mark-all-read', { held: true, body: MARKED }, { body: MARKED });
+
+        const { result } = renderReaderLibrary();
+
+        await act(async () => {
+            void result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design');
+            void result.current.markAllRead({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        });
+        await act(async () => api.release());
+
+        await waitFor(() => expect(api.requests.map(({ body }) => body)).toMatchObject([{ category: 'design' }, { feed: 'f-css' }]));
+    });
+
     test('everything (All Items) sends no scope, and no time when no list is cached', async () => {
         api.answer('POST', '/api/items/mark-all-read', { body: MARKED });
 
@@ -409,7 +451,10 @@ describe('markAllRead', () => {
     });
 
     test('a categories read already on its way never brings back the counts from before', async () => {
-        api.answer('GET', '/api/categories', { held: true, body: { categories: [], uncategorized: null, feeds: [], unreadTotal: 99, itemTotal: 0 } });
+        const totals = (unreadTotal: number) => ({ categories: [], uncategorized: null, feeds: [], unreadTotal, itemTotal: 0 });
+
+        // The second read is the first one made again, once the mark is saved.
+        api.answer('GET', '/api/categories', { held: true, body: totals(99) }, { held: true, body: totals(1) });
         api.answer('POST', '/api/items/mark-all-read', { held: true, body: { ...MARKED, counts: { feeds: [count('f-css', 'design', 0)] } } });
 
         const { result, client } = renderReaderLibrary();
@@ -423,5 +468,9 @@ describe('markAllRead', () => {
 
         await act(async () => api.release('/api/items/mark-all-read'));
         await waitFor(() => expect(result.current.categories.state.unreadTotal).toBe(2));
+
+        await waitFor(() => expect(client.isFetching()).toBe(1));
+        await act(async () => api.release('/api/categories'));
+        await waitFor(() => expect(result.current.categories.state.unreadTotal).toBe(1));
     });
 });
