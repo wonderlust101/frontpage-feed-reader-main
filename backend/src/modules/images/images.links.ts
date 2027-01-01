@@ -528,13 +528,12 @@ function reshapeEmbed(element: Element): void {
     // An untitled frame is announced as nothing but "frame": name it after the site it shows.
     element.attribs.title ||= `Embedded content from ${parsed.hostname.replace(/^www\./, '')}`;
 
-    if (YOUTUBE_HOSTS.has(parsed.hostname)) {
+    if (YOUTUBE_HOSTS.has(parsed.hostname))
         parsed.hostname = 'www.youtube-nocookie.com';
-        // The rewrite is the one place a link's userinfo would ride along to the new host.
-        parsed.username = '';
-        parsed.password = '';
-    }
 
+    // The site's policy lets these hosts in over https only: a frame asked for with http stays empty. A link's userinfo would
+    // ride along to YouTube's new host.
+    Object.assign(parsed, { protocol: 'https:', port: '', username: '', password: '' });
     element.attribs.src = parsed.href;
 }
 

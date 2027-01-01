@@ -18,9 +18,9 @@ const RFC822 = pattern(
     /(?:[a-z]+,?\s*)?/, // Wed, (optional day name)
     /(?<day>\d{1,2})\s+/, // 2 / 02
     /(?<month>[a-z]+\.?)\s+/, // Oct / October
-    /(?<year>\d{2}|\d{4})\s+/, // 24 / 2024
-    /(?<hour>\d{2}):(?<minute>\d{2})(?::(?<second>\d{2}))?/, // 15:00:00 (seconds optional)
-    /\s*(?<zone>[a-z]*[+-]\d{1,2}(?::?\d{2})?|[a-z]+)?/, // GMT / CET / +0000 / GMT+0530 (optional)
+    /(?<year>\d{2}|\d{4})/, // 24 / 2024
+    /(?:\s+(?<hour>\d{1,2}):(?<minute>\d{2})(?::(?<second>\d{2})(?:\.(?<fraction>\d+))?)?)?/, // 15:00:00 / 9:05 / 15:00:00.000 (optional; seconds optional)
+    /\s*(?:(?<zone>[a-z]*[+-]\d{1,2}(?::?\d{2})?|[a-z]+)(?:\s*\([^()]*\))?)?/, // GMT / CET / +0000 / GMT+0530 / +0000 (UTC) (optional)
 );
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -137,7 +137,8 @@ function toDateParts(groups: Record<string, string | undefined>): DateParts | un
         day: Number(groups.day),
         hour: Number(groups.hour ?? 0),
         minute: Number(groups.minute ?? 0),
-        second: Number(groups.second ?? 0),
+        // A leap second is the one before it here: a JavaScript date has no 60.
+        second: groups.second === '60' ? 59 : Number(groups.second ?? 0),
         // The first three digits of the fractional second: "5" → 500, "123456" → 123, none → 0.
         millisecond: Number((groups.fraction ?? '').padEnd(3, '0').slice(0, 3)),
     };

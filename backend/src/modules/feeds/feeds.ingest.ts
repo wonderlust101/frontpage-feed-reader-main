@@ -124,6 +124,11 @@ async function storeOutcome(db: Database, feedUrl: string, stored: StoredFeed | 
             return { feedId, ...target, notModified: true, inserted: 0, updated: 0, unchanged: 0, warnings: [] };
         }
 
+        // After a merge the kept feed counts: others may follow that one already, and its articles aren't new to them.
+        const [kept] = target.mergedFeedId
+            ? await tx.select({ lastSuccessAt: feeds.lastSuccessAt }).from(feeds).where(eq(feeds.url, target.url))
+            : [stored];
+        const isFirstDownload = kept?.lastSuccessAt === null;
         const feedId = await upsertFeed(tx, target.url, outcome.feed, outcome.result.validators, now);
         const counts = await writeItems(tx, feedId, await settleSharedLinks(tx, feedId, outcome.feed.items));
 
@@ -131,7 +136,7 @@ async function storeOutcome(db: Database, feedUrl: string, stored: StoredFeed | 
         if (counts.inserted + counts.updated + counts.unchanged < outcome.feed.items.length)
             await tx.update(feeds).set({ etag: null, lastModified: null }).where(eq(feeds.id, feedId));
 
-        if (stored?.lastSuccessAt === null && counts.inserted > 0)
+        if (isFirstDownload && counts.inserted > 0)
             await settleFirstDownload(tx, feedId);
 
         return { feedId, ...target, notModified: false, ...counts, warnings: outcome.feed.warnings };
@@ -291,7 +296,7 @@ async function upsertFeed(tx: Transaction, url: string, feed: ReadFeed, validato
 /**
  * Gives an item without an id of its own the one it is stored under. That is its link, unless the feed's items share it (a
  * status page's alerts, all linking to the page): then each needs an id of its own, or the next alert would be written over
- * the last.
+ * the last. The same goes for a link that is another item's own id.
  *
  * @remarks A feed is taken for such a list once two of its items had one link at the same time. One item alone may just as
  * well be a single article that keeps changing ("Current conditions"), which stays one article. The one stored under the
@@ -318,11 +323,15 @@ async function settleSharedLinks(tx: Transaction, feedId: string, fetched: ReadI
         ...stored.flatMap((row) => (row.guid.startsWith(SHARED_LINK_ID_PREFIX) && row.url ? [row.url] : [])),
     ]);
 
+    const ownIds = new Set(fetched.flatMap((item) => (item.sharedLinkId ? [] : [item.id])));
+
     return fetched.map((item) => {
         const first = underLink.get(item.id);
         const isFirst = first?.title === item.title && (first.publishedAt?.toISOString() ?? null) === item.publishedAt;
 
-        return item.sharedLinkId && item.url && sharedLinks.has(item.url) && !isFirst ? { ...item, id: item.sharedLinkId } : item;
+        const isTaken = ownIds.has(item.id) || (item.url !== null && sharedLinks.has(item.url) && !isFirst);
+
+        return item.sharedLinkId && isTaken ? { ...item, id: item.sharedLinkId } : item;
     });
 }
 

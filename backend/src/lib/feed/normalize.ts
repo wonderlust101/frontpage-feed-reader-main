@@ -368,7 +368,7 @@ function endsWithReadMoreLink(contentHtml: string, url: string | null): boolean 
  * @returns The normalized item.
  */
 function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
-    const url = resolveUrl(item.url, context.siteUrl);
+    const url = resolveUrl(item.url || guidAddress(item), context.siteUrl);
     const linkBase = url ?? context.siteUrl;
 
     const content = withinLimits(feedHtml(item, 'content') ?? item.content);
@@ -409,6 +409,20 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
         imageUrl,
         categories: [...new Set(categoryNames.filter(Boolean))].slice(0, CATEGORIES_MAX),
     };
+}
+
+/**
+ * An RSS item's guid when it is the item's address, which it is unless it says otherwise.
+ *
+ * @param item - The parsed item.
+ * @returns A whole web address, or null.
+ */
+function guidAddress(item: ParsedItem): string | null {
+    const guid = item.element.findElementWithName('guid');
+    const text = guid?.textContent.trim() ?? '';
+
+    // The XML parser writes `isPermaLink` in small letters.
+    return /^https?:\/\//i.test(text) && guid?.getAttribute('ispermalink')?.toLowerCase() !== 'false' ? text : null;
 }
 
 /**

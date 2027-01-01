@@ -26,6 +26,16 @@ describe('htmlToText', () => {
 
     test('drops zero-width characters', () => {
         expect(htmlToText('in\u2060side\u200Bwords')).toBe('insidewords');
+        expect(htmlToText('in\u200Dside \u200Cwo\u200B\u200Drds\u200D, 1\u200C2')).toBe('inside words, 12');
+    });
+
+    // In these a joiner is part of the spelling, or of the picture.
+    test.each([
+        ['Persian', 'می\u200Cخواهم کتاب\u200Cها'],
+        ['Hindi', 'क्\u200Dष और क्\u200C'],
+        ['an emoji made of several', 'Ship it 👩🏽\u200D💻 ❤️\u200D🔥 🏃\u200D♂️'],
+    ])('keeps the joiners of %s', (_what, text) => {
+        expect(htmlToText(text)).toBe(text);
     });
 
     test('decodes entities, including double-encoded ones', () => {

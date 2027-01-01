@@ -23,6 +23,8 @@ let server: Awaited<ReturnType<typeof startTestServer>>;
 let png: Buffer;
 // Requests to pictures that never answer.
 const hits: string[] = [];
+// Whether /drops closes every connection without an answer.
+let isDropping = false;
 
 beforeAll(async () => {
     testDb = await createTestDb();
@@ -36,13 +38,11 @@ beforeAll(async () => {
     app.get('/hangs/{*path}', (req) => {
         hits.push(req.path);
     });
-    app.get('/drops/{*path}', (req, res, next) => {
-        hits.push(req.path);
-
-        if (hits.length > 1)
-            next();
-        else
+    app.get('/drops/{*path}', (_req, res, next) => {
+        if (isDropping)
             res.socket?.destroy();
+        else
+            next();
     });
     // A second of drawing in a few kilobytes: every mask is drawn over the whole picture.
     app.get('/slow-drawing/{*path}', (_req, res) => {
@@ -178,7 +178,9 @@ describe('readFullImage', () => {
     test('a picture whose connection dropped is asked for again at once', async () => {
         const url = `${server.url}/drops/once.png`;
 
+        isDropping = true;
         expect((await httpErrorFrom(readFullImage(testDb.db, url, { still: false }))).code).toBe('network');
+        isDropping = false;
         expect((await sharp(await readFullImage(testDb.db, url, { still: false })).metadata()).width).toBe(800);
     });
 

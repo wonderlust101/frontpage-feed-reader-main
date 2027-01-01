@@ -44,6 +44,8 @@ describe('parseFeedDate', () => {
             ['lowercase names', 'wed, 02 oct 2024 15:00:00 gmt'],
             ['no zone (read as UTC)', 'Wed, 02 Oct 2024 15:00:00'],
             ['extra whitespace', '\n   Wed,  02 Oct 2024   15:00:00 GMT \n'],
+            ['the zone\'s name in brackets after its offset', 'Wed, 02 Oct 2024 15:00:00 +0000 (Coordinated Universal Time)'],
+            ['fractional seconds', 'Wed, 02 Oct 2024 15:00:00.000 GMT'],
         ])('parses %s', (_label, input) => {
             expect(parseFeedDate(input, NOW)).toBe(EXPECTED);
         });
@@ -69,6 +71,15 @@ describe('parseFeedDate', () => {
             expect(parseFeedDate(input, NOW)).toBe(EXPECTED);
         });
 
+        test('reads an hour of one digit', () => {
+            expect(parseFeedDate('Wed, 2 Oct 2024 9:05:00 GMT', NOW)).toBe('2024-10-02T09:05:00.000Z');
+        });
+
+        test('reads a date alone as midnight UTC, as in the other format', () => {
+            expect(parseFeedDate('Wed, 02 Oct 2024', NOW)).toBe('2024-10-02T00:00:00.000Z');
+            expect(parseFeedDate('2 Oct 24', NOW)).toBe('2024-10-02T00:00:00.000Z');
+        });
+
         test('accepts "Sept"', () => {
             expect(parseFeedDate('Mon, 02 Sept 2024 15:00:00 GMT', NOW)).toBe('2024-09-02T15:00:00.000Z');
         });
@@ -77,6 +88,11 @@ describe('parseFeedDate', () => {
     test('a space or line break before the "T" (Science) is a formatting slip, not another date', () => {
         expect(parseFeedDate('2024-10-02 T15:00:00Z', NOW)).toBe('2024-10-02T15:00:00.000Z');
         expect(parseFeedDate('2024-10-02\n      T15:00:00Z', NOW)).toBe('2024-10-02T15:00:00.000Z');
+    });
+
+    test('a leap second counts as the second before it, in both formats', () => {
+        expect(parseFeedDate('Sat, 31 Dec 2016 23:59:60 GMT', NOW)).toBe('2016-12-31T23:59:59.000Z');
+        expect(parseFeedDate('2016-12-31T23:59:60Z', NOW)).toBe('2016-12-31T23:59:59.000Z');
     });
 
     describe('returns null rather than guessing', () => {
@@ -95,6 +111,10 @@ describe('parseFeedDate', () => {
             ['an ambiguous zone (IST: India, Ireland or Israel)', 'Wed, 02 Oct 2024 15:00:00 IST'],
             ['an ambiguous zone (BST: Britain or Bangladesh)', 'Wed, 02 Oct 2024 15:00:00 BST'],
             ['an ambiguous zone (AST: Atlantic or Arabia)', 'Wed, 02 Oct 2024 15:00:00 AST'],
+            ['a zone only in brackets', 'Wed, 02 Oct 2024 15:00:00 (IST)'],
+            ['an ambiguous zone with its offset\'s name', 'Wed, 02 Oct 2024 15:00:00 IST (India)'],
+            ['an afternoon hour', 'Wed, 02 Oct 2024 3:00 PM'],
+            ['second 61', 'Wed, 02 Oct 2024 15:00:61 GMT'],
             ['an impossible offset (+25:00)', 'Wed, 02 Oct 2024 15:00:00 +2500'],
             ['an impossible offset (+05:75)', 'Wed, 02 Oct 2024 15:00:00 +0575'],
             ['month-first dates', 'October 2, 2024 3:00 PM GMT'],

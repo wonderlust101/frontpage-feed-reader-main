@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, jest, test } from 'bun:test';
 import { createServer, type AddressInfo } from 'node:net';
 import { HttpError } from '../../../src/errors';
 import { fetchFeed, parseFeedUrl, type FetchFeedOptions } from '../../../src/lib/feed/fetch';
@@ -231,6 +231,96 @@ async function rawServer(answer: string) {
 
     return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/feed`, close: () => server.close() };
 }
+
+describe('connections to other servers', () => {
+    // Answers every request with "ok" and keeps its connections open. One that is used again can be closed instead, before the
+    // answer or in the middle of it.
+    async function keepAliveServer(hangsUp?: 'before' | 'midway') {
+        const state = { connections: 0, open: 0, requests: 0 };
+        const server = createServer((socket) => {
+            let requests = 0;
+
+            state.connections += 1;
+            state.open += 1;
+            socket.on('error', () => {});
+            socket.on('close', () => {
+                state.open -= 1;
+            });
+            socket.on('data', () => {
+                requests += 1;
+                state.requests += 1;
+
+                if (!hangsUp || requests === 1)
+                    socket.write('HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: keep-alive\r\n\r\nok');
+                else if (hangsUp === 'midway')
+                    socket.end('HTTP/1.1 200 OK\r\nContent-Length: 200\r\n\r\nok');
+                else
+                    socket.destroy();
+            });
+        });
+
+        await new Promise<void>((resolve) => {
+            server.listen(0, '127.0.0.1', resolve);
+        });
+
+        return { state, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`, close: () => server.close() };
+    }
+
+    test('one is used again, and closed once nobody has needed it for a few seconds', async () => {
+        const { state, url, close } = await keepAliveServer();
+
+        jest.useFakeTimers();
+
+        try {
+            await fetchFeed(url, fetchOptions);
+            jest.advanceTimersByTime(3_000);
+            await fetchFeed(url, fetchOptions);
+            // The seconds count from its last use, not its first.
+            jest.advanceTimersByTime(3_000);
+            await fetchFeed(url, fetchOptions);
+            expect(state).toEqual({ connections: 1, open: 1, requests: 3 });
+
+            jest.advanceTimersByTime(5_000);
+            jest.useRealTimers();
+
+            for (let tries = 0; tries < 200 && state.open > 0; tries++)
+                await Bun.sleep(5);
+
+            expect(state.open).toBe(0);
+        } finally {
+            jest.useRealTimers();
+            close();
+        }
+    });
+
+    test('a request that finds its connection just closed is sent again over a new one', async () => {
+        const { state, url, close } = await keepAliveServer('before');
+
+        try {
+            for (let i = 0; i < 3; i++) {
+                const { bytes } = (await fetchFeed(url, fetchOptions)) as { bytes: Uint8Array };
+
+                expect(new TextDecoder().decode(bytes)).toBe('ok');
+            }
+
+            expect(state.connections).toBe(3);
+        } finally {
+            close();
+        }
+    });
+
+    test('once the answer has begun, a closed connection is an error, and nothing is sent again', async () => {
+        const { state, url, close } = await keepAliveServer('midway');
+
+        try {
+            await fetchFeed(url, fetchOptions);
+            await expectError(fetchFeed(url, fetchOptions), 'network');
+            expect(state).toMatchObject({ connections: 1, requests: 2 });
+        } finally {
+            close();
+        }
+    });
+});
 
 describe('an answer that switches protocols', () => {
     test('ends the download at once, as a network error', async () => {

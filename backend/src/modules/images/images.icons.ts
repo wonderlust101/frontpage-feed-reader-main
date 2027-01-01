@@ -52,6 +52,8 @@ export const ICON_RECHECK_DAYS = 7;
 export const ICONS_PER_PASS = 20;
 export const ICON_PASS_CONCURRENCY = 3;
 
+// A feed that shows none, as its site didn't answer, isn't left without one for a week.
+const ICON_RETRY_DAYS = 1;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ICON_MAX_BYTES = 1024 * 1024;
 // The source answered that the icon doesn't exist: proof, unlike a timeout or a 5xx.
@@ -62,7 +64,7 @@ const CATALOGUE_ICONS = new Map(CATALOGUE.flatMap(({ feeds: list }) => list.flat
  * Finds, stores or removes the icons of followed and starter feeds not checked in 7 days, 3 feeds at a time.
  *
  * @remarks Claimed feeds are stamped first, so a crash never loops on one feed; feeds left when the pass stops (a deploy)
- * are due again at once. A failure never touches the feed's health.
+ * are due again at once, and so is one without an icon whose search was cut short. A failure never touches the feed's health.
  * @param db - Database to update.
  * @param options - The time, how many feeds to claim, a deadline, a stop check and the catalogue's icon URLs.
  * @returns How many feeds were checked and how many got a new icon.
@@ -90,6 +92,10 @@ export async function refreshDueIcons(db: Database, options: IconPassOptions = {
             result.stored++;
         } else if (!icon && conclusive && feed.iconHash !== null) {
             await removeIcon(db, feed.id);
+        } else if (!icon && !conclusive && feed.iconHash === null) {
+            const iconCheckedAt = isStopping() ? null : new Date(now.getTime() - (ICON_RECHECK_DAYS - ICON_RETRY_DAYS) * DAY_MS);
+
+            await db.update(feeds).set({ iconCheckedAt }).where(eq(feeds.id, feed.id));
         }
     });
 

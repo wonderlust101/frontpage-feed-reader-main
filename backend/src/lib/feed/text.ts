@@ -111,8 +111,10 @@ export function htmlToText(html: string | null | undefined, max?: number): strin
     // Decode twice to fix double-encoded entities like "&amp;amp;" that some feeds emit.
     const decoded = decode(decode(stripped));
     const text = decoded
-        // Zero-width spaces and joiners (the Guardian's) would sit inside words and break matching.
-        .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
+        // Zero-width spaces (the Guardian's) would sit inside words and break matching, and so would joiners after a Latin letter.
+        // After any other, they are spelling (Persian, Hindi) or hold an emoji together.
+        .replace(/[\u200B\u2060\uFEFF]/g, '')
+        .replace(/(?<=^|[\p{Script=Latin}\p{N}\p{P}\s])[\u200C\u200D]+/gu, '')
         .replace(/([^\s.!?…:;,"'”’)\]])[^\S\u2029]*\u2029(?=\s*[^\s\u2029])/g, '$1. ')
         .replace(/\s+/g, ' ')
         .replace(/\s+([.,;:!?)])/g, '$1')
