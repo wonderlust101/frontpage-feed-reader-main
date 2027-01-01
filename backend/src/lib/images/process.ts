@@ -141,7 +141,7 @@ export async function prepareIcon(source: Uint8Array): Promise<PreparedIcon | nu
     if (isPhoto(source))
         return iconFrom(source);
 
-    const icon = await draw({ source }).catch(() => null);
+    const icon = await draw({ source });
 
     return icon && { ...icon, bytes: Buffer.from(icon.bytes) };
 }
@@ -459,11 +459,12 @@ async function prepareImage(source: Uint8Array, options: ResizeOptions): Promise
     if (isPhoto(source))
         return resizeImage(source, options);
 
-    try {
-        return Buffer.from(await draw({ source, resize: options }));
-    } catch {
+    const drawn = await draw({ source, resize: options });
+
+    if (!drawn)
         throw notAnImageError();
-    }
+
+    return Buffer.from(drawn);
 }
 
 /**

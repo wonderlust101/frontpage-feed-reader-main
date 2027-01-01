@@ -47,16 +47,6 @@ export function isPhoto(source: Uint8Array): boolean {
 }
 
 /**
- * Whether a file is compressed with gzip, as a .svgz is.
- *
- * @param source - The file's bytes.
- * @returns True when it starts like one.
- */
-function isGzip(source: Uint8Array): boolean {
-    return GZIP_SIGNATURE.every((byte, i) => source[i] === byte);
-}
-
-/**
  * Whether an SVG has a picture inside, or could hide one. librsvg decodes such a picture whole, whatever size the SVG
  * itself declares, so the pixel cap never sees it: 645 KB took 1.5 GB of memory.
  *
@@ -66,7 +56,7 @@ function isGzip(source: Uint8Array): boolean {
  * @returns False only when every tag and address can be seen, and none is a picture or could bring one in.
  */
 export function hidesPicture(source: Uint8Array): boolean {
-    if (isGzip(source))
+    if (GZIP_SIGNATURE.every((byte, i) => source[i] === byte))
         return true;
 
     const text = new TextDecoder().decode(source);

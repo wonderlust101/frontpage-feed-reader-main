@@ -5,7 +5,7 @@ const HTML_MAX_CHARS = 1_000_000;
 
 // The deepest of 18,921 real articles nests 29 elements. Past this, reading costs the square of the depth, and the
 // functions that walk the tree run out of stack.
-const MAX_DEPTH = 200;
+export const MAX_DEPTH = 200;
 
 const CHUNK_CHARS = 8 * 1024;
 

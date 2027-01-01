@@ -290,6 +290,8 @@ describe('escaped markup', () => {
     test('an Atom summary without a type that is HTML all the same is read as HTML', () => {
         expect(atomItem('<summary>&lt;p&gt;Two &lt;em&gt;words&lt;/em&gt;.&lt;/p&gt;</summary>').contentHtml).toBe('<p>Two <em>words</em>.</p>');
         expect(atomItem('<summary>One.&lt;br&gt;Two.</summary>').contentHtml).toBe('One.<br />Two.');
+        // HTML lets a paragraph go without its end tag.
+        expect(atomItem('<summary>&lt;p&gt;One.&lt;p&gt;Two.</summary>').contentHtml).toBe('<p>One.</p><p>Two.</p>');
     });
 });
 
@@ -308,6 +310,7 @@ describe('titles', () => {
 
     test.each([
         ['formatting', '&lt;em&gt;Science&lt;/em&gt;’s CO&lt;sub&gt;2&lt;/sub&gt; record', 'Science’s CO2 record'],
+        ['formatting that lost its end, as in a title cut short', 'Review: &lt;em&gt;The Long Way to a Small…', 'Review: The Long Way to a Small…'],
         ['a line break', 'One&lt;br&gt;Two', 'One Two'],
         ['a tag with attributes', '&lt;span class="x"&gt;Hello&lt;/span&gt; &lt;img src=x onerror=alert(1)&gt;there', 'Hello there'],
         ['a script', '&lt;script&gt;alert(1)&lt;/script&gt;Hello', 'Hello'],

@@ -1,4 +1,4 @@
-import { createSideProcess } from '../side-process';
+import { createSideProcess, SideProcessStoppedError } from '../side-process';
 import type { PreparedIcon, ResizeOptions } from './process';
 
 export interface DrawingJob {
@@ -7,7 +7,7 @@ export interface DrawingJob {
     resize?: ResizeOptions;
 }
 
-type Made<Job extends DrawingJob> = Job extends { resize: ResizeOptions } ? Uint8Array : PreparedIcon | null;
+type Made<Job extends DrawingJob> = (Job extends { resize: ResizeOptions } ? Uint8Array : PreparedIcon) | null;
 
 // Real drawings take well under a second.
 const DRAW_LIMIT_MS = 5_000;
@@ -21,9 +21,16 @@ const drawer = createSideProcess<DrawingJob, unknown>(new URL('./drawings.proces
  * all of it.
  *
  * @param job - The file, and the picture to make of it.
- * @returns The picture's bytes, or the icon (null when it isn't one).
- * @throws {Error} When it can't be drawn, or takes too much time or memory.
+ * @returns The picture's bytes, or the icon; null when it can't be drawn, or takes too much time or memory.
+ * @throws {Error} When the process itself fails, which says nothing about the file.
  */
 export async function draw<Job extends DrawingJob>(job: Job): Promise<Made<Job>> {
-    return (await drawer.run(job)) as Made<Job>;
+    try {
+        return (await drawer.run(job)) as Made<Job>;
+    } catch (err) {
+        if (err instanceof SideProcessStoppedError)
+            return null;
+
+        throw err;
+    }
 }

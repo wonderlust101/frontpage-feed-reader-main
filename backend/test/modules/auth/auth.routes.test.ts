@@ -443,6 +443,16 @@ describe('making accounts', () => {
         expect((await post('sign-in/email', { email: address(0), password: OLD_PASSWORD }, '', ip)).status).toBe(200);
         expect((await signUpAs(address(10))).status).toBe(200);
     });
+
+    test('a whole IPv6 network is one connection', async () => {
+        const address = (index: number) => `network-${index}@example.com`;
+
+        for (let i = 0; i < 10; i++)
+            expect((await signUpAs(address(i), `2001:db8:0:${i}::1`)).status).toBe(200);
+
+        expect((await signUpAs(address(10), '2001:db8:0:a::1')).body.code).toBe('TOO_MANY_SIGN_UPS');
+        expect((await signUpAs(address(10), '2001:db8:0:100::1')).status).toBe(200);
+    });
 });
 
 describe('asking for a reset link', () => {

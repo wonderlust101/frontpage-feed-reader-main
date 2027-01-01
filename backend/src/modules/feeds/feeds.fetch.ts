@@ -16,6 +16,8 @@ const HOST_BUSY_RETRY_AFTER_SECONDS = 5;
 // A site that took this long to send a feed (4 s; most take under one) makes the feed count as slow for a day.
 const SLOW_MS = 0.4 * env.FEED_FETCH_TIMEOUT_MS;
 const SLOW_FOR_MS = 24 * 60 * 60 * 1000;
+// So does one that takes this long to read, however quickly it came (most take under 0.1 s): feeds are read one after the other.
+const SLOW_READ_MS = 1_000;
 
 /** The per-host limit shared by every fetch in this process: subscribing, manual retries and the background refresh. */
 export const hostLimiter = createHostLimiter({
@@ -103,7 +105,12 @@ export function unexpectedNotModifiedError(detail: string): BadGatewayError {
  * @throws {UnprocessableEntityError} `not_a_feed` / `parse_error` / `too_large` (422) from {@link readFeed}.
  */
 export async function readFetchedFeed({ bytes, contentType, finalUrl }: FreshResult, requestedUrl: string): Promise<ReadFeed> {
-    return readFeed({ bytes, contentType, url: finalUrl, requestedUrl, isCut: bytes.length > DEFAULT_MAX_BYTES, now: Date.now() });
+    const feed = await readFeed({ bytes, contentType, url: finalUrl, requestedUrl, isCut: bytes.length > DEFAULT_MAX_BYTES, now: Date.now() });
+
+    if (feed.readMs >= SLOW_READ_MS)
+        slowFeeds.set(requestedUrl, Date.now() + SLOW_FOR_MS);
+
+    return feed;
 }
 
 /**

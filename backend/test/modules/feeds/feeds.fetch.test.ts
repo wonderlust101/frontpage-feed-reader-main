@@ -2,7 +2,8 @@
 // reading what came back. Redirects, private addresses and compression are in lib/feed/fetch.test.ts.
 
 import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } from 'bun:test';
-import { fetchUpstream, hostLimiter, readFetchedFeed } from '../../../src/modules/feeds/feeds.fetch';
+import * as feedReader from '../../../src/lib/feed/feed-reader';
+import { fetchUpstream, hostLimiter, readFetchedFeed, slowFeedUrls } from '../../../src/modules/feeds/feeds.fetch';
 import { httpErrorFrom } from '../../helpers/errors';
 import { startFeedServer } from '../../helpers/feed-server';
 
@@ -54,6 +55,18 @@ describe('fetchUpstream and readFetchedFeed', () => {
         ['a feed over the size limit', '/zip-bomb', 422, 'too_large', false],
     ] as const)('%s fails with its own code', async (_label, path, status, code, retryable) => {
         expect(await httpErrorFrom(readFeed(path))).toMatchObject({ status, code, retryable });
+    });
+
+    test('a feed that came quickly but takes a second to read counts as slow too', async () => {
+        const url = `${upstream.url}/feed.xml`;
+        const feed = await readFeed('/feed.xml');
+
+        expect(feed.readMs).toBeGreaterThan(0);
+        expect(slowFeedUrls()).not.toContain(url);
+
+        spyOn(feedReader, 'readFeed').mockResolvedValue({ ...feed, readMs: 1_000 });
+        await readFeed('/feed.xml');
+        expect(slowFeedUrls()).toContain(url);
     });
 
     test('a busy host: 429 with the seconds to wait, without downloading', async () => {
