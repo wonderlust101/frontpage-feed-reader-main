@@ -166,6 +166,7 @@ describe.skipIf(!process.env.LIVE_FEEDS)('live: keeping somebody out on real Pos
         });
 
         expect((await undone)?.status).toBe(200);
+
         const both = await database.db.select({ id: users.id, email: users.email }).from(users).where(inArray(users.id, [id, other])).orderBy(users.email);
 
         expect(both).toEqual([{ id, email }, { id: other, email: next }]);
