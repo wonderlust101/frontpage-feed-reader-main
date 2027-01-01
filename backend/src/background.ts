@@ -5,6 +5,7 @@ import { env } from './config/env';
 import { logger } from './config/logger';
 import { describeError } from './lib/error-code';
 import { fillDueBlurbs } from './modules/feeds/feeds.blurbs';
+import { deleteUnusedFeeds } from './modules/feeds/feeds.cleanup';
 import { refreshDueFeeds, type RefreshSummary } from './modules/feeds/feeds.refresh';
 import { refreshDueIcons } from './modules/images/images.icons';
 
@@ -18,7 +19,8 @@ const MINUTE_MS = 60 * 1000;
 /**
  * Starts the background work: a burst now, then the next one `tickMs` after each burst ends, so two bursts never
  * overlap. Each burst refreshes every followed or starter feed due before the next one, then looks for the icons not
- * checked in 7 days, then reads the pages of articles that came without a summary.
+ * checked in 7 days, then reads the pages of articles that came without a summary, and last deletes the feeds nobody has
+ * had for 30 days.
  *
  * @remarks Between bursts nothing touches the database, so Neon can scale to zero.
  * @param db - Database to refresh.
@@ -49,6 +51,13 @@ export function startBackgroundJobs(db: Database, { tickMs = env.FEED_REFRESH_TI
             await fillDueBlurbs(db, { deadline: Date.now() + tickMs / 4, isStopping: () => stopping });
         } catch (err) {
             logger.error({ error: describeError(err) }, 'Page summary pass failed');
+        }
+
+        // After the refresh, which gives every feed somebody has its 30 days again, also when the server was off for longer.
+        try {
+            await deleteUnusedFeeds(db, () => stopping);
+        } catch (err) {
+            logger.error({ error: describeError(err) }, 'Deleting unused feeds failed');
         }
 
         if (!stopping) {

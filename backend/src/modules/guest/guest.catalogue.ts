@@ -15,7 +15,7 @@ export interface CatalogueSyncPlan {
     newFeeds: { url: string; title: string }[];
     /** Starter rows to insert or change. */
     upserts: { url: string; categoryId: string; title: string; position: number }[];
-    /** Starter rows whose feed left the catalogue (the feed itself stays). */
+    /** Starter rows whose feed left the catalogue (the feed itself stays, for 30 days if nobody follows it). */
     removals: { feedId: string; title: string }[];
 }
 

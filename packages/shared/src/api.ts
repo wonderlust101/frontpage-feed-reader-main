@@ -427,6 +427,9 @@ export const MAX_SUBSCRIPTION_BATCH = 1000;
 // The most feeds one reader can follow, which keeps the subscription list the app loads on every page bounded.
 export const MAX_SUBSCRIPTIONS = 2000;
 
+// How long a feed that nobody follows any more is kept, with its articles. The privacy page says it too.
+export const UNUSED_FEED_DAYS = 30;
+
 // The most categories and feeds one reader can pin together.
 export const MAX_PINS = 50;
 
