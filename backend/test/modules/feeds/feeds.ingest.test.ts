@@ -1216,6 +1216,16 @@ describe('items without an id that share one link', () => {
         expect(await fetchEach(listings)).toEqual({ titles, inserted: titles.length });
     });
 
+    // The link is the id of one item, and would be the other's: two rows with one id make Postgres refuse them all.
+    test('an item whose id is the link of one without an id: both are stored, in any order, and the next fetch brings nothing', async () => {
+        const withId: TestItem = { ...A, guid: 'https://ingest.example/status' };
+
+        expect(await fetchEach([[withId, B], [withId, B]])).toEqual({ titles: ['Alert A', 'Alert B'], inserted: 2 });
+        await testDb.db.execute(sql`truncate table feeds cascade`);
+        // The one without an id was there first, under the link.
+        expect((await fetchEach([[B], [B, withId], [withId, B]])).titles).toEqual(['Alert A', 'Alert B']);
+    });
+
     // "Current conditions": one item that is written over all day.
     test('one item that keeps changing stays one article', async () => {
         expect(await fetchEach([[A], [B], [C], [D]])).toEqual({ titles: ['Alert D'], inserted: 1 });

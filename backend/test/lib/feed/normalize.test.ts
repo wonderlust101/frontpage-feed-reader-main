@@ -1049,6 +1049,30 @@ describe('limits against hostile or huge feeds', () => {
     });
 });
 
+describe('an RSS item without a link', () => {
+    const urlOf = (fields: string) =>
+        normalizeFeed(`<rss version="2.0"><channel><title>t</title><link>https://odd.example/</link><item><title>A</title>${fields}</item></channel></rss>`, { url: FEED_URL, now: NOW }).items[0]!.url;
+
+    test('links to its guid, which is its address unless it says otherwise', () => {
+        expect(urlOf('<guid>https://odd.example/post</guid>')).toBe('https://odd.example/post');
+        expect(urlOf('<guid isPermaLink="true"> https://odd.example/post </guid><link></link>')).toBe('https://odd.example/post');
+    });
+
+    test.each([
+        ['one that says it is no address', '<guid isPermaLink="false">https://odd.example/?p=1</guid>'],
+        ['an id that isn\'t a web address', '<guid>post-1</guid>'],
+        ['a path, which may be anything', '<guid>/post/1</guid>'],
+        ['another kind of address', '<guid>tag:odd.example,2025:1</guid>'],
+        ['no guid', ''],
+    ])('has none with %s', (_what, fields) => {
+        expect(urlOf(fields)).toBeNull();
+    });
+
+    test('a link of its own wins', () => {
+        expect(urlOf('<guid>https://odd.example/guid</guid><link>https://odd.example/link</link>')).toBe('https://odd.example/link');
+    });
+});
+
 describe('items without a guid or a link', () => {
     // An item with only a title, a date and a text: its id has to be made up from what it has.
     const bareItem = (title: string, text = `About ${title}`) =>

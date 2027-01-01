@@ -643,9 +643,44 @@ describe('which feeds a pass claims', () => {
         const result = await refreshDueIcons(testDb.db, { isStopping: () => ++calls > 2 });
 
         expect(result.checked).toBe(1);
-        // The four it never got to are due at once, not in a week.
-        expect(await testDb.db.$count(feeds, isNull(feeds.iconCheckedAt))).toBe(4);
-        expect((await refreshDueIcons(testDb.db)).checked).toBe(4);
+        // The one it was on and the four it never got to are due at once, not in a week.
+        expect(await testDb.db.$count(feeds, isNull(feeds.iconCheckedAt))).toBe(5);
+        expect((await refreshDueIcons(testDb.db)).checked).toBe(5);
+    });
+
+    test('a feed without an icon whose site was down is looked at again after a day, not a week', async () => {
+        const feedId = await followedFeed();
+        const now = Date.now();
+
+        serveStatus('/', 503);
+        serveStatus('/apple-touch-icon.png', 503);
+        serveStatus('/favicon.ico', 503);
+        expect(await refreshDueIcons(testDb.db, { now: new Date(now) })).toEqual({ checked: 1, stored: 0 });
+
+        await servePng('/favicon.ico', 64, 64);
+        expect((await refreshDueIcons(testDb.db, { now: new Date(now + DAY_MS / 2) })).checked).toBe(0);
+        expect(await refreshDueIcons(testDb.db, { now: new Date(now + DAY_MS + 1) })).toEqual({ checked: 1, stored: 1 });
+        expect((await feedRow(feedId)).iconHash).not.toBeNull();
+    });
+
+    test('a site that answered and has none is looked at again after a week', async () => {
+        await followedFeed();
+        serveHome();
+
+        const now = Date.now();
+
+        expect((await refreshDueIcons(testDb.db, { now: new Date(now) })).checked).toBe(1);
+        expect((await refreshDueIcons(testDb.db, { now: new Date(now + 2 * DAY_MS) })).checked).toBe(0);
+    });
+
+    test('a feed without an icon whose search a stop cut short is due at once', async () => {
+        await followedFeed();
+        serveHome();
+        hits.length = 0;
+
+        await refreshDueIcons(testDb.db, { isStopping: () => hits.length > 0 });
+
+        expect(await testDb.db.$count(feeds, isNull(feeds.iconCheckedAt))).toBe(1);
     });
 
     test('told to stop while it reads a page, it asks for nothing more and keeps the stored icon', async () => {

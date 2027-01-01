@@ -1,6 +1,6 @@
 import http, { type IncomingMessage } from 'node:http';
 import https from 'node:https';
-import { pipeline, type Readable, type Transform } from 'node:stream';
+import { pipeline, type Duplex, type Readable, type Transform } from 'node:stream';
 import zlib from 'node:zlib';
 import { RequestFilteringHttpAgent, RequestFilteringHttpsAgent } from 'request-filtering-agent';
 import type { FeedCacheValidators, FeedRedirect } from '@frontpage/shared';
@@ -79,6 +79,10 @@ const DECOMPRESSORS: Record<string, () => Transform> = {
 };
 
 const LOOPBACK = ['127.0.0.1', '::1'];
+
+// A connection is kept for the next download: opening one takes longer than a small picture. Under the 5 seconds after which
+// many servers close it.
+const IDLE_CONNECTION_MS = 4_000;
 
 // Each piece of a body is an object of its own in memory: 10 MB sent byte by byte took over 1 GB. A real 10 MB file comes in
 // under 10,000.
@@ -233,16 +237,41 @@ function agentsFor(allowLoopback: boolean): Agents {
 }
 
 /**
- * Creates keep-alive HTTP and HTTPS agents that refuse private or reserved IP addresses.
+ * Creates HTTP and HTTPS agents that refuse private or reserved IP addresses, and keep a connection for IDLE_CONNECTION_MS.
  *
  * @param allowIPAddressList - Exact addresses to allow anyway.
  * @returns The two agents.
  */
 function createAgents(allowIPAddressList: string[]): Agents {
     return {
-        http: new RequestFilteringHttpAgent({ keepAlive: true, allowIPAddressList }),
-        https: new RequestFilteringHttpsAgent({ keepAlive: true, allowIPAddressList }),
+        http: closeIdle(new RequestFilteringHttpAgent({ keepAlive: true, allowIPAddressList })),
+        https: closeIdle(new RequestFilteringHttpsAgent({ keepAlive: true, allowIPAddressList })),
     };
+}
+
+/**
+ * Makes an agent close a connection that nobody has used for IDLE_CONNECTION_MS: it would stay open for as long as the other
+ * server likes. Not the agent's own `timeout`, which also ends a request that waits for a slow answer.
+ *
+ * @param agent - The agent.
+ * @returns The same agent.
+ */
+function closeIdle<Agent extends http.Agent>(agent: Agent): Agent {
+    const keep = agent.keepSocketAlive.bind(agent);
+    const reuse = agent.reuseSocket.bind(agent);
+    const timers = new WeakMap<Duplex, NodeJS.Timeout>();
+
+    agent.keepSocketAlive = (socket) => {
+        timers.set(socket, setTimeout(() => socket.destroy(), IDLE_CONNECTION_MS).unref());
+
+        return keep(socket);
+    };
+    agent.reuseSocket = (socket, request) => {
+        clearTimeout(timers.get(socket));
+        reuse(socket, request);
+    };
+
+    return agent;
 }
 
 /**
@@ -284,21 +313,30 @@ async function followRedirects(startUrl: URL, context: RequestContext, maxRedire
  *
  * @remarks A `101 Switching Protocols` answer raises neither `response` nor `error`, and then even the request's own
  * signal doesn't end it. So that answer is an error of its own, and the signal is listened to here as well: whatever a
- * server sends, nobody waits past the timeout.
+ * server sends, nobody waits past the timeout. A connection kept from an earlier request may have been closed just as this one
+ * went out: then it goes out again, and fails only over a new one.
  * @param url - The URL of this hop.
  * @param context - What every request of this fetch shares.
  * @returns The response, once its headers arrive.
  */
-function requestHop(url: URL, context: RequestContext) {
+function requestHop(url: URL, context: RequestContext): Promise<IncomingMessage> {
     const [client, agent] = url.protocol === 'https:' ? [https, context.agents.https] : [http, context.agents.http];
 
     return new Promise<IncomingMessage>((resolve, reject) => {
         const fail = (err: unknown) => reject(toFetchError(err, url, context));
 
         context.signal.addEventListener('abort', () => fail(context.signal.reason), { once: true });
-        client
-            .get(url, { headers: context.headers, agent, signal: context.signal }, resolve)
-            .on('error', fail)
+
+        const request = client.get(url, { headers: context.headers, agent, signal: context.signal }, resolve);
+
+        request
+            // Once the answer has begun, its own stream has the error, not the request.
+            .on('error', (err) => {
+                if (request.reusedSocket && !context.signal.aborted)
+                    resolve(requestHop(url, context));
+                else
+                    fail(err);
+            })
             .on('upgrade', (_res, socket) => {
                 socket.destroy();
                 fail(new BadGatewayError('network', 'The feed server switched to another protocol'));

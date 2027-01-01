@@ -318,6 +318,35 @@ describe('a catalogue feed followed before its first download', () => {
         }));
     }
 
+    test('one that has moved to a feed others follow leaves their unread articles alone', async () => {
+        const reader = await newUser(testDb.db);
+        const [known, seeded] = await servedFeeds(2);
+
+        await ingestFeed(testDb.db, known!.url);
+        await followCatalogueFeeds(testDb.db, reader, { feedIds: [known!.id] });
+        // They never caught up.
+        await testDb.db.update(subscriptions).set({ readCutoff: new Date(0) });
+        await testDb.db.delete(itemReadStates);
+
+        server.serve('/new-1.xml', null, { status: 301, headers: { Location: '/new-0.xml' } });
+        server.serve('/new-0.xml', xml.replace('<item>', `<item><guid>latest</guid><title>Latest</title><description>About it.</description><pubDate>${NOW.toUTCString()}</pubDate></item><item>`));
+
+        expect(await ingestFeed(testDb.db, seeded!.url)).toMatchObject({ feedId: known!.id, mergedFeedId: seeded!.id, inserted: 1 });
+        expect(await unreadTitles(reader, known!.id)).toHaveLength(POSTS + 1);
+    });
+
+    test('two new ones that turn out to be one: its 10 newest are unread for the followers of either', async () => {
+        const [first, second] = [await newUser(testDb.db), await newUser(testDb.db)];
+        const [kept, moved] = await servedFeeds(2);
+
+        await followCatalogueFeeds(testDb.db, first, { feedIds: [kept!.id] });
+        await followCatalogueFeeds(testDb.db, second, { feedIds: [moved!.id] });
+        server.serve('/new-1.xml', null, { status: 301, headers: { Location: '/new-0.xml' } });
+
+        expect(await ingestFeed(testDb.db, moved!.url)).toMatchObject({ feedId: kept!.id, mergedFeedId: moved!.id });
+        expect([await unreadTitles(first, kept!.id), await unreadTitles(second, kept!.id)].map((titles) => titles.length)).toEqual([10, 10]);
+    });
+
     test('its 10 newest are unread once it arrives, not all of it', async () => {
         const reader = await newUser(testDb.db);
         const [feed] = await servedFeeds(1);

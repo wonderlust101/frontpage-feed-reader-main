@@ -139,11 +139,11 @@ async function fillSummary(db: Database, item: ClaimedItem, found: PageFindings 
     if (!blurb)
         return 0;
 
-    // Only while it still has none: the feed's own summary, if it arrived meanwhile, wins.
+    // Only while it still has none and keeps the link that was read: the feed's own summary wins, and a new link is a new page.
     const written = await db
         .update(items)
         .set({ summary: blurb })
-        .where(and(eq(items.id, item.id), eq(items.summary, '')))
+        .where(and(eq(items.id, item.id), eq(items.summary, ''), eq(items.url, item.url)))
         .returning({ id: items.id });
 
     return written.length;

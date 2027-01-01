@@ -379,6 +379,22 @@ describe('a summary that arrives meanwhile', () => {
         expect(await fillDueBlurbs(testDb.db, { now: NOW })).toEqual({ checked: 1, filled: 0 });
         expect((await itemRow(id)).summary).toBe("The feed's own.");
     });
+
+    test('an article that got another link during the read keeps no summary of its old page, and its new one is read', async () => {
+        const id = await itemOf(await feedOf(), '/old');
+
+        servePage('/new', og('About the new page.'));
+        routes.set('/old', async (_req, res) => {
+            // What the feed's refresh does with a new link.
+            await testDb.db.update(items).set({ url: `${server.url}/new`, pageCheckedAt: null }).where(eq(items.id, id));
+            res.type('html').send(`<html><head>${og('About the old page.')}</head></html>`);
+        });
+
+        expect(await fillDueBlurbs(testDb.db, { now: NOW })).toEqual({ checked: 1, filled: 0 });
+        expect((await itemRow(id)).summary).toBe('');
+        expect(await fillDueBlurbs(testDb.db, { now: NOW })).toEqual({ checked: 1, filled: 1 });
+        expect((await itemRow(id)).summary).toBe('About the new page.');
+    });
 });
 
 test('the feeds table is untouched (health is not the pass’s business)', async () => {

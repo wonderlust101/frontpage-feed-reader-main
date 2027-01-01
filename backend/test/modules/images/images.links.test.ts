@@ -190,6 +190,13 @@ describe('prepareArticleHtml', () => {
         expect(out).toContain('sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"');
     });
 
+    // The site's policy lets in only https frames, and browsers block the others on an https page.
+    test('a player embedded with http, or another port, is asked for over https', () => {
+        const out = htmlOf('<iframe src="http://www.youtube.com/embed/abc"></iframe><iframe src="http://player.vimeo.com:8080/video/1?h=2#t=3"></iframe>');
+
+        expect(elementsIn(out, 'iframe').map((frame) => frame.attribs.src)).toEqual(['https://www.youtube-nocookie.com/embed/abc', 'https://player.vimeo.com/video/1?h=2#t=3']);
+    });
+
     test('drops userinfo when it moves YouTube to the no-cookie host', () => {
         const out = htmlOf('<iframe src="https://u:p@www.youtube.com/embed/abc"></iframe>');
 
