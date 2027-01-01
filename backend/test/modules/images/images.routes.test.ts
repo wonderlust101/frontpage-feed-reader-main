@@ -150,6 +150,24 @@ describe('GET /api/images/thumbnail', () => {
         expect(await storedThumbnails()).toBe(before + 1);
     });
 
+    test('one visitor’s slow pictures, from any number of sites, leave room for somebody else’s', async () => {
+        routes.set('/hangs.png', () => {});
+        servePng('/alive.png');
+
+        // One server under three names: three hosts to the limits, two downloads each.
+        const sites = ['127.0.0.1', 'localhost', 'localhost.'].map((host) => images.url.replace('127.0.0.1', host));
+        const view = async (visitor: string, kind: ProxiedKind, url: string) => {
+            const { pathname, search } = new URL(proxiedLink(kind, url)!);
+
+            return { visitor, status: (await fetch(`${app.url}${pathname}${search}`, { headers: { 'X-Real-IP': visitor } })).status };
+        };
+        const slow = sites.flatMap((site) => [1, 2].map((n) => view('203.0.113.1', 'full', `${site}/hangs.png?n=${n}`)));
+
+        await Bun.sleep(50);
+        expect(await Promise.race([...slow, view('203.0.113.2', 'thumbnail', `${sites[2]}/alive.png`)])).toEqual({ visitor: '203.0.113.2', status: 200 });
+        await Promise.all(slow);
+    });
+
     test('a redirect to a private address is refused before it is followed', async () => {
         routes.set('/hop.png', (_req, res) => {
             res.redirect(302, 'http://10.0.0.1/x.png');

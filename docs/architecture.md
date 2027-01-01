@@ -45,12 +45,13 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 │       ├── background.ts     # startBackgroundJobs(): one loop for the feed refresh, the icons and the page summaries
 │       ├── server-lifecycle.ts # shutdown(): stop the background jobs and the server, close the database, then exit (1 if closing fails)
 │       ├── app.ts            # createApp({ db, auth }): global middleware + mounts module routers
-│       ├── middleware/       # shared by all modules: error handling, the auth guard and rate limits
+│       ├── middleware/       # shared by all modules: error handling, the auth guard, rate limits and turns
 │       │   ├── error-handler.ts      # errorHandler: every thrown error → the standard JSON error body
 │       │   ├── not-found-handler.ts  # notFoundHandler: unknown routes → 404
 │       │   ├── request-logger.ts     # one log line per request, and its X-Request-Id
 │       │   ├── require-auth.ts       # createRequireAuth(auth): 401 without a session; currentUser(res) and currentSessionId(res) in controllers
-│       │   └── rate-limit.ts         # perUserRateLimit and perIpRateLimit: 429 + Retry-After past N requests
+│       │   ├── rate-limit.ts         # perUserRateLimit and perIpRateLimit: 429 + Retry-After past N requests
+│       │   └── in-turn.ts            # inTurn(handler): a reader's writes run two at a time, the rest wait
 │       ├── errors.ts         # the error classes thrown by services and lib: HttpError + BadRequestError (400) … GatewayTimeoutError (504)
 │       ├── config/env.ts     # the settings: environment variables checked with Zod at start-up
 │       ├── modules/          # one folder per feature; each owns its routes, logic and tables
@@ -68,7 +69,7 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 │       │   ├── email-undo/   #   /api/email-undo (routes → controller): the old address takes the account back; the work is in auth/auth.email-undo.ts
 │       │   └── bookmarks/    #   "bookmarks" table
 │       ├── db/               # createDatabase() (index.ts), the database clock (time.ts) + schema registry (schema.ts re-exports every module's tables)
-│       ├── lib/              # framework-free helpers used across modules: feed/ (fetch, decode, raw-xml scans, normalize, sanitize, text), images/, side-process.ts (slow or hostile work in a process of its own), email, logger, slugs and short ids, validation (parseInput, requireId)
+│       ├── lib/              # framework-free helpers used across modules: feed/ (fetch, decode, raw-xml scans, normalize, sanitize, text), images/, side-process.ts (slow or hostile work in a process of its own), work-limiter.ts (how many jobs run at once, in all, per host and per visitor), email, logger, slugs and short ids, validation (parseInput, requireId)
 │       ├── types/            # backend-only types shared across modules, e.g. api-request.ts (ApiRequest); API types go in packages/shared
 │       └── scripts/          # one-off scripts run with `bun src/scripts/<name>.ts` (e.g. seeding)
 ├── docs/                     # how it works and why (start at the README), and reports/ on feed quality; the challenge's spec, guidance and brief stay local (git-ignored)

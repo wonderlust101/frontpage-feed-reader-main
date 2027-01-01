@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import type { Database } from '../../db';
+import { inTurn } from '../../middleware/in-turn';
 import { perUserRateLimit } from '../../middleware/rate-limit';
 import {
     followCatalogueController,
@@ -45,12 +46,12 @@ export function subscriptionsRouter(db: Database, requireAuth: RequestHandler): 
     router.use(requireAuth);
     router.get('/', listSubscriptionsController(db));
     router.post('/', subscribeRateLimit, subscribeController(db));
-    router.post('/catalogue', catalogueRateLimit, followCatalogueController(db));
-    router.put('/category', moveSubscriptionsController(db));
-    router.put('/layout', setLayoutsController(db));
-    router.post('/delete', removeSubscriptionsController(db));
-    router.post('/restore', restoreSubscriptionsController(db));
-    router.patch('/:id', updateSubscriptionController(db));
+    router.post('/catalogue', catalogueRateLimit, inTurn(followCatalogueController(db)));
+    router.put('/category', inTurn(moveSubscriptionsController(db)));
+    router.put('/layout', inTurn(setLayoutsController(db)));
+    router.post('/delete', inTurn(removeSubscriptionsController(db)));
+    router.post('/restore', inTurn(restoreSubscriptionsController(db)));
+    router.patch('/:id', inTurn(updateSubscriptionController(db)));
     router.post('/:id/retry', retryRateLimit, retrySubscriptionController(db));
 
     return router;

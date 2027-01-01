@@ -59,12 +59,8 @@ export function perUserRateLimit({ limit, windowMs, message, isFree }: PerUserRa
 
 /**
  * A per-visitor rate limit for routes that need no sign-in: the same 429 `rate_limited` answer as
- * {@link perUserRateLimit}, keyed by IP address.
+ * {@link perUserRateLimit}, keyed by IP address ({@link visitorOf}). Create it once per router.
  *
- * @remarks The address is `X-Real-IP`, as for the sign-in limits (auth.service.ts): Railway's edge sets it and overwrites
- * one a visitor sends, while `req.ip` there is one of Railway's own machines. Behind any other proxy, check that first: a
- * header visitors can set themselves is no limit. Without it (locally) `req.ip` counts. IPv6 addresses are grouped by
- * network. Create it once per router.
  * @param options - The limit, its window, the message the visitor sees, and which requests skip it.
  * @returns The middleware.
  */
@@ -75,9 +71,23 @@ export function perIpRateLimit({ limit, windowMs, message, skip }: PerIpRateLimi
         standardHeaders: false,
         legacyHeaders: false,
         ...(skip && { skip }),
-        keyGenerator: (req) => ipKeyGenerator(req.get('X-Real-IP') ?? req.ip ?? ''),
+        keyGenerator: visitorOf,
         handler: rateLimitedHandler(message, windowMs),
     });
+}
+
+/**
+ * Who sent a request that needs no sign-in: their IP address.
+ *
+ * @remarks The address is `X-Real-IP`, as for the sign-in limits (auth.service.ts): Railway's edge sets it and overwrites
+ * one a visitor sends, while `req.ip` there is one of Railway's own machines. Behind any other proxy, check that first: a
+ * header visitors can set themselves is no limit. Without it (locally) `req.ip` counts. IPv6 addresses are grouped by
+ * network.
+ * @param req - The request.
+ * @returns A key for the visitor.
+ */
+export function visitorOf(req: Pick<Request, 'get' | 'ip'>): string {
+    return ipKeyGenerator(req.get('X-Real-IP') ?? req.ip ?? '');
 }
 
 /**

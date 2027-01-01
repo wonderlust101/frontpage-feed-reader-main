@@ -5,7 +5,7 @@ import { HttpError, NotFoundError } from '../../errors';
 import { fetchFeed } from '../../lib/feed';
 import { prepareFullImage, prepareStillImage, prepareThumbnail } from '../../lib/images/process';
 import { isPhoto } from '../../lib/images/svg-content';
-import { createWorkLimiter } from '../../lib/images/work-limiter';
+import { createWorkLimiter } from '../../lib/work-limiter';
 import { feeds } from '../feeds/feeds.schema';
 import { feedIcons, imageThumbnails } from './images.schema';
 import { hashSource, rememberImageSize } from './images.sizes';
@@ -17,7 +17,11 @@ export interface ReadThumbnailOptions {
     capBytes?: number;
     /** A smaller width than the default 640 px; stored as its own entry. */
     width?: number;
+    /** Who asks, so one visitor can't take every download slot. */
+    visitor?: string;
 }
+
+interface DownloadRequest { sourceUrl: string; sourceHash: string; visitor: string | undefined }
 
 type Prepare = (source: Uint8Array) => Promise<Buffer>;
 
@@ -42,8 +46,9 @@ const GONE_STATUSES = new Set([404, 410]);
 const NOT_FOUND_MESSAGE = 'Image not found';
 
 // At most 6 downloads at once across all visitors (each up to 10 MB, kept until it is decoded) and 2 from one host, so
-// one that stops answering holds up only its own pictures; up to 200 more wait up to 20 s.
-const downloads = createWorkLimiter({ maxActive: 6, maxPerHost: 2, maxWaiting: 200, maxWaitMs: 20_000 });
+// one that stops answering holds up only its own pictures; up to 200 more wait up to 20 s. One visitor has 4 of the 6, and
+// half the places to wait, so somebody else's pictures always find room.
+const downloads = createWorkLimiter({ maxActive: 6, maxPerHost: 2, maxPerVisitor: 4, maxWaiting: 200, maxWaitingPerVisitor: 100, maxWaitMs: 20_000 });
 
 // At most 2 of them are decoded at once: that is what takes the memory. The other 4 wait at most as long as 2 decodes last
 // (10 s each, PROCESS_TIMEOUT).
@@ -89,7 +94,7 @@ export async function readIcon(db: Database, feedId: string, hash: string): Prom
  * @throws {HttpError} See {@link readFullImage}.
  */
 export async function readThumbnail(db: Database, sourceUrl: string, options: ReadThumbnailOptions = {}): Promise<Buffer> {
-    const { now = new Date(), capBytes = THUMBNAIL_CACHE_BYTES, width } = options;
+    const { now = new Date(), capBytes = THUMBNAIL_CACHE_BYTES, width, visitor } = options;
     // Each size is its own entry: the default keeps the plain address's hash, so stored thumbnails stay valid.
     const sourceHash = hashSource(width ? `${sourceUrl}\n${width}` : sourceUrl);
     const [stored] = await db
@@ -104,7 +109,7 @@ export async function readThumbnail(db: Database, sourceUrl: string, options: Re
         return stored.image;
     }
 
-    const image = await download(sourceUrl, sourceHash, (source) => prepareThumbnail(source, width));
+    const image = await download({ sourceUrl, sourceHash, visitor }, (source) => prepareThumbnail(source, width));
 
     // Two visitors can make the same thumbnail at once; the first insert wins and both get an image.
     await db.insert(imageThumbnails).values({ sourceHash, image, byteSize: image.byteLength, lastViewedAt: now }).onConflictDoNothing();
@@ -123,14 +128,14 @@ export async function readThumbnail(db: Database, sourceUrl: string, options: Re
  *
  * @param db - Database to write the size to.
  * @param sourceUrl - The image's address, from a signed link.
- * @param options - `still` keeps only the first frame of an animation.
+ * @param options - `still` keeps only the first frame of an animation; `visitor` is who asks.
  * @returns The WebP, at most 1600 px wide, animation kept unless `still`.
  * @throws {HttpError} `image_not_found` (404) when the source is gone (any 4xx but 429) or remembered as missing;
  * `not_an_image` / `too_large` (422); `blocked_url` (400); `http_4xx` / `http_5xx` / `network` (502); `timeout`
  * (504); `busy` (503) when too many images wait.
  */
-export async function readFullImage(db: Database, sourceUrl: string, options: { still: boolean }): Promise<Buffer> {
-    const image = await download(sourceUrl, hashSource(sourceUrl), options.still ? prepareStillImage : prepareFullImage);
+export async function readFullImage(db: Database, sourceUrl: string, { still, visitor }: { still: boolean; visitor?: string }): Promise<Buffer> {
+    const image = await download({ sourceUrl, sourceHash: hashSource(sourceUrl), visitor }, still ? prepareStillImage : prepareFullImage);
 
     // Not waited for: the picture is here.
     void rememberImageSize(db, sourceUrl, image);
@@ -141,13 +146,12 @@ export async function readFullImage(db: Database, sourceUrl: string, options: { 
 /**
  * Downloads and prepares an image, a photo in one limiter slot, remembering sources that are gone or not images.
  *
- * @param sourceUrl - The image's address.
- * @param sourceHash - Its sha256, the missing cache's key.
+ * @param request - The image's address, its sha256 (the missing cache's key) and who asks.
  * @param prepare - Makes the WebP.
  * @returns The WebP.
  * @throws {HttpError} As {@link readFullImage} lists.
  */
-async function download(sourceUrl: string, sourceHash: string, prepare: Prepare): Promise<Buffer> {
+async function download({ sourceUrl, sourceHash, visitor }: DownloadRequest, prepare: Prepare): Promise<Buffer> {
     if ((missing.get(sourceHash) ?? 0) > Date.now())
         throw new NotFoundError('image_not_found', NOT_FOUND_MESSAGE);
 
@@ -164,7 +168,7 @@ async function download(sourceUrl: string, sourceHash: string, prepare: Prepare)
             const bytes = source.notModified ? new Uint8Array() : source.bytes;
 
             return isPhoto(bytes) ? { photo: await decodes.run(() => prepare(bytes)) } : { drawing: bytes };
-        }, new URL(sourceUrl).hostname);
+        }, { host: new URL(sourceUrl).hostname, visitor });
 
         return photo ?? (await drawings.run(() => prepare(drawing)));
     } catch (err) {

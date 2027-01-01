@@ -1,5 +1,5 @@
 import { hasNothingToRead } from '../../lib/feed/nothing-to-read';
-import { createWorkLimiter } from '../../lib/images/work-limiter';
+import { createWorkLimiter } from '../../lib/work-limiter';
 import { createSideProcess, SideProcessStoppedError } from '../../lib/side-process';
 import { prepareArticleHtml, type ReaderOptions } from './images.links';
 
