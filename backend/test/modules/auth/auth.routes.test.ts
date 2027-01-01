@@ -12,7 +12,7 @@ import { SITE_PATHS } from '../../../src/modules/auth/auth.routes';
 import { createAuth } from '../../../src/modules/auth/auth.service';
 import { holdNextQuery } from '../../helpers/hold-query';
 import { recordOutput, type RecordedOutput } from '../../helpers/output';
-import { signIn, signUp, SITE_ORIGIN, startTestApp, type ApiClient, type TestApp } from '../../helpers/test-app';
+import { newVisitor, signIn, signUp, SITE_ORIGIN, startTestApp, type ApiClient, type TestApp } from '../../helpers/test-app';
 import { createTestDb } from '../../helpers/test-db';
 import { startTestServer } from '../../helpers/test-server';
 
@@ -109,9 +109,13 @@ describe('/api/auth', () => {
 const OLD_PASSWORD = 'the first password';
 const NEW_PASSWORD = 'a password of my own';
 
-// A request from the site; `cookie` is the browser's, none by default.
-async function post(path: string, body: object, cookie = '') {
-    const res = await fetch(`${server.url}/api/auth/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: SITE_ORIGIN, Cookie: cookie }, body: JSON.stringify(body) });
+// A request from the site; `cookie` is the browser's, none by default, and `ip` its address, a new one by default.
+async function post(path: string, body: object, cookie = '', ip = newVisitor()) {
+    const res = await fetch(`${server.url}/api/auth/${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: SITE_ORIGIN, Cookie: cookie, 'X-Real-IP': ip },
+        body: JSON.stringify(body),
+    });
 
     return {
         status: res.status,
@@ -128,7 +132,7 @@ const emailsTo = (email: string) => sentEmails.filter(({ to }) => to === email).
 // Whether a browser with this cookie is signed in.
 const isSignedIn = async (cookie: string) => (await fetch(`${server.url}/api/categories`, { headers: { Cookie: cookie } })).status === 200;
 
-const signUpAs = (email: string) => post('sign-up/email', { email, password: OLD_PASSWORD, name: 'Ada' });
+const signUpAs = (email: string, ip?: string) => post('sign-up/email', { email, password: OLD_PASSWORD, name: 'Ada' }, '', ip);
 
 const canSignIn = async (email: string, password: string) => (await post('sign-in/email', { email, password })).status === 200;
 
@@ -349,24 +353,76 @@ describe('asking for a code', () => {
         expect((await post('email-otp/verify-email', { email, otp: codeTo(email) })).body.code).toBe('INVALID_OTP');
     });
 
-    test('a new reader gets 5 more in an hour, from any address, then the wait; their password still works', async () => {
+    test('an address gets 5 an hour, the sign-up’s included, then the wait; the password still works', async () => {
         const email = 'impatient@example.com';
         const { cookie } = await signUpAs(email);
         const statuses: number[] = [];
 
-        for (let i = 0; i < 5; i++)
+        for (let i = 0; i < 4; i++)
             statuses.push((await askForCode(i % 2 ? email : email.toUpperCase())).status);
 
         const refused = await askForCode(email);
 
-        expect(statuses).toEqual([200, 200, 200, 200, 200]);
+        expect(statuses).toEqual([200, 200, 200, 200]);
         expect(refused.status).toBe(429);
         expect(refused.waitSeconds).toBeGreaterThan(59 * 60);
-        expect(emailsTo(email)).toBe(6);
+        expect(emailsTo(email)).toBe(5);
         expect(await canSignIn(email, OLD_PASSWORD)).toBe(true);
         // The last one sent still confirms, and nobody else has to wait.
         expect((await askForCode('patient@example.com')).status).toBe(200);
         expect((await post('email-otp/verify-email', { email, otp: codeTo(email) }, cookie)).status).toBe(200);
+    });
+
+    test('one inbox gets 5 an hour from sign-ups too, whatever follows a + in its address; the accounts are made', async () => {
+        const addresses = ['crowd@example.com', ...[1, 2, 3, 4, 5, 6].map((tag) => `crowd+${tag}@example.com`)];
+        const statuses: number[] = [];
+
+        for (const email of addresses)
+            statuses.push((await signUpAs(email)).status);
+
+        expect(statuses).toEqual(addresses.map(() => 200));
+        expect(addresses.map(emailsTo)).toEqual([1, 1, 1, 1, 1, 0, 0]);
+        expect(await canSignIn('crowd+6@example.com', OLD_PASSWORD)).toBe(true);
+        // Asking again says how long to wait.
+        expect((await askForCode('crowd+6@example.com')).status).toBe(429);
+    });
+
+    test('deleting the account and signing up again does not start the count over', async () => {
+        const email = 'returning@example.com';
+
+        for (let i = 0; i < 7; i++) {
+            await signUpAs(email);
+            await server.db.delete(users).where(eq(users.email, email));
+        }
+
+        expect(emailsTo(email)).toBe(5);
+    });
+});
+
+describe('making accounts', () => {
+    test('one connection makes 10 an hour, counting only those made; then the wait, and it can still sign in', async () => {
+        const ip = newVisitor();
+        const address = (index: number) => `account-${index}@example.com`;
+        const statuses: number[] = [];
+
+        for (let i = 0; i < 9; i++)
+            statuses.push((await signUpAs(address(i), ip)).status);
+
+        // Neither makes an account.
+        expect((await signUpAs(address(0), ip)).body.code).toBe('USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL');
+        expect((await post('sign-up/email', { email: address(9), password: OLD_PASSWORD, name: '' }, '', ip)).body.code).toBe('INVALID_NAME');
+
+        statuses.push((await signUpAs(address(9), ip)).status);
+
+        const refused = await signUpAs(address(10), ip);
+
+        expect(statuses).toEqual(Array<number>(10).fill(200));
+        expect([refused.status, refused.body.code]).toEqual([429, 'TOO_MANY_SIGN_UPS']);
+        expect(refused.waitSeconds).toBeGreaterThan(59 * 60);
+        expect(await server.db.select().from(users).where(eq(users.email, address(10)))).toEqual([]);
+        expect(emailsTo(address(10))).toBe(0);
+        expect((await post('sign-in/email', { email: address(0), password: OLD_PASSWORD }, '', ip)).status).toBe(200);
+        expect((await signUpAs(address(10))).status).toBe(200);
     });
 });
 

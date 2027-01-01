@@ -42,7 +42,11 @@ describe('authErrorMessage', () => {
         expect(authErrorMessage({ status: 429 })).toBe('That’s a lot of tries in a row. Take a minute, then try again.');
     });
 
-    // Only the limit on codes lasts longer than the 5 minutes of the one on passwords.
+    test('a long wait after too many sign-ups isn’t about codes', () => {
+        expect(authErrorMessage({ code: 'TOO_MANY_SIGN_UPS', status: 429, retryAfterSeconds: 3000 })).toBe('That’s a lot of tries in a row. Try again in 50 minutes.');
+    });
+
+    // Only the limits on codes and on sign-ups last longer than the 5 minutes of the one on passwords.
     test.each([
         [300, 'That’s a lot of tries in a row. Try again in 5 minutes.'],
         [301, 'You’ve asked for a lot of codes. Try again in 6 minutes.'],

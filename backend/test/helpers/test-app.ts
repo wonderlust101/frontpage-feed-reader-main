@@ -25,6 +25,19 @@ export const SITE_ORIGIN = 'http://localhost:3000';
 
 const PASSWORD = 'correct horse battery staple';
 
+let visitors = 0;
+
+/**
+ * An IP address nobody else in the file has, for a request's `X-Real-IP`: one address makes 10 accounts an hour.
+ *
+ * @returns The address.
+ */
+export function newVisitor(): string {
+    visitors += 1;
+
+    return `10.0.${visitors >> 8}.${visitors & 255}`;
+}
+
 /**
  * Starts the real API (createApp) on a random port, with its own in-memory database. Call `close()` in afterAll.
  *
@@ -54,7 +67,7 @@ export async function startTestApp(send: (email: Email) => Promise<void> = async
  * @throws {Error} When sign-up doesn't answer 200.
  */
 export function signUp(baseUrl: string, email = `${crypto.randomUUID()}@example.com`): Promise<ApiClient> {
-    return startSession(baseUrl, 'sign-up', { email, password: PASSWORD, name: 'Ada' });
+    return startSession(baseUrl, 'sign-up', { email, password: PASSWORD, name: 'Ada' }, { 'X-Real-IP': newVisitor() });
 }
 
 /**

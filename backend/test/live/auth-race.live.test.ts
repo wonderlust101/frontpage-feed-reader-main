@@ -9,7 +9,7 @@ import { createDatabase } from '../../src/db';
 import type { Email } from '../../src/lib/email';
 import { accounts, sessions, users, verifications } from '../../src/modules/auth/auth.schema';
 import { createAuth } from '../../src/modules/auth/auth.service';
-import { SITE_ORIGIN } from '../helpers/test-app';
+import { newVisitor, SITE_ORIGIN } from '../helpers/test-app';
 import { startTestServer } from '../helpers/test-server';
 
 const DATABASE_URL = process.env.RACE_TEST_DATABASE_URL ?? '';
@@ -47,7 +47,7 @@ describe.skipIf(!process.env.LIVE_FEEDS)('live: keeping somebody out on real Pos
     });
 
     async function post(path: string, body: object, cookie = '') {
-        const res = await fetch(`${server.url}/api/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: SITE_ORIGIN, Cookie: cookie, 'X-Real-IP': crypto.randomUUID() }, body: JSON.stringify(body) });
+        const res = await fetch(`${server.url}/api/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: SITE_ORIGIN, Cookie: cookie, 'X-Real-IP': newVisitor() }, body: JSON.stringify(body) });
 
         return { status: res.status, body: (await res.json()) as { user?: { id: string }; passwordToken?: string }, cookie: res.headers.getSetCookie().map((line) => line.split(';')[0]).join('; ') };
     }

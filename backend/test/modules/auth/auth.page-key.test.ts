@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, setSystemTime, test }
 import { eq } from 'drizzle-orm';
 import type { Email } from '../../../src/lib/email';
 import { sessions, users } from '../../../src/modules/auth/auth.schema';
-import { SITE_ORIGIN, startTestApp, type TestApp } from '../../helpers/test-app';
+import { newVisitor, SITE_ORIGIN, startTestApp, type TestApp } from '../../helpers/test-app';
 
 const SESSION_COOKIE = 'better-auth.session_token';
 const PAGE_KEY_COOKIE = pageKeyCookie();
@@ -35,12 +35,13 @@ afterAll(async () => {
 // A browser: it keeps the cookies it is given, forgets the ended ones, and sends the rest back.
 function newBrowser() {
     const jar = new Map<string, string>();
+    const ip = newVisitor();
 
     async function request(method: string, path: string, body?: object) {
         const cookie = [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
         const res = await fetch(`${server.url}${path}`, {
             method,
-            headers: { 'Content-Type': 'application/json', Origin: SITE_ORIGIN, Cookie: cookie },
+            headers: { 'Content-Type': 'application/json', Origin: SITE_ORIGIN, Cookie: cookie, 'X-Real-IP': ip },
             body: body && JSON.stringify(body),
         });
 
