@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import type { Database } from '../../db';
+import { inTurn } from '../../middleware/in-turn';
 import {
     countItemsController,
     getItemController,
@@ -23,9 +24,9 @@ export function itemsRouter(db: Database, requireAuth: RequestHandler): Router {
     router.use(requireAuth);
     router.get('/', listItemsController(db));
     router.get('/counts', countItemsController(db));
-    router.put('/read', markItemsReadController(db));
-    router.post('/mark-all-read', markAllReadController(db));
-    router.post('/mark-all-read/undo', undoMarkAllReadController(db));
+    router.put('/read', inTurn(markItemsReadController(db)));
+    router.post('/mark-all-read', inTurn(markAllReadController(db)));
+    router.post('/mark-all-read/undo', inTurn(undoMarkAllReadController(db)));
     router.get('/:id', getItemController(db));
 
     return router;

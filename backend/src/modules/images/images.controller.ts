@@ -1,5 +1,6 @@
 import type { Response } from 'express';
 import type { Database } from '../../db';
+import { visitorOf } from '../../middleware/rate-limit';
 import type { ApiHandler } from '../../types/api-request';
 import { readFullImage, readIcon, readThumbnail } from './images.service';
 import { parseIconParams, parseThumbnailWidth, requireSignedUrl, type IconParams } from './images.validation';
@@ -36,7 +37,7 @@ export function thumbnailController(db: Database): ApiHandler<Buffer> {
         const url = requireSignedUrl('thumbnail', req.query);
         const width = parseThumbnailWidth(req.query);
 
-        sendImage(res, await readThumbnail(db, url, { width }), PROXIED_CACHE_CONTROL);
+        sendImage(res, await readThumbnail(db, url, { width, visitor: visitorOf(req) }), PROXIED_CACHE_CONTROL);
     };
 }
 
@@ -50,7 +51,7 @@ export function fullImageController(db: Database): ApiHandler<Buffer> {
     return async (req, res) => {
         const url = requireSignedUrl('full', req.query);
 
-        sendImage(res, await readFullImage(db, url, { still: false }), PROXIED_CACHE_CONTROL);
+        sendImage(res, await readFullImage(db, url, { still: false, visitor: visitorOf(req) }), PROXIED_CACHE_CONTROL);
     };
 }
 
@@ -64,7 +65,7 @@ export function stillImageController(db: Database): ApiHandler<Buffer> {
     return async (req, res) => {
         const url = requireSignedUrl('still', req.query);
 
-        sendImage(res, await readFullImage(db, url, { still: true }), PROXIED_CACHE_CONTROL);
+        sendImage(res, await readFullImage(db, url, { still: true, visitor: visitorOf(req) }), PROXIED_CACHE_CONTROL);
     };
 }
 

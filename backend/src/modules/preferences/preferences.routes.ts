@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import type { Database } from '../../db';
+import { inTurn } from '../../middleware/in-turn';
 import { getPreferencesController, updatePreferencesController } from './preferences.controller';
 
 /**
@@ -15,7 +16,7 @@ export function preferencesRouter(db: Database, requireAuth: RequestHandler): Ro
 
     router.use(requireAuth);
     router.get('/', getPreferencesController(db));
-    router.patch('/', updatePreferencesController(db));
+    router.patch('/', inTurn(updatePreferencesController(db)));
 
     return router;
 }

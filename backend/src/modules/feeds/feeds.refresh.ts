@@ -1,9 +1,10 @@
-import { and, asc, inArray, isNull, lt, lte, or } from 'drizzle-orm';
+import { and, asc, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import type { Database } from '../../db';
 import { env } from '../../config/env';
 import { logger } from '../../config/logger';
 import { HttpError, TooManyRequestsError } from '../../errors';
 import { describeError } from '../../lib/error-code';
+import { slowFeedUrls } from './feeds.fetch';
 import { ingestFeed } from './feeds.ingest';
 import { isShown } from './feeds.queries';
 import { feeds } from './feeds.schema';
@@ -32,13 +33,18 @@ interface BurstWindow {
 
 const MINUTE_MS = 60 * 1000;
 const CONCURRENCY = 5;
+// There can be any number of slow feeds (feeds.fetch.ts), so together they get two of the workers, for the first quarter of the
+// time until the next burst.
+const SLOW_WORKERS = 2;
+const SLOW_SHARE = 0.25;
 // Nobody waits for these, and some sites answer only after 10 seconds (The Washington Post takes 8 to 10).
 const REFRESH_TIMEOUT_MS = 2 * env.FEED_FETCH_TIMEOUT_MS;
 // A claimed feed stays out of reach this long past the burst's window: far longer than one ingest takes.
 const CLAIM_MS = 2 * MINUTE_MS;
 
 /**
- * One burst: workers claim and ingest due feeds until none are left, each feed at most once.
+ * One burst: workers claim and ingest due feeds until none are left, each feed at most once. Slow feeds past their share of
+ * it stay due, first in line for the next one.
  *
  * @remarks Never throws: a feed's failure is counted (ingestFeed stores it on the feed), and a failed claim (database
  * down) ends the burst with a log line.
@@ -51,11 +57,16 @@ export async function refreshDueFeeds(db: Database, options: RefreshOptions): Pr
     const startedAt = clock();
     const burst: BurstWindow = { startedAt, dueBy: new Date(startedAt.getTime() + dueWithinMs) };
     const summary: RefreshSummary = { fetched: 0, notModified: 0, failed: 0, deferred: 0, crashed: 0 };
+    const slowEndsAt = performance.now() + SLOW_SHARE * dueWithinMs;
 
-    /** One worker: claims and refreshes due feeds until none are left or the scheduler is stopping. */
-    async function work() {
+    /**
+     * One worker: claims and refreshes due feeds until none are left for it or the scheduler is stopping.
+     *
+     * @param takesSlow - Whether it may take slow feeds too, while their share of the burst lasts.
+     */
+    async function work(takesSlow: boolean) {
         while (!isStopping()) {
-            const feed = await claimDueFeed(db, burst);
+            const feed = await claimDueFeed(db, burst, takesSlow && performance.now() < slowEndsAt ? [] : slowFeedUrls());
 
             if (!feed)
                 return;
@@ -64,7 +75,7 @@ export async function refreshDueFeeds(db: Database, options: RefreshOptions): Pr
         }
     }
 
-    const workers = await Promise.allSettled(Array.from({ length: concurrency }, work));
+    const workers = await Promise.allSettled(Array.from({ length: concurrency }, (_, index) => work(index < SLOW_WORKERS)));
     const claimFailure = workers.find((worker) => worker.status === 'rejected');
 
     if (claimFailure)
@@ -80,15 +91,16 @@ export async function refreshDueFeeds(db: Database, options: RefreshOptions): Pr
  * @remarks SKIP LOCKED lets a second server claiming at the same time take a different feed.
  * @param db - Database to claim from.
  * @param burst - When the burst started and the end of its window.
+ * @param exceptUrls - Feeds to leave for another worker or the next burst.
  * @returns The feed's id and URL, or undefined when none is due.
  */
-async function claimDueFeed(db: Database, { startedAt, dueBy }: BurstWindow): Promise<ClaimedFeed | undefined> {
+async function claimDueFeed(db: Database, { startedAt, dueBy }: BurstWindow, exceptUrls: string[]): Promise<ClaimedFeed | undefined> {
     // A feed fetched in this burst can be due again inside its window (15 min minus jitter); it waits for the next burst.
     const notFetchedThisBurst = or(isNull(feeds.lastFetchedAt), lt(feeds.lastFetchedAt, startedAt));
     const mostOverdue = db
         .select({ id: feeds.id })
         .from(feeds)
-        .where(and(lte(feeds.nextFetchAt, dueBy), notFetchedThisBurst, isShown(db)))
+        .where(and(lte(feeds.nextFetchAt, dueBy), notFetchedThisBurst, isShown(db), sql`${feeds.url} <> all(${sql.param(exceptUrls)}::text[])`))
         .orderBy(asc(feeds.nextFetchAt))
         .limit(1)
         .for('update', { skipLocked: true });

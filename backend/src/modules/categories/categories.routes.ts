@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import type { Database } from '../../db';
+import { inTurn } from '../../middleware/in-turn';
 import {
     createCategoryController,
     deleteCategoriesController,
@@ -25,12 +26,12 @@ export function categoriesRouter(db: Database, requireAuth: RequestHandler): Rou
 
     router.use(requireAuth);
     router.get('/', listCategoriesController(db));
-    router.post('/', createCategoryController(db));
-    router.put('/order', reorderCategoriesController(db));
-    router.post('/delete', deleteCategoriesController(db));
-    router.post('/restore', restoreCategoriesController(db));
+    router.post('/', inTurn(createCategoryController(db)));
+    router.put('/order', inTurn(reorderCategoriesController(db)));
+    router.post('/delete', inTurn(deleteCategoriesController(db)));
+    router.post('/restore', inTurn(restoreCategoriesController(db)));
     router.get('/:id', getCategoryController(db));
-    router.patch('/:id', updateCategoryController(db));
+    router.patch('/:id', inTurn(updateCategoryController(db)));
 
     return router;
 }

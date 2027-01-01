@@ -14,7 +14,7 @@ import { listSubscriptions, retrySubscription, subscribe, updateSubscription } f
 import { startFeedServer } from '../../helpers/feed-server';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
-import { SAMPLE_UUID, followManyFeeds, newCategory, newUser } from '../../helpers/factories';
+import { SAMPLE_UUID, followManyFeeds, newCategory, newFeed, newUser } from '../../helpers/factories';
 
 const T1 = new Date('2026-03-01T10:00:00.000Z');
 const MINUTE_MS = 60 * 1000;
@@ -148,6 +148,22 @@ describe('subscribe', () => {
 
         expect(server.hits['/flaky.xml']).toBe(2);
         expect(second).toMatchObject({ health: 'active', lastError: null });
+    });
+
+    // /unhurried answers in the time the background gives a feed, not in the time a reader waits.
+    test.each([
+        { what: 'down for a moment', path: '/error', code: 'http_5xx' },
+        { what: 'too slow for a reader', path: '/unhurried', code: 'timeout' },
+    ])('a try that fails leaves the stored feed as it was for its followers: $what', async ({ path, code }) => {
+        const feedId = await newFeed(testDb.db, { url: `${server.url}${path}`, lastFetchedAt: T1, lastSuccessAt: T1, nextFetchAt: after(15 * MINUTE_MS) });
+        const storedFeed = () => testDb.db.select().from(feeds).where(eq(feeds.id, feedId));
+        const before = await storedFeed();
+        const hitsBefore = server.hits[path] ?? 0;
+        const err = await httpErrorFrom(subscribe(testDb.db, await newUser(testDb.db), { url: `${server.url}${path}` }, after(20 * MINUTE_MS)));
+
+        expect(err.code).toBe(code);
+        expect(server.hits[path]).toBe(hitsBefore + 1);
+        expect(await storedFeed()).toEqual(before);
     });
 
     test('a page that is not a feed, on a site with none at its usual addresses → 422 not_a_feed, and nothing is stored', async () => {
@@ -421,6 +437,20 @@ describe("a page that links no feed: its site's usual feed addresses are tried",
         const { subscription } = await subscribe(testDb.db, await newUser(testDb.db), { url: `${site.url}/html` }, T1);
 
         expect(subscription.url).toBe(`${site.url}/rss`);
+    });
+
+    test('a stored feed at an address that fails is left as it was for its followers', async () => {
+        site.serve('/feed', 'boom', { status: 500 });
+        site.serve('/rss', rss('After the broken one'));
+
+        const feedId = await newFeed(testDb.db, { url: `${site.url}/feed`, lastFetchedAt: T1, lastSuccessAt: T1, nextFetchAt: after(15 * MINUTE_MS) });
+        const storedFeed = () => testDb.db.select().from(feeds).where(eq(feeds.id, feedId));
+        const before = await storedFeed();
+
+        await subscribe(testDb.db, await newUser(testDb.db), { url: `${site.url}/html` }, after(20 * MINUTE_MS));
+
+        expect(site.hits['/feed']).toBe(1);
+        expect(await storedFeed()).toEqual(before);
     });
 
     test("a body link to another site is tried only after the site's own addresses", async () => {

@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import type { Database } from '../../db';
+import { inTurn } from '../../middleware/in-turn';
 import { pinController, reorderPinsController, unpinController } from './pins.controller';
 
 /**
@@ -15,9 +16,9 @@ export function pinsRouter(db: Database, requireAuth: RequestHandler): Router {
     const router = Router();
 
     router.use(requireAuth);
-    router.post('/', pinController(db));
-    router.post('/delete', unpinController(db));
-    router.put('/order', reorderPinsController(db));
+    router.post('/', inTurn(pinController(db)));
+    router.post('/delete', inTurn(unpinController(db)));
+    router.put('/order', inTurn(reorderPinsController(db)));
 
     return router;
 }

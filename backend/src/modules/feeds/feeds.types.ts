@@ -3,6 +3,8 @@ export interface IngestOptions {
     now?: Date;
     /** A reader's retry: records the result but leaves the failure count and the schedule alone. */
     manual?: boolean;
+    /** A reader trying to follow it, in less time than the background allows: a failure leaves the stored feed as it was. */
+    isTrial?: boolean;
     /** Stops the fetch, e.g. when a reader cancels subscribing; it then rejects with the signal's reason. */
     signal?: AbortSignal;
     /** Another download timeout than FEED_FETCH_TIMEOUT_MS: shorter for a guessed feed address, longer in the background. */
