@@ -51,14 +51,15 @@ const NEW_ITEMS_PER_DAY = 2_000;
  * content hash) are written, and items missing from the fetch are kept.
  * @param db - Database to store into.
  * @param url - The feed URL.
- * @param options - The time of the fetch, and whether it's a reader's retry (which leaves the schedule alone).
+ * @param options - The time of the fetch, and whether it's a reader's retry (which leaves the schedule alone) or their try
+ * at following it (which leaves the feed alone when it fails).
  * @returns The stored feed's id and URL, how many items were inserted, updated and unchanged, any permanent move or
  * merge, and the feed's warnings.
- * @throws {HttpError} The feed's error (e.g. `timeout`, `not_a_feed`), after recording it on the stored feed;
+ * @throws {HttpError} The feed's error (e.g. `timeout`, `not_a_feed`), after recording it on the stored feed (not for a try);
  * `rate_limited` (429) when its host is busy, recording nothing. Any other error is rethrown with nothing written.
  */
 export async function ingestFeed(db: Database, url: string, options: IngestOptions = {}): Promise<IngestResult> {
-    const settings: IngestSettings = { now: options.now ?? new Date(), manual: options.manual ?? false };
+    const settings: IngestSettings = { now: options.now ?? new Date(), manual: options.manual ?? false, isTrial: options.isTrial ?? false };
     const { now } = settings;
     const feedUrl = parseFeedUrl(url).href;
     const [storedRow] = await db
@@ -131,7 +132,7 @@ async function storeOutcome(db: Database, feedUrl: string, stored: StoredFeed | 
  * @param db - Database to record a failure in.
  * @param feedUrl - The feed URL.
  * @param stored - The stored feed, or null when it's new.
- * @param settings - The time of the fetch, and whether it's a reader's retry.
+ * @param settings - The time of the fetch, and whether it's a reader's retry or try.
  * @param limits - The signal that stops the download, and a shorter timeout.
  * @returns The fresh feed, or the 304 with the stored row it stands for.
  * @throws {HttpError} The feed's error, after recording it on the stored feed (except a busy host); a 304 for a new
@@ -163,13 +164,17 @@ async function fetchForIngest(db: Database, feedUrl: string, stored: StoredFeed 
  *
  * @remarks The backoff uses the count read before the fetch: a rare concurrent failure only makes one wait a step
  * shorter. A reader's retry skips both the count and the backoff, so one reader's clicks can't push back the refresh
- * for everyone following the feed.
+ * for everyone following the feed. A try at following it records nothing: it can fail where the background, which allows
+ * more time, succeeds, and the followers would see an error that isn't there.
  * @param db - Database to update.
  * @param stored - The stored feed.
  * @param err - The feed's error.
- * @param settings - The time of the fetch, and whether it's a reader's retry.
+ * @param settings - The time of the fetch, and whether it's a reader's retry or try.
  */
-async function recordFailure(db: Database, stored: StoredFeed, err: HttpError, { now, manual }: IngestSettings) {
+async function recordFailure(db: Database, stored: StoredFeed, err: HttpError, { now, manual, isTrial }: IngestSettings) {
+    if (isTrial)
+        return;
+
     const backoff = {
         consecutiveFailures: sql`${feeds.consecutiveFailures} + 1`,
         nextFetchAt: nextFetchAt(now, { failures: stored.consecutiveFailures + 1, retryable: err.retryable }),

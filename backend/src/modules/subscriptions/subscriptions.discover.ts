@@ -146,7 +146,7 @@ async function storedOrIngestedFeedId(db: Database, url: string, stored: StoredF
     if (stored && isRecentlySuccessful(stored, now))
         return stored.id;
 
-    return (await ingestFeed(db, url, { now, signal, timeoutMs })).feedId;
+    return (await ingestFeed(db, url, { now, signal, timeoutMs, isTrial: true })).feedId;
 }
 
 /**
