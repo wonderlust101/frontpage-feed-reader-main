@@ -1,7 +1,7 @@
 // ingestFeed against an in-memory Postgres (PGlite) and the local fake feed server: storing feeds and items,
 // deduplicating re-fetches, fetch bookkeeping, redirects and merges, and the number of queries a fetch costs.
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test';
 import { SHORT_ID_PATTERN } from '@frontpage/shared';
 import { desc, eq, sql } from 'drizzle-orm';
 import { bookmarks, feeds, itemReadStates, items, starterFeeds, subscriptions } from '../../../src/db/schema';
@@ -454,6 +454,94 @@ describe('the daily limit on new articles', () => {
 
         expect(await ingestFeed(testDb.db, url, { now: T2 })).toMatchObject({ inserted: 2 });
     });
+});
+
+describe('the daily limit on new text', () => {
+    const MB = 1024 * 1024;
+
+    // Article text of about this many megabytes: real words, as a feed may send.
+    const text = (megabytes: number) => `<p>${'word '.repeat((megabytes * MB) / 5)}</p>`;
+
+    const storedText = async (feedId: string) => [...(await itemsOf(feedId)).values()].reduce((sum, item) => sum + item.contentHtml.length, 0);
+
+    afterEach(() => {
+        setSystemTime();
+    });
+
+    test('a feed stops at 20 MB a day, in new articles and longer ones; short ones still arrive, and the rest the next day', async () => {
+        const url = `${server.url}/heavy.xml`;
+        // Each fetch: four other articles of 0.9 MB, and the same small one.
+        const fetchBatch = (batch: number, small: TestItem = POST_A) => {
+            server.serve('/heavy.xml', rss([small, ...[1, 2, 3, 4].map((n) => ({ ...POST_B, guid: `${batch}-${n}`, title: `Long ${batch}-${n}`, content: text(0.9) }))]));
+
+            return ingestFeed(testDb.db, url, { now: T1 });
+        };
+
+        const { feedId } = await fetchBatch(1);
+
+        for (const batch of [2, 3, 4, 5, 6])
+            await fetchBatch(batch);
+
+        const full = await storedText(feedId);
+
+        // 22 of them fit.
+        expect(full).toBeGreaterThan(19 * MB);
+        expect(full).toBeLessThanOrEqual(20 * MB);
+
+        // Nothing more of that size, also not as an edit of an article that was short; a short edit is stored.
+        expect(await fetchBatch(7, { ...POST_A, content: text(0.9) })).toMatchObject({ inserted: 0, updated: 0 });
+        expect(await fetchBatch(7, { ...POST_A, title: 'Post A v2' })).toMatchObject({ inserted: 0, updated: 1 });
+        expect(await storedText(feedId)).toBeLessThanOrEqual(20 * MB);
+
+        setSystemTime(new Date(Date.now() + 25 * 60 * 60 * 1000));
+        expect(await fetchBatch(7, { ...POST_A, title: 'Post A v2' })).toMatchObject({ inserted: 4, updated: 0, unchanged: 1 });
+    }, 30_000);
+
+    test('what was left out is asked for again, though the feed says it has not changed since', async () => {
+        const url = `${server.url}/heavy-cached.xml`;
+        const serve = (batch: number) => server.serve('/heavy-cached.xml', rss([1, 2, 3, 4].map((n) => ({ ...POST_B, guid: `${batch}-${n}`, title: `Long ${batch}-${n}`, content: text(0.9) }))), { headers: { 'Content-Type': 'application/rss+xml', ETag: `"${batch}"`, 'Last-Modified': LAST_MODIFIED } });
+
+        for (const batch of [1, 2, 3, 4, 5]) {
+            serve(batch);
+            await ingestFeed(testDb.db, url, { now: T1 });
+        }
+
+        expect(await feedAt(url)).toMatchObject({ etag: '"5"', lastModified: LAST_MODIFIED });
+
+        serve(6);
+        expect(await ingestFeed(testDb.db, url, { now: T1 })).toMatchObject({ inserted: 2 });
+        // Without them the next fetch gets the whole feed, not a 304.
+        expect(await feedAt(url)).toMatchObject({ etag: null, lastModified: null });
+    }, 30_000);
+
+    test('an article that gets shorter gives its room back', async () => {
+        const url = `${server.url}/swinging.xml`;
+        const swing = (size: number) => {
+            server.serve('/swinging.xml', rss([1, 2, 3, 4].map((n) => ({ ...POST_B, guid: `${n}`, title: `Article ${n}`, content: text(size) }))));
+
+            return ingestFeed(testDb.db, url, { now: T1 });
+        };
+
+        await swing(0.9);
+
+        // 3.6 MB added and taken away each time: far over 20 MB if only the adding counted.
+        for (let round = 0; round < 6; round++) {
+            expect(await swing(0.001)).toMatchObject({ updated: 4 });
+            expect(await swing(0.9)).toMatchObject({ updated: 4 });
+        }
+    }, 30_000);
+
+    test('a feed that rewrites its long articles on every fetch is not held up', async () => {
+        const url = `${server.url}/rewritten.xml`;
+
+        for (let version = 1; version <= 7; version++) {
+            server.serve('/rewritten.xml', rss([1, 2, 3, 4].map((n) => ({ ...POST_B, guid: `${n}`, title: `Long ${n}, version ${version}`, content: text(0.9) }))));
+            expect(await ingestFeed(testDb.db, url, { now: T1 })).toMatchObject(version === 1 ? { inserted: 4 } : { updated: 4 });
+        }
+
+        server.serve('/rewritten.xml', rss([POST_C]));
+        expect(await ingestFeed(testDb.db, url, { now: T1 })).toMatchObject({ inserted: 1 });
+    }, 30_000);
 });
 
 describe('304 Not Modified', () => {
