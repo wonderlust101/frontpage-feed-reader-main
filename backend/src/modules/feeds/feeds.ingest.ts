@@ -43,6 +43,14 @@ const ERROR_MESSAGE_MAX = 500;
 // The busiest real feed (DEV Community) sends 1,125 in a day; a broken one, whose ids change on every fetch, has no end.
 const NEW_ITEMS_PER_DAY = 2_000;
 
+// DEV Community's articles of one day are up to 14 MB of text; a hostile feed can send 5 MB on every fetch.
+const NEW_TEXT_PER_DAY = 20 * 1024 * 1024;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// A feed's id → the bytes of article text it has added, and when its day is over. Only in this process, as the other limits:
+// a restart starts a new day for every feed.
+const addedText = new Map<string, { bytes: number; until: number }>();
+
 /**
  * Fetches one feed and stores it: one `feeds` row per URL, one `items` row per (feed, guid). The scheduler, subscribing
  * and a reader's retry all go through it.
@@ -316,7 +324,8 @@ async function settleSharedLinks(tx: Transaction, feedId: string, fetched: ReadI
 
 /**
  * Upserts the fetched items in one statement, skipping those whose stored hash already matches, then refreshes the
- * feed's latest item time. Past NEW_ITEMS_PER_DAY new ones in a day, only edits are stored.
+ * feed's latest item time. Past NEW_ITEMS_PER_DAY new ones in a day, only edits are stored, and past NEW_TEXT_PER_DAY only
+ * what adds no more than is left: what didn't fit is new again on the next fetch.
  *
  * @remarks New items get their `first_seen_at` from Postgres's clock as they are written ({@link toItemRow}). The
  * fetch's own time can be up to 15 s earlier, and "mark all as read" would then cover items stored after the reader's
@@ -324,7 +333,7 @@ async function settleSharedLinks(tx: Transaction, feedId: string, fetched: ReadI
  * @param tx - Transaction to run in.
  * @param feedId - The feed's id.
  * @param fetched - The fetched items.
- * @returns How many were inserted, updated and unchanged; ones past the daily limit are in none of these.
+ * @returns How many were inserted, updated and unchanged; ones past a daily limit are in none of these.
  */
 async function writeItems(tx: Transaction, feedId: string, fetched: ReadItem[]): Promise<ItemCounts> {
     if (fetched.length === 0)
@@ -332,29 +341,38 @@ async function writeItems(tx: Transaction, feedId: string, fetched: ReadItem[]):
 
     const fetchedGuids = fetched.map((item) => item.id);
     const stored = await tx
-        .select({ guid: items.guid, contentHash: items.contentHash })
+        .select({ guid: items.guid, contentHash: items.contentHash, textBytes: sql<number>`octet_length(${items.contentHtml})` })
         .from(items)
         .where(and(eq(items.feedId, feedId), inArray(items.guid, fetchedGuids)));
-    const storedHashes = new Map(stored.map((row) => [row.guid, row.contentHash]));
+    const storedItems = new Map(stored.map((row) => [row.guid, row]));
+    const today = textOfToday(feedId);
 
     const rows: ItemRow[] = [];
     const newRows: ItemRow[] = [];
+    let unchanged = 0;
+    let addedBytes = 0;
 
     for (const [position, item] of fetched.entries()) {
         const contentHash = hashItem(item);
-        const storedHash = storedHashes.get(item.id);
+        const before = storedItems.get(item.id);
 
-        if (storedHash === contentHash)
+        if (before?.contentHash === contentHash) {
+            unchanged++;
+
+            continue;
+        }
+
+        // Of an edit only what it adds: a feed that rewrites the same articles all day doesn't fill the database.
+        const growth = Math.max(0, Buffer.byteLength(item.contentHtml) - (before?.textBytes ?? 0));
+
+        if (today.bytes + addedBytes + growth > NEW_TEXT_PER_DAY)
             continue;
 
-        if (storedHash === undefined)
-            newRows.push(toItemRow(feedId, item, position, contentHash));
-        else
-            rows.push(toItemRow(feedId, item, position, contentHash));
+        addedBytes += growth;
+        (before ? rows : newRows).push(toItemRow(feedId, item, position, contentHash));
     }
 
     const updated = rows.length;
-    const unchanged = fetched.length - updated - newRows.length;
 
     // Counted only when there is something new, as most fetches bring nothing.
     if (newRows.length > 0)
@@ -368,6 +386,7 @@ async function writeItems(tx: Transaction, feedId: string, fetched: ReadItem[]):
     // A short-id clash undoes only this savepoint, and the insert runs again: building it draws fresh ids (the column's
     // default). first_seen_at and short_id are left out of the update, so an edited article keeps both.
     await retryOnClash(() => tx.transaction((savepoint) => upsertItems(savepoint, rows)), 'items_short_id_unique');
+    addedText.set(feedId, { bytes: textOfToday(feedId).bytes + addedBytes, until: today.until });
 
     await tx
         .update(feeds)
@@ -375,6 +394,18 @@ async function writeItems(tx: Transaction, feedId: string, fetched: ReadItem[]):
         .where(eq(feeds.id, feedId));
 
     return counts;
+}
+
+/**
+ * How much article text the feed has added in its current day, which starts with the first it adds.
+ *
+ * @param feedId - The feed's id.
+ * @returns The bytes, and when the day is over (Unix ms).
+ */
+function textOfToday(feedId: string): { bytes: number; until: number } {
+    const added = addedText.get(feedId);
+
+    return added && added.until > Date.now() ? added : { bytes: 0, until: Date.now() + DAY_MS };
 }
 
 /**
