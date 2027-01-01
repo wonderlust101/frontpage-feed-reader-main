@@ -13,11 +13,33 @@ export type Validators = Partial<FeedCacheValidators>;
 const HOST_WAIT_MS = 5_000;
 const HOST_BUSY_RETRY_AFTER_SECONDS = 5;
 
+// A site that took this long to send a feed (4 s; most take under one) makes the feed count as slow for a day.
+const SLOW_MS = 0.4 * env.FEED_FETCH_TIMEOUT_MS;
+const SLOW_FOR_MS = 24 * 60 * 60 * 1000;
+
 /** The per-host limit shared by every fetch in this process: subscribing, manual retries and the background refresh. */
 export const hostLimiter = createHostLimiter({
     maxConcurrent: env.FEED_HOST_MAX_CONCURRENT,
     minIntervalMs: env.FEED_HOST_MIN_INTERVAL_MS,
 });
+
+// The slow feeds' addresses → until when they count as slow. Only in this process, as the limit above: after a restart they are
+// learnt again.
+const slowFeeds = new Map<string, number>();
+
+/**
+ * The addresses of the feeds that were slow in the last day, for the background refresh (feeds.refresh.ts).
+ *
+ * @returns The addresses, as they were asked for.
+ */
+export function slowFeedUrls(): string[] {
+    for (const [url, until] of slowFeeds) {
+        if (until <= Date.now())
+            slowFeeds.delete(url);
+    }
+
+    return [...slowFeeds.keys()];
+}
 
 /**
  * The one way the server downloads a feed (subscribe, manual retry, background refresh): at most FEED_HOST_MAX_CONCURRENT
@@ -41,6 +63,9 @@ export async function fetchUpstream(url: URL, validators: Validators, signal?: A
         });
     }
 
+    // From here, so a wait for a place on the host doesn't make a quick feed slow.
+    const startedAt = performance.now();
+
     try {
         return await fetchFeed(url, {
             ...validators,
@@ -52,6 +77,9 @@ export async function fetchUpstream(url: URL, validators: Validators, signal?: A
         });
     } finally {
         release();
+
+        if (performance.now() - startedAt >= SLOW_MS)
+            slowFeeds.set(url.href, Date.now() + SLOW_FOR_MS);
     }
 }
 

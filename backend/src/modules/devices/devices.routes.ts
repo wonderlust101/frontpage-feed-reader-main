@@ -1,6 +1,5 @@
 import { Router, type RequestHandler } from 'express';
 import type { Database } from '../../db';
-import { inTurn } from '../../middleware/in-turn';
 import { requireShownReader } from '../../middleware/require-auth';
 import { listDevicesController, signOutDeviceController, signOutOtherDevicesController } from './devices.controller';
 
@@ -18,8 +17,8 @@ export function devicesRouter(db: Database, requireAuth: RequestHandler): Router
     router.use(requireAuth);
     router.use(requireShownReader);
     router.get('/', listDevicesController(db));
-    router.delete('/', inTurn(signOutOtherDevicesController(db)));
-    router.delete('/:id', inTurn(signOutDeviceController(db)));
+    router.delete('/', signOutOtherDevicesController(db));
+    router.delete('/:id', signOutDeviceController(db));
 
     return router;
 }

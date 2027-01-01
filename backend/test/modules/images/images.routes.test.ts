@@ -64,6 +64,13 @@ function getProxied(kind: ProxiedKind, path: string) {
     return get(proxiedLink(kind, `${images.url}${path}`)!);
 }
 
+// The status one visitor's browser gets for an outside picture, whatever its address.
+async function view(visitor: string, kind: ProxiedKind, url: string): Promise<number> {
+    const { pathname, search } = new URL(proxiedLink(kind, url)!);
+
+    return (await fetch(`${app.url}${pathname}${search}`, { headers: { 'X-Real-IP': visitor } })).status;
+}
+
 async function storedThumbnails(): Promise<number> {
     return (await app.db.select().from(imageThumbnails)).length;
 }
@@ -156,17 +163,28 @@ describe('GET /api/images/thumbnail', () => {
 
         // One server under three names: three hosts to the limits, two downloads each.
         const sites = ['127.0.0.1', 'localhost', 'localhost.'].map((host) => images.url.replace('127.0.0.1', host));
-        const view = async (visitor: string, kind: ProxiedKind, url: string) => {
-            const { pathname, search } = new URL(proxiedLink(kind, url)!);
-
-            return { visitor, status: (await fetch(`${app.url}${pathname}${search}`, { headers: { 'X-Real-IP': visitor } })).status };
-        };
-        const slow = sites.flatMap((site) => [1, 2].map((n) => view('203.0.113.1', 'full', `${site}/hangs.png?n=${n}`)));
+        const slow = Promise.all(sites.flatMap((site) => [1, 2].map((n) => view('203.0.113.1', 'full', `${site}/hangs.png?n=${n}`))));
 
         await Bun.sleep(50);
-        expect(await Promise.race([...slow, view('203.0.113.2', 'thumbnail', `${sites[2]}/alive.png`)])).toEqual({ visitor: '203.0.113.2', status: 200 });
-        await Promise.all(slow);
+        // Without room for it, it would come after all six gave up; with it, two of them are still waiting for a place.
+        expect(await Promise.race([slow, view('203.0.113.2', 'thumbnail', `${sites[2]}/alive.png`)])).toBe(200);
+        await slow;
     });
+
+    test('one visitor’s slow drawings leave room for somebody else’s', async () => {
+        // Slow to draw for its size: every mask is drawn over the whole picture.
+        const mask = '<mask id="m"><rect width="6000" height="6000" fill="#fff"/></mask>';
+        const slowSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="6000" height="6000">${mask}${'<rect width="6000" height="6000" mask="url(#m)"/>'.repeat(40)}</svg>`;
+
+        routes.set('/slow.svg', (_req, res) => void res.type('svg').send(slowSvg));
+        routes.set('/quick.svg', (_req, res) => void res.type('svg').send('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>'));
+
+        const slow = Promise.all([1, 2, 3, 4].map((n) => view('203.0.113.1', 'full', `${images.url}/slow.svg?n=${n}`)));
+
+        await Bun.sleep(300);
+        expect(await Promise.race([slow, view('203.0.113.2', 'thumbnail', `${images.url}/quick.svg`)])).toBe(200);
+        await slow;
+    }, 20_000);
 
     test('a redirect to a private address is refused before it is followed', async () => {
         routes.set('/hop.png', (_req, res) => {

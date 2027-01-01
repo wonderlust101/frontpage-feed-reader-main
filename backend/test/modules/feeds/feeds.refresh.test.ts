@@ -1,7 +1,7 @@
 // The background refresh against an in-memory Postgres (PGlite) and the fake feed server, with a fixed clock: which feeds a
 // burst picks, backoff, 304s, isolation of slow and broken feeds, and claims.
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test';
 import { DrizzleQueryError, eq, sql } from 'drizzle-orm';
 import { logger } from '../../../src/config/logger';
 import { feeds, items, starterFeeds, subscriptions } from '../../../src/db/schema';
@@ -36,6 +36,7 @@ beforeEach(async () => {
 
 afterEach(() => {
     mock.restore();
+    setSystemTime();
 });
 
 // A feed at `path` on the fake server that one reader follows, due at `nextFetchAt` (a minute before T1 by default).
@@ -233,22 +234,22 @@ describe('feeds that were slow lately', () => {
         await refreshAt(T1);
 
         // Due later than the slow ones, so after them in line.
-        const quick = ['/feed.xml', '/gzip', '/brotli'];
+        const quick = ['/feed.xml', '/gzip'];
 
         for (const path of quick)
             await followedFeed(path, new Date(T1.getTime() + 25 * MINUTE_MS));
 
         const ingest = spyOn(feedsIngest, 'ingestFeed');
 
-        expect(await refreshAt(T2, { concurrency: 3 })).toEqual({ ...NOTHING, fetched: 7 });
+        expect(await refreshAt(T2, { concurrency: 3 })).toEqual({ ...NOTHING, fetched: 6 });
 
         const order = ingest.mock.calls.map(([, url]) => url.slice(server.url.length));
 
         // Two slow ones may go at once; the third comes after every quick one.
-        expect(order.slice(0, 5)).toEqual(expect.arrayContaining(quick));
+        expect(order.slice(0, 4)).toEqual(expect.arrayContaining(quick));
     });
 
-    test('get a share of the burst, then stay due for the next one, until a week after they were last slow', async () => {
+    test('get a share of the burst, then stay due for the next one, until a day after they were last slow', async () => {
         const slow = await followedFeed('/unhurried');
 
         await refreshAt(T1);
@@ -261,8 +262,30 @@ describe('feeds that were slow lately', () => {
         expect(await noTimeForSlowOnes(T2)).toEqual({ ...NOTHING, fetched: 1 });
         expect(await feedRow(slow)).toEqual(before);
 
-        expect(await noTimeForSlowOnes(new Date(T1.getTime() + 8 * 24 * 60 * MINUTE_MS))).toEqual({ ...NOTHING, fetched: 2 });
+        setSystemTime(new Date(Date.now() + 25 * 60 * MINUTE_MS));
+        expect(await noTimeForSlowOnes(new Date(T2.getTime() + 25 * 60 * MINUTE_MS))).toEqual({ ...NOTHING, fetched: 2 });
         expect((await feedRow(slow)).lastSuccessAt).not.toEqual(before.lastSuccessAt);
+    });
+
+    test('are known from the moment a reader follows them', async () => {
+        await expect(feedsIngest.ingestFeed(testDb.db, `${server.url}/unhurried?followed`)).rejects.toMatchObject({ code: 'timeout' });
+        await followedFeed('/unhurried?followed', T1);
+
+        expect(await refreshDueFeeds(testDb.db, { dueWithinMs: 0, clock: () => T1 })).toEqual(NOTHING);
+    });
+
+    test('are not the ones that only waited for a place on their host', async () => {
+        const acquire = hostLimiter.acquire;
+
+        spyOn(hostLimiter, 'acquire').mockImplementation(async (...args) => {
+            await Bun.sleep(300);
+
+            return acquire(...args);
+        });
+        await followedFeed('/feed.xml');
+
+        expect(await refreshAt(T1)).toEqual({ ...NOTHING, fetched: 1 });
+        expect(await refreshDueFeeds(testDb.db, { dueWithinMs: 0, clock: () => T2 })).toEqual({ ...NOTHING, fetched: 1 });
     });
 });
 

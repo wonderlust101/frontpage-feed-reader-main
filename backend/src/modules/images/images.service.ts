@@ -46,8 +46,8 @@ const GONE_STATUSES = new Set([404, 410]);
 const NOT_FOUND_MESSAGE = 'Image not found';
 
 // At most 6 downloads at once across all visitors (each up to 10 MB, kept until it is decoded) and 2 from one host, so
-// one that stops answering holds up only its own pictures; up to 200 more wait up to 20 s. One visitor has 4 of the 6, and
-// half the places to wait, so somebody else's pictures always find room.
+// one that stops answering holds up only its own pictures; up to 200 more wait up to 20 s. One visitor has at most 4 of the 6,
+// and half the places to wait, which leaves the rest for somebody else's.
 const downloads = createWorkLimiter({ maxActive: 6, maxPerHost: 2, maxPerVisitor: 4, maxWaiting: 200, maxWaitingPerVisitor: 100, maxWaitMs: 20_000 });
 
 // At most 2 of them are decoded at once: that is what takes the memory. The other 4 wait at most as long as 2 decodes last
@@ -55,8 +55,8 @@ const downloads = createWorkLimiter({ maxActive: 6, maxPerHost: 2, maxPerVisitor
 const decodes = createWorkLimiter({ maxActive: 2, maxWaiting: 4, maxWaitMs: 30_000 });
 
 // A drawing can take seconds of its own process (lib/images/drawings.ts), so drawings wait for each other, after their
-// download has given its place back: no photo waits for one.
-const drawings = createWorkLimiter({ maxActive: 1, maxWaiting: 20, maxWaitMs: 30_000 });
+// download has given its place back: no photo waits for one. One visitor fills at most half the places to wait.
+const drawings = createWorkLimiter({ maxActive: 1, maxWaiting: 40, maxWaitingPerVisitor: 20, maxWaitMs: 30_000 });
 
 // Sources not worth asking for again yet (source hash → until when): gone or not images, or a host that didn't answer.
 const missing = new Map<string, number>();
@@ -170,7 +170,7 @@ async function download({ sourceUrl, sourceHash, visitor }: DownloadRequest, pre
             return isPhoto(bytes) ? { photo: await decodes.run(() => prepare(bytes)) } : { drawing: bytes };
         }, { host: new URL(sourceUrl).hostname, visitor });
 
-        return photo ?? (await drawings.run(() => prepare(drawing)));
+        return photo ?? (await drawings.run(() => prepare(drawing), { visitor }));
     } catch (err) {
         if (!(err instanceof HttpError))
             throw err;

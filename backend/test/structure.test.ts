@@ -88,15 +88,19 @@ describe('feed fixtures', () => {
 });
 
 describe('routes', () => {
-    test('every write of a signed-in reader waits its turn (inTurn), except the two that wait for an outside site', () => {
+    // Two wait for an outside site, and signing devices out must work whatever else the account is doing.
+    test('every write of a signed-in reader waits its turn (inTurn), except four', () => {
         const unlimited = walk(SRC_DIR)
             .filter((file) => file.endsWith('.routes.ts'))
+            .sort()
             .map((file) => readFileSync(file, 'utf8'))
             .filter((source) => source.includes('router.use(requireAuth)'))
             .flatMap((source) => source.match(/router\.(post|put|patch|delete)\(.*$/gm) ?? [])
             .filter((route) => !route.includes('inTurn('));
 
         expect(unlimited).toEqual([
+            "router.delete('/', signOutOtherDevicesController(db));",
+            "router.delete('/:id', signOutDeviceController(db));",
             "router.post('/', subscribeRateLimit, subscribeController(db));",
             "router.post('/:id/retry', retryRateLimit, retrySubscriptionController(db));",
         ]);

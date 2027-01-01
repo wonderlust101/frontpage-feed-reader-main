@@ -143,12 +143,21 @@ describe('createWorkLimiter', () => {
         expect(started).toEqual(['greedy a', 'greedy b', 'other c']);
         held[0]!.release();
         await tick();
-        expect(started).toEqual(['greedy a', 'greedy b', 'other c', 'greedy c', 'other a']);
+        expect(started).toEqual(['greedy a', 'greedy b', 'other c', 'other a', 'greedy c']);
 
         for (const { release } of held)
             release();
 
         expect(await Promise.all(runs)).toEqual(Array(5).fill('done'));
+    });
+
+    test('a freed slot goes to somebody else first, however many of one visitor’s jobs wait before theirs', async () => {
+        const limiter = createWorkLimiter({ maxActive: 1, maxWaiting: 10, maxWaitMs: 1000 });
+        const order: string[] = [];
+        const runs = ['greedy 1', 'greedy 2', 'greedy 3', 'other 1'].map((name) => limiter.run(async () => void order.push(name), { visitor: name.split(' ')[0] }));
+
+        await Promise.all(runs);
+        expect(order).toEqual(['greedy 1', 'other 1', 'greedy 2', 'greedy 3']);
     });
 
     test('one visitor fills only their own part of the queue', async () => {

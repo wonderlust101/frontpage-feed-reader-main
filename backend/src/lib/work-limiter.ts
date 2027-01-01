@@ -2,8 +2,8 @@ import { ServiceUnavailableError } from '../errors';
 
 export interface WorkLimiter {
     /**
-     * Runs `job` when a slot is free, in the order callers asked; past a host or visitor whose slots are all taken, the next
-     * one goes.
+     * Runs `job` when a slot is free, in the order callers asked, but past a host or visitor whose slots are all taken, and with
+     * somebody else's job before another of the visitor whose job just ended.
      *
      * @param job - The work; it holds its slot until the promise settles.
      * @param source - What `maxPerHost` and `maxPerVisitor` count by; without them, only `maxActive` counts.
@@ -77,30 +77,31 @@ export function createWorkLimiter(options: WorkLimiterOptions): WorkLimiter {
     }
 
     /**
-     * Gives the slot back, and starts the jobs that can now run, longest-waiting first. That can be two: one waited for the
-     * host, another for the visitor.
+     * Gives the slot back, and starts the jobs that can now run. That can be two: one waited for the host, another for the
+     * visitor.
      *
      * @param source - The host and visitor the ended job named.
      */
     function release(source: JobSource): void {
         count(source, -1);
 
-        for (let next = waiting.findIndex(canStart); next !== -1; next = waiting.findIndex(canStart)) {
-            const [waiter] = waiting.splice(next, 1);
-
-            count(waiter!.source, 1);
-            waiter!.start();
+        for (let waiter = nextAfter(source); waiter; waiter = nextAfter(source)) {
+            waiting.splice(waiting.indexOf(waiter), 1);
+            count(waiter.source, 1);
+            waiter.start();
         }
     }
 
     /**
-     * Whether a waiting job could start now.
+     * The next job to start: the longest-waiting of somebody else's, or of the same visitor's when nobody else has one.
      *
-     * @param waiter - The waiting job.
-     * @returns As {@link hasSlot}.
+     * @param ended - The host and visitor the ended job named.
+     * @returns The job, or undefined when none can start.
      */
-    function canStart(waiter: Waiter): boolean {
-        return hasSlot(waiter.source);
+    function nextAfter(ended: JobSource): Waiter | undefined {
+        const ready = waiting.filter((waiter) => hasSlot(waiter.source));
+
+        return ready.find((waiter) => waiter.source.visitor !== ended.visitor) ?? ready[0];
     }
 
     /**

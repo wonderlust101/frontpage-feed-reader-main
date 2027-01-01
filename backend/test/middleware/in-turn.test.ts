@@ -36,8 +36,11 @@ beforeEach(() => {
 
 const write = (reader: string, signal?: AbortSignal) => fetch(`${server.url}/write`, { method: 'POST', headers: { 'X-Reader': reader }, signal });
 
-// Once every request sent so far has arrived.
-async function readersUnderWay(): Promise<string[]> {
+// Once `count` of them are under way, and any other had time to be.
+async function readersUnderWay(count: number): Promise<string[]> {
+    for (let waited = 0; underWay.length < count && waited < 2_000; waited += 10)
+        await Bun.sleep(10);
+
     await Bun.sleep(50);
 
     return underWay.map(({ reader }) => reader);
@@ -46,13 +49,13 @@ async function readersUnderWay(): Promise<string[]> {
 test('one reader’s writes go two at a time, and somebody else’s don’t wait for them', async () => {
     const writes = [write('ada'), write('ada'), write('ada')];
 
-    expect(await readersUnderWay()).toEqual(['ada', 'ada']);
+    expect(await readersUnderWay(2)).toEqual(['ada', 'ada']);
 
     writes.push(write('ben'));
-    expect(await readersUnderWay()).toEqual(['ada', 'ada', 'ben']);
+    expect(await readersUnderWay(3)).toEqual(['ada', 'ada', 'ben']);
 
     underWay[0]!.end();
-    expect(await readersUnderWay()).toEqual(['ada', 'ada', 'ben', 'ada']);
+    expect(await readersUnderWay(4)).toEqual(['ada', 'ada', 'ben', 'ada']);
 
     for (const { end } of underWay)
         end();
@@ -64,16 +67,16 @@ test('a reader who leaves doesn’t free the turn while the work goes on', async
     const left = new AbortController();
     const abandoned = [write('cleo', left.signal), write('cleo', left.signal)].map((request) => request.catch(() => null));
 
-    expect(await readersUnderWay()).toEqual(['cleo', 'cleo']);
+    expect(await readersUnderWay(2)).toEqual(['cleo', 'cleo']);
     left.abort();
     await Promise.all(abandoned);
 
     const next = write('cleo');
 
-    expect(await readersUnderWay()).toEqual(['cleo', 'cleo']);
+    expect(await readersUnderWay(2)).toEqual(['cleo', 'cleo']);
 
     underWay[0]!.end();
-    expect(await readersUnderWay()).toEqual(['cleo', 'cleo', 'cleo']);
+    expect(await readersUnderWay(3)).toEqual(['cleo', 'cleo', 'cleo']);
 
     for (const { end } of underWay)
         end();

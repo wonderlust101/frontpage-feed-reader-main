@@ -77,7 +77,7 @@ Pages are named with words, not ids: `/all`, `/category/tech-news`, `/feed/the-v
 
 ## Turns
 
-A reader's writes run two at a time, and the next ones wait before they take a database connection (`inTurn`, `backend/src/middleware/in-turn.ts`). Writes of one reader often wait for the same locks, and each would hold one of the ten connections while it did. A write that waits over 20 seconds, or finds 200 before it, answers 503 `busy`. Following a feed by its address and Retry don't wait their turn: they spend their time on an outside site and have rate limits of their own. A new write route goes in `inTurn` (`backend/test/structure.test.ts` checks).
+A reader's writes run two at a time, and the next ones wait, holding no database connection (`inTurn`, `backend/src/middleware/in-turn.ts`). Writes of one reader often wait for the same locks, and each would hold one of the ten connections while it did. A write that waits over 8 seconds, or finds 200 before it, answers 503 `busy`. Four don't wait their turn: following a feed by its address and Retry, which spend their time on an outside site and have rate limits of their own, and signing out one device or all others, which must work whatever else the account is doing. A new write route goes in `inTurn` (`backend/test/structure.test.ts` checks).
 
 ## Pins
 
