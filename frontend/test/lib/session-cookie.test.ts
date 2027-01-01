@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { hasSessionCookie } from '../../src/lib/session-cookie';
+import { hasSessionCookie, hasSignInCookies } from '../../src/lib/session-cookie';
 
 const savedPrefix = process.env.AUTH_COOKIE_PREFIX;
 
@@ -36,5 +36,25 @@ describe('hasSessionCookie', () => {
     test('is false when only unrelated cookies are sent', () => {
         process.env.AUTH_COOKIE_PREFIX = '';
         expect(hasSessionCookie(withCookie('theme=dark; other=1'))).toBe(false);
+    });
+});
+
+// What the landing page goes by: a reader who signed out offline left the session cookie behind.
+describe('hasSignInCookies', () => {
+    test.each([
+        ['both', 'better-auth.session_token=abc; frontpage-page-key=k', true],
+        ['both, on https', 'frontpage-page-key=k; __Secure-better-auth.session_token=abc', true],
+        ['the session cookie alone', 'better-auth.session_token=abc', false],
+        ['an emptied page key', 'better-auth.session_token=abc; frontpage-page-key=', false],
+        ['the page key alone', 'frontpage-page-key=k', false],
+    ])('with %s', (_which, cookie, isSignedIn) => {
+        process.env.AUTH_COOKIE_PREFIX = '';
+        expect(hasSignInCookies(withCookie(cookie))).toBe(isSignedIn);
+    });
+
+    test('staging goes by its own two', () => {
+        process.env.AUTH_COOKIE_PREFIX = 'frontpage-staging';
+        expect(hasSignInCookies(withCookie('frontpage-staging.session_token=abc; frontpage-page-key=k'))).toBe(false);
+        expect(hasSignInCookies(withCookie('frontpage-staging.session_token=abc; frontpage-staging-page-key=k'))).toBe(true);
     });
 });

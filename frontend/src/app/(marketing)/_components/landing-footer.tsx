@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Logo } from '@/components/brand/logo';
-import { hasSessionCookie } from '@/lib/session-cookie';
+import { hasSignInCookies } from '@/lib/session-cookie';
 import { TEXT_LINK } from '../_lib/text-link';
 import { ReaderLink } from './reader-link';
 import { SignInLink } from './sign-in-link';
@@ -43,7 +43,7 @@ export function LandingFooter() {
 }
 
 async function ResolvedFooterLinks() {
-    return <FooterLinks isSignedIn={hasSessionCookie(await headers())} />;
+    return <FooterLinks isSignedIn={hasSignInCookies(await headers())} />;
 }
 
 // The links end at the footer's edge, under the header's, so when they change nothing else moves.

@@ -131,7 +131,7 @@ export default function Privacy() {
                 </Part>
                 <Part title="Cookies">
                     <p>
-                        One keeps you signed in, and a few others remember small things, like showing only unread articles, or your time zone. We don’t
+                        Two keep you signed in, and a few others remember small things, like showing only unread articles, or your time zone. We don’t
                         use any for ads, or to follow you around the web.
                     </p>
                 </Part>

@@ -1,16 +1,16 @@
 'use client';
 
-// If signing out fails the reader is still signed in, so the button comes back with the reason under it. Once it works,
-// the page loads afresh: a client navigation would keep the reader's cached lists in the routes Next keeps alive.
+// The page key goes first, so the reader is out from the press on, whatever the server answers. Once it has, the page loads
+// afresh: a client navigation would keep the reader's cached lists in the routes Next keeps alive.
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { apiRequest } from '@/lib/api/browser';
+import { failureMessage } from '@/lib/failure-message';
 import { loadPage } from '@/lib/full-page-load';
-import { authRequest } from '../auth-request';
-
-// Loaded on the press: the auth client and its checks (Better Auth, zod) stay out of every reader page's bundle.
-const loadAuth = () => Promise.all([import('../auth-client'), import('../auth-errors'), import('../email-storage')]);
+import { forgetEmailChange, forgetPendingEmail } from '../forget-emails';
+import { closeReaderPages, dropPageKey } from '../signed-out-here';
 
 export function SignOutButton() {
     const [signingOut, setSigningOut] = useState(false);
@@ -21,12 +21,15 @@ export function SignOutButton() {
         // The last failure stays until this try's answer is in.
         setSigningOut(true);
 
-        const [{ authClient }, { authErrorMessage }, { forgetEmailChange, forgetPendingEmail }] = await loadAuth();
-        const { failure } = await authRequest((fetchOptions) => authClient.signOut({ fetchOptions }));
+        dropPageKey();
 
-        if (failure) {
+        // Better Auth's own route, without its client: that is big, and downloading it on the press could fail.
+        const { failure } = await apiRequest('POST', '/api/auth/sign-out', {});
+
+        // Once more: a request that left before the press may have renewed the session, which brings the key back.
+        if (failure && !dropPageKey()) {
             setSigningOut(false);
-            setProblem((last) => ({ message: authErrorMessage(failure), tries: (last?.tries ?? 0) + 1 }));
+            setProblem((last) => ({ message: failureMessage(failure, {}), tries: (last?.tries ?? 0) + 1 }));
 
             return;
         }
@@ -34,7 +37,12 @@ export function SignOutButton() {
         // Storage outlives the page: the next reader of this tab shouldn't find the last one's addresses.
         forgetEmailChange();
         forgetPendingEmail();
-        loadPage('/');
+
+        // No answer at all: the landing page wouldn't load either.
+        if (failure?.status === 0)
+            closeReaderPages();
+        else
+            loadPage('/');
     }
 
     return (

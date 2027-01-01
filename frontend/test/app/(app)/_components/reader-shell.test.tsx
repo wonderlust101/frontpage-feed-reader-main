@@ -1,11 +1,11 @@
 // The signed-in shell around Discover (two tabs, no sidebar, Settings' way back to it) and the welcome (nothing at all), and
 // the layout it hands a new reader's pages: the server's HTML has it, skeleton included, and the browser's first render agrees.
 
-import { navigations, path } from '../../../helpers/navigation';
+import { navigations, path, trackNavigations } from '../../../helpers/navigation';
 import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import type { PageLayout, Preferences } from '@frontpage/shared';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
@@ -13,6 +13,7 @@ import { ReaderListPage } from '../../../../src/app/(app)/_components/reader-lis
 import { ReaderShell } from '../../../../src/app/(app)/_components/reader-shell';
 import { DAY_OPTIONS_COOKIE, parseDayOptions } from '../../../../src/features/items/day-options';
 import { readerDayOptions } from '../../../../src/features/items/day-groups';
+import { closeReaderPages } from '../../../../src/features/auth/signed-out-here';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { CATEGORY_LIST, PREFERENCES, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
@@ -111,6 +112,114 @@ describe('ReaderShell after another reader’s page', () => {
         await openShell('/all');
 
         expect(document.querySelector('.toast')).toBeNull();
+    });
+});
+
+describe('ReaderShell once the reader signed out without a connection', () => {
+    const setOnline = (value: boolean) => Object.defineProperty(navigator, 'onLine', { value, configurable: true });
+
+    beforeEach(() => {
+        trackNavigations();
+        setOnline(false);
+    });
+
+    afterEach(() => {
+        act(() => closeReaderPages(false));
+        Reflect.deleteProperty(navigator, 'onLine');
+        document.cookie = 'frontpage-page-key=; path=/';
+        document.title = '';
+    });
+
+    test('nothing of theirs is left: not the page, the sidebar or its title; the focus is on what happened', async () => {
+        document.title = 'A private article · Frontpage';
+        await openShell('/all');
+        act(() => closeReaderPages());
+
+        const heading = screen.getByRole('heading', { level: 1 });
+
+        expect(heading.textContent).toBe('You’re Signed Out');
+        expect(document.activeElement === heading).toBe(true);
+        expect(screen.queryByText('Page')).toBeNull();
+        expect(sidebar()).toBeNull();
+        expect(document.title).toBe('You’re Signed Out · Frontpage');
+    });
+
+    test('it stays closed on every page of theirs, the welcome included', async () => {
+        const open = await openShell('/all');
+
+        act(() => closeReaderPages());
+
+        for (const page of ['/settings', '/welcome', '/feed/nasa']) {
+            open(page);
+            expect([page, screen.queryByText('Page') === null]).toEqual([page, true]);
+        }
+    });
+
+    const signOuts = () => api.requests.filter(({ path }) => path === '/api/auth/sign-out').length;
+
+    async function comeOnline() {
+        setOnline(true);
+        await act(async () => window.dispatchEvent(new Event('online')));
+    }
+
+    test('it says where it leads and offers nothing to press; back online the server ends the session, and the landing page loads', async () => {
+        await openShell('/all');
+        act(() => closeReaderPages());
+
+        expect(screen.getByRole('status').textContent).toBe('When you’re back online, we’ll take you to the home page.');
+        expect(screen.queryByRole('button')).toBeNull();
+        expect(navigations).toEqual([]);
+
+        api.answer('POST', '/api/auth/sign-out', { body: { success: true } });
+        await comeOnline();
+
+        await waitFor(() => expect(navigations).toEqual(['/']));
+        expect(signOuts()).toBe(1);
+    });
+
+    // Another tab signed out with a connection.
+    test('online already, it does so at once, also when the server fails', async () => {
+        setOnline(true);
+        await openShell('/all');
+        api.answer('POST', '/api/auth/sign-out', { status: 500 });
+        await act(async () => closeReaderPages());
+
+        await waitFor(() => expect(navigations).toEqual(['/']));
+    });
+
+    // A browser counts a Wi-Fi that leads nowhere as online: the landing page would be its own error page.
+    test('with no answer it stays, with a button for the way on', async () => {
+        setOnline(true);
+        await openShell('/all');
+        api.answer('POST', '/api/auth/sign-out', { networkError: true });
+        await act(async () => closeReaderPages());
+
+        const button = await screen.findByRole('button', { name: 'Back to the Home Page' });
+
+        expect(navigations).toEqual([]);
+        fireEvent.click(button);
+        expect(navigations).toEqual(['/']);
+    });
+
+    test('a session that somebody has started since, in another tab, is left alone', async () => {
+        await openShell('/all');
+        act(() => closeReaderPages());
+        document.cookie = 'frontpage-page-key=new; path=/';
+        await comeOnline();
+
+        await waitFor(() => expect(navigations).toEqual(['/']));
+        expect(signOuts()).toBe(0);
+    });
+
+    test('the browser’s Back to it leads to the landing page again', async () => {
+        await openShell('/all');
+        act(() => closeReaderPages());
+        api.answer('POST', '/api/auth/sign-out', { body: { success: true } }, { body: { success: true } });
+        await comeOnline();
+        await waitFor(() => expect(navigations).toEqual(['/']));
+
+        await act(async () => window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true })));
+        await waitFor(() => expect(navigations).toEqual(['/', '/']));
     });
 });
 

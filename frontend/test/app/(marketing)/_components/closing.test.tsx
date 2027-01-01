@@ -21,7 +21,7 @@ describe('Closing', () => {
     });
 
     test('signed in, has one door, to the reader’s own page', async () => {
-        request.cookie = 'better-auth.session_token=any';
+        request.cookie = 'better-auth.session_token=any; frontpage-page-key=any';
 
         const page = await renderPage(<Closing />);
 
