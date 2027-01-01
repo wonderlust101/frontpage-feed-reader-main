@@ -497,6 +497,40 @@ describe('the daily limit on new text', () => {
         expect(await fetchBatch(7, { ...POST_A, title: 'Post A v2' })).toMatchObject({ inserted: 4, updated: 0, unchanged: 1 });
     }, 30_000);
 
+    test('what was left out is asked for again, though the feed says it has not changed since', async () => {
+        const url = `${server.url}/heavy-cached.xml`;
+        const serve = (batch: number) => server.serve('/heavy-cached.xml', rss([1, 2, 3, 4].map((n) => ({ ...POST_B, guid: `${batch}-${n}`, title: `Long ${batch}-${n}`, content: text(0.9) }))), { headers: { 'Content-Type': 'application/rss+xml', ETag: `"${batch}"`, 'Last-Modified': LAST_MODIFIED } });
+
+        for (const batch of [1, 2, 3, 4, 5]) {
+            serve(batch);
+            await ingestFeed(testDb.db, url, { now: T1 });
+        }
+
+        expect(await feedAt(url)).toMatchObject({ etag: '"5"', lastModified: LAST_MODIFIED });
+
+        serve(6);
+        expect(await ingestFeed(testDb.db, url, { now: T1 })).toMatchObject({ inserted: 2 });
+        // Without them the next fetch gets the whole feed, not a 304.
+        expect(await feedAt(url)).toMatchObject({ etag: null, lastModified: null });
+    }, 30_000);
+
+    test('an article that gets shorter gives its room back', async () => {
+        const url = `${server.url}/swinging.xml`;
+        const swing = (size: number) => {
+            server.serve('/swinging.xml', rss([1, 2, 3, 4].map((n) => ({ ...POST_B, guid: `${n}`, title: `Article ${n}`, content: text(size) }))));
+
+            return ingestFeed(testDb.db, url, { now: T1 });
+        };
+
+        await swing(0.9);
+
+        // 3.6 MB added and taken away each time: far over 20 MB if only the adding counted.
+        for (let round = 0; round < 6; round++) {
+            expect(await swing(0.001)).toMatchObject({ updated: 4 });
+            expect(await swing(0.9)).toMatchObject({ updated: 4 });
+        }
+    }, 30_000);
+
     test('a feed that rewrites its long articles on every fetch is not held up', async () => {
         const url = `${server.url}/rewritten.xml`;
 
