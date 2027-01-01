@@ -11,17 +11,18 @@ import { betterAuth, type GenericEndpointContext } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins/email-otp';
+import { ipKeyGenerator } from 'express-rate-limit';
 import { env } from '../../config/env';
 import type { Database } from '../../db';
 import { sendEmail, type Email } from '../../lib/email';
 import { logger } from '../../config/logger';
 import { describeError } from '../../lib/error-code';
-import { createAddressLimit } from './auth.address-limit';
 import { checkConfirmation, CONFIRM_EMAIL_PATH, endUnprovenAccess, isConfirmed, offerNewPassword } from './auth.confirmation';
 import { deleteReader } from './auth.deletion';
 import { cancelEmailCodes, cancelResetLinks, checkEmailChange, EMAIL_IN_USE } from './auth.email-change';
 import { createUndoToken, hasEmail, moveEmail } from './auth.email-undo';
 import { accountDeletedEmail, emailChangeCodeEmail, emailChangedEmail, passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from './auth.emails';
+import { createHourlyLimit, inboxOf, type HourlyLimit } from './auth.hourly-limit';
 import { refuseHalfSignIn, sendPageKey } from './auth.page-key';
 import { endOtherSessions, endOutdatedSession, replacePassword } from './auth.password-change';
 import { accounts, sessions, users, verifications } from './auth.schema';
@@ -37,9 +38,14 @@ type SendAuthEmail = (email: Email) => Promise<void>;
 const SESSION_DAYS = 30;
 const SECONDS_PER_DAY = 60 * 60 * 24;
 const DEV_RATE_LIMIT_DIVISOR = 10;
-// Per address, on top of the limits per visitor: 5 codes are 15 guesses an hour at an account.
+// Per inbox, on top of the limits per visitor: many visitors could flood one, or keep guessing at one account's codes. 5
+// codes are 15 guesses an hour.
 const CODES_PER_HOUR = 5;
 const RESET_LINKS_PER_HOUR = 5;
+// Per visitor. The library's own limit (3 tries in 10 seconds) lets one make a thousand.
+const SIGN_UPS_PER_HOUR = 10;
+const SIGN_UP_PATH = '/sign-up/email';
+const SEND_CODE_PATH = '/email-otp/send-verification-otp';
 // Better Auth's normal limit, for the two routes that change an email: the code plugin's 3 a minute per address would cut
 // in before ours, which count by reader (auth.routes.ts, and 3 wrong tries per code).
 const EMAIL_CHANGE_RATE_LIMIT: RateLimitRule = { window: 10, max: 100 };
@@ -56,8 +62,16 @@ const EMAIL_CHANGE_RATE_LIMIT: RateLimitRule = { window: 10, max: 100 };
 export function createAuth(database: Database, send: SendAuthEmail = deliverEmail) {
     // The site the emails' images and links come from; production refuses an empty WEB_ORIGIN (config/env.ts).
     const siteUrl = env.WEB_ORIGINS[0] ?? '';
-    const secondsUntilNextCode = createAddressLimit(CODES_PER_HOUR);
-    const secondsUntilNextLink = createAddressLimit(RESET_LINKS_PER_HOUR);
+    // Asking counts for any address, or the answer would tell which have an account. Only codes that were sent count against
+    // the one a new account gets: a stranger could use up the others before there is an account. One hour for both, so there
+    // are never more sent than asked for, and the answer to who asks depends on the asking alone.
+    const codesSent = createHourlyLimit(CODES_PER_HOUR);
+    const codesAskedFor = createHourlyLimit(CODES_PER_HOUR, codesSent);
+    const resetLinks = createHourlyLimit(RESET_LINKS_PER_HOUR);
+    const signUps = createHourlyLimit(SIGN_UPS_PER_HOUR);
+    // New accounts whose code was not sent, until their sign-up is answered. The library waits for sendVerificationOTP before
+    // that, as long as it is given no `advanced.backgroundTasks`.
+    const withoutCode = new Set<string>();
     // Not awaited, so the response time doesn't reveal whether the email exists. Building is guarded too: the reader's
     // request has already succeeded, so a broken email is logged, never turned into an error for them.
     const notify = (build: () => Email): void => {
@@ -89,7 +103,7 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                     return;
 
                 // The answer to whoever asked stays the same, and the links already sent keep working.
-                if ((await secondsUntilNextLink(user.email)) > 0)
+                if ((await resetLinks.count(inboxOf(user.email))) > 0)
                     return;
 
                 notify(() => {
@@ -131,12 +145,33 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                 storeOTP: 'hashed',
                 changeEmail: { enabled: true },
                 sendVerificationOTP: async ({ email, otp, type }, ctx) => {
+                    if (type === 'change-email') {
+                        await codesSent.count(inboxOf(email));
+                        notify(() => emailChangeCodeEmail(email, otp, siteUrl));
+                    }
+
                     // A confirmed address gets none, and the answer can't say so: it would tell who has an account.
-                    if (type === 'email-verification' && !(ctx && (await isConfirmed(ctx, email))))
+                    if (type !== 'email-verification' || (ctx && (await isConfirmed(ctx, email))))
+                        return;
+
+                    const isForSignUp = ctx?.request && !new URL(ctx.request.url).pathname.endsWith(SEND_CODE_PATH);
+
+                    // One asked for by itself was counted before its route ran.
+                    if (isForSignUp)
+                        await codesAskedFor.count(inboxOf(email));
+
+                    if ((await codesSent.count(inboxOf(email))) === 0) {
                         notify(() => verificationCodeEmail(email, otp, siteUrl));
 
-                    if (type === 'change-email')
-                        notify(() => emailChangeCodeEmail(email, otp, siteUrl));
+                        return;
+                    }
+
+                    // The account is made all the same: refused, a stranger's sign-ups could keep this inbox from having one.
+                    if (isForSignUp)
+                        withoutCode.add(email);
+
+                    // Nobody has it, so nobody would hear of guesses at it.
+                    await ctx?.context.internalAdapter.deleteVerificationByIdentifier(`email-verification-otp-${email}`);
                 },
             }),
         ],
@@ -156,7 +191,15 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                 },
             },
             user: {
-                create: { before: async (user) => checkUser(user) },
+                create: {
+                    before: async (user, ctx) => {
+                        const checked = checkUser(user);
+
+                        await limitSignUps(ctx, signUps.count);
+
+                        return checked;
+                    },
+                },
                 update: {
                     // For a signed-in reader changing their own email: a write without a session cancels nothing. Before the
                     // switch: if this fails, the email stays, rather than leaving links that the old inbox can use.
@@ -191,16 +234,19 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
 
                 // Sign-up looks the email up before it writes the user, where databaseHooks check the name: a bad name would
                 // tell who has an account without making one or sending an email.
-                if (ctx.path === '/sign-up/email')
+                // The same for a visitor who can't make one any more.
+                if (ctx.path === SIGN_UP_PATH) {
                     checkUser({ ...(ctx.body as UserFields) });
+                    await limitSignUps(ctx, signUps.check);
+                }
 
                 if (ctx.path === '/email-otp/request-email-change') {
                     await checkEmailChange(ctx);
-                    await limitCodes(ctx.body?.newEmail, secondsUntilNextCode);
+                    await limitCodes(ctx.body?.newEmail, codesAskedFor);
                 }
 
-                if (ctx.path === '/email-otp/send-verification-otp')
-                    await limitCodes(ctx.body?.email, secondsUntilNextCode);
+                if (ctx.path === SEND_CODE_PATH)
+                    await limitCodes(ctx.body?.email, codesAskedFor);
 
                 if (ctx.path === CONFIRM_EMAIL_PATH)
                     await checkConfirmation(ctx);
@@ -215,6 +261,10 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
 
                 if (ctx.path === CONFIRM_EMAIL_PATH)
                     return offerNewPassword(ctx, ctx.context.returned);
+
+                // The site says "we sent you a code" unless it is told otherwise.
+                if (ctx.path === SIGN_UP_PATH && !isAPIError(ctx.context.returned) && withoutCode.delete(String(ctx.body?.email).toLowerCase()))
+                    return ctx.json({ ...(ctx.context.returned as object), isCodeSent: false });
 
                 if (ctx.path === '/email-otp/change-email') {
                     const { returned, session } = ctx.context;
@@ -364,14 +414,37 @@ async function createUndoLink(database: Database, reader: { id: string; email: s
 }
 
 /**
- * Limits the codes sent to one address, known or not, so the answer doesn't tell which addresses have an account.
+ * Limits the accounts made from one IP address. Checked before the sign-up runs, and counted as an account is about to be
+ * written, so a taken email or a bad password uses up none.
+ *
+ * @remarks The address is `X-Real-IP`, as for every other limit (visitorOf in middleware/rate-limit.ts says why it can be
+ * trusted). Without one nobody is counted: locally, and when our own code makes the account.
+ * @param ctx - The sign-up; null outside a request.
+ * @param secondsUntilNext - The limit's `check` or `count`.
+ * @throws {APIError} TOO_MANY_SIGN_UPS (429) past the limit, with the wait in `X-Retry-After`.
+ */
+async function limitSignUps(ctx: GenericEndpointContext | null, secondsUntilNext: HourlyLimit['count']): Promise<void> {
+    const address = ctx?.request?.headers.get('x-real-ip');
+    const waitSeconds = address ? await secondsUntilNext(ipKeyGenerator(address)) : 0;
+
+    if (waitSeconds > 0) {
+        throw new APIError(
+            'TOO_MANY_REQUESTS',
+            { code: 'TOO_MANY_SIGN_UPS', message: 'Too many new accounts. Try again later.' },
+            { 'X-Retry-After': String(waitSeconds) },
+        );
+    }
+}
+
+/**
+ * Limits the codes sent to one inbox, known or not, so the answer doesn't tell which addresses have an account.
  *
  * @param email - The address from the request's body, unchecked: what isn't one is left to the library to refuse.
- * @param secondsUntilNext - Counts the address ({@link createAddressLimit}).
+ * @param codesAskedFor - Counts this one.
  * @throws {APIError} TOO_MANY_REQUESTS (429) past the limit, with the wait in `X-Retry-After`, as the library's own.
  */
-async function limitCodes(email: unknown, secondsUntilNext: (email: string) => Promise<number>): Promise<void> {
-    const waitSeconds = typeof email === 'string' ? await secondsUntilNext(email) : 0;
+async function limitCodes(email: unknown, codesAskedFor: HourlyLimit): Promise<void> {
+    const waitSeconds = typeof email === 'string' ? await codesAskedFor.count(inboxOf(email)) : 0;
 
     if (waitSeconds > 0)
         throw new APIError('TOO_MANY_REQUESTS', { message: 'Too many codes. Try again later.' }, { 'X-Retry-After': String(waitSeconds) });

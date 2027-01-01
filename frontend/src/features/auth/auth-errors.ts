@@ -38,8 +38,8 @@ const TOO_MANY_TRIES = 'That’s a lot of tries in a row.';
 
 const TOO_MANY_CODES = 'You’ve asked for a lot of codes.';
 
-// shortcut: only the limit on emailed codes (an hour, auth.routes.ts) makes anyone wait longer than this, so its last 5
-// minutes still say "tries". A second long limit needs a code of its own from the server.
+// shortcut: only the limits of an hour make anyone wait longer than this: on emailed codes, whose last 5 minutes still say
+// "tries", and on sign-ups, which has a code of its own. So does any other long limit from now on.
 const LONGEST_WAIT_FOR_TRIES_SECONDS = 5 * 60;
 
 const TOO_MANY_REQUESTS_MESSAGE = `${TOO_MANY_TRIES} Take a minute, then try again.`;
@@ -51,7 +51,9 @@ export function authErrorMessage(failure: AuthFailure): string {
         if (!seconds)
             return TOO_MANY_REQUESTS_MESSAGE;
 
-        return `${seconds > LONGEST_WAIT_FOR_TRIES_SECONDS ? TOO_MANY_CODES : TOO_MANY_TRIES} Try again in ${waitText(seconds)}.`;
+        const isAboutCodes = seconds > LONGEST_WAIT_FOR_TRIES_SECONDS && failure.code !== 'TOO_MANY_SIGN_UPS';
+
+        return `${isAboutCodes ? TOO_MANY_CODES : TOO_MANY_TRIES} Try again in ${waitText(seconds)}.`;
     }
 
     return failureMessage(failure, MESSAGES);
