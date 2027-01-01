@@ -1,7 +1,7 @@
 // What Frontpage keeps about people, who else sees it, and how to delete it. Every line describes what the code
 // does: change the code, and this page and its date change with it.
 
-import { OLD_EMAIL_DAYS } from '@frontpage/shared';
+import { OLD_EMAIL_DAYS, UNUSED_FEED_DAYS } from '@frontpage/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -18,7 +18,7 @@ interface PartProps {
     children: ReactNode;
 }
 
-const UPDATED = { date: '2026-12-30', label: 'December 30, 2026' };
+const UPDATED = { date: '2027-01-01', label: 'January 1, 2027' };
 
 const HISTORY = 'https://github.com/wonderlust101/frontpage-feed-reader-main/commits/development/frontend/src/app/(marketing)/privacy/page.tsx';
 
@@ -117,9 +117,11 @@ export default function Privacy() {
                 </Part>
                 <Part title="The Feeds You Add">
                     <p>Our server picks up your feeds for you, so the sites you follow see us, not you.</p>
+                    {/* A bookmarked article keeps its feed as well (feeds.cleanup.ts): say so here once readers can bookmark. */}
                     <p>
-                        We keep one copy of each feed for everyone who follows it, and we hold on to its address even if you unsubscribe or delete
-                        your account. So if a newsletter gave you a private feed address, treat it like a password and don’t add it here.
+                        We keep one copy of each feed for everyone who follows it. If you unsubscribe or delete your account and nobody else follows
+                        it, we delete it about {UNUSED_FEED_DAYS} days later, unless it’s one of the feeds we suggest. Even so, if a newsletter gave
+                        you a private feed address, treat it like a password and don’t add it here.
                     </p>
                 </Part>
                 <Part title="Pictures, Videos and Links">

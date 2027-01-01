@@ -72,8 +72,8 @@ export async function setLayouts(db: Database, userId: string, { ids, layout }: 
 }
 
 /**
- * Removes several of the reader's subscriptions, all or none, with the reader's read marks on those feeds. Bookmarks,
- * the feeds and their items stay.
+ * Removes several of the reader's subscriptions, all or none, with the reader's read marks on those feeds. Bookmarks
+ * stay, and so do the feeds and their items, for UNUSED_FEED_DAYS once nobody has them (feeds.cleanup.ts).
  *
  * @param db - Database to write.
  * @param userId - The signed-in reader.

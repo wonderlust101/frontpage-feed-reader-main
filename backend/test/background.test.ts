@@ -86,6 +86,36 @@ describe('startBackgroundJobs', () => {
         expect(server.hits['/feed.xml'] ?? 0).toBe(hitsAfterStop);
     });
 
+    test('a burst ends by deleting the feeds nobody has had for 30 days', async () => {
+        const unused = await newFeed(testDb.db, { updatedAt: new Date(Date.now() - 31 * 24 * 60 * MINUTE_MS) });
+        const followed = await followedFeed('/feed.xml', new Date());
+
+        // The icon pass has nothing to look for.
+        await testDb.db.update(feeds).set({ iconCheckedAt: new Date() }).where(eq(feeds.id, followed));
+
+        const jobs = startBackgroundJobs(testDb.db, { tickMs: 60 * MINUTE_MS });
+
+        try {
+            await waitFor(async () => (await feedRow(unused)) === undefined);
+        } finally {
+            await jobs.stop();
+        }
+
+        expect((await feedRow(followed)).lastSuccessAt).not.toBeNull();
+    });
+
+    test("a failing clean-up doesn't fail the burst", async () => {
+        const logged = spyOn(logger, 'error');
+        const closedDb = await createTestDb();
+
+        await closedDb.close();
+
+        const jobs = startBackgroundJobs(closedDb.db, { tickMs: 60_000 });
+
+        await waitFor(() => logged.mock.calls.some((call) => call[1] === 'Deleting unused feeds failed'));
+        await expect(jobs.stop()).resolves.toBeUndefined();
+    });
+
     test("a failing icon pass doesn't fail the burst", async () => {
         const logged = spyOn(logger, 'error');
         const closedDb = await createTestDb();

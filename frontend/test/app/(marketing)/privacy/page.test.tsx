@@ -2,6 +2,7 @@
 
 import '../../../helpers/request-headers';
 import { renderPage } from '../../../helpers/server-page';
+import { UNUSED_FEED_DAYS } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -35,8 +36,8 @@ describe('the privacy page', () => {
         expect(await partOf('Delete It All')).toContain('Settings, then Account');
     });
 
-    test('says a feed’s address outlives the account, and which emails need a confirmed address', async () => {
-        expect(await partOf('The Feeds You Add')).toContain('even if you unsubscribe or delete your account.');
+    test('says how long a feed outlives the account, and which emails need a confirmed address', async () => {
+        expect(await partOf('The Feeds You Add')).toContain(`nobody else follows it, we delete it about ${UNUSED_FEED_DAYS} days later`);
         expect(await partOf('Emails From Us')).toContain('Those last two only go to an address you’ve confirmed.');
     });
 
