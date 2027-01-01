@@ -1,24 +1,39 @@
 import { MemoryStore, type Options } from 'express-rate-limit';
 
+export interface HourlyLimit {
+    /** Counts one more, and answers the seconds to wait: 0 within the limit. */
+    count: (who: string) => Promise<number>;
+    /** The seconds to wait before one more fits, counting nothing: 0 while one does. */
+    check: (who: string) => Promise<number>;
+}
+
 const WINDOW_MS = 60 * 60 * 1000;
 
 /**
- * Counts how often something happens in an hour for one inbox ({@link inboxOf}) or one visitor.
+ * Limits how often something happens in an hour for one inbox ({@link inboxOf}) or one visitor.
  *
  * @remarks Like the other limits, the count lives in this process and starts again with it.
  * @param limit - How many each gets in an hour, from the first one.
- * @returns A function that counts one more for an inbox or a visitor, and answers the seconds to wait: 0 within the limit.
+ * @returns The limit, with nothing counted yet.
  */
-export function createHourlyLimit(limit: number): (who: string) => Promise<number> {
+export function createHourlyLimit(limit: number): HourlyLimit {
     const store = new MemoryStore();
 
     store.init({ windowMs: WINDOW_MS } as Options);
 
-    return async (who) => {
-        const { totalHits, resetTime } = await store.increment(who);
-        const waitMs = (resetTime?.getTime() ?? Date.now() + WINDOW_MS) - Date.now();
+    const secondsUntil = (resetTime: Date | undefined) => Math.max(1, Math.ceil(((resetTime?.getTime() ?? Date.now() + WINDOW_MS) - Date.now()) / 1000));
 
-        return totalHits > limit ? Math.max(1, Math.ceil(waitMs / 1000)) : 0;
+    return {
+        count: async (who) => {
+            const { totalHits, resetTime } = await store.increment(who);
+
+            return totalHits > limit ? secondsUntil(resetTime) : 0;
+        },
+        check: async (who) => {
+            const counted = await store.get(who);
+
+            return counted && counted.totalHits >= limit ? secondsUntil(counted.resetTime) : 0;
+        },
     };
 }
 

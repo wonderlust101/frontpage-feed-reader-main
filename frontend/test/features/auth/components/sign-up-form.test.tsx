@@ -3,7 +3,7 @@
 import { withDom } from '../../../helpers/dom';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { readPendingEmail, readSignInEmail } from '../../../../src/features/auth/email-storage';
+import { readPendingEmail, readSignInEmail, rememberPendingEmail } from '../../../../src/features/auth/email-storage';
 import { authChanges, authServer } from '../../../helpers/auth-client';
 import { navigations, trackNavigations } from '../../../helpers/navigation';
 
@@ -39,6 +39,16 @@ test('a new account goes to the code step, which leads on to the welcome', async
     await waitFor(() => expect(navigations).toEqual(['/verify-email?from=sign-up']));
     expect(authChanges).toEqual([{ route: 'signUp', body: { name: 'Sam', email: 'sam@example.test', password: 'correct horse battery staple 42' } }]);
     expect(readPendingEmail()).toBe('sam@example.test');
+});
+
+test('a new account whose code was held back goes on too, but the page isn’t told that one is on its way', async () => {
+    rememberPendingEmail('an-earlier-one@example.test');
+    authServer.answer = { data: { user: {}, isCodeSent: false }, error: null };
+
+    signUp();
+
+    await waitFor(() => expect(navigations).toEqual(['/verify-email?from=sign-up']));
+    expect(readPendingEmail()).toBeNull();
 });
 
 test('an email that is taken leaves the password as typed: it wasn’t the mistake', async () => {

@@ -119,7 +119,7 @@ async function post(path: string, body: object, cookie = '', ip = newVisitor()) 
 
     return {
         status: res.status,
-        body: (await res.json()) as { code?: string; passwordToken?: string },
+        body: (await res.json()) as { code?: string; passwordToken?: string; isCodeSent?: boolean },
         waitSeconds: Number(res.headers.get('X-Retry-After')),
         cookie: res.headers.getSetCookie().map((setCookie) => setCookie.split(';')[0]).join('; '),
     };
@@ -375,16 +375,33 @@ describe('asking for a code', () => {
 
     test('one inbox gets 5 an hour from sign-ups too, whatever follows a + in its address; the accounts are made', async () => {
         const addresses = ['crowd@example.com', ...[1, 2, 3, 4, 5, 6].map((tag) => `crowd+${tag}@example.com`)];
-        const statuses: number[] = [];
+        const answers = [];
 
         for (const email of addresses)
-            statuses.push((await signUpAs(email)).status);
+            answers.push(await signUpAs(email));
 
-        expect(statuses).toEqual(addresses.map(() => 200));
+        expect(answers.map(({ status }) => status)).toEqual(addresses.map(() => 200));
         expect(addresses.map(emailsTo)).toEqual([1, 1, 1, 1, 1, 0, 0]);
+        // The site has to know, or it would say a code is on its way. And a code nobody got must not open the account.
+        expect(answers.map(({ body }) => body.isCodeSent)).toEqual([...Array<undefined>(5).fill(undefined), false, false]);
+        expect(await isSignedIn(answers.at(-1)!.cookie)).toBe(true);
+        expect(await server.db.select().from(verifications).where(like(verifications.identifier, '%crowd+6@example.com'))).toEqual([]);
         expect(await canSignIn('crowd+6@example.com', OLD_PASSWORD)).toBe(true);
         // Asking again says how long to wait.
         expect((await askForCode('crowd+6@example.com')).status).toBe(429);
+    });
+
+    test('codes asked for before there is an account don’t keep the sign-up’s from arriving', async () => {
+        const email = 'awaited@example.com';
+
+        for (let i = 0; i < 6; i++)
+            await askForCode(email);
+
+        const signedUp = await signUpAs(email);
+
+        expect(emailsTo(email)).toBe(1);
+        expect(signedUp.body.isCodeSent).toBeUndefined();
+        expect((await post('email-otp/verify-email', { email, otp: codeTo(email) }, signedUp.cookie)).status).toBe(200);
     });
 
     test('deleting the account and signing up again does not start the count over', async () => {
@@ -419,6 +436,8 @@ describe('making accounts', () => {
         expect(statuses).toEqual(Array<number>(10).fill(200));
         expect([refused.status, refused.body.code]).toEqual([429, 'TOO_MANY_SIGN_UPS']);
         expect(refused.waitSeconds).toBeGreaterThan(59 * 60);
+        // The same for a taken address: otherwise this would tell who has an account, without making one.
+        expect((await signUpAs(address(0), ip)).body.code).toBe('TOO_MANY_SIGN_UPS');
         expect(await server.db.select().from(users).where(eq(users.email, address(10)))).toEqual([]);
         expect(emailsTo(address(10))).toBe(0);
         expect((await post('sign-in/email', { email: address(0), password: OLD_PASSWORD }, '', ip)).status).toBe(200);
@@ -441,6 +460,16 @@ describe('asking for a reset link', () => {
         expect(new Set(answers.map(({ status }) => status))).toEqual(new Set([200]));
         expect(answers.at(-1)?.body).toEqual(answers[0]!.body);
         expect(emailsTo(email) - before).toBe(5);
+
+        // The same inbox, by another address.
+        const tagged = 'flooded+tag@example.com';
+
+        await signUpAs(tagged);
+
+        const beforeTagged = emailsTo(tagged);
+
+        await post('request-password-reset', { email: tagged, redirectTo: `${SITE_ORIGIN}/reset-password` });
+        expect(emailsTo(tagged)).toBe(beforeTagged);
 
         const token = new URL(sentEmails.filter(({ to }) => to === email).at(-1)!.text.match(/https?:\/\/\S+/)![0]).searchParams.get('token')!;
 

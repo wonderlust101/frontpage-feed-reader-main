@@ -15,7 +15,7 @@ import { TextField } from '@/components/ui/text-field';
 import { TextLink } from '@/components/ui/text-link';
 import { authClient } from '../auth-client';
 import { authRequest } from '../auth-request';
-import { rememberPendingEmail, rememberSignInEmail } from '../email-storage';
+import { forgetPendingEmail, rememberPendingEmail, rememberSignInEmail } from '../email-storage';
 import { authErrorMessage } from '../auth-errors';
 import { signUpSchema, NEW_PASSWORD_HINT } from '../schemas';
 import { useFormErrors } from '../hooks/use-form-errors';
@@ -41,7 +41,7 @@ export function SignUpForm() {
     const sayInvalid = useSayInvalid();
 
     async function signUp(values: SignUpValues) {
-        const { failure } = await authRequest((fetchOptions) => authClient.signUp.email(values, fetchOptions));
+        const { data, failure } = await authRequest((fetchOptions) => authClient.signUp.email(values, fetchOptions));
 
         if (failure) {
             const isTakenEmail = failure.code !== undefined && EMAIL_TAKEN_CODES.includes(failure.code);
@@ -52,7 +52,12 @@ export function SignUpForm() {
             return;
         }
 
-        rememberPendingEmail(values.email);
+        // An inbox that had its codes for this hour gets none: the next page then offers to send one, and says how long to wait.
+        if (data && 'isCodeSent' in data && data.isCodeSent === false)
+            forgetPendingEmail();
+        else
+            rememberPendingEmail(values.email);
+
         router.push('/verify-email?from=sign-up');
     }
 
