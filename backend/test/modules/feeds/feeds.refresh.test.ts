@@ -222,6 +222,50 @@ describe('refreshing', () => {
     });
 });
 
+// /unhurried answers after 700 ms, far past what counts as slow here (200 ms; 4 s in production).
+describe('feeds that were slow lately', () => {
+    const T2 = new Date(T1.getTime() + 30 * MINUTE_MS);
+
+    test('leave most workers to the others, however many there are', async () => {
+        for (let n = 1; n <= 4; n++)
+            await followedFeed(`/unhurried?n=${n}`);
+
+        await refreshAt(T1);
+
+        // Due later than the slow ones, so after them in line.
+        const quick = ['/feed.xml', '/gzip', '/brotli'];
+
+        for (const path of quick)
+            await followedFeed(path, new Date(T1.getTime() + 25 * MINUTE_MS));
+
+        const ingest = spyOn(feedsIngest, 'ingestFeed');
+
+        expect(await refreshAt(T2, { concurrency: 3 })).toEqual({ ...NOTHING, fetched: 7 });
+
+        const order = ingest.mock.calls.map(([, url]) => url.slice(server.url.length));
+
+        // Two slow ones may go at once; the third comes after every quick one.
+        expect(order.slice(0, 5)).toEqual(expect.arrayContaining(quick));
+    });
+
+    test('get a share of the burst, then stay due for the next one, until a week after they were last slow', async () => {
+        const slow = await followedFeed('/unhurried');
+
+        await refreshAt(T1);
+
+        const before = await feedRow(slow);
+        const noTimeForSlowOnes = (now: Date) => refreshDueFeeds(testDb.db, { dueWithinMs: 0, clock: () => now });
+
+        await followedFeed('/feed.xml');
+
+        expect(await noTimeForSlowOnes(T2)).toEqual({ ...NOTHING, fetched: 1 });
+        expect(await feedRow(slow)).toEqual(before);
+
+        expect(await noTimeForSlowOnes(new Date(T1.getTime() + 8 * 24 * 60 * MINUTE_MS))).toEqual({ ...NOTHING, fetched: 2 });
+        expect((await feedRow(slow)).lastSuccessAt).not.toEqual(before.lastSuccessAt);
+    });
+});
+
 describe('claims', () => {
     test('two bursts running at once fetch each due feed exactly once', async () => {
         const paths = ['/a.xml', '/b.xml', '/c.xml', '/d.xml', '/e.xml', '/f.xml'];
