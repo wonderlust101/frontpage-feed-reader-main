@@ -9,6 +9,8 @@ import { undescribedImageKeys } from './image-keys';
 import { normalizeFeed } from './normalize';
 
 answerJobs(({ bytes, contentType, ...options }: FeedDownload): FeedReading => {
+    const startedAt = performance.now();
+
     try {
         const feed = normalizeFeed(decodeFeed(bytes, contentType), options);
 
@@ -17,6 +19,7 @@ answerJobs(({ bytes, contentType, ...options }: FeedDownload): FeedReading => {
                 ...feed,
                 items: feed.items.map((item) => ({ ...item, hasUndescribedImages: undescribedImageKeys(item.contentHtml).length > 0 })),
                 repeatedBlocks: findRepeatedBlocks(feed.items.map((item) => item.contentHtml)),
+                readMs: performance.now() - startedAt,
             },
         };
     } catch (err) {

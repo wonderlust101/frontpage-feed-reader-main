@@ -2,6 +2,7 @@
 
 import { encode } from 'html-entities';
 import type { parseFeed } from '@rowanmanning/feed-parser';
+import { MAX_DEPTH } from './html-limits';
 import { NON_TEXT_TAGS } from './sanitize';
 
 export type FeedElement = ReturnType<typeof parseFeed>['items'][number]['element'];
@@ -15,24 +16,21 @@ const TITLE_TAGS = new Set([
 
 const LINE_BREAKS = new Set(['br', 'hr', 'wbr']);
 
-// A tag without attributes; what follows the name can be the rest of a type (Map<string, number>).
-const BARE_TAG = /<(\/?)([a-z][\w:.-]*)([^<>="']*)>/gi;
+// A tag without attributes, and the letter right behind it; what follows the name can be the rest of a type (Map<string, number>).
+const BARE_TAG = /<\/?([a-z][\w:.-]*)[^<>="']*>(?=([\p{L}\p{N}“‘])?)/giu;
 
 const HAS_TAG = /<[a-z!/]/i;
 
-// What only markup has: an end tag, an attribute, a line break.
-const IS_MARKUP = /<\/[a-z]|<[a-z][\w-]*\s[^<>]*=|<(?:br|hr)\b/i;
+// What only markup has: an end tag, an attribute, a line break, or text right behind a tag (one that is a word has a space there).
+const IS_MARKUP = /<\/[a-z]|<[a-z][\w-]*\s[^<>]*=|<(?:br|hr)\b|<[a-z][\w-]*>[\p{L}\p{N}“‘]/iu;
 
 const VOID_TAGS = new Set(['area', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
-
-// No deeper than html-limits.ts reads.
-const MAX_DEPTH = 200;
 
 /**
  * A title with the tags it only names written out as text, so reading it as HTML keeps them.
  *
- * @remarks Feeds escape both alike, so it goes by use: formatting comes in pairs or has attributes, and a tag nobody
- * formats a title with is a word of it.
+ * @remarks Feeds escape both alike, so it goes by use: formatting comes in pairs, has attributes or stands right before its
+ * text (the feed may have cut off its end), and a tag nobody formats a title with is a word of it.
  * @param title - The title as the feed parser gives it.
  * @returns HTML.
  * @example
@@ -44,9 +42,9 @@ export function titleHtml(title: string | null | undefined): string {
     const opened = names('');
     const closed = names('/');
 
-    return text.replace(BARE_TAG, (tag, _end: string, written: string) => {
+    return text.replace(BARE_TAG, (tag, written: string, letterBehind: string | undefined) => {
         const name = written.toLowerCase();
-        const isFormatting = LINE_BREAKS.has(name) || (TITLE_TAGS.has(name) && opened.has(name) && closed.has(name));
+        const isFormatting = LINE_BREAKS.has(name) || (TITLE_TAGS.has(name) && (letterBehind !== undefined || (opened.has(name) && closed.has(name))));
 
         return isFormatting ? tag : encode(tag);
     });

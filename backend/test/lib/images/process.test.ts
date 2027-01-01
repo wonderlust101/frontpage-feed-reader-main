@@ -1,10 +1,11 @@
 // The image pipeline on inputs built here with sharp and SVG strings, so there are no fixture files.
 
-import { describe, expect, jest, spyOn, test } from 'bun:test';
+import { describe, expect, jest, mock, spyOn, test } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import * as drawings from '../../../src/lib/images/drawings';
 import { ICON_SIZE, MAX_ANIMATION_TOTAL_PIXELS, prepareFullImage, prepareIcon, prepareThumbnail } from '../../../src/lib/images/process';
 import { httpErrorFrom } from '../../helpers/errors';
 
@@ -433,6 +434,20 @@ describe('prepareThumbnail', () => {
             expect(await icon).toBeNull();
         } finally {
             jest.useRealTimers();
+        }
+    });
+
+    // The caller remembers a file that isn't an image for an hour, and takes a feed's stored icon away.
+    test('when the drawing process itself fails, it isn’t the file that is blamed', async () => {
+        const failure = new Error('The side process ended by itself (SIGKILL)');
+
+        spyOn(drawings, 'draw').mockRejectedValue(failure);
+
+        try {
+            await expect(prepareThumbnail(svg(10, 10, ''))).rejects.toBe(failure);
+            await expect(prepareIcon(svg(10, 10, ''))).rejects.toBe(failure);
+        } finally {
+            mock.restore();
         }
     });
 

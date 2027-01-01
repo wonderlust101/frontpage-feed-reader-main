@@ -15,6 +15,8 @@ export interface ReadFeed extends Omit<NormalizedFeed, 'items'> {
     items: ReadItem[];
     /** Fingerprints of the blocks most of its articles share ({@link findRepeatedBlocks}). */
     repeatedBlocks: string[];
+    /** How long reading it took, in milliseconds, without the wait for its turn. */
+    readMs: number;
 }
 
 export interface ReadItem extends NormalizedItem {
