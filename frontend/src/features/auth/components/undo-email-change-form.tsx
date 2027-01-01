@@ -1,19 +1,18 @@
 'use client';
 
 // "Wasn't you?": from the email to an account's old address. Opening the page changes nothing, as some inboxes open links on
-// their own; the button does. The token stays in the #fragment, which browsers never send to a server.
+// their own; the button does. The token comes in the #fragment, which browsers never send to a server.
 
 import type { EmailUndoRequest, EmailUndoResponse } from '@frontpage/shared';
-import { useState, useSyncExternalStore, type SubmitEvent } from 'react';
+import { useEffect, useState, type SubmitEvent } from 'react';
 import Link from 'next/link';
 import { buttonClassName } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { apiRequest } from '@/lib/api/browser';
 import { failureMessage } from '@/lib/failure-message';
-import { subscribeToNothing } from '@/lib/hooks/use-is-hydrated';
 import { READER_HOME } from '@/lib/routes';
-import { UNDO_EMAIL_HEADINGS } from '../headings';
+import { UNDO_EMAIL_HEADINGS, type Heading } from '../headings';
 import { NO_FRAME_LINKS, useAuthFrameLinks, useAuthHeading } from '../hooks/use-auth-step';
 import { ChoosePasswordStep } from './choose-password-step';
 
@@ -24,18 +23,46 @@ const MESSAGES = {
 };
 
 export function UndoEmailChangeForm() {
-    // '' when the address has none; null until the page can look.
-    const token = useSyncExternalStore(subscribeToNothing, readToken, () => null);
+    // '' when the address had none; null until the page can look.
+    const [token, setToken] = useState<string | null>(null);
+    const [deadToken, setDeadToken] = useState<string | null>(null);
     const [isPending, setIsPending] = useState(false);
     const [problem, setProblem] = useState<{ code?: string; message: string; attempt: number } | null>(null);
-    const [isDead, setIsDead] = useState(false);
     const [account, setAccount] = useState<EmailUndoResponse | null>(null);
-    const isLinkGone = isDead || token === '';
+    const isDead = token !== null && token === deadToken;
     // Said, and the button now says so too: the next press is the answer.
     const deletesNewAccount = problem?.code === 'old_email_started';
 
-    useAuthHeading(!account && isLinkGone ? UNDO_EMAIL_HEADINGS.expired : null);
+    let heading: Heading | null = null;
+
+    if (token === '')
+        heading = UNDO_EMAIL_HEADINGS.reloaded;
+    else if (isDead)
+        heading = UNDO_EMAIL_HEADINGS.expired;
+
+    useAuthHeading(account ? null : heading);
     useAuthFrameLinks(account ? NO_FRAME_LINKS : null);
+
+    useEffect(() => {
+        function takeToken() {
+            const linked = new URLSearchParams(window.location.hash.slice(1)).get('token') ?? '';
+
+            // React runs this twice in development: the second time the address is clean already.
+            setToken((last) => linked || (last ?? ''));
+
+            // It works for days, and the history of a shared computer would hand it to the next person.
+            if (linked) {
+                setProblem(null);
+                window.history.replaceState(null, '', window.location.pathname);
+            }
+        }
+
+        takeToken();
+        // The email's link, opened again in this tab, changes only the #fragment, and the browser loads nothing.
+        window.addEventListener('hashchange', takeToken);
+
+        return () => window.removeEventListener('hashchange', takeToken);
+    }, []);
 
     async function takeBack(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -50,7 +77,7 @@ export function UndoEmailChangeForm() {
         if (data) {
             setAccount(data);
         } else if (failure.code === 'undo_link_invalid') {
-            setIsDead(true);
+            setDeadToken(token);
         } else {
             setProblem((last) => ({ code: failure.code, message: failureMessage(failure, MESSAGES), attempt: (last?.attempt ?? 0) + 1 }));
         }
@@ -59,7 +86,11 @@ export function UndoEmailChangeForm() {
     if (account)
         return <ChoosePasswordStep email={account.email} token={account.passwordToken} heading={UNDO_EMAIL_HEADINGS.choose} doneHref={READER_HOME} />;
 
-    if (isLinkGone)
+    // The button's place stays: the page is drawn with it until it can look, and the words would jump.
+    if (token === '')
+        return <div aria-hidden className={buttonClassName('primary', 'invisible w-full')}>&nbsp;</div>;
+
+    if (isDead)
         return (
             <Link href="/forgot-password" className={buttonClassName('primary', 'w-full justify-center')}>
                 Reset Your Password
@@ -74,8 +105,4 @@ export function UndoEmailChangeForm() {
             </SubmitButton>
         </form>
     );
-}
-
-function readToken(): string {
-    return new URLSearchParams(window.location.hash.slice(1)).get('token') ?? '';
 }

@@ -2,7 +2,7 @@
 // old email is back and the reader chooses a password.
 
 import { withDom } from '../../../helpers/dom';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { AuthGuestLink, AuthHeading, AuthStepProvider, AuthSwitchLink } from '../../../../src/features/auth/components/auth-step-frame';
 import { UNDO_EMAIL_HEADINGS } from '../../../../src/features/auth/headings';
@@ -75,13 +75,56 @@ describe('the link that takes an account back', () => {
         ]);
     });
 
-    test.each([
-        ['used or too old', () => api.answer('POST', '/api/email-undo', refusal(404, 'undo_link_invalid')), press],
-        ['without its token', () => window.history.replaceState(null, '', '/undo-email-change'), () => {}],
-    ])('a link that is %s says so, and offers a reset', async (_case, prepare, act) => {
-        prepare();
+    // On a shared computer, the history would hand it to the next person for days.
+    test('the token leaves the address as the page opens, and the button still works', async () => {
+        api.answer('POST', '/api/email-undo', { body: { email: 'ada@example.com', passwordToken: 'for-the-password' } });
         open();
-        act();
+
+        expect(window.location.href).toEndWith('/undo-email-change');
+        press();
+        await screen.findByRole('heading', { name: 'Choose a New Password' });
+        expect(api.requests[0]?.body).toEqual({ token: 'secret', deletesNewAccount: false });
+    });
+
+    test('loaded again it asks for the link once more, which works in the same tab', async () => {
+        window.history.replaceState(null, '', '/undo-email-change');
+        open();
+
+        expect(screen.getByRole('heading', { name: 'Open Your Link Again' })).toBeTruthy();
+        expect(screen.queryByRole('button')).toBeNull();
+
+        // Only what follows the # differs, so the browser loads nothing.
+        act(() => {
+            window.history.replaceState(null, '', '/undo-email-change#token=once-more');
+            window.dispatchEvent(new HashChangeEvent('hashchange'));
+        });
+
+        expect(screen.getByRole('heading', { name: 'Take Your Account Back' })).toBeTruthy();
+        expect(window.location.href).toEndWith('/undo-email-change');
+        api.answer('POST', '/api/email-undo', { body: { email: 'ada@example.com', passwordToken: 'for-the-password' } });
+        press();
+        await screen.findByRole('heading', { name: 'Choose a New Password' });
+        expect(api.requests[0]?.body).toEqual({ token: 'once-more', deletesNewAccount: false });
+    });
+
+    test('a newer link opened where an old one failed gets its own try', async () => {
+        api.answer('POST', '/api/email-undo', refusal(404, 'undo_link_invalid'));
+        open();
+        press();
+        await screen.findByRole('heading', { name: 'This Link No Longer Works' });
+
+        act(() => {
+            window.history.replaceState(null, '', '/undo-email-change#token=newer');
+            window.dispatchEvent(new HashChangeEvent('hashchange'));
+        });
+
+        expect(screen.getByRole('button', { name: 'Take My Account Back' })).toBeTruthy();
+    });
+
+    test('a link that is used or too old says so, and offers a reset', async () => {
+        api.answer('POST', '/api/email-undo', refusal(404, 'undo_link_invalid'));
+        open();
+        press();
 
         expect(await screen.findByRole('heading', { name: 'This Link No Longer Works' })).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Reset Your Password' }).getAttribute('href')).toBe('/forgot-password');

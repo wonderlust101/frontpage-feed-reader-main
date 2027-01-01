@@ -67,6 +67,12 @@ export const UNDO_EMAIL_HEADINGS = {
         description: `It works once, for ${EMAIL_UNDO_DAYS} days. If you’ve used it already, your old email is back, and you can reset your password with it. Still signed in somewhere? Change your email back in Settings.`,
         panel: BACK_IN_YOUR_HANDS,
     },
+    // Without a token: loaded again after the form took it out of the address. The link in the email still works.
+    reloaded: {
+        title: 'Open Your Link Again',
+        description: 'This page forgets the link once it’s open. Go back to our email and press it again.',
+        panel: BACK_IN_YOUR_HANDS,
+    },
 } satisfies Record<string, Heading>;
 
 export const VERIFY_EMAIL_HEADINGS = {
