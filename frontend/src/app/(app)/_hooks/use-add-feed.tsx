@@ -12,7 +12,7 @@ import { useSidebarStore } from '../_lib/sidebar-store';
 import type { ReaderLibrary } from './use-reader-library';
 
 // Online, its file is most likely gone: the page is older than the last deploy.
-const OLD_PAGE_MESSAGE = 'Refresh the page, then try again.';
+const OLD_PAGE_MESSAGE = 'Refreshing the page should fix it.';
 
 // `key`: a new one on each open, so the dialog starts afresh.
 interface AddFeedOpen extends AddFeedOptions {
@@ -29,7 +29,7 @@ export function useAddFeed(library: ReaderLibrary): { openAddFeed: OpenAddFeed; 
         loadAddFeedDialog().then(
             () => setOpen((last) => ({ key: (last?.key ?? 0) + 1, ...options })),
             () => toasts.fail({ status: 0, retryable: true }, {
-                lead: 'Couldn’t open Add Feed',
+                lead: 'Add Feed didn’t open',
                 reason: navigator.onLine ? OLD_PAGE_MESSAGE : failureMessage({ status: 0, offline: true }, {}),
                 retry: () => openAddFeed(options),
             }),

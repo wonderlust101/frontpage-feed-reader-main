@@ -64,7 +64,7 @@ describe('useAddFeed', () => {
 
     test.each([
         { online: false, message: 'You’re offline. Reconnect, then try again.' },
-        { online: true, message: 'Refresh the page, then try again.' },
+        { online: true, message: 'Refreshing the page should fix it.' },
     ])('without its code (online: $online) a message says so, and Try Again opens it as asked', async ({ online, message }) => {
         const { result, open, dialog } = renderAddFeed();
         const load = spyOn(addFeed, 'loadAddFeedDialog').mockRejectedValueOnce(new Error('Failed to load chunk'));
@@ -76,7 +76,7 @@ describe('useAddFeed', () => {
         const toast = result.current.feedback.getState().queue.shown;
 
         expect(dialog()).toBeNull();
-        expect(toast).toMatchObject({ tone: 'error', lead: 'Couldn’t open Add Feed', message });
+        expect(toast).toMatchObject({ tone: 'error', lead: 'Add Feed didn’t open', message });
 
         await act(async () => toast?.onRetry?.());
         expect(dialog()?.props.categoryId).toBe('film');
