@@ -63,12 +63,14 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
     // The site the emails' images and links come from; production refuses an empty WEB_ORIGIN (config/env.ts).
     const siteUrl = env.WEB_ORIGINS[0] ?? '';
     // Asking counts for any address, or the answer would tell which have an account. Only codes that were sent count against
-    // the one a new account gets: a stranger could use up the others before there is an account.
-    const codesAskedFor = createHourlyLimit(CODES_PER_HOUR);
+    // the one a new account gets: a stranger could use up the others before there is an account. One hour for both, so there
+    // are never more sent than asked for, and the answer to who asks depends on the asking alone.
     const codesSent = createHourlyLimit(CODES_PER_HOUR);
+    const codesAskedFor = createHourlyLimit(CODES_PER_HOUR, codesSent);
     const resetLinks = createHourlyLimit(RESET_LINKS_PER_HOUR);
     const signUps = createHourlyLimit(SIGN_UPS_PER_HOUR);
-    // New accounts whose code was not sent, until their sign-up is answered.
+    // New accounts whose code was not sent, until their sign-up is answered. The library waits for sendVerificationOTP before
+    // that, as long as it is given no `advanced.backgroundTasks`.
     const withoutCode = new Set<string>();
     // Not awaited, so the response time doesn't reveal whether the email exists. Building is guarded too: the reader's
     // request has already succeeded, so a broken email is logged, never turned into an error for them.
@@ -240,11 +242,11 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
 
                 if (ctx.path === '/email-otp/request-email-change') {
                     await checkEmailChange(ctx);
-                    await limitCodes(ctx.body?.newEmail, codesAskedFor, codesSent);
+                    await limitCodes(ctx.body?.newEmail, codesAskedFor);
                 }
 
                 if (ctx.path === SEND_CODE_PATH)
-                    await limitCodes(ctx.body?.email, codesAskedFor, codesSent);
+                    await limitCodes(ctx.body?.email, codesAskedFor);
 
                 if (ctx.path === CONFIRM_EMAIL_PATH)
                     await checkConfirmation(ctx);
@@ -261,7 +263,7 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                     return offerNewPassword(ctx, ctx.context.returned);
 
                 // The site says "we sent you a code" unless it is told otherwise.
-                if (ctx.path === SIGN_UP_PATH && withoutCode.delete(String(ctx.body?.email).toLowerCase()) && !isAPIError(ctx.context.returned))
+                if (ctx.path === SIGN_UP_PATH && !isAPIError(ctx.context.returned) && withoutCode.delete(String(ctx.body?.email).toLowerCase()))
                     return ctx.json({ ...(ctx.context.returned as object), isCodeSent: false });
 
                 if (ctx.path === '/email-otp/change-email') {
@@ -438,13 +440,11 @@ async function limitSignUps(ctx: GenericEndpointContext | null, secondsUntilNext
  * Limits the codes sent to one inbox, known or not, so the answer doesn't tell which addresses have an account.
  *
  * @param email - The address from the request's body, unchecked: what isn't one is left to the library to refuse.
- * @param askedFor - Counts this one.
- * @param sent - What the inbox got already, also from sign-ups.
+ * @param codesAskedFor - Counts this one.
  * @throws {APIError} TOO_MANY_REQUESTS (429) past the limit, with the wait in `X-Retry-After`, as the library's own.
  */
-async function limitCodes(email: unknown, askedFor: HourlyLimit, sent: HourlyLimit): Promise<void> {
-    const inbox = typeof email === 'string' ? inboxOf(email) : null;
-    const waitSeconds = inbox ? Math.max(await askedFor.count(inbox), await sent.check(inbox)) : 0;
+async function limitCodes(email: unknown, codesAskedFor: HourlyLimit): Promise<void> {
+    const waitSeconds = typeof email === 'string' ? await codesAskedFor.count(inboxOf(email)) : 0;
 
     if (waitSeconds > 0)
         throw new APIError('TOO_MANY_REQUESTS', { message: 'Too many codes. Try again later.' }, { 'X-Retry-After': String(waitSeconds) });

@@ -5,6 +5,8 @@ export interface HourlyLimit {
     count: (who: string) => Promise<number>;
     /** The seconds to wait before one more fits, counting nothing: 0 while one does. */
     check: (who: string) => Promise<number>;
+    /** Forgets what was counted. */
+    reset: (who: string) => void;
 }
 
 const WINDOW_MS = 60 * 60 * 1000;
@@ -14,9 +16,10 @@ const WINDOW_MS = 60 * 60 * 1000;
  *
  * @remarks Like the other limits, the count lives in this process and starts again with it.
  * @param limit - How many each gets in an hour, from the first one.
+ * @param follower - Another count that starts its hour over with this one.
  * @returns The limit, with nothing counted yet.
  */
-export function createHourlyLimit(limit: number): HourlyLimit {
+export function createHourlyLimit(limit: number, follower?: HourlyLimit): HourlyLimit {
     const store = new MemoryStore();
 
     store.init({ windowMs: WINDOW_MS } as Options);
@@ -25,6 +28,9 @@ export function createHourlyLimit(limit: number): HourlyLimit {
 
     return {
         count: async (who) => {
+            if (!(await store.get(who)))
+                follower?.reset(who);
+
             const { totalHits, resetTime } = await store.increment(who);
 
             return totalHits > limit ? secondsUntil(resetTime) : 0;
@@ -34,6 +40,7 @@ export function createHourlyLimit(limit: number): HourlyLimit {
 
             return counted && counted.totalHits >= limit ? secondsUntil(counted.resetTime) : 0;
         },
+        reset: (who) => void store.resetKey(who),
     };
 }
 
