@@ -85,7 +85,7 @@ const envSchema = z.object({
  *
  * @remarks Deployment URLs (`WEB_ORIGINS`, `AUTH_URL`, the cookie domain and prefix) default from
  * {@link deploymentDefaults}, and the background refresh is on by default only on Railway. In production the auth settings
- * are required and `FEED_ALLOW_LOOPBACK` is refused.
+ * are required and `FEED_ALLOW_LOOPBACK` is refused; on Railway any other `NODE_ENV` is refused too.
  * @param source - The environment variables, e.g. `process.env`.
  * @returns The typed settings, with defaults filled in.
  * @throws {Error} "Invalid environment:" followed by one line per problem, all of them at once.
@@ -125,7 +125,8 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
         GUEST_SERVER_KEY: raw.GUEST_SERVER_KEY,
         LOG_LEVEL: raw.LOG_LEVEL,
     };
-    const problems = env.NODE_ENV === 'production' ? productionProblems(env) : [];
+    // Railway runs nothing but public servers, so a forgotten NODE_ENV must not switch these checks off.
+    const problems = env.NODE_ENV === 'production' || raw.RAILWAY_ENVIRONMENT_NAME ? productionProblems(env) : [];
 
     if (problems.length > 0)
         throw invalidEnvironmentError(problems);
@@ -218,6 +219,10 @@ function withoutBlanks(source: Record<string, string | undefined>): Record<strin
  */
 function productionProblems(env: Env): string[] {
     const problems: string[] = [];
+
+    // Anything else prints emails with their codes to the log and shortens the rate limits.
+    if (env.NODE_ENV !== 'production')
+        problems.push('NODE_ENV must be production on Railway');
 
     // Without a fixed base URL, Better Auth builds reset links from the request's Host header, which a client controls.
     if (!env.AUTH_URL)

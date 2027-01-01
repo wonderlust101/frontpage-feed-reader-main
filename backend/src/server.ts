@@ -5,7 +5,7 @@ import { startBackgroundJobs, type BackgroundJobs } from './background';
 import { env } from './config/env';
 import { logger } from './config/logger';
 import { checkDatabase, createDatabase } from './db';
-import { createAuth } from './modules/auth/auth.service';
+import { createAuth, finishEmails } from './modules/auth/auth.service';
 import { exitOnCrash, shutdown } from './server-lifecycle';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -54,7 +54,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     process.on(signal, () => {
         logger.info({ signal }, 'Shutting down');
 
-        void shutdown(server, { stopJobs: jobs?.stop, closeDatabase });
+        void shutdown(server, { stopJobs: jobs?.stop, finishEmails, closeDatabase });
 
         setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
     });

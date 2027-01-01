@@ -3,14 +3,12 @@
 
 import { CODE_LIFETIME_MINUTES, RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import { siteCookie } from '@/lib/browser-cookie';
-import { CHANGE_KEY, EMAIL_CHANGE_COOKIE, forgetEmailChange, PENDING_KEY, tryStorage } from './forget-emails';
+import { CHANGE_KEY, EMAIL_CHANGE_COOKIE, forgetEmailChange, forgetSignInEmail, PENDING_KEY, SIGN_IN_KEY, tryStorage } from './forget-emails';
 import { emailSchema } from './schemas';
 
 export { EMAIL_CHANGE_COOKIE, forgetEmailChange, forgetPendingEmail } from './forget-emails';
 
 interface EmailChange { readerId: string; email: string; savedAt: number; isNewCode: boolean }
-
-const SIGN_IN_KEY = 'frontpage-sign-in-email';
 
 const PENDING_MAX_AGE_MS = CODE_LIFETIME_MINUTES * 60 * 1000;
 
@@ -63,7 +61,7 @@ export function rememberSignInEmail(email: string): void {
 export function takeSignInEmail(): string | null {
     const email = readSignInEmail();
 
-    tryStorage(() => localStorage.removeItem(SIGN_IN_KEY), undefined);
+    forgetSignInEmail();
 
     return email;
 }

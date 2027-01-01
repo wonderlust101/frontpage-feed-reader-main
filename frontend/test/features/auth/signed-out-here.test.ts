@@ -4,7 +4,7 @@ import { withDom } from '../../helpers/dom';
 import { pageKeyCookie } from '@frontpage/shared';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { readEmailChange, readPendingEmail, rememberEmailChange, rememberPendingEmail } from '../../../src/features/auth/email-storage';
+import { readEmailChange, readPendingEmail, readSignInEmail, rememberEmailChange, rememberPendingEmail, rememberSignInEmail } from '../../../src/features/auth/email-storage';
 import { closeReaderPages, dropPageKey, finishSignOut, useSignedOutHere } from '../../../src/features/auth/signed-out-here';
 import { readBrowserCookie } from '../../../src/lib/browser-cookie';
 import { stubApi, type ApiStub } from '../../helpers/api';
@@ -118,11 +118,12 @@ describe('useSignedOutHere', () => {
 
         rememberPendingEmail('ada@example.com');
         rememberEmailChange('user-1', 'new@example.com');
+        rememberSignInEmail('ada@example.com');
         otherTab.postMessage(null);
         await waitFor(() => expect(result.current).toBe(true));
         otherTab.close();
 
-        expect([readPendingEmail(), readEmailChange('user-1')]).toEqual([null, null]);
+        expect([readPendingEmail(), readEmailChange('user-1'), readSignInEmail()]).toEqual([null, null, null]);
     });
 
     // A copy of its own, as a tab just opened has: the shared one listens since an earlier test.

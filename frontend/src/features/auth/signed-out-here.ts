@@ -6,7 +6,7 @@ import { pageKeyCookie } from '@frontpage/shared';
 import { useSyncExternalStore } from 'react';
 import { apiRequest } from '@/lib/api/browser';
 import { readBrowserCookie, siteCookie } from '@/lib/browser-cookie';
-import { forgetEmailChange, forgetPendingEmail } from './forget-emails';
+import { forgetEmailChange, forgetPendingEmail, forgetSignInEmail } from './forget-emails';
 
 const PAGE_KEY = pageKeyCookie(process.env.AUTH_COOKIE_PREFIX);
 
@@ -67,6 +67,7 @@ function reachOtherTabs(): BroadcastChannel | null {
         otherTabs.onmessage = () => {
             forgetEmailChange();
             forgetPendingEmail();
+            forgetSignInEmail();
             closeReaderPages();
         };
         // A page the browser put away whole, for its Back button, heard nothing meanwhile.

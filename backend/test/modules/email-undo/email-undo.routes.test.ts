@@ -454,4 +454,51 @@ describe('a request the take-back overtakes', () => {
         expect(await isSignedIn(late.cookie)).toBe(false);
         expect(await server.db.select().from(sessions).where(eq(sessions.userId, id))).toEqual([]);
     });
+
+    test('a reset link that was spent already sets no password', async () => {
+        const { id, email, thief } = await robbedReader('late-spent');
+        const inbox = 'thief-late-11@example.com';
+
+        await moveEmail(id, thief, inbox);
+        await post('auth/request-password-reset', { email: inbox });
+
+        const token = lastEmail(inbox)!.text.match(/token=([\w-]+)/)![1];
+        const held = await holdNextQuery(server.db, (text) => text.startsWith('delete from "sessions"'), () => post('auth/reset-password', { newPassword: THIEFS_PASSWORD, token }));
+        const undone = await undo(undoTokenTo(email));
+
+        expect(undone.status).toBe(200);
+        expect(await held.release()).toMatchObject({ status: 400, code: 'INVALID_TOKEN' });
+        expect(await canSignIn(email, THIEFS_PASSWORD)).toBe(false);
+        expect((await post('auth/reset-password', { newPassword: OWNERS_NEW_PASSWORD, token: undone.body.passwordToken })).status).toBe(200);
+        expect(await canSignIn(email, OWNERS_NEW_PASSWORD)).toBe(true);
+    });
+
+    test('a delete whose password was checked already deletes nothing', async () => {
+        const { id, email, thief } = await robbedReader('late-delete');
+
+        await moveEmail(id, thief, 'thief-late-12@example.com');
+
+        const gate = Promise.withResolvers<void>();
+        const reached = Promise.withResolvers<void>();
+        const begin = server.db.transaction.bind(server.db);
+        const transaction = spyOn(server.db, 'transaction').mockImplementationOnce(async (...args) => {
+            reached.resolve();
+            await gate.promise;
+
+            return begin(...args);
+        });
+
+        try {
+            const late = post(`auth/delete-user?reader=${id}`, { password: PASSWORD }, thief);
+
+            await reached.promise;
+            expect((await undo(undoTokenTo(email))).status).toBe(200);
+            gate.resolve();
+
+            expect((await late).status).toBe(401);
+            expect((await readUser(id))?.email).toBe(email);
+        } finally {
+            transaction.mockRestore();
+        }
+    });
 });

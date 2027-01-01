@@ -119,4 +119,56 @@ describe.skipIf(!process.env.LIVE_FEEDS)('live: keeping somebody out on real Pos
             expect((await post('auth/sign-in/email', { email, password: 'one the owner picks' })).status).toBe(200);
         }
     }, 60_000);
+
+    test.skipIf(!DATABASE_URL)('once the account is back, a delete that was on its way deletes nothing', async () => {
+        for (let round = 0; round < ROUNDS; round++) {
+            const [email, inbox] = ['back', 'robber'].map((who) => `${who}-${round}-${run}@example.com`) as [string, string];
+            const owner = await post('auth/sign-up/email', { email, password: PASSWORD, name: 'Ada' });
+            const id = owner.body.user!.id;
+
+            await post('auth/email-otp/verify-email', { email, otp: mailTo(email, /\b(\d{6})\b/).at(-1) }, owner.cookie);
+
+            const thief = (await post('auth/sign-in/email', { email, password: PASSWORD })).cookie;
+
+            await post(`auth/email-otp/request-email-change?reader=${id}`, { newEmail: inbox, password: PASSWORD }, thief);
+            await post(`auth/email-otp/change-email?reader=${id}`, { newEmail: inbox, otp: mailTo(inbox, /\b(\d{6})\b/).at(-1) }, thief);
+
+            const late = post(`auth/delete-user?reader=${id}`, { password: PASSWORD }, thief);
+
+            await Bun.sleep(round * 4);
+
+            const undone = await post('email-undo', { token: mailTo(email, /undo-email-change#token=([\w-]+)/).at(-1) });
+            const isDeleted = (await late).status === 200;
+
+            // One that was first leaves nothing to take back.
+            expect(undone.status).toBe(isDeleted ? 404 : 200);
+            expect(await database.db.select({ email: users.email }).from(users).where(eq(users.id, id))).toEqual(isDeleted ? [] : [{ email }]);
+        }
+    }, 60_000);
+
+    test.skipIf(!DATABASE_URL)('an unconfirmed account that leaves the old address at that moment is in nobody\'s way', async () => {
+        const [email, inbox, next] = ['held', 'holder', 'left'].map((who) => `${who}-${run}@example.com`) as [string, string, string];
+        const owner = await post('auth/sign-up/email', { email, password: PASSWORD, name: 'Ada' });
+        const id = owner.body.user!.id;
+        const { cookie } = await post('auth/email-otp/verify-email', { email, otp: mailTo(email, /\b(\d{6})\b/).at(-1) }, owner.cookie);
+
+        await post(`auth/email-otp/request-email-change?reader=${id}`, { newEmail: inbox, password: PASSWORD }, cookie);
+        await post(`auth/email-otp/change-email?reader=${id}`, { newEmail: inbox, otp: mailTo(inbox, /\b(\d{6})\b/).at(-1) }, cookie);
+
+        const other = (await post('auth/sign-up/email', { email, password: PASSWORD, name: 'Bea' })).body.user!.id;
+        let undone: ReturnType<typeof post> | undefined;
+
+        await database.db.transaction(async (tx) => {
+            await tx.update(users).set({ email: next }).where(eq(users.id, other));
+            undone = post('email-undo', { token: mailTo(email, /undo-email-change#token=([\w-]+)/).at(-1), deletesNewAccount: true });
+            // It reaches the account that is being moved, and waits there.
+            await Bun.sleep(300);
+        });
+
+        expect((await undone)?.status).toBe(200);
+
+        const both = await database.db.select({ id: users.id, email: users.email }).from(users).where(inArray(users.id, [id, other])).orderBy(users.email);
+
+        expect(both).toEqual([{ id, email }, { id: other, email: next }]);
+    });
 });

@@ -117,6 +117,13 @@ describe('deleteReader', () => {
         expect(await verificationsOf('grandada')).toEqual(['change-a-grandada', 'change-b-grandada', 'email-verification-grandada', 'forget-password-grandada', 'reset-grandada', 'sign-in-grandada', 'undo-grandada']);
     });
 
+    test('leaves an account that has another address by now', async () => {
+        const reader = await addReader('moved');
+
+        await expect(deleteReader(testDb.db, { ...reader, email: 'the-address-it-left@example.com' })).rejects.toMatchObject({ statusCode: 401 });
+        expect(await testDb.db.select().from(users).where(eq(users.id, reader.id))).toHaveLength(1);
+    });
+
     test('a failure puts everything back', async () => {
         const reader = await addReader('stuck');
 

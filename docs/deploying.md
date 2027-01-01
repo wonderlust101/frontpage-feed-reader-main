@@ -21,7 +21,7 @@ Deploy the **backend first**, because the frontend needs its URL.
 
     Railpack detects Bun from `packageManager` in the root `package.json` and installs the whole workspace. Railway injects `PORT`.
 
-3. **Variables:** only `NODE_ENV=production`, `AUTH_SECRET`, `GUEST_SERVER_KEY`, the database URLs and the email settings. The URLs come from the environment's row in `deployments.ts`; Railway's environment must be named `production` (or `staging`). Don't set `WEB_ORIGIN`, `AUTH_URL`, `AUTH_COOKIE_DOMAIN` or `AUTH_COOKIE_PREFIX` unless you mean to override the map; a stale one wins over it. The API refuses to start in production without `AUTH_SECRET` and a resolved `AUTH_URL`, `WEB_ORIGIN` and `AUTH_COOKIE_DOMAIN`.
+3. **Variables:** only `NODE_ENV=production`, `AUTH_SECRET`, `GUEST_SERVER_KEY`, the database URLs and the email settings. The URLs come from the environment's row in `deployments.ts`; Railway's environment must be named `production` (or `staging`). Don't set `WEB_ORIGIN`, `AUTH_URL`, `AUTH_COOKIE_DOMAIN` or `AUTH_COOKIE_PREFIX` unless you mean to override the map; a stale one wins over it. The API refuses to start in production without `AUTH_SECRET` and a resolved `AUTH_URL`, `WEB_ORIGIN` and `AUTH_COOKIE_DOMAIN`. Add `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=10`: a server that is replaced then gets 10 seconds to finish its requests, the feeds it is reading and the emails on their way. Without it Railway stops it at once.
 
 ### Frontend → Vercel
 
