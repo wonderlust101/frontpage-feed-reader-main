@@ -60,7 +60,12 @@ test('signing out offline closes every tab, and the cookie left behind opens not
 
     await landing.goto(baseURL!);
     await expect(landing.getByRole('link', { name: 'Sign In' }).first()).toBeVisible();
-    await expect(landing.getByText('You’re already signed in')).toBeHidden();
+
+    // Always in the page, seen or not, and twice until the server's answer has taken its place.
+    const signedInLine = landing.getByText('You’re already signed in');
+
+    await expect(signedInLine).toHaveCount(1);
+    await expect(signedInLine).toBeHidden();
     await elsewhere.close();
 
     // Back online the server ends the session, and every tab goes on to the landing page.

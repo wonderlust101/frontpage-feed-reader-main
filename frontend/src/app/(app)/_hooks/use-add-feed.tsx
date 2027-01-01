@@ -3,11 +3,16 @@
 import { UNCATEGORIZED } from '@frontpage/shared';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { AddFeedDialog, type AddFeedOptions, type OpenAddFeed } from '../_components/add-feed';
+import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { failureMessage } from '@/lib/failure-message';
+import { AddFeedDialog, loadAddFeedDialog, type AddFeedOptions, type OpenAddFeed } from '../_components/add-feed';
 import type { AddedFeed } from '../_components/add-feed-dialog';
 import { replaceFeed, type FeedReplace } from '../_lib/replace-feed';
 import { useSidebarStore } from '../_lib/sidebar-store';
 import type { ReaderLibrary } from './use-reader-library';
+
+// Online, its file is most likely gone: the page is older than the last deploy.
+const OLD_PAGE_MESSAGE = 'Refreshing the page should fix it.';
 
 // `key`: a new one on each open, so the dialog starts afresh.
 interface AddFeedOpen extends AddFeedOptions {
@@ -17,8 +22,19 @@ interface AddFeedOpen extends AddFeedOptions {
 export function useAddFeed(library: ReaderLibrary): { openAddFeed: OpenAddFeed; addFeedDialog: ReactNode } {
     const router = useRouter();
     const { actions } = useSidebarStore().getState();
+    const toasts = useFeedbackActions();
     const [open, setOpen] = useState<AddFeedOpen | null>(null);
-    const openAddFeed: OpenAddFeed = (options) => setOpen((last) => ({ key: (last?.key ?? 0) + 1, ...options }));
+
+    const openAddFeed: OpenAddFeed = (options) => {
+        loadAddFeedDialog().then(
+            () => setOpen((last) => ({ key: (last?.key ?? 0) + 1, ...options })),
+            () => toasts.fail({ status: 0, retryable: true }, {
+                lead: 'Add Feed didn’t open',
+                reason: navigator.onLine ? OLD_PAGE_MESSAGE : failureMessage({ status: 0, offline: true }, {}),
+                retry: () => openAddFeed(options),
+            }),
+        );
+    };
 
     // Feeds added in the dialog: their categories open and their rows say so for a moment (the dialog announced each). A
     // broken feed replaced goes now, so its toast's Undo is in reach outside the dialog.

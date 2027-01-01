@@ -21,10 +21,13 @@ export type OpenAddFeed = (options?: AddFeedOptions) => void;
 
 export const AddFeedContext = createContext<OpenAddFeed>(() => {});
 
-// The dialog's code, fetched once: as a pointer or focus reaches an Add feed button, so the click opens it at once.
-const loadDialog = () => import('./add-feed-dialog');
+// The dialog's code, fetched once: as a pointer or focus reaches an Add feed button, so the click opens it at once. It may not
+// come (offline, or a tab older than the last deploy).
+export const loadAddFeedDialog = () => import('./add-feed-dialog');
 
-export const AddFeedDialog = dynamic(() => loadDialog().then((module) => module.AddFeedDialog), { ssr: false });
+// Only drawn once its code is here (useAddFeed): one that fails as it is drawn takes the whole page with it, and React
+// doesn't ask for it again.
+export const AddFeedDialog = dynamic(() => loadAddFeedDialog().then((module) => module.AddFeedDialog), { ssr: false });
 
 // Ctrl K's "Add feed". The palette has closed by now, handing focus back to whatever had it before (often nothing), so
 // focus goes to the palette's Search button first: the dialog records it, and returns there when it closes.
@@ -57,7 +60,9 @@ export function AddFeedButton({ variant = 'primary', categoryId, className = '' 
         open({ categoryId });
     }
 
-    const handlers = { onClick: openDialog, onPointerEnter: () => void loadDialog(), onFocus: () => void loadDialog() };
+    // The press says so if it fails.
+    const loadAhead = () => void loadAddFeedDialog().catch(() => {});
+    const handlers = { onClick: openDialog, onPointerEnter: loadAhead, onFocus: loadAhead };
 
     return (
         <Button variant={variant} className={className} {...handlers}>
