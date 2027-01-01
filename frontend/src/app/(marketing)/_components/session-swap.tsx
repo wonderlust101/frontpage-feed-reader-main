@@ -3,7 +3,7 @@
 
 import { headers } from 'next/headers';
 import { Suspense, type ReactNode } from 'react';
-import { hasSessionCookie } from '@/lib/session-cookie';
+import { hasSignInCookies } from '@/lib/session-cookie';
 
 interface SessionSwapProps {
     signedOut: ReactNode;
@@ -21,7 +21,7 @@ export function SessionSwap(props: SessionSwapProps) {
 }
 
 async function ResolvedSwap(props: SessionSwapProps) {
-    return <SwapStack {...props} isSignedIn={hasSessionCookie(await headers())} />;
+    return <SwapStack {...props} isSignedIn={hasSignInCookies(await headers())} />;
 }
 
 // The version not shown keeps its room but can't be seen, reached or read out. The one column is never wider than the

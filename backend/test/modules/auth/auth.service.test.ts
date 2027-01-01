@@ -125,6 +125,8 @@ describe('production cookies and rate limits', () => {
         const sessionCookie = res.headers.getSetCookie().find((cookie) => cookie.includes('session_token'));
 
         expect(sessionCookie).toContain('Domain=readfrontpage.com');
+        // Its page deletes the page key by these: another name or domain, and signing out offline does nothing.
+        expect(res.headers.getSetCookie().find((cookie) => cookie.startsWith('frontpage-page-key='))).toContain('Domain=readfrontpage.com');
     });
 
     test('staging names its cookie with AUTH_COOKIE_PREFIX, so the production cookie is never read as its own', async () => {
@@ -134,6 +136,7 @@ describe('production cookies and rate limits', () => {
 
         expect(sessionCookie).toStartWith('frontpage-staging.session_token=');
         expect(sessionCookie).toContain('Domain=staging.readfrontpage.com');
+        expect(res.headers.getSetCookie().find((cookie) => cookie.startsWith('frontpage-staging-page-key='))).toContain('Domain=staging.readfrontpage.com');
     });
 
     test('each reader (X-Real-IP) gets their own sign-in limit, and the 429 says how long to wait', async () => {

@@ -20,3 +20,9 @@ export const EMAIL_UNDO_DAYS = 7;
 
 // How long an address the account left is remembered, to know which of two is the older one.
 export const OLD_EMAIL_DAYS = 30;
+
+// The second key of a sign-in: the session cookie opens nothing without it, and the site's page can delete it, so signing
+// out works with no connection. `prefix`: the session cookie's own (AUTH_COOKIE_PREFIX), which keeps staging's apart.
+export function pageKeyCookie(prefix?: string): string {
+    return `${prefix || 'frontpage'}-page-key`;
+}

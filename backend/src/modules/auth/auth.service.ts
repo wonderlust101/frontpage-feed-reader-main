@@ -22,6 +22,7 @@ import { deleteReader } from './auth.deletion';
 import { cancelEmailCodes, cancelResetLinks, checkEmailChange, EMAIL_IN_USE } from './auth.email-change';
 import { createUndoToken, hasEmail, moveEmail } from './auth.email-undo';
 import { accountDeletedEmail, emailChangeCodeEmail, emailChangedEmail, passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from './auth.emails';
+import { refuseHalfSignIn, sendPageKey } from './auth.page-key';
 import { endOtherSessions, endOutdatedSession, replacePassword } from './auth.password-change';
 import { accounts, sessions, users, verifications } from './auth.schema';
 
@@ -182,6 +183,8 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
         },
         hooks: {
             before: createAuthMiddleware(async (ctx) => {
+                const refused = await refuseHalfSignIn(ctx);
+
                 // Without this, Better Auth deletes with no password at all when the sign-in is under a day old.
                 if (ctx.path === '/delete-user' && !(ctx.body as { password?: unknown } | undefined)?.password)
                     throw new APIError('BAD_REQUEST', { code: 'INVALID_PASSWORD', message: 'Enter your password.' });
@@ -201,11 +204,14 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
 
                 if (ctx.path === CONFIRM_EMAIL_PATH)
                     await checkConfirmation(ctx);
+
+                return refused;
             }),
             // After hooks run even when the route failed (the result is then an APIError).
             after: createAuthMiddleware(async (ctx) => {
                 await endOutdatedSession(ctx);
                 await endReplacedSession(ctx);
+                sendPageKey(ctx, ctx.context.returned);
 
                 if (ctx.path === CONFIRM_EMAIL_PATH)
                     return offerNewPassword(ctx, ctx.context.returned);

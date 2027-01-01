@@ -134,7 +134,7 @@ Each project has an `.env.example` (committed) documenting every variable, and a
 Anywhere else, Docker and `bun dev` included, gets the local row. A variable that is set still overrides its value. An unknown Vercel or Railway environment stops the build or start rather than falling back to localhost. The dashboards hold only secrets:
 
 - **Backend:** Neon (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`), `AUTH_SECRET`, email (`RESEND_API_KEY`, `EMAIL_FROM`; local-only `MAILPIT_URL`), `GUEST_SERVER_KEY` (below), `NODE_ENV=production`, and optional feed tuning (`FEED_*`). Read and checked at start-up by `backend/src/config/env.ts` (see [Backend modules](architecture.md#backend-modules), Settings). In production the server refuses to start without `RESEND_API_KEY` and `EMAIL_FROM`: sign-ups would get no code, and nothing would say so.
-- **Frontend:** only `GUEST_SERVER_KEY` (server-only, never `NEXT_PUBLIC_`). `API_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL` and `AUTH_COOKIE_PREFIX` are optional local overrides (`frontend/.env.example`).
+- **Frontend:** only `GUEST_SERVER_KEY` (server-only, never `NEXT_PUBLIC_`). `API_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL`, `AUTH_COOKIE_DOMAIN` and `AUTH_COOKIE_PREFIX` are optional local overrides (`frontend/.env.example`).
 - **`GUEST_SERVER_KEY`, the same value on both sides:** the site's server reads every guest's uncached pages from one address, so it sends this key in `X-Guest-Server-Key` and `/api/guest` skips its per-IP limits (300 a minute, 30 for `/discover`) for it. At least 32 random characters. Unset on either side, the limits apply to the server's reads as to anyone's.
 
 Generate production secrets with `openssl rand -base64 32`, and don't reuse your local ones.

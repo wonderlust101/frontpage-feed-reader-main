@@ -23,6 +23,7 @@ import { CategoryRowsSkeleton } from '@/features/categories/components/category-
 import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
 import { leastUsedField } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, type SidebarSort } from '@/features/categories/sidebar-sort';
+import { useSignedOutHere } from '@/features/auth/signed-out-here';
 import { readerDayOptions, type DayOptions } from '@/features/items/day-groups';
 import { dayOptionsCookie } from '@/features/items/day-options';
 import { SortMenu } from '@/features/categories/components/sort-menu';
@@ -35,6 +36,7 @@ import { ReaderSession, type ReaderLists } from './reader-session';
 import { ShellFeedback } from './shell-feedback';
 import { CategoriesLoadError, FeedsLoadError, notSearched } from './shell-load-errors';
 import { SidebarDialogs } from './sidebar-dialogs';
+import { SignedOutScreen } from './signed-out-screen';
 import { markArrangeTipSeen } from '../_lib/arrange-tip';
 import { focusPageHeading } from '../_lib/focus-page-heading';
 import { categoryRowKeys, focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
@@ -84,8 +86,12 @@ const SECTIONS = READER_SECTIONS.map((section) => (section.href === READER_HOME 
 export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const initial = use(lists);
     const pathname = usePathname();
+    const isSignedOut = useSignedOutHere();
     // Drawn open by the server too, so a feed's page never shows its category folded first.
     const openCategory = openedCategory(pathname, initial.subscriptions?.subscriptions ?? []);
+
+    if (isSignedOut)
+        return <SignedOutScreen />;
 
     return (
         <ReaderSession key={initial.readerKey} lists={initial}>

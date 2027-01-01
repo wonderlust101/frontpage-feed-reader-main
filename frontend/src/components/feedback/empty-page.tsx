@@ -16,6 +16,8 @@ interface EmptyPageProps {
     pageColor?: string;
     // Whether rows will come here: draws their outline.
     hasRows?: boolean;
+    // On a page of its own: its title is the page's.
+    isAlone?: boolean;
     // What to do about it.
     children?: ReactNode;
 }
@@ -35,7 +37,8 @@ const ROWS = [
 
 const HOLLOW = 'rounded-tag border-[1.5px] border-dashed border-muted';
 
-export function EmptyPage({ title, line, icon, color, squareColor = 'sky', pageColor, hasRows = false, children }: EmptyPageProps) {
+export function EmptyPage({ title, line, icon, color, squareColor = 'sky', pageColor, hasRows = false, isAlone = false, children }: EmptyPageProps) {
+    const Heading = isAlone ? 'h1' : 'h2';
     const paint = (name: string) => (field(name) === pageColor ? SPARE : field(name));
 
     return (
@@ -44,7 +47,7 @@ export function EmptyPage({ title, line, icon, color, squareColor = 'sky', pageC
                 <div className="relative @min-[38em]/empty:flex @min-[38em]/empty:items-start @min-[38em]/empty:gap-10">
                     <div className="min-w-0 @min-[38em]/empty:max-w-[34rem]">
                         {!hasRows && <Decal field={paint(color)} icon={icon} tilt={8} drift={DRIFT} className={`${ROUND} relative! mb-3.5 ml-0.5 size-18 border-[2.5px] @min-[38em]/empty:hidden`} />}
-                        <h2 className="type-state-page text-balance wrap-anywhere">{title}</h2>
+                        <Heading tabIndex={isAlone ? -1 : undefined} className="type-state-page text-balance wrap-anywhere">{title}</Heading>
                         <p className="mt-2 text-ui text-balance text-ink-2">{line}</p>
                         {children && <div className="mt-4.5 flex flex-wrap items-center gap-x-3 gap-y-2.5">{children}</div>}
                     </div>

@@ -23,7 +23,7 @@ describe('LandingHeader', () => {
     });
 
     test('signed in, the bar has the name and the reader’s own page', async () => {
-        request.cookie = 'better-auth.session_token=any';
+        request.cookie = 'better-auth.session_token=any; frontpage-page-key=any';
 
         const page = await renderPage(<LandingHeader />);
 

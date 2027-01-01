@@ -19,7 +19,7 @@ describe('AccountPictureLink', () => {
     });
 
     test('signed in, offers no account to someone who has one', async () => {
-        request.cookie = 'better-auth.session_token=any';
+        request.cookie = 'better-auth.session_token=any; frontpage-page-key=any';
 
         const page = await renderPage(<AccountPictureLink />);
 
