@@ -67,6 +67,34 @@ describe('shutdown', () => {
     });
 });
 
+describe('shutdown with an email on its way', () => {
+    test('waits for it once the last request is answered, and only then closes the database', async () => {
+        const steps: string[] = [];
+        const lastRequest = Promise.withResolvers<void>();
+        const email = Promise.withResolvers<void>();
+        const busyServer = { close: (done: () => void) => void lastRequest.promise.then(done) };
+        const closing = shutdown(busyServer, {
+            finishEmails: () => {
+                steps.push('emails');
+
+                return email.promise;
+            },
+            closeDatabase: async () => void steps.push('database'),
+        }, () => void steps.push('exit'));
+
+        await Bun.sleep(5);
+        expect(steps).toEqual([]);
+
+        lastRequest.resolve();
+        await Bun.sleep(5);
+        expect(steps).toEqual(['emails']);
+
+        email.resolve();
+        await closing;
+        expect(steps).toEqual(['emails', 'database', 'exit']);
+    });
+});
+
 describe('exitOnCrash', () => {
     test('logs an error nothing caught, described, and exits with 1', () => {
         const logged = spyOn(logger, 'error');

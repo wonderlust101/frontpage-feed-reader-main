@@ -188,7 +188,9 @@ async function makeWay(tx: Transaction, { id, email }: Holder, mayDelete: boolea
     const [other] = await tx
         .select({ id: users.id, email: users.email, emailVerified: users.emailVerified })
         .from(users)
-        .where(and(eq(users.email, email), ne(users.id, id)));
+        .where(and(eq(users.email, email), ne(users.id, id)))
+        // Locked, so it still has the address when it goes: one that is moving away is waited for, and left alone.
+        .for('update');
 
     if (!other)
         return;

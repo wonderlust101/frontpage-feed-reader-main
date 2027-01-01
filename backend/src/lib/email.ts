@@ -18,6 +18,8 @@ export interface EmailConfig {
 
 const RESEND_URL = 'https://api.resend.com/emails';
 const SEND_TIMEOUT_MS = 10_000;
+// Resend limits how many requests a team sends in a second.
+const RETRY_PAUSE_MS = 2_000;
 const MAILPIT_FALLBACK_FROM = 'frontpage@localhost';
 
 /**
@@ -65,7 +67,7 @@ export function escapeHtml(text: string): string {
 }
 
 /**
- * Sends the message through Resend, giving up after 10 seconds.
+ * Sends the message through Resend, giving up after 10 seconds. Too busy, broken or silent, it is asked once more.
  *
  * @param email - The message.
  * @param apiKey - Resend's API key.
@@ -73,12 +75,20 @@ export function escapeHtml(text: string): string {
  * @throws {Error} "Resend answered <status>: <body>" when it refuses the message, or when it can't be reached.
  */
 async function sendThroughResend(email: Email, apiKey: string, from: string) {
-    const res = await fetch(RESEND_URL, {
+    // The same for both tries, so a message that went out without its answer reaching us isn't sent twice.
+    const idempotencyKey = crypto.randomUUID();
+    const post = () => fetch(RESEND_URL, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
         body: JSON.stringify({ from, to: email.to, subject: email.subject, text: email.text, html: email.html }),
         signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
+    let res = await post().catch(() => null);
+
+    if (!res || res.status === 429 || res.status >= 500) {
+        await Bun.sleep(RETRY_PAUSE_MS);
+        res = await post();
+    }
 
     if (!res.ok)
         throw new Error(`Resend answered ${res.status}: ${await res.text()}`);

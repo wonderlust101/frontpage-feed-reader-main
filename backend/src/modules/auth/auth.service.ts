@@ -24,7 +24,7 @@ import { createUndoToken, hasEmail, moveEmail } from './auth.email-undo';
 import { accountDeletedEmail, emailChangeCodeEmail, emailChangedEmail, passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from './auth.emails';
 import { createHourlyLimit, inboxOf, type HourlyLimit } from './auth.hourly-limit';
 import { refuseHalfSignIn, sendPageKey } from './auth.page-key';
-import { endOtherSessions, endOutdatedSession, replacePassword } from './auth.password-change';
+import { endAccess, endOtherSessions, endOutdatedSession, replacePassword } from './auth.password-change';
 import { accounts, sessions, users, verifications } from './auth.schema';
 
 export type Auth = ReturnType<typeof createAuth>;
@@ -46,9 +46,15 @@ const RESET_LINKS_PER_HOUR = 5;
 const SIGN_UPS_PER_HOUR = 10;
 const SIGN_UP_PATH = '/sign-up/email';
 const SEND_CODE_PATH = '/email-otp/send-verification-otp';
+// The longest address there is. The library takes any length, and an address that is counted stays in memory for an hour or two.
+const MAX_EMAIL_LENGTH = 254;
+// Real ones have up to about 300. A sign-in keeps what the browser sends, which can be 16 KB.
+const MAX_USER_AGENT_LENGTH = 512;
 // Better Auth's normal limit, for the two routes that change an email: the code plugin's 3 a minute per address would cut
 // in before ours, which count by reader (auth.routes.ts, and 3 wrong tries per code).
 const EMAIL_CHANGE_RATE_LIMIT: RateLimitRule = { window: 10, max: 100 };
+
+const emailsUnderWay = new Set<Promise<void>>();
 
 /**
  * Creates the Better Auth instance: email + password, sessions in Postgres, password reset by link and email
@@ -76,7 +82,9 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
     // request has already succeeded, so a broken email is logged, never turned into an error for them.
     const notify = (build: () => Email): void => {
         try {
-            void send(build());
+            const sending = send(build()).finally(() => emailsUnderWay.delete(sending));
+
+            emailsUnderWay.add(sending);
         } catch (err) {
             logger.error({ error: describeError(err) }, 'Email failed to build');
         }
@@ -117,6 +125,13 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
             },
             // Only to a verified address: an unverified one may belong to someone else, who never made this account.
             onPasswordReset: async ({ user }) => {
+                // Taken back by an older address since the link was spent: whoever had the link chose this password.
+                if (!(await hasEmail(database, user))) {
+                    await endAccess(database, user.id);
+
+                    throw new APIError('BAD_REQUEST', { code: 'INVALID_TOKEN', message: 'Invalid token' });
+                }
+
                 await endOtherSessions(database, user.id);
 
                 if (user.emailVerified)
@@ -190,6 +205,11 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                     },
                 },
             },
+            session: {
+                create: {
+                    before: async ({ userAgent }) => ({ data: { userAgent: userAgent?.slice(0, MAX_USER_AGENT_LENGTH) } }),
+                },
+            },
             user: {
                 create: {
                     before: async (user, ctx) => {
@@ -236,6 +256,7 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
                 // tell who has an account without making one or sending an email.
                 // The same for a visitor who can't make one any more.
                 if (ctx.path === SIGN_UP_PATH) {
+                    refuseLongEmail(ctx.body?.email);
                     checkUser({ ...(ctx.body as UserFields) });
                     await limitSignUps(ctx, signUps.check);
                 }
@@ -348,6 +369,16 @@ export function createAuth(database: Database, send: SendAuthEmail = deliverEmai
 }
 
 /**
+ * Waits for the emails on their way. No request does, so a server that stops would lose them, and one of them is the only way
+ * back into a stolen account.
+ *
+ * @returns Once each was sent or given up.
+ */
+export async function finishEmails(): Promise<void> {
+    await Promise.allSettled(emailsUnderWay);
+}
+
+/**
  * Checks what is about to be saved to a user record, and trims its name.
  *
  * @remarks Better Auth accepts any string for both, and always sends the `name` key, undefined when it isn't changing.
@@ -441,13 +472,27 @@ async function limitSignUps(ctx: GenericEndpointContext | null, secondsUntilNext
  *
  * @param email - The address from the request's body, unchecked: what isn't one is left to the library to refuse.
  * @param codesAskedFor - Counts this one.
+ * @throws {APIError} INVALID_EMAIL (400) as {@link refuseLongEmail}.
  * @throws {APIError} TOO_MANY_REQUESTS (429) past the limit, with the wait in `X-Retry-After`, as the library's own.
  */
 async function limitCodes(email: unknown, codesAskedFor: HourlyLimit): Promise<void> {
+    refuseLongEmail(email);
+
     const waitSeconds = typeof email === 'string' ? await codesAskedFor.count(inboxOf(email)) : 0;
 
     if (waitSeconds > 0)
         throw new APIError('TOO_MANY_REQUESTS', { message: 'Too many codes. Try again later.' }, { 'X-Retry-After': String(waitSeconds) });
+}
+
+/**
+ * Refuses an address too long to be one, before anything counts or stores it.
+ *
+ * @param email - The address from the request's body, unchecked.
+ * @throws {APIError} INVALID_EMAIL (400) over {@link MAX_EMAIL_LENGTH} characters, as the library's own.
+ */
+function refuseLongEmail(email: unknown): void {
+    if (typeof email === 'string' && email.length > MAX_EMAIL_LENGTH)
+        throw new APIError('BAD_REQUEST', { code: 'INVALID_EMAIL', message: 'Invalid email' });
 }
 
 /**

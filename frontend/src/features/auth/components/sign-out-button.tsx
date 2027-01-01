@@ -9,7 +9,7 @@ import { Icon } from '@/components/ui/icon';
 import { apiRequest } from '@/lib/api/browser';
 import { failureMessage } from '@/lib/failure-message';
 import { loadPage } from '@/lib/full-page-load';
-import { forgetEmailChange, forgetPendingEmail } from '../forget-emails';
+import { forgetEmailChange, forgetPendingEmail, forgetSignInEmail } from '../forget-emails';
 import { closeReaderPages, dropPageKey } from '../signed-out-here';
 
 export function SignOutButton() {
@@ -37,6 +37,7 @@ export function SignOutButton() {
         // Storage outlives the page: the next reader of this tab shouldn't find the last one's addresses.
         forgetEmailChange();
         forgetPendingEmail();
+        forgetSignInEmail();
 
         // No answer at all: the landing page wouldn't load either.
         if (failure?.status === 0)

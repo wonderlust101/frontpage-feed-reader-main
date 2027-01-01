@@ -5,7 +5,7 @@ import { withDom } from '../../../helpers/dom';
 import { pageKeyCookie } from '@frontpage/shared';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { readEmailChange, readPendingEmail, rememberEmailChange, rememberPendingEmail } from '../../../../src/features/auth/email-storage';
+import { readEmailChange, readPendingEmail, readSignInEmail, rememberEmailChange, rememberPendingEmail, rememberSignInEmail } from '../../../../src/features/auth/email-storage';
 import { closeReaderPages, useSignedOutHere } from '../../../../src/features/auth/signed-out-here';
 import { readBrowserCookie } from '../../../../src/lib/browser-cookie';
 import { stubApi, type ApiStub, type StubAnswer } from '../../../helpers/api';
@@ -17,8 +17,8 @@ withDom();
 
 const PAGE_KEY = pageKeyCookie();
 
-// The addresses this tab holds for the reader, while a code sent to them can still be entered.
-const heldEmails = () => [readEmailChange('user-1'), readPendingEmail()];
+// The addresses this browser holds for the reader, while a code or a reset link sent to them still works.
+const heldEmails = () => [readEmailChange('user-1'), readPendingEmail(), readSignInEmail()];
 
 let api: ApiStub;
 
@@ -27,6 +27,7 @@ beforeEach(() => {
     trackNavigations();
     rememberEmailChange('user-1', 'new@example.com');
     rememberPendingEmail('ada@example.com');
+    rememberSignInEmail('ada@example.com');
     document.cookie = `${PAGE_KEY}=abc; path=/`;
 });
 
@@ -36,6 +37,7 @@ afterEach(() => {
     document.cookie = `${PAGE_KEY}=; path=/; max-age=0`;
     api.restore();
     sessionStorage.clear();
+    localStorage.clear();
 });
 
 function Page() {
@@ -59,7 +61,7 @@ describe('SignOutButton', () => {
         pressSignOut({ body: { success: true } });
 
         await waitFor(() => expect(navigations).toEqual(['/']));
-        expect(heldEmails()).toEqual([null, null]);
+        expect(heldEmails()).toEqual([null, null, null]);
         expect(screen.queryByText('Closed')).toBeNull();
     });
 
@@ -82,7 +84,7 @@ describe('SignOutButton', () => {
 
         expect(await screen.findByText('Closed')).toBeTruthy();
         expect(navigations).toEqual([]);
-        expect(heldEmails()).toEqual([null, null]);
+        expect(heldEmails()).toEqual([null, null, null]);
     });
 
     // They are out by then, and there is a connection.
@@ -91,7 +93,7 @@ describe('SignOutButton', () => {
 
         await waitFor(() => expect(navigations).toEqual(['/']));
         expect(screen.queryByText('Closed')).toBeNull();
-        expect(heldEmails()).toEqual([null, null]);
+        expect(heldEmails()).toEqual([null, null, null]);
     });
 
     // A request that left before the press may renew the session, and its answer brings the key back.
@@ -111,6 +113,6 @@ describe('SignOutButton', () => {
         expect(await screen.findByRole('alert')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Sign Out' })).toBeTruthy();
         expect(navigations).toEqual([]);
-        expect(heldEmails()).toEqual(['new@example.com', 'ada@example.com']);
+        expect(heldEmails()).toEqual(['new@example.com', 'ada@example.com', 'ada@example.com']);
     });
 });

@@ -2,11 +2,12 @@ import { randomBytes } from 'node:crypto';
 import { RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import type { GenericEndpointContext } from 'better-auth';
 import { APIError, isAPIError } from 'better-auth/api';
-import { eq } from 'drizzle-orm';
 import { logger } from '../../config/logger';
 import type { Database } from '../../db';
 import { describeError } from '../../lib/error-code';
-import { accounts, sessions } from './auth.schema';
+import { endAccess } from './auth.password-change';
+
+const INVALID_CODE = { code: 'INVALID_OTP', message: 'Invalid OTP' };
 
 /** Better Auth's route that takes the emailed code, confirms the address and signs the reader in. */
 export const CONFIRM_EMAIL_PATH = '/email-otp/verify-email';
@@ -22,7 +23,7 @@ export async function checkConfirmation(ctx: GenericEndpointContext): Promise<vo
     const { email } = (ctx.body ?? {}) as { email?: unknown };
 
     if (typeof email === 'string' && (await isConfirmed(ctx, email)))
-        throw new APIError('BAD_REQUEST', { code: 'INVALID_OTP', message: 'Invalid OTP' });
+        throw new APIError('BAD_REQUEST', INVALID_CODE);
 }
 
 /**
@@ -46,6 +47,7 @@ export async function isConfirmed(ctx: GenericEndpointContext, email: string): P
  * @param database - Database to write.
  * @param ctx - The request to CONFIRM_EMAIL_PATH, its code found right.
  * @param email - The address being confirmed.
+ * @throws {APIError} INVALID_OTP (400) when no account has the address any more: whoever signed up has just moved it to another.
  */
 export async function endUnprovenAccess(database: Database, ctx: GenericEndpointContext, email: string): Promise<void> {
     const account = await ctx.context.internalAdapter.findUserByEmail(email);
@@ -53,13 +55,13 @@ export async function endUnprovenAccess(database: Database, ctx: GenericEndpoint
     // Not getSessionFromCtx: it answers null when the read fails, and the reader's own browser would count as another.
     const session = token ? await ctx.context.internalAdapter.findSession(token) : null;
 
-    if (!account || (session?.user.id === account.user.id && session.session.expiresAt > new Date()))
+    if (!account)
+        throw new APIError('BAD_REQUEST', INVALID_CODE);
+
+    if (session?.user.id === account.user.id && session.session.expiresAt > new Date())
         return;
 
-    await database.transaction(async (tx) => {
-        await tx.delete(accounts).where(eq(accounts.userId, account.user.id));
-        await tx.delete(sessions).where(eq(sessions.userId, account.user.id));
-    });
+    await endAccess(database, account.user.id);
 }
 
 /**

@@ -68,6 +68,19 @@ export async function endOutdatedSession(ctx: GenericEndpointContext): Promise<v
 }
 
 /**
+ * Takes every way into an account away: its password and its sessions.
+ *
+ * @param database - Database to write.
+ * @param readerId - The reader's id.
+ */
+export async function endAccess(database: Database, readerId: string): Promise<void> {
+    await database.transaction(async (tx) => {
+        await tx.delete(accounts).where(eq(accounts.userId, readerId));
+        await tx.delete(sessions).where(eq(sessions.userId, readerId));
+    });
+}
+
+/**
  * Signs a reader out again once their new password is saved. Better Auth does it just before, so a sign-in with the old
  * password could come in between.
  *

@@ -4,6 +4,7 @@
 import { connect } from 'node:net';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test';
 import { eq, like, sql } from 'drizzle-orm';
+import { MemoryStore } from 'express-rate-limit';
 import { createApp } from '../../../src/app';
 import { logger } from '../../../src/config/logger';
 import type { Email } from '../../../src/lib/email';
@@ -91,6 +92,35 @@ describe('/api/auth', () => {
         ]) {
             expect(res.status).toBe(413);
             expect(await res.json()).toMatchObject({ error: { code: 'payload_too_large' } });
+        }
+    });
+
+    test('of what a browser calls itself, 512 characters are stored', async () => {
+        const reader = await signUp(server.url);
+        const [{ email }] = (await server.db.select({ email: users.email }).from(users).where(eq(users.id, reader.userId))) as [{ email: string }];
+
+        await signIn(server.url, email, `Firefox ${'x'.repeat(12_000)}`);
+
+        const stored = await server.db.select({ userAgent: sessions.userAgent }).from(sessions).where(eq(sessions.userId, reader.userId));
+
+        expect(stored.map(({ userAgent }) => userAgent!.length)).toContain(512);
+        expect(Math.max(...stored.map(({ userAgent }) => userAgent!.length))).toBe(512);
+    });
+
+    test.each([
+        ['for a code', 'email-otp/send-verification-otp', { type: 'email-verification' }],
+        ['for a new account', 'sign-up/email', { password: 'correct horse battery staple', name: 'Ada' }],
+    ])('an address longer than any real one is refused before it is counted, %s', async (_what, path, fields) => {
+        const email = `${'x'.repeat(50_000)}@example.com`;
+        const count = spyOn(MemoryStore.prototype, 'increment');
+
+        try {
+            const answer = await post(path, { ...fields, email });
+
+            expect([answer.status, answer.body.code]).toEqual([400, 'INVALID_EMAIL']);
+            expect(count.mock.calls.filter(([key]) => key.length > 254)).toEqual([]);
+        } finally {
+            count.mockRestore();
         }
     });
 
@@ -186,6 +216,29 @@ describe('confirming an email', () => {
         expect(owner.body.passwordToken).toBeString();
         expect(await isSignedIn(stranger.cookie)).toBe(false);
         expect(await canSignIn('somebody-else@example.com', OLD_PASSWORD)).toBe(true);
+    });
+
+    // Whoever signed up moves the account to an inbox of their own, between the code being found right and their way in being ended.
+    test('an account that is moved away meanwhile lets nobody in', async () => {
+        const email = 'moved-away@example.com';
+        const inbox = 'moved-to@example.com';
+        const stranger = await signUpAs(email);
+        const code = codeTo(email);
+        const { user } = (await (await fetch(`${server.url}/api/auth/get-session`, { headers: { Cookie: stranger.cookie } })).json()) as { user: { id: string } };
+
+        await post(`email-otp/request-email-change?reader=${user.id}`, { newEmail: inbox, password: OLD_PASSWORD }, stranger.cookie);
+
+        // Before the route, in the route, and as the address is about to be confirmed.
+        let looks = 0;
+        const held = await holdNextQuery(server.db, (text, values) => text.includes('from "users"') && values.includes(email) && ++looks === 3, () =>
+            post('email-otp/verify-email', { email, otp: code }));
+
+        expect((await post(`email-otp/change-email?reader=${user.id}`, { newEmail: inbox, otp: codeTo(inbox) }, stranger.cookie)).status).toBe(200);
+
+        const owner = await held.release();
+
+        expect([owner.status, owner.body.code, owner.cookie]).toEqual([400, 'INVALID_OTP', '']);
+        expect(await server.db.select({ email: users.email }).from(users).where(eq(users.id, user.id))).toEqual([{ email: inbox }]);
     });
 
     test('a wrong code there changes nothing', async () => {

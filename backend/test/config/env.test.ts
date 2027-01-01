@@ -66,13 +66,13 @@ describe('parseEnv defaults', () => {
     });
 
     test('on Railway the background refresh is on by default; anywhere else it is off', () => {
-        expect(parseEnv({ RAILWAY_ENVIRONMENT_NAME: 'staging' }).FEED_REFRESH_ENABLED).toBe(true);
-        expect(parseEnv({ RAILWAY_ENVIRONMENT_NAME: 'staging', FEED_REFRESH_ENABLED: 'false' }).FEED_REFRESH_ENABLED).toBe(false);
+        expect(parseEnv(PRODUCTION).FEED_REFRESH_ENABLED).toBe(true);
+        expect(parseEnv({ ...PRODUCTION, FEED_REFRESH_ENABLED: 'false' }).FEED_REFRESH_ENABLED).toBe(false);
         expect(parseEnv({ FEED_REFRESH_ENABLED: 'true' }).FEED_REFRESH_ENABLED).toBe(true);
     });
 
     test('staging gets its own URLs and cookie prefix', () => {
-        expect(parseEnv({ RAILWAY_ENVIRONMENT_NAME: 'staging' })).toMatchObject({
+        expect(parseEnv({ ...PRODUCTION, RAILWAY_ENVIRONMENT_NAME: 'staging' })).toMatchObject({
             WEB_ORIGINS: ['https://staging.readfrontpage.com'],
             AUTH_URL: 'https://api.staging.readfrontpage.com',
             AUTH_COOKIE_DOMAIN: 'staging.readfrontpage.com',
@@ -172,8 +172,16 @@ describe('parseEnv in production', () => {
         expect(problemsWith({ ...PRODUCTION, FEED_ALLOW_LOOPBACK: 'true' })).toContain('FEED_ALLOW_LOOPBACK must not be true in production');
     });
 
-    test('the same gaps are fine outside production', () => {
-        expect(problemsWith({ RAILWAY_ENVIRONMENT_NAME: 'pr-42', FEED_ALLOW_LOOPBACK: 'true' })).toBeUndefined();
+    test('the same gaps are fine on somebody\'s own computer', () => {
+        expect(problemsWith({ FEED_ALLOW_LOOPBACK: 'true' })).toBeUndefined();
+    });
+
+    test.each([undefined, 'development', 'test'])('on Railway NODE_ENV=%p is refused, and the other gaps are listed with it', (nodeEnv) => {
+        const problems = problemsWith({ NODE_ENV: nodeEnv, RAILWAY_ENVIRONMENT_NAME: 'staging' });
+
+        expect(problems).toContain('NODE_ENV must be production on Railway');
+        expect(problems).toContain('AUTH_SECRET is required in production');
+        expect(problemsWith({ ...PRODUCTION, NODE_ENV: nodeEnv })).toContain('NODE_ENV must be production on Railway');
     });
 });
 

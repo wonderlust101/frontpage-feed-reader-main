@@ -58,6 +58,43 @@ describe('sendEmail through Resend (API key and EMAIL_FROM set)', () => {
         await expect(sendEmail(EMAIL, RESEND)).rejects.toThrow('Resend answered 422: {"message":"invalid from"}');
     });
 
+    test.each([
+        ['too many at once', () => Promise.resolve(new Response('{"name":"rate_limit_exceeded"}', { status: 429 }))],
+        ['a failure of its own', () => Promise.resolve(new Response('', { status: 503 }))],
+        ['no answer', () => Promise.reject(new DOMException('The operation timed out.', 'TimeoutError'))],
+    ])('after %s it tries once more, in a way that can never send the email twice', async (_why, failOnce) => {
+        const pause = spyOn(Bun, 'sleep').mockResolvedValue();
+        const send = spyOn(globalThis, 'fetch').mockImplementationOnce(failOnce as unknown as typeof fetch).mockResolvedValueOnce(Response.json({ id: 'email_3' }));
+
+        expect(await sendEmail(EMAIL, RESEND)).toBe('sent');
+
+        const keys = send.mock.calls.map(([, init]) => new Headers(init?.headers).get('idempotency-key'));
+
+        expect(keys).toEqual([expect.stringMatching(/.{20}/), keys[0]!]);
+        expect(pause).toHaveBeenCalledTimes(1);
+    });
+
+    test('two emails never share that key, and a second failure is the end of it', async () => {
+        spyOn(Bun, 'sleep').mockResolvedValue();
+
+        const send = spyOn(globalThis, 'fetch').mockImplementation((async () => new Response('down', { status: 503 })) as unknown as typeof fetch);
+
+        await expect(sendEmail(EMAIL, RESEND)).rejects.toThrow('Resend answered 503: down');
+        await expect(sendEmail(EMAIL, RESEND)).rejects.toThrow('Resend answered 503: down');
+
+        const keys = send.mock.calls.map(([, init]) => new Headers(init?.headers).get('idempotency-key'));
+
+        expect(keys).toHaveLength(4);
+        expect(new Set(keys).size).toBe(2);
+    });
+
+    test('a refusal is not asked again', async () => {
+        const send = spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"message":"invalid from"}', { status: 422 }));
+
+        await expect(sendEmail(EMAIL, RESEND)).rejects.toThrow('Resend answered 422');
+        expect(send).toHaveBeenCalledTimes(1);
+    });
+
     test('is used in development too when a key is set, never Mailpit', async () => {
         const send = spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ id: 'email_2' }));
 

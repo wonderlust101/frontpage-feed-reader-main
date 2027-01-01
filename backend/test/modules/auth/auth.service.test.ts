@@ -7,7 +7,7 @@ import { env } from '../../../src/config/env';
 import { logger } from '../../../src/config/logger';
 import type { Email } from '../../../src/lib/email';
 import { sessions, users } from '../../../src/modules/auth/auth.schema';
-import { createAuth } from '../../../src/modules/auth/auth.service';
+import { createAuth, finishEmails } from '../../../src/modules/auth/auth.service';
 import { recordOutput } from '../../helpers/output';
 import { createTestDb } from '../../helpers/test-db';
 
@@ -671,7 +671,7 @@ describe('password changed notice', () => {
     // Every other test hands in a sender of its own; this is the real one, with a mail service that refuses.
     test("an email the mail service refuses never fails the reader's request, and is logged without the address", async () => {
         const logged = spyOn(logger, 'error');
-        const send = spyOn(globalThis, 'fetch').mockImplementation((async () => new Response('no', { status: 500 })) as unknown as typeof fetch);
+        const send = spyOn(globalThis, 'fetch').mockImplementation((async () => new Response('no', { status: 422 })) as unknown as typeof fetch);
 
         Object.assign(env, { RESEND_API_KEY: 'a-made-up-key', EMAIL_FROM: 'Frontpage <hello@example.com>' });
 
@@ -680,13 +680,9 @@ describe('password changed notice', () => {
 
             expect(signedUp.user.email).toBe('refused-mail@example.com');
 
-            const messages = () => logged.mock.calls.map(([, message]) => message);
+            await finishEmails();
 
-            // Nobody waits for the email, the request least of all.
-            for (let tries = 0; tries < 200 && !messages().includes('Email failed'); tries++)
-                await Bun.sleep(5);
-
-            expect(messages()).toContain('Email failed');
+            expect(logged.mock.calls.map(([, message]) => message)).toContain('Email failed');
             expect(send.mock.calls[0]?.[0]).toBe('https://api.resend.com/emails');
             expect(JSON.stringify(logged.mock.calls)).not.toContain('refused-mail@example.com');
         } finally {
@@ -722,6 +718,27 @@ describe('password changed notice', () => {
         } finally {
             logged.mockRestore();
         }
+    });
+});
+
+describe('finishEmails', () => {
+    test('waits for the emails nobody waits for, sent or not', async () => {
+        const slow = Promise.withResolvers<void>();
+        const slowAuth = createAuth(testDb.db, () => slow.promise);
+        let isFinished = false;
+
+        await slowAuth.api.signUpEmail({ body: { email: 'slow-mail@example.com', password: PASSWORD, name: 'Ada' } });
+
+        const finished = finishEmails().then(() => {
+            isFinished = true;
+        });
+
+        await Bun.sleep(5);
+        expect(isFinished).toBe(false);
+
+        slow.resolve();
+        await finished;
+        expect(isFinished).toBe(true);
     });
 });
 
