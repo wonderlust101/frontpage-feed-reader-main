@@ -1,7 +1,7 @@
 // The image routes through the real app (createApp on PGlite) and a local image server: stored icons, signed thumbnail
 // and full-image links, what is cached or remembered as missing, and how a source's failures are answered.
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
 import express, { type Request as ExpressRequest, type Response as ExpressResponse } from 'express';
 import sharp from 'sharp';
 import { feedIcons, imageThumbnails } from '../../../src/db/schema';
@@ -241,6 +241,23 @@ describe('GET /api/images/thumbnail', () => {
         await expectError(await getProxied('thumbnail', '/page.png'), 422, 'not_an_image');
         await expectError(await getProxied('thumbnail', '/page.png'), 404, 'image_not_found');
         expect(hits.get('/page.png')).toBe(1);
+    });
+
+    // Without a length, a download that is cut off looks like one that is over.
+    test('a source that may have been cut off is asked for again after 30 seconds', async () => {
+        routes.set('/cut.png', (_req, res) => {
+            res.socket!.end(Buffer.concat([Buffer.from('HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nConnection: close\r\n\r\n'), png.subarray(0, 60)]));
+        });
+
+        await expectError(await getProxied('thumbnail', '/cut.png'), 422, 'not_an_image');
+        await expectError(await getProxied('thumbnail', '/cut.png'), 404, 'image_not_found');
+        servePng('/cut.png');
+        setSystemTime(Date.now() + 31_000);
+
+        const status = (await getProxied('thumbnail', '/cut.png')).status;
+
+        setSystemTime();
+        expect([status, hits.get('/cut.png')]).toEqual([200, 2]);
     });
 
     test('a too-large source is remembered', async () => {

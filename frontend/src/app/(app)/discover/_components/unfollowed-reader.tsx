@@ -86,8 +86,9 @@ export function UnfollowedReader({ feed, shortId, response, pace, more }: Unfoll
         const readers = items.map((item) => ({ ...item, isRead: cachedIsRead(reader, item.id) ?? item.isRead }));
         const isSaved = await readActions.setRead(readers.map((item) => ({ ...item, feed: { ...item.feed, categoryId: subscription.categoryId } })), isRead);
 
+        // As the reader has them by now: an earlier mark may have been refused too.
         if (!isSaved)
-            markCachedItems(client, ids, !isRead);
+            ids.forEach((id) => markCachedItems(client, [id], cachedIsRead(reader, id) ?? !isRead));
 
         return isSaved;
     };

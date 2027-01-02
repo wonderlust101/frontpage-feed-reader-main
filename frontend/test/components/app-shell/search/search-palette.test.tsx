@@ -235,6 +235,19 @@ describe('SearchPalette', () => {
         expect(dialog().open).toBe(false);
     });
 
+    // The browser's click is then on what holds both ends: the dialog.
+    test('text selected in the field and let go of outside leaves it open', () => {
+        renderPalette();
+        openWithShortcut();
+        fireEvent.pointerDown(input());
+        fireEvent.click(dialog());
+        expect(dialog().open).toBe(true);
+
+        fireEvent.pointerDown(dialog());
+        fireEvent.click(dialog());
+        expect(dialog().open).toBe(false);
+    });
+
     test('typing a feed name lists it under Feeds', () => {
         renderPalette();
         openWithShortcut();
@@ -292,11 +305,14 @@ describe('SearchPalette', () => {
     });
 
     // Enter accepts the word being composed in a Japanese, Chinese or Korean keyboard.
-    test('Enter while composing text opens nothing', () => {
+    test.each([
+        ['as most browsers send it', { isComposing: true }],
+        ['as Safari does, once the word is done', { isComposing: false, keyCode: 229 }],
+    ])('Enter while composing text opens nothing (%s)', (_, sent) => {
         renderPalette();
         openWithShortcut();
         fireEvent.change(input(), { target: { value: 'design' } });
-        fireEvent.keyDown(input(), { key: 'Enter', isComposing: true });
+        fireEvent.keyDown(input(), { key: 'Enter', ...sent });
 
         expect(navigations).toEqual([]);
         expect(dialog().open).toBe(true);
@@ -379,6 +395,22 @@ describe('SearchPalette', () => {
         openWithShortcut();
         expect(dialog().open).toBe(true);
         other.remove();
+    });
+
+    test('a result opened over the menu closes the menu too: the page would load behind it', () => {
+        renderPalette();
+
+        const drawer = document.createElement('dialog');
+
+        drawer.toggleAttribute('data-drawer', true);
+        document.body.append(drawer);
+        drawer.showModal();
+        openWithShortcut();
+        fireEvent.change(input(), { target: { value: 'design' } });
+        fireEvent.keyDown(input(), { key: 'Enter' });
+
+        expect([navigations.length, dialog().open, drawer.open]).toEqual([1, false, false]);
+        drawer.remove();
     });
 
     test('Tab on the last control goes to the input, and Shift+Tab on the input to the last control', () => {

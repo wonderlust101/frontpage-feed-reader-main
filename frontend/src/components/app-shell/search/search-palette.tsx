@@ -6,6 +6,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
+import { useBackdropPress } from '@/lib/hooks/use-backdrop-press';
 import { useIsApplePlatform } from '@/lib/hooks/use-is-apple-platform';
 import { useSayCount } from '@/lib/hooks/use-say-count';
 import type { ShellCategory, ShellView } from '../nav-entries';
@@ -44,6 +45,8 @@ interface ScopeSelectProps {
     onChange: (scopeHref: string | null) => void;
 }
 
+const COMPOSING_KEY_CODE = 229;
+
 export function SearchPalette({ commands = [], views, categories, sources = [], search, discover, notice, currentCategoryHref, onJump }: SearchPaletteProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -55,6 +58,7 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
     const [scopeHref, setScopeHref] = useState<string | null>(null);
     const [activeIndex, setActiveIndex] = useState(0);
     const [saidCount, setSaidCount] = useState('');
+    const { onPointerDown, isOnBackdrop } = useBackdropPress();
 
     const trimmedQuery = query.trim();
     const searchResults = search && trimmedQuery ? search(trimmedQuery, scopeHref) : null;
@@ -107,7 +111,7 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
                 event.preventDefault();
 
-                // Not over a question or a sheet, which would still be there on the page it leads to. The drawer closes by itself.
+                // Not over a question or a sheet, which would still be there on the page it leads to. The menu is closed on the way (leave).
                 if (!document.querySelector('dialog[open]:not([data-drawer])'))
                     openPalette();
             }
@@ -126,8 +130,14 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
             inputRef.current?.focus();
     }, [hasNotice]);
 
-    function openResult(option: ResultOption) {
+    // For another page: opened over the menu, it takes that along, or the page would load behind it.
+    function leave() {
         dialogRef.current?.close();
+        document.querySelector<HTMLDialogElement>('dialog[data-drawer][open]')?.close();
+    }
+
+    function openResult(option: ResultOption) {
+        leave();
 
         if ('run' in option)
             option.run();
@@ -139,8 +149,9 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
 
     // Arrow keys wrap at either end.
     function moveOrOpen(event: KeyboardEvent<HTMLInputElement>) {
-        // Enter also accepts a word being composed (Japanese, Chinese); that one is not for the results.
-        if (options.length === 0 || event.nativeEvent.isComposing)
+        // Enter also accepts a word being composed (Japanese, Chinese); that one is not for the results. Safari sends it once the
+        // word is done, with the key code of a composition.
+        if (options.length === 0 || event.nativeEvent.isComposing || event.keyCode === COMPOSING_KEY_CODE)
             return;
 
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -179,7 +190,7 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
     }
 
     function closeOnBackdropClick(event: MouseEvent<HTMLDialogElement>) {
-        if (event.target === event.currentTarget)
+        if (isOnBackdrop(event))
             event.currentTarget.close();
     }
 
@@ -190,6 +201,7 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
                 ref={dialogRef}
                 data-search
                 aria-label="Search"
+                onPointerDown={onPointerDown}
                 onClick={closeOnBackdropClick}
                 onKeyDown={keepTabInside}
                 className="mx-auto mt-[10vh] max-h-[80dvh] w-[min(52rem,calc(100vw-1.5rem))] overflow-hidden rounded-stage border-(length:--rule-width) border-control-edge bg-workspace p-0 text-ink shadow-slab transition-[opacity,scale,display,overlay] transition-discrete duration-150 ease-out backdrop:bg-on-field/45 starting:open:scale-97 starting:open:opacity-0 max-md:mt-3 max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:shadow-none"
@@ -255,7 +267,7 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
                             </ul>
                         ) : (
                             !isWaiting && (
-                                <NoResults {...nothing} onSearchEverywhere={() => setScopeHref(null)} onBrowseDiscover={() => dialogRef.current?.close()} />
+                                <NoResults {...nothing} onSearchEverywhere={() => setScopeHref(null)} onBrowseDiscover={leave} />
                             )
                         )}
                     </div>

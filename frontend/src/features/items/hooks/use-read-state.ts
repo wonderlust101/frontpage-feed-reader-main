@@ -5,11 +5,12 @@
 
 import { MAX_READ_BATCH, type FeedItemCount, type ItemSummary, type MarkAllReadRequest, type MarkAllReadResponse, type MarkItemsReadResponse, type ReadUndo, type UndoMarkAllReadResponse } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import type { Method, RequestFailure, RequestResult } from '@/lib/api/browser';
 import { failureMessage } from '@/lib/failure-message';
 import { inList } from '@/lib/home-name';
+import { createLastSaved } from '@/lib/last-saved';
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_ONLY, ITEMS_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/hooks/use-list-write';
@@ -34,8 +35,10 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
     const queue = useRef<Promise<unknown>>(Promise.resolve());
     // The feeds and articles of each mark still on its way.
     const marking = useRef(new Set<{ feeds: Set<string>; items: Set<string> }>());
-    // The articles each mark of a whole list, still on its way, turned read: a refusal puts them back.
-    const listMarks = useRef(new Set<Set<string>>());
+    // Each mark of a whole list still on its way: the articles it turned read, which a refusal puts back, and those the reader
+    // has marked unread since, which its answer leaves alone.
+    const listMarks = useRef(new Set<{ turnedRead: Set<string>; unreadSince: Set<string> }>());
+    const [lastRead] = useState(() => createLastSaved<boolean>());
     // The marks of a whole list still on their way, by list.
     const listsMarking = useRef(new Map<string, Promise<boolean>>());
 
@@ -52,9 +55,18 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         onUnreadCounted(feeds.filter((feed) => ![...marking.current].some((later) => later.feeds.has(feed.feedId))));
     }
 
-    // Puts the articles back as they were, with their counts.
+    // Whether an article was marked again since, alone or with its list: it shows that newer mark, whose answer is still to come.
+    function isMarkedSince(id: string): boolean {
+        return [...marking.current].some(({ items }) => items.has(id)) || [...listMarks.current].some(({ turnedRead }) => turnedRead.has(id));
+    }
+
+    // Puts the articles back as the server has them, with their counts.
     function putBack(items: ItemSummary[], isRead: boolean) {
-        markCachedItems(client, items.map((item) => item.id), !isRead);
+        const saved = items.map((item) => ({ id: item.id, isRead: lastRead.refused(item.id) })).filter(({ id }) => !isMarkedSince(id));
+
+        for (const state of [true, false])
+            markCachedItems(client, saved.filter((item) => item.isRead === state).map(({ id }) => id), state);
+
         onUnreadShifted(unreadShifts(items.map((item) => ({ ...item, isRead })), !isRead));
     }
 
@@ -68,8 +80,18 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         const mark = { feeds: new Set(changing.map((item) => item.feed.id)), items: new Set(changing.map((item) => item.id)) };
 
         // The reader's own word on them now, whatever becomes of the list's.
-        listMarks.current.forEach((ids) => changing.forEach((item) => ids.delete(item.id)));
+        for (const { turnedRead, unreadSince } of listMarks.current) {
+            for (const { id } of changing) {
+                turnedRead.delete(id);
 
+                if (isRead)
+                    unreadSince.delete(id);
+                else
+                    unreadSince.add(id);
+            }
+        }
+
+        changing.forEach((item) => lastRead.begin(item.id, item.isRead));
         marking.current.add(mark);
 
         markCachedItems(client, changing.map((item) => item.id), isRead);
@@ -84,13 +106,17 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
 
             if (failure) {
                 marking.current.delete(mark);
-                putBack(changing.slice(start), isRead);
+                putBack(changing.filter((item) => !updated.has(item.id)), isRead);
                 showFailure(`Couldn’t mark as ${isRead ? 'read' : 'unread'}`, namesOf(changing), failure, () => void setRead(items, isRead));
 
                 return false;
             }
 
-            data.updated.forEach((id) => updated.add(id));
+            for (const { id } of batch.filter((item) => data.updated.includes(item.id))) {
+                updated.add(id);
+                lastRead.saved(id, isRead);
+            }
+
             data.counts.feeds.forEach((feed) => counts.set(feed.feedId, feed));
         }
 
@@ -104,11 +130,8 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
             void reloadList(client, ITEMS_KEY);
         }
 
-        // Writes run in order, so the last one saved sets what shows, even over an earlier one put back on failure. An article
-        // marked again since, alone or with its list, shows the newer mark, whose answer is still to come.
-        const later = [...[...marking.current].map(({ items }) => items), ...listMarks.current];
-
-        markCachedItems(client, [...updated].filter((id) => !later.some((ids) => ids.has(id))), isRead);
+        // Writes run in order, so the last one saved sets what shows, even over an earlier one put back on failure.
+        markCachedItems(client, [...updated].filter((id) => !isMarkedSince(id)), isRead);
         settleCounts([...counts.values()]);
         onSaved?.({ kind: 'marked', itemIds: [...updated], isRead, feeds: [...counts.values()] });
 
@@ -145,16 +168,22 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         const asOf = firstPageAsOf(client, scope);
         const body = { ...scopeRequest(scope), ...(asOf && { asOf }) } satisfies MarkAllReadRequest;
 
-        const wereUnread = markCachedScope(client, scope, asOf);
+        const mark = { turnedRead: markCachedScope(client, scope, asOf), unreadSince: new Set<string>() };
+        // A copy: presses take articles out of it, and a list still loading adds some.
+        const turned = [...mark.turnedRead];
 
-        listMarks.current.add(wereUnread);
+        turned.forEach((id) => lastRead.begin(id, false));
+        listMarks.current.add(mark);
 
         const { data, failure } = await send<MarkAllReadResponse>('POST', '/api/items/mark-all-read', body);
 
-        listMarks.current.delete(wereUnread);
+        listMarks.current.delete(mark);
 
         if (failure) {
-            markCachedItems(client, wereUnread, false);
+            // Not those that an earlier press, saved meanwhile, had marked read.
+            const areRead = new Set(turned.filter((id) => lastRead.refused(id)));
+
+            markCachedItems(client, [...mark.turnedRead].filter((id) => !areRead.has(id)), false);
             // The answer may be all that got lost, and the mark saved.
             void reloadList(client, ITEMS_KEY);
             showFailure('Couldn’t mark as read', `Everything ${inList(name)}`, failure, () => void markAllRead(scope, name, refocus, marking));
@@ -162,7 +191,11 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
             return false;
         }
 
+        turned.forEach((id) => lastRead.saved(id, true));
         settleCounts(data.counts.feeds);
+        // Once more: a list that came meanwhile was read from before it.
+        markCachedScope(client, scope, data.asOf);
+        markCachedItems(client, [...mark.unreadSince].filter((id) => ![...listMarks.current].some(({ turnedRead }) => turnedRead.has(id))), false);
         markCachedLooks(client, scope, data.asOf);
         onSaved?.({ kind: 'scope', scope, feeds: data.counts.feeds, asOf: data.asOf });
 

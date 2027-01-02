@@ -35,7 +35,8 @@ const TOUCH_AFTER_MS = 24 * 60 * 60 * 1000;
 const MISSING_TTL_MS = 60 * 60 * 1000;
 
 // A host that didn't answer in time held a slot for 10 s, so the same picture waits a moment before it may again. Short, as
-// it may be back soon and a reader can press Try Again; one that refuses at once holds nothing up and isn't remembered.
+// it may be back soon and a reader can press Try Again; one that refuses at once holds nothing up and isn't remembered. So
+// does one that may have been cut off.
 const SLOW_TTL_MS = 30 * 1000;
 
 const MISSING_MAX_ENTRIES = 1000;
@@ -155,6 +156,9 @@ async function download({ sourceUrl, sourceHash, visitor }: DownloadRequest, pre
     if ((missing.get(sourceHash) ?? 0) > Date.now())
         throw new NotFoundError('image_not_found', NOT_FOUND_MESSAGE);
 
+    // Without its length, a picture that was cut off looks like one that is over.
+    let mayBeCutOff = false;
+
     try {
         const { photo, drawing } = await downloads.run<{ photo: Buffer; drawing?: undefined } | { photo?: undefined; drawing: Uint8Array }>(async () => {
             const source = await fetchFeed(sourceUrl, {
@@ -163,6 +167,8 @@ async function download({ sourceUrl, sourceHash, visitor }: DownloadRequest, pre
                 allowLoopback: env.FEED_ALLOW_LOOPBACK,
                 userAgent: env.FEED_USER_AGENT,
             });
+
+            mayBeCutOff = !source.notModified && !source.isEndKnown;
 
             // No validators are sent, so a 304 can't happen; empty bytes would answer not_an_image.
             const bytes = source.notModified ? new Uint8Array() : source.bytes;
@@ -177,9 +183,9 @@ async function download({ sourceUrl, sourceHash, visitor }: DownloadRequest, pre
 
         const upstreamStatus = err.upstreamStatus ?? 0;
 
-        if (GONE_STATUSES.has(upstreamStatus) || err.code === 'not_an_image' || err.code === 'too_large')
+        if (GONE_STATUSES.has(upstreamStatus) || (err.code === 'not_an_image' && !mayBeCutOff) || err.code === 'too_large')
             rememberMissing(sourceHash, MISSING_TTL_MS);
-        else if (err.code === 'timeout')
+        else if (err.code === 'timeout' || err.code === 'not_an_image')
             rememberMissing(sourceHash, SLOW_TTL_MS);
 
         // The source's own 4xx (but a 429) means the image is gone, not that our gateway failed.

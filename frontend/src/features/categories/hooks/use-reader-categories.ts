@@ -257,7 +257,8 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
                 showing !== undefined && showing.length === ids.length && showing.join() !== ids.join() && ids.every((id) => showing.includes(id));
 
             if (showing && isNewerOrder) {
-                void reorder(category, showing, ids);
+                // Should that one be refused too, the order goes back to the one last saved.
+                void reorder(category, showing, failure ? previous : ids);
 
                 return;
             }

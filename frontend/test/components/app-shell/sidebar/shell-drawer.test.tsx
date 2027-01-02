@@ -2,7 +2,7 @@
 
 import { withDom } from '../../../helpers/dom';
 import { resetMedia, setMedia } from '../../../helpers/media';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { ShellDrawer } from '../../../../src/components/app-shell/sidebar/shell-drawer';
 import { DESKTOP } from '../../../../src/lib/breakpoints';
@@ -51,6 +51,18 @@ function openOn(row: string) {
     act(() => screen.getByRole('button', { name: 'Open Menu' }).click());
     drawer().querySelector<HTMLElement>(`[data-row-key="${row}"] a`)!.focus();
 }
+
+test('text selected in the menu and let go of outside leaves it open; a press outside closes it', () => {
+    draw(null);
+    openOn('film');
+    fireEvent.pointerDown(drawer().querySelector('a')!);
+    fireEvent.click(drawer());
+    expect(drawer().open).toBe(true);
+
+    fireEvent.pointerDown(drawer());
+    fireEvent.click(drawer());
+    expect(drawer().open).toBe(false);
+});
 
 describe('a tablet turned to the wide layout', () => {
     test('closes the drawer, and the focus goes to the same row in the sidebar', async () => {

@@ -4,6 +4,7 @@
 // and focus goes back to what opened it. A tap on the dimmed page above it closes it too.
 
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useBackdropPress } from '@/lib/hooks/use-backdrop-press';
 import { Icon } from './icon';
 
 interface BottomSheetProps {
@@ -18,6 +19,7 @@ interface BottomSheetProps {
 export function BottomSheet({ open, title, onClose, onClosed, children }: BottomSheetProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const titleId = useId();
+    const { onPointerDown, isOnBackdrop } = useBackdropPress();
 
     useEffect(() => {
         const dialog = dialogRef.current;
@@ -55,11 +57,8 @@ export function BottomSheet({ open, title, onClose, onClosed, children }: Bottom
                 event.preventDefault();
                 onClose();
             }}
-            // The sheet's content fills the dialog, so a click on the dialog itself landed on the backdrop.
-            onClick={(event) => {
-                if (event.target === event.currentTarget)
-                    onClose();
-            }}
+            onPointerDown={onPointerDown}
+            onClick={(event) => isOnBackdrop(event) && onClose()}
             className="bottom-sheet mt-auto mb-0 w-full max-w-none rounded-t-stage border-t-[1.5px] border-ink bg-ground p-0 text-ink backdrop:bg-on-field/45"
         >
             <div className="flex max-h-[85dvh] flex-col overflow-y-auto px-3 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">

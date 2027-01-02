@@ -32,6 +32,8 @@ export type FetchFeedResult =
         notModified: false;
         bytes: Uint8Array;
         contentType: string | null;
+        /** False when the server said nothing of the length: a download that was cut off then looks complete. */
+        isEndKnown: boolean;
     });
 
 interface Agents {
@@ -187,7 +189,9 @@ export async function fetchFeed(input: string | URL, options: FetchFeedOptions =
 
         const bytes = options.readAtMost ? await readStart(res, options.readAtMost) : await readBody(res, maxBytes);
 
-        return { ...fetchedFrom, notModified: false, bytes, contentType: readHeader(res, 'content-type') };
+        const isEndKnown = readHeader(res, 'content-length') !== null || readHeader(res, 'transfer-encoding') !== null;
+
+        return { ...fetchedFrom, notModified: false, bytes, contentType: readHeader(res, 'content-type'), isEndKnown };
     } catch (err) {
         options.signal?.throwIfAborted();
         // Connection errors were already mapped per hop in requestHop(); this catches body, decompression and timeout errors.
@@ -373,7 +377,8 @@ function nextRedirectUrl(res: IncomingMessage, currentUrl: URL): URL {
     if (!location)
         throw new BadGatewayError('network', `Redirect (${res.statusCode}) without a Location header`);
 
-    const next = new URL(location, currentUrl);
+    // Letters sent as they are come as one character per byte, which Node makes of a header. Browsers ask for those bytes.
+    const next = new URL(location.replace(/[\x80-\xFF]/g, (byte) => `%${byte.charCodeAt(0).toString(16)}`), currentUrl);
 
     if (!WEB_PROTOCOLS.has(next.protocol))
         throw new BadRequestError('blocked_url', 'Redirected to an unsupported protocol');

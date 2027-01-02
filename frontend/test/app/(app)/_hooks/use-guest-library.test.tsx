@@ -10,7 +10,7 @@ import { useGuestLibrary } from '../../../../src/app/(app)/_hooks/use-guest-libr
 import { ReaderNavStoreProvider } from '../../../../src/app/(app)/_lib/reader-nav-store';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { readMarks } from '../../../../src/features/guest/hooks/use-read-marks';
-import { isUnread } from '../../../../src/features/guest/read-marks';
+import { isUnread, parseReadMarks, READ_MARKS_KEY } from '../../../../src/features/guest/read-marks';
 import { itemsKey } from '../../../../src/features/items/items-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { GUEST_FEEDS_KEY } from '../../../../src/features/guest/guest-query';
@@ -66,6 +66,11 @@ describe('Mark as Read', () => {
         await act(async () => void (await result.current.readActions.markAllRead({ kind: 'all' }, 'Front Page')));
 
         expect([SHOWN, JUST_IN, LATER].map((item) => isUnread(item, readMarks()))).toEqual([false, false, true]);
+
+        // As a reload or another tab reads it.
+        const stored = parseReadMarks(localStorage.getItem(READ_MARKS_KEY), new Date());
+
+        expect([SHOWN, JUST_IN, LATER].map((item) => isUnread(item, stored))).toEqual([false, false, true]);
     });
 
     test('its Undo leaves an article of another list, read since, as it is', async () => {

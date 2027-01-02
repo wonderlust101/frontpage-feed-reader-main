@@ -232,6 +232,29 @@ async function rawServer(answer: string) {
     return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/feed`, close: () => server.close() };
 }
 
+// Sent as they are, in UTF-8, or in the Latin-1 of an older server. Browsers go to the same addresses.
+test.each([
+    ['UTF-8', 'utf8', '/café/日本', '/caf%c3%a9/%e6%97%a5%e6%9c%ac'],
+    ['Latin-1', 'latin1', '/café', '/caf%e9'],
+] as const)('a redirect with letters that aren’t encoded (%s) goes where it says', async (_, encoding, location, address) => {
+    const asked: string[] = [];
+    const server = createServer((socket) => {
+        socket.on('error', () => {});
+        socket.once('data', (data) => {
+            asked.push(data.toString('latin1').split(' ')[1]!);
+            socket.end(Buffer.from(asked.length === 1 ? `HTTP/1.1 302 Found\r\nLocation: ${location}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n` : 'HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok', encoding));
+        });
+    });
+
+    await new Promise<void>((resolve) => {
+        server.listen(0, '127.0.0.1', resolve);
+    });
+    await fetchFeed(`http://127.0.0.1:${(server.address() as AddressInfo).port}/old`, fetchOptions);
+    server.close();
+
+    expect(asked).toEqual(['/old', address]);
+});
+
 describe('connections to other servers', () => {
     // Answers every request with "ok" and keeps its connections open. One that is used again can be closed instead, before the
     // answer or in the middle of it.

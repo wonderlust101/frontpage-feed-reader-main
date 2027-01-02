@@ -57,7 +57,13 @@ async function FeedItems({ params }: Pick<PageProps<'/feed/[slug]'>, 'params'>) 
         return <GuestListPage scope={scope} title={feed.title} color={color} firstPage={firstPage} unreadOnly={unreadOnly} />;
     }
 
-    const [, feed, categories] = await Promise.all([requireUser(readerFeedHref(slug)), readFeedAt(slug), readCategories()]);
+    const reads = Promise.all([readFeedAt(slug), readCategories()]);
+
+    // With an ended session these are refused too, and may fail first: the sign-in check goes before them.
+    reads.catch(() => {});
+    await requireUser(readerFeedHref(slug));
+
+    const [feed, categories] = await reads;
 
     if (!feed)
         notFound();

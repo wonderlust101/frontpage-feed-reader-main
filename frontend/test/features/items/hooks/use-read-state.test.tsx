@@ -204,6 +204,42 @@ describe('setRead', () => {
         expect(readStates(client)).toEqual([false, true]);
     });
 
+    test('two presses on one article that are both refused leave it as the server has it', async () => {
+        api.answer('PUT', '/api/items/read', { held: true, ...FAILED }, FAILED);
+
+        const { result, client } = renderReaderLibrary();
+
+        seedList(client);
+        await act(async () => void result.current.setRead([ONE], true));
+        await act(async () => void result.current.setRead([{ ...ONE, isRead: true }], false));
+        await act(async () => api.release());
+
+        await waitFor(() => expect(api.requests).toHaveLength(2));
+        await waitFor(() => expect(client.isMutating()).toBe(0));
+        expect(readStates(client)).toEqual([false, false]);
+    });
+
+    test('a refused press leaves the row to a newer one, still on its way', async () => {
+        const saved = { body: { updated: ['1'], counts: { feeds: [] } } };
+
+        api.answer('PUT', '/api/items/read', { held: true, ...FAILED }, { held: true, ...saved }, saved);
+
+        const { result, client } = renderReaderLibrary();
+
+        seedList(client);
+        await act(async () => void result.current.setRead([ONE], true));
+        await act(async () => void result.current.setRead([{ ...ONE, isRead: true }], false));
+        await act(async () => void result.current.setRead([ONE], true));
+        await act(async () => api.releaseNext());
+
+        await waitFor(() => expect(api.requests).toHaveLength(2));
+        expect(readStates(client)).toEqual([true, false]);
+
+        await act(async () => api.releaseNext());
+        await waitFor(() => expect(client.isMutating()).toBe(0));
+        expect(readStates(client)).toEqual([true, false]);
+    });
+
     test('more than 100 articles go in batches of 100', async () => {
         const many = Array.from({ length: 101 }, (_, index) => article(`m${index}`, 'f-css', 'design'));
 
@@ -462,6 +498,86 @@ describe('markAllRead', () => {
         await waitFor(() => expect(api.requests).toHaveLength(2));
         expect(readStates(client)).toEqual([true, true]);
         await act(async () => api.releaseNext());
+    });
+
+    // Opened at once, the list is read from before the mark was saved.
+    test('a list that comes while it is saved is marked too, but not what the reader marks unread meanwhile, nor what came later', async () => {
+        const later = { ...article('3', 'f-css', 'design'), firstSeenAt: '2026-12-03T11:00:00.000Z' };
+
+        const saved = { body: { updated: ['1'], counts: { feeds: [] } } };
+
+        api.answer('POST', '/api/items/mark-all-read', { held: true, body: MARKED });
+        api.answer('PUT', '/api/items/read', { held: true, ...saved }, saved);
+
+        const { result, client } = renderReaderLibrary();
+
+        await act(async () => void result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design'));
+        seedList(client, undefined, [ONE, TWO, later]);
+        // Read and then unread: the last press counts.
+        await act(async () => void result.current.setRead([ONE], true));
+        await act(async () => void result.current.setRead([{ ...ONE, isRead: true }], false));
+        await act(async () => api.release('/api/items/mark-all-read'));
+
+        await waitFor(() => expect(shownToast()?.lead).toStartWith('Marked'));
+        expect(readStates(client)).toEqual([false, true, false]);
+        await act(async () => api.release());
+        await waitFor(() => expect(client.isMutating()).toBe(0));
+        expect(readStates(client)).toEqual([false, true, false]);
+    });
+
+    describe('between presses on one article', () => {
+        const unread = { body: { updated: ['1'], counts: { feeds: [] } } };
+        const READ_ONE = { ...ONE, isRead: true };
+
+        test('saved, it is what a refused press after it goes back to', async () => {
+            api.answer('PUT', '/api/items/read', { held: true, ...unread }, FAILED);
+            api.answer('POST', '/api/items/mark-all-read', { body: MARKED });
+
+            const { result, client } = renderReaderLibrary();
+
+            seedList(client, undefined, [READ_ONE, TWO]);
+            await act(async () => void result.current.setRead([READ_ONE], false));
+            await act(async () => void result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design'));
+            await act(async () => void result.current.setRead([READ_ONE], false));
+            await act(async () => api.release());
+
+            await waitFor(() => expect(api.requests).toHaveLength(3));
+            await waitFor(() => expect(client.isMutating()).toBe(0));
+            expect(readStates(client)).toEqual([true, true]);
+        });
+
+        test('refused too, the article is as it was before both', async () => {
+            api.answer('POST', '/api/items/mark-all-read', { held: true, ...FAILED });
+            api.answer('PUT', '/api/items/read', FAILED);
+
+            const { result, client } = renderReaderLibrary();
+
+            seedList(client);
+            await act(async () => void result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design'));
+            await act(async () => void result.current.setRead([READ_ONE], false));
+            await act(async () => api.release());
+
+            await waitFor(() => expect(api.requests.filter((request) => request.method !== 'GET')).toHaveLength(2));
+            await waitFor(() => expect(client.isMutating()).toBe(0));
+            expect(readStates(client)).toEqual([false, false]);
+        });
+
+        test('its answer leaves the article to a mark of everything, still on its way', async () => {
+            api.answer('POST', '/api/items/mark-all-read', { held: true, body: MARKED }, { held: true, body: MARKED });
+            api.answer('PUT', '/api/items/read', unread);
+
+            const { result, client } = renderReaderLibrary();
+
+            seedList(client);
+            await act(async () => void result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design'));
+            await act(async () => void result.current.setRead([READ_ONE], false));
+            await act(async () => void result.current.markAllRead({ kind: 'all' }, 'Everything'));
+            await act(async () => api.releaseNext());
+
+            await waitFor(() => expect(api.requests).toHaveLength(3));
+            expect(readStates(client)).toEqual([true, true]);
+            await act(async () => api.release());
+        });
     });
 
     test('a failure leaves what the reader marked meanwhile as they marked it', async () => {

@@ -65,6 +65,8 @@ describe('firstVisitState', () => {
     });
 });
 
+const soon = (now: Date, minutes: number) => new Date(now.getTime() + minutes * 60_000).toISOString();
+
 describe('parseReadMarks', () => {
     test('reads a saved state back as it was', () => {
         const saved = state({ cutoffs: { 'c/world-news': '2026-12-18T10:01:00.000Z' }, marks: { i1: mark(FEED_A, '2026-12-18T09:00:00.000Z') } });
@@ -78,6 +80,17 @@ describe('parseReadMarks', () => {
         for (const raw of [null, '', '{', 'null', '[]', '"x"', '42', JSON.stringify({ ...state(), version: 2 }), JSON.stringify({ version: 1 }),
             JSON.stringify({ ...state(), start: 'yesterday' }), JSON.stringify({ ...state(), cutoffs: [] }), JSON.stringify({ ...state(), marks: null })])
             expect(parseReadMarks(raw, NOW)).toEqual(fresh);
+    });
+
+    // Saved while the device's clock was days ahead: everything would count as read until that day.
+    test('a start or a cut-off days ahead is dropped, but not one from a clock that is hours off', () => {
+        const ahead = JSON.stringify(state({ start: '2027-01-08T10:00:00.000Z', cutoffs: { 'c/world-news': '2027-01-08T10:00:00.000Z', 'c/science': soon(NOW, 120) } }));
+
+        expect(parseReadMarks(ahead, NOW)).toEqual(state({ start: firstVisitState(NOW).start, cutoffs: { 'c/science': soon(NOW, 120) } }));
+
+        const hoursOff = state({ start: soon(NOW, 120) });
+
+        expect(parseReadMarks(JSON.stringify(hoursOff), NOW)).toEqual(hoursOff);
     });
 
     test('drops only the entries that are malformed', () => {

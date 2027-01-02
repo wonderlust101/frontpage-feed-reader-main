@@ -51,7 +51,13 @@ export function GuestReaderRoute({ href, scope, shortId }: Omit<ReaderRouteProps
 }
 
 async function CheckedReader({ href, scope: list, shortId, response }: Omit<ReaderRouteProps, 'response'> & { response: Promise<ItemResponse | null | undefined> }) {
-    const [, scope, read] = await Promise.all([requireUser(href), list, response]);
+    const reads = Promise.all([list, response]);
+
+    // With an ended session the list is refused too, and may fail first: the sign-in check goes before it.
+    reads.catch(() => {});
+    await requireUser(href);
+
+    const [scope, read] = await reads;
 
     // The API finds an article by its id too, but an id isn't its address: not even when the read failed and the
     // browser would read it again.

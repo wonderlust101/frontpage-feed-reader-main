@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { DESKTOP } from '@/lib/breakpoints';
+import { useBackdropPress } from '@/lib/hooks/use-backdrop-press';
 import { useToastDrawer } from '../shell-toast';
 
 export function ShellDrawer({ children }: { children: ReactNode }) {
@@ -18,6 +19,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
     const focusIn = useRef<{ key: string | null } | null>(null);
     // Whether "Open menu" has focus (kept as it moves: hidden at lg, it may have dropped it by the time that's heard).
     const isOpenerFocused = useRef(false);
+    const { onPointerDown, isOnBackdrop } = useBackdropPress();
 
     // From lg the drawer is hidden but a modal dialog still holds the page inert (a tablet turned with it open), so it
     // closes there; focus that was in it goes on to the same row in the sidebar.
@@ -61,14 +63,12 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
         setToastDrawer?.(dialogRef.current);
     }
 
-    // The dialog has no padding, so a click on the dialog itself is a click on its backdrop. A link that opens in a new tab
-    // (a feed's website) leaves the page, and the drawer, where they were.
+    // A link that opens in a new tab (a feed's website) leaves the page, and the drawer, where they were.
     function closeOnBackdropOrLink(event: MouseEvent<HTMLDialogElement>) {
-        const isBackdrop = event.target === event.currentTarget;
         const link = event.target instanceof Element ? event.target.closest('a') : null;
         const isLink = link !== null && link.target !== '_blank';
 
-        if (isBackdrop || isLink)
+        if (isOnBackdrop(event) || isLink)
             event.currentTarget.close();
     }
 
@@ -94,6 +94,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
                 ref={dialogRef}
                 data-drawer
                 aria-label="Menu"
+                onPointerDown={onPointerDown}
                 onClick={closeOnBackdropOrLink}
                 onFocus={(event) => {
                     focusIn.current = { key: event.target.closest<HTMLElement>('[data-row-key]')?.dataset.rowKey ?? null };

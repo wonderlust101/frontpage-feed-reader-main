@@ -168,6 +168,27 @@ describe('reorder', () => {
         expect(result.current.categories.state.categories.map((category) => category.id)).toEqual(['design', 'film']);
     });
 
+    test('two moves that are both refused leave the order the server has', async () => {
+        const refused = { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } };
+        const craft = { id: 'craft', slug: 'craft', name: 'Craft', color: null, position: 2, pinPosition: null, layout: null, unread: 0 };
+
+        api.answer('PUT', '/api/categories/order', { held: true, ...refused }, refused);
+
+        const categories = { ...CATEGORY_LIST, categories: [...CATEGORY_LIST.categories, craft] };
+        const { result, client } = renderReaderLibrary({ categories, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+        const shown = () => result.current.categories.state.categories.map((category) => category.id);
+
+        await act(async () => void result.current.categories.move(design(result.current), 'down'));
+        await waitFor(() => expect(shown()).toEqual(['film', 'design', 'craft']));
+        await act(async () => void result.current.categories.move(design(result.current), 'down'));
+        await waitFor(() => expect(shown()).toEqual(['film', 'craft', 'design']));
+        await act(async () => api.release());
+
+        await waitFor(() => expect(shownToast()?.lead).toBe('Couldn’t move'));
+        await waitFor(() => expect(client.isMutating()).toBe(0));
+        expect(shown()).toEqual(['design', 'film', 'craft']);
+    });
+
     test('a category created while an order saves sends no second order', async () => {
         api.answer('PUT', '/api/categories/order', { held: true, status: 204 });
         api.answer('POST', '/api/categories', { body: { category: { id: 'craft', slug: 'craft', name: 'Craft', color: null, position: 2, pinPosition: null } } });
