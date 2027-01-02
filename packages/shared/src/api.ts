@@ -229,8 +229,10 @@ export interface SetLayoutsResponse {
 }
 
 export interface RemoveSubscriptionsResponse {
-    // null when more than MAX_UNDO_ENTRIES feeds or read marks were removed.
+    // null when more than MAX_UNDO_ENTRIES feeds were removed.
     undo: SubscriptionUndo | null;
+    // More read marks went than an undo holds, so it has none.
+    areMarksLost: boolean;
 }
 
 // `subscriptions` are the ones back (or already back); `failed` names the rest and why.

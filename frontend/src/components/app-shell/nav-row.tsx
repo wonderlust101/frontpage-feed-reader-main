@@ -93,7 +93,7 @@ export function NavRow(props: NavRowProps) {
 
     // With a mouse, the menu takes the count's place while the row is hovered or its menu is open (or "⋯" itself has
     // focus). Keyboard focus on the row keeps the count, the number being decided on: Shift+F10 opens the menu.
-    const countToneClasses = isCountLost ? 'shadow-none outline-[1.5px] -outline-offset-[1.5px] outline-meta outline-dashed text-ink-2' : isCurrent ? 'bg-workspace text-ink' : 'bg-ink/8 text-ink-2';
+    const countToneClasses = isCountLost ? 'shadow-none outline-[1.5px] -outline-offset-[1.5px] outline-muted outline-dashed text-ink-2' : isCurrent ? 'bg-workspace text-ink' : 'bg-ink/8 text-ink-2';
     const countHidingClasses = menu
         ? 'pointer-fine:group-hover/row:invisible pointer-fine:row-menu-open:invisible pointer-fine:row-menu-focus:invisible'
         : '';

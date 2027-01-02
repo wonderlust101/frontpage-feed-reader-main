@@ -44,9 +44,10 @@ interface ReaderSubscriptionsOptions {
     onCountsChanged?: () => void;
 }
 
-// `undo` is null when too many feeds or read marks went to list them; those feeds can't come back.
+// `undo` is null when too many feeds went to list them; those can't come back. `areMarksLost`: too many read marks did, so the
+// feeds come back without them.
 // `onRestored` is told a feed page's href when Undo brings the feed back (the shell routes the reader to it).
-interface Unsubscribed { subscriptions: Subscription[]; undo: SubscriptionUndo | null; onRestored?: (href: Route) => void }
+interface Unsubscribed extends RemoveSubscriptionsResponse { subscriptions: Subscription[]; onRestored?: (href: Route) => void }
 
 // How adding a feed ended: `foundOn` is the page its feed was found on; `already` points at the reader's subscription.
 export type SubscribeOutcome =
@@ -288,13 +289,14 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         function unsubscribedToast(entries: Unsubscribed[]): NewToast {
             const restorable = entries.filter((entry): entry is Unsubscribed & { undo: SubscriptionUndo } => entry.undo !== null);
             const lost = entries.filter((entry) => entry.undo === null).flatMap((entry) => entry.subscriptions);
+            const notBack = lost.length > 0 ? feedNames(lost) : entries.some((entry) => entry.areMarksLost) ? 'what you’ve read' : null;
 
             return {
                 tone: 'done',
                 icon: 'delete',
                 lead: 'Unsubscribed',
                 name: feedNames(entries.flatMap((entry) => entry.subscriptions)),
-                message: lost.length > 0 ? `Undo can’t bring back ${feedNames(lost)}.` : undefined,
+                message: notBack ? `Undo can’t bring back ${notBack}.` : undefined,
                 onUndo: restorable.length > 0 ? () => void restore(restorable) : undefined,
                 refocus: focus.home,
                 group: UNSUBSCRIBED_GROUP,
@@ -338,7 +340,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
 
             // Joins an unsubscribe toast still showing (or waiting behind an error), so a second unsubscribe doesn't take the
             // first one's Undo away. A new toast restarts the time to undo.
-            const joined = [...toasts.groupItems<Unsubscribed>(UNSUBSCRIBED_GROUP), { subscriptions, undo: data.undo, onRestored }];
+            const joined = [...toasts.groupItems<Unsubscribed>(UNSUBSCRIBED_GROUP), { ...data, subscriptions, onRestored }];
 
             toasts.setGroupItems(UNSUBSCRIBED_GROUP, joined);
             toasts.show(unsubscribedToast(joined));

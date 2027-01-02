@@ -246,11 +246,11 @@ describe('New Category, given up', () => {
 describe('?into=', () => {
     const LISTS = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES };
 
-    test('a real category shows the note, on a desktop and a phone wording', async () => {
+    // The boxes only come with Select, on every screen size.
+    test('a real category shows the note, which starts with Select', async () => {
         open('', LISTS, { into: 'design' });
 
-        expect(await screen.findByText('Tick the feeds to move into Design, then use Move To.')).toBeTruthy();
-        expect(screen.getByText('Choose Select, tick the feeds to move into Design, then use Move To.')).toBeTruthy();
+        expect((await screen.findByText(/to move into/)).textContent).toBe('Choose Select, tick the feeds to move into Design, then use Move To.');
         expect(navigations).toEqual([]);
     });
 

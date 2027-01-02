@@ -300,7 +300,7 @@ describe('removeSubscriptions', () => {
         expect(await subscriptionsOf(reader)).toHaveLength(1);
     });
 
-    test('more than MAX_UNDO_ENTRIES marks: still removed, but undo is null', async () => {
+    test('more than MAX_UNDO_ENTRIES marks: all removed, and the undo brings back the feed without them', async () => {
         const reader = await newUser(testDb.db);
         const { feedId, subscriptionId } = await followNewFeed(reader);
         const itemIds = Array.from({ length: MAX_UNDO_ENTRIES + 1 }, () => crypto.randomUUID());
@@ -310,19 +310,25 @@ describe('removeSubscriptions', () => {
         );
         await testDb.db.insert(itemReadStates).values(itemIds.map((itemId) => ({ userId: reader, itemId, isRead: true })));
 
-        expect(await removeSubscriptions(testDb.db, reader, [subscriptionId])).toEqual({ undo: null });
+        const before = await subscriptionsOf(reader);
+        const { undo, areMarksLost } = await removeSubscriptions(testDb.db, reader, [subscriptionId]);
+
+        expect({ undo, areMarksLost }).toEqual({ undo: { subscriptions: before, marks: [] }, areMarksLost: true });
         expect(await subscriptionsOf(reader)).toEqual([]);
         expect(await marksOf(reader)).toEqual([]);
+
+        await restoreSubscriptions(testDb.db, reader, undo!);
+        expect(await subscriptionsOf(reader)).toEqual(before);
     });
 
-    test('more than MAX_UNDO_ENTRIES feeds: undo is null too', async () => {
+    test('more than MAX_UNDO_ENTRIES feeds: undo is null', async () => {
         const reader = await newUser(testDb.db);
 
         await followManyFeeds(testDb.db, reader, MAX_UNDO_ENTRIES + 1);
 
         const ids = (await subscriptionsOf(reader)).map((row) => row.id);
 
-        expect(await removeSubscriptions(testDb.db, reader, ids)).toEqual({ undo: null });
+        expect(await removeSubscriptions(testDb.db, reader, ids)).toMatchObject({ undo: null });
         expect(await subscriptionsOf(reader)).toEqual([]);
     });
 });
@@ -342,7 +348,7 @@ describe('removeSubscriptions with emptyCategoryIds', () => {
 
         await mark(reader, await newItem(feedId), false);
 
-        const expected = { undo: { subscriptions: await subscriptionsOf(reader), marks: await marksOf(reader) } };
+        const expected = { undo: { subscriptions: await subscriptionsOf(reader), marks: await marksOf(reader) }, areMarksLost: false };
 
         expect(await removeSubscriptions(testDb.db, reader, [subscriptionId], [science])).toEqual(expected);
         expect(await categoryIdsOf(reader)).toEqual([untouched]);

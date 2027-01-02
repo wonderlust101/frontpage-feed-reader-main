@@ -315,6 +315,22 @@ describe('focus', () => {
     });
 });
 
+describe('unsubscribe', () => {
+    test.each([
+        ['everything can come back', { undo: UNDO, areMarksLost: false }, undefined, true],
+        ['too many articles were read one by one', { undo: UNDO, areMarksLost: true }, 'Undo can’t bring back what you’ve read.', true],
+        ['too many feeds went', { undo: null, areMarksLost: true }, 'Undo can’t bring back CSS-Tricks.', false],
+    ])('the toast, when %s', async (_, body, message, offersUndo) => {
+        api.answer('POST', '/api/subscriptions/delete', { body });
+
+        const { result } = renderReaderLibrary();
+
+        await act(async () => void (await result.current.subscriptions.unsubscribe([feed(result.current, 's-css')])));
+
+        expect([shownToast()?.message, shownToast()?.onUndo !== undefined]).toEqual([message, offersUndo]);
+    });
+});
+
 describe('rename', () => {
     test('a refused title returns why and leaves the title alone', async () => {
         api.answer('PATCH', '/api/subscriptions/s-css', { status: 400, body: { error: { code: 'bad_request', message: '', retryable: false } } });

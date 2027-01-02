@@ -12,8 +12,7 @@ export function MoveNote({ name, onClear }: { name: string; onClear: () => void 
             <Icon name="move-to" className="shrink-0" />
             {/* Move Feeds Here brings focus here, so it is read out. */}
             <p tabIndex={-1} data-move-note className="min-w-0 flex-1 text-ui">
-                <span className="md:hidden">Choose Select, tick the feeds to move into {name}, then use Move To.</span>
-                <span className="max-md:hidden">Tick the feeds to move into {name}, then use Move To.</span>
+                Choose Select, tick the feeds to move into {name}, then use Move To.
             </p>
             <Button variant="quiet" onClick={onClear}>
                 Clear
