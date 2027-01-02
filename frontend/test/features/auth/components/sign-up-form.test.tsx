@@ -1,8 +1,9 @@
 // Creating an account goes on to the code step, which is told that it follows a sign-up.
 
 import { withDom } from '../../../helpers/dom';
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { Activity } from 'react';
 import { readPendingEmail, readSignInEmail, rememberPendingEmail } from '../../../../src/features/auth/email-storage';
 import { authChanges, authServer } from '../../../helpers/auth-client';
 import { navigations, trackNavigations } from '../../../helpers/navigation';
@@ -20,8 +21,11 @@ afterEach(() => {
     localStorage.clear();
 });
 
+// Next hides a page that was left, and shows it again on Back.
+const page = (mode: 'visible' | 'hidden' = 'visible') => <Activity mode={mode}><SignUpForm /></Activity>;
+
 function signUp() {
-    const view = render(<SignUpForm />);
+    const view = render(page());
 
     fireEvent.change(view.getByLabelText('Name'), { target: { value: 'Sam' } });
     fireEvent.change(view.getByLabelText('Email'), { target: { value: 'sam@example.test' } });
@@ -39,6 +43,60 @@ test('a new account goes to the code step, which leads on to the welcome', async
     await waitFor(() => expect(navigations).toEqual(['/verify-email?from=sign-up']));
     expect(authChanges).toEqual([{ route: 'signUp', body: { name: 'Sam', email: 'sam@example.test', password: 'correct horse battery staple 42' } }]);
     expect(readPendingEmail()).toBe('sam@example.test');
+});
+
+test('the button stays busy until the next page shows: a second press sends nothing', async () => {
+    authServer.answer = { data: { user: {} }, error: null };
+
+    const view = signUp();
+
+    await waitFor(() => expect(navigations).toHaveLength(1));
+
+    const button = view.getByRole('button', { name: 'Creating Your Account…' });
+
+    await act(async () => void fireEvent.click(button));
+    expect(authChanges).toHaveLength(1);
+});
+
+test('back from the code page, the form is empty and ready: no password is left in it', async () => {
+    authServer.answer = { data: { user: {} }, error: null };
+
+    const view = signUp();
+
+    await waitFor(() => expect(navigations).toHaveLength(1));
+    view.rerender(page('hidden'));
+    view.rerender(page());
+
+    expect(['Name', 'Email'].map((label) => (view.getByLabelText(label) as HTMLInputElement).value)).toEqual(['', '']);
+    expect((view.container.querySelector('#password') as HTMLInputElement).value).toBe('');
+    expect(view.getByRole('button', { name: 'Create Account' }).getAttribute('aria-busy')).toBeNull();
+});
+
+test('made after the reader has left the page: the form is empty and ready when they come back', async () => {
+    const answered = Promise.withResolvers<void>();
+
+    authServer.answer = () => answered.promise.then(() => ({ data: { user: {} }, error: null }));
+
+    const view = signUp();
+
+    await waitFor(() => expect(authChanges).toHaveLength(1));
+    view.rerender(page('hidden'));
+    await act(async () => answered.resolve());
+    await waitFor(() => expect(navigations).toHaveLength(1));
+    view.rerender(page());
+
+    expect((view.container.querySelector('#password') as HTMLInputElement).value).toBe('');
+    expect(view.getByRole('button', { name: 'Create Account' }).getAttribute('aria-busy')).toBeNull();
+});
+
+test('a form left half typed is as it was', async () => {
+    const view = render(page());
+
+    fireEvent.change(view.getByLabelText('Name'), { target: { value: 'Sam' } });
+    view.rerender(page('hidden'));
+    view.rerender(page());
+
+    expect((view.getByLabelText('Name') as HTMLInputElement).value).toBe('Sam');
 });
 
 test('a new account whose code was held back goes on too, but the page isn’t told that one is on its way', async () => {

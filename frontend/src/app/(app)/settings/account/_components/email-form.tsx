@@ -19,10 +19,11 @@ import { authErrorMessage } from '@/features/auth/auth-errors';
 import { authRequest } from '@/features/auth/auth-request';
 import { forgetEmailChange, forgetPendingEmail, isNewCodeRemembered, rememberEmailChange, takeSignInEmail } from '@/features/auth/email-storage';
 import { useFormErrors } from '@/features/auth/hooks/use-form-errors';
+import { savedHere } from '@/features/auth/hooks/use-session-user';
 import { changeEmailSchema, INVALID_EMAIL_MESSAGE } from '@/features/auth/schemas';
 import { endSession } from '@/lib/full-page-load';
 import { sessionUserKey } from '@/lib/query/keys';
-import { useHasLeft } from '../_hooks/use-has-left';
+import { useHasLeft } from '@/lib/hooks/use-has-left';
 import { useSayError } from '../_hooks/use-say-error';
 import { EmailCodeForm } from './email-code-form';
 import { LedgerForm } from './ledger-form';
@@ -97,7 +98,7 @@ export function EmailForm({ user, codeSentTo, draft, onDraft, onChanged, onClose
     // The email has changed, whether or not the page was left meanwhile. From the reader as last saved: a name may have been
     // saved since this form opened. Above sendCode: below it, the React Compiler skips this component, and lint doesn't say so.
     function finish(email: string) {
-        client.setQueryData<SessionUser>(sessionUserKey(user.id), (saved = user) => ({ ...saved, email, emailVerified: true }));
+        client.setQueryData<SessionUser>(sessionUserKey(user.id), (saved = user) => savedHere(saved, { email, emailVerified: true }));
         forgetEmailChange();
         // An unfinished verification of the old address.
         forgetPendingEmail();

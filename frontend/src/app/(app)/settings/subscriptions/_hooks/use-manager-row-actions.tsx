@@ -17,9 +17,15 @@ import { BrokenFeedMenu } from '../_components/broken-feed-menu';
 import { categoryKey, feedKey } from '../_lib/focus-library-row';
 import { useSettingsStore } from '../_lib/settings-store';
 
-// `isInOrder`: the rows show the reader's own order, all of it, so moving a category up or down means something.
-export function useManagerRowActions({ library, isInOrder }: { library: ReaderLibrary; isInOrder: boolean }) {
-    const { categories, subscriptions, pins, destinations } = library;
+interface ManagerRowActionsOptions {
+    library: ReaderLibrary;
+    // The rows show the reader's own order, all of it, so moving a category up or down means something.
+    isInOrder: boolean;
+    onMove: (feeds: Subscription[], categoryId: string | null) => void;
+}
+
+export function useManagerRowActions({ library, isInOrder, onMove }: ManagerRowActionsOptions) {
+    const { categories, pins, destinations } = library;
     const { actions } = useSettingsStore().getState();
     const allCategories = categories.state.categories;
 
@@ -77,7 +83,7 @@ export function useManagerRowActions({ library, isInOrder }: { library: ReaderLi
             onTogglePin: () => togglePin(pinEntriesOf([], [feed])),
             onRename: () => actions.startRename(feedKey(feed.id)),
             layout: layoutAction({ kind: 'feed', id: feed.feedId }, layout, feedKey(feed.id)),
-            onMove: (categoryId: string | null) => void subscriptions.move([feed], categoryId),
+            onMove: (categoryId: string | null) => onMove([feed], categoryId),
             onMoveToNew: () => actions.createFor([feed]),
             onMarkAllRead: () => void library.markAllRead({ kind: 'feed', id: feed.feedId }, feed.title),
             onUnsubscribe: () => actions.confirm({ kind: 'unsubscribe', feeds: [feed] }),

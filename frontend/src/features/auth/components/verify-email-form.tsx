@@ -114,7 +114,9 @@ export function VerifyEmailForm() {
     if (!confirmed && (!mounted || !isSessionKnown))
         return <FormSkeleton fields={1} />;
 
-    const step = confirmed ?? (codeSentTo && { email: codeSentTo, heading: codeHeading, accountReady: signedIn && sentTo === null, mayBeConfirmed: !wasSent });
+    // Only a sign-up leads on to the welcome: to anybody else the account isn't news.
+    const accountReady = signedIn && sentTo === null && href === WELCOME_PAGE;
+    const step = confirmed ?? (codeSentTo && { email: codeSentTo, heading: codeHeading, accountReady, mayBeConfirmed: !wasSent });
 
     if (step)
         return (

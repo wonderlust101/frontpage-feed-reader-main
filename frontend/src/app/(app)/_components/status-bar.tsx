@@ -108,7 +108,7 @@ export function StatusBar() {
     // Once it works the bar goes, and its button with it: focus goes to the page's title rather than nowhere.
     async function retry() {
         setIsRetrying(true);
-        await busyAtLeast(refresh().then(focusHeadingIfLost));
+        await busyAtLeast(refresh().then(() => focusHeadingIfLost()));
         setIsRetrying(false);
     }
 

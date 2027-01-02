@@ -10,7 +10,7 @@ const NOW = '2026-12-01T08:00:00.000Z';
 const COUNT = { items: 1, unread: 0 };
 
 const SESSION = {
-    user: { id: 'reader-1', name: 'Sam Rivera', email: 'sam@example.test', emailVerified: true, image: null },
+    user: { id: 'reader-1', name: 'Sam Rivera', email: 'sam@example.test', emailVerified: true, image: null, updatedAt: '2026-12-01T00:00:00.000Z' },
     session: { id: 'session-1' },
 } as unknown as SessionResponse;
 

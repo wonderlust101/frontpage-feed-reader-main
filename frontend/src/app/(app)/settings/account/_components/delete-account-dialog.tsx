@@ -27,7 +27,7 @@ import { endSession, loadPage } from '@/lib/full-page-load';
 import { holdEndingSession } from '@/lib/query/client';
 import { EmailText } from '../../_components/email-text';
 import { InitialsDecal } from '../../_components/initials-decal';
-import { useHasLeft } from '../_hooks/use-has-left';
+import { useHasLeft } from '@/lib/hooks/use-has-left';
 import { BusyLabel } from './busy-label';
 import { FarewellCard, FarewellHand } from './farewell';
 

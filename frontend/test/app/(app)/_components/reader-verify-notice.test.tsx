@@ -13,7 +13,7 @@ import { ReaderVerifyNotice } from '../../../../src/app/(app)/_components/reader
 import { sessionUserKey } from '../../../../src/lib/query/keys';
 import { CATEGORY_LIST, PREFERENCES, ReaderScreen, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
-const ADA: SessionUser = { id: 'user-1', name: 'Ada Lovelace', email: 'ada@example.com', emailVerified: false, image: null };
+const ADA: SessionUser = { id: 'user-1', name: 'Ada Lovelace', email: 'ada@example.com', emailVerified: false, image: null, updatedAt: '2026-12-01T00:00:00.000Z' };
 
 withDom();
 
