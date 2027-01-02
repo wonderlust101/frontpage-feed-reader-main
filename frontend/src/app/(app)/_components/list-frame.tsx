@@ -4,11 +4,13 @@
 // articles. It holds the title's ref, which can't cross from the server page, so Back to top can focus the title.
 
 import type { ItemListResponse } from '@frontpage/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { Suspense, useId, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { Capsule } from '@/components/ui/capsule';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { dayStripe } from '@/features/items/components/date-heading';
 import type { ItemScope } from '@/features/items/items-query';
+import { renewUnreadLists } from '@/features/items/read-sync';
 import { readUnreadOnlyCookie, unreadOnlyCookie } from '@/features/items/unread-only';
 import { useListTitle } from '../_hooks/use-list-title';
 import { usePageLayout } from '../_hooks/use-page-layout';
@@ -61,6 +63,7 @@ const NO_FIRST_PAGE: Promise<null> = Object.assign(Promise.resolve(null), { stat
 
 export function ListFrame(props: ListFrameProps) {
     const { scope, title, color, firstPage, unreadOnly: serverUnreadOnly, menu, RenameField, MarkRead, status, notices, ListTop, end } = props;
+    const client = useQueryClient();
     const titleRef = useRef<HTMLHeadingElement>(null);
     // The browser's cookie wins over a page cached before the filter last changed.
     const [unreadOnly, setUnreadOnly] = useState(() => readUnreadOnlyCookie() ?? serverUnreadOnly);
@@ -78,6 +81,9 @@ export function ListFrame(props: ListFrameProps) {
     const { layout } = usePageLayout(scope);
 
     function toggleUnreadOnly() {
+        if (!unreadOnly)
+            renewUnreadLists(client);
+
         document.cookie = unreadOnlyCookie(!unreadOnly);
         setUnreadOnly(!unreadOnly);
     }

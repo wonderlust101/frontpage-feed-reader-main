@@ -1,7 +1,7 @@
 // App-wide middleware (security headers, CORS, JSON 404, error handler, body limits). Route-specific tests live under modules/.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, MAX_UNDO_ENTRIES } from '@frontpage/shared';
+import { MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, MAX_SUBSCRIPTIONS, MAX_UNDO_ENTRIES } from '@frontpage/shared';
 import { SITE_ORIGIN, signUp, startTestApp, type TestApp } from './helpers/test-app';
 
 const MICROSECOND_TIME = '2026-11-30T10:00:00.123456Z';
@@ -38,7 +38,7 @@ function largestReadUndo() {
 }
 
 function largestCategoriesUndo() {
-    const feedsEach = Math.ceil(MAX_UNDO_ENTRIES / MAX_CATEGORIES);
+    const feedsEach = MAX_SUBSCRIPTIONS / MAX_CATEGORIES;
 
     return {
         deleted: uuids(MAX_CATEGORIES).map((id, position) => ({
@@ -178,7 +178,7 @@ describe('body size limits', () => {
         expect((await postSignedOut('/api/items/mark-all-read/undo', largestReadUndo())).status).toBe(401);
     });
 
-    test('the largest category undo fits the default limit', async () => {
+    test('the largest category undo, of every feed a reader can follow, fits the limit of its route', async () => {
         expect((await postSignedOut('/api/categories/restore', largestCategoriesUndo())).status).toBe(401);
     });
 
@@ -187,7 +187,9 @@ describe('body size limits', () => {
     });
 
     test('only that route has the larger limit: the same body elsewhere → 413 payload_too_large', async () => {
-        const res = await postSignedOut('/api/categories/restore', largestSubscriptionUndo());
+        expect((await postSignedOut('/api/categories/restore', largestSubscriptionUndo())).status).toBe(413);
+
+        const res = await postSignedOut('/api/categories/delete', largestSubscriptionUndo());
 
         expect(res.status).toBe(413);
         expect(await res.json()).toMatchObject({ error: { code: 'payload_too_large', message: 'The request body is larger than the 100 KB limit' } });

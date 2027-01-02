@@ -26,6 +26,7 @@ import { ShellFeedback } from './shell-feedback';
 import { useGuestLibrary } from '../_hooks/use-guest-library';
 import { GuestFieldsContext } from '../_hooks/use-item-feed';
 import { useListRefresh } from '../_hooks/use-list-refresh';
+import { useLoadAsReader } from '../_hooks/use-load-as-reader';
 import { GUEST_SOURCE } from '../_lib/guest-source';
 import { LibrarySourceContext } from '../_lib/library-source';
 import { ListRefreshContext } from '../_lib/list-refresh';
@@ -149,7 +150,7 @@ function GuestShellContent({ sections, sources, account, headerEnd, children }: 
                                 nav={<ShellCategoryList rowMenu={rowMenu} homeCount={homeCount} lostCounts={unreadCount.isLost && <LostCountNote className="mt-3 mr-2 mb-1.5" />} />}
                                 feedback={<ShellFeedback />}
                             >
-                                {children}
+                                <GuestPage>{children}</GuestPage>
                             </AppShell>
                         </GuestFieldsContext>
                     </ListRefreshContext>
@@ -157,4 +158,8 @@ function GuestShellContent({ sections, sources, account, headerEnd, children }: 
             </LayoutActionsContext>
         </ReadActionsContext>
     );
+}
+
+function GuestPage({ children }: { children: ReactNode }) {
+    return useLoadAsReader() ? null : children;
 }

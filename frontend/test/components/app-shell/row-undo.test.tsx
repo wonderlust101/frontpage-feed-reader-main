@@ -4,6 +4,7 @@ import '../../helpers/navigation';
 import { withDom } from '../../helpers/dom';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'bun:test';
+import { UNDO_WINDOW_MS } from '../../../src/components/feedback/toast-queue';
 import { NavRow } from '../../../src/components/app-shell/nav-row';
 import { RowUndo } from '../../../src/components/app-shell/row-undo';
 import { readerCategoryHref } from '../../../src/lib/routes';
@@ -12,7 +13,7 @@ withDom();
 
 afterEach(cleanup);
 
-function show(calls: string[]) {
+function show(calls: string[], since = Date.now()) {
     return render(
         <NavRow
             href={readerCategoryHref('design')}
@@ -21,7 +22,7 @@ function show(calls: string[]) {
             color="red"
             isCurrent={false}
             count={3}
-            undo={<RowUndo label="filing under Design" onUndo={() => void calls.push('undo')} onEnd={() => void calls.push('end')} />}
+            undo={<RowUndo label="filing under Design" since={since} onUndo={() => void calls.push('undo')} onEnd={() => void calls.push('end')} />}
         />,
     );
 }
@@ -34,6 +35,17 @@ describe('RowUndo', () => {
 
         expect(button.closest('a') === null).toBe(true);
         expect(button.getAttribute('aria-keyshortcuts')).toBe('Control+Z Meta+Z');
+    });
+
+    // The menu was closed before the window's end, which then never came; its timer would start over as the row is drawn again.
+    test('drawn again after the window it ends at once; within it, it is still offered', () => {
+        const calls: string[] = [];
+
+        show(calls, Date.now() - UNDO_WINDOW_MS + 1_000);
+        expect(calls).toEqual([]);
+        cleanup();
+        show(calls, Date.now() - UNDO_WINDOW_MS);
+        expect(calls).toEqual(['end']);
     });
 
     test('Undo, Ctrl+Z and the end of the window each reach the row', () => {

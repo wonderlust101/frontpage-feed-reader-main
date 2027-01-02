@@ -32,8 +32,8 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
     const write = useListWrite(CATEGORIES_ONLY);
     // The writes so far, chained: each waits for the one before, so two quick presses on one article end on the last.
     const queue = useRef<Promise<unknown>>(Promise.resolve());
-    // The feeds of each mark still on its way.
-    const marking = useRef(new Set<Set<string>>());
+    // The feeds and articles of each mark still on its way.
+    const marking = useRef(new Set<{ feeds: Set<string>; items: Set<string> }>());
     // The articles each mark of a whole list, still on its way, turned read: a refusal puts them back.
     const listMarks = useRef(new Set<Set<string>>());
     // The marks of a whole list still on their way, by list.
@@ -49,7 +49,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
 
     // The server's counts, but not of a feed with a later mark on its way: they are from before it.
     function settleCounts(feeds: FeedItemCount[]) {
-        onUnreadCounted(feeds.filter((feed) => ![...marking.current].some((later) => later.has(feed.feedId))));
+        onUnreadCounted(feeds.filter((feed) => ![...marking.current].some((later) => later.feeds.has(feed.feedId))));
     }
 
     // Puts the articles back as they were, with their counts.
@@ -65,12 +65,12 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         if (changing.length === 0)
             return true;
 
-        const feeds = new Set(changing.map((item) => item.feed.id));
+        const mark = { feeds: new Set(changing.map((item) => item.feed.id)), items: new Set(changing.map((item) => item.id)) };
 
         // The reader's own word on them now, whatever becomes of the list's.
         listMarks.current.forEach((ids) => changing.forEach((item) => ids.delete(item.id)));
 
-        marking.current.add(feeds);
+        marking.current.add(mark);
 
         markCachedItems(client, changing.map((item) => item.id), isRead);
         onUnreadShifted(unreadShifts(changing, isRead));
@@ -83,7 +83,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
             const { data, failure } = await send<MarkItemsReadResponse>('PUT', '/api/items/read', { itemIds: batch.map((item) => item.id), isRead });
 
             if (failure) {
-                marking.current.delete(feeds);
+                marking.current.delete(mark);
                 putBack(changing.slice(start), isRead);
                 showFailure(`Couldn’t mark as ${isRead ? 'read' : 'unread'}`, namesOf(changing), failure, () => void setRead(items, isRead));
 
@@ -94,7 +94,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
             data.counts.feeds.forEach((feed) => counts.set(feed.feedId, feed));
         }
 
-        marking.current.delete(feeds);
+        marking.current.delete(mark);
 
         // An article pruned or unfollowed meanwhile is skipped, not refused: it goes back, and the lists are read again.
         const skipped = changing.filter((item) => !updated.has(item.id));
@@ -104,8 +104,11 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
             void reloadList(client, ITEMS_KEY);
         }
 
-        // Writes run in order, so the last one saved sets what shows, even over an earlier one put back on failure.
-        markCachedItems(client, updated, isRead);
+        // Writes run in order, so the last one saved sets what shows, even over an earlier one put back on failure. An article
+        // marked again since, alone or with its list, shows the newer mark, whose answer is still to come.
+        const later = [...[...marking.current].map(({ items }) => items), ...listMarks.current];
+
+        markCachedItems(client, [...updated].filter((id) => !later.some((ids) => ids.has(id))), isRead);
         settleCounts([...counts.values()]);
         onSaved?.({ kind: 'marked', itemIds: [...updated], isRead, feeds: [...counts.values()] });
 

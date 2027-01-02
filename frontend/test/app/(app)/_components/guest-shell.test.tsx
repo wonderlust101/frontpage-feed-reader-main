@@ -6,6 +6,7 @@ import { path, trackNavigations, fullLoads, navigations } from '../../../helpers
 import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import type { CategoryListResponse, GuestFeedSummary, ItemCountsResponse, ItemListResponse, ItemResponse, ItemSummary } from '@frontpage/shared';
+import { pageKeyCookie } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -15,6 +16,7 @@ import ReaderError from '../../../../src/app/(app)/error';
 import { GuestShell } from '../../../../src/app/(app)/_components/guest-shell';
 import { ReaderSession } from '../../../../src/app/(app)/_components/reader-session';
 import { useLibrarySource } from '../../../../src/app/(app)/_lib/library-source';
+import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
 import { useLayoutActions, useReadActions } from '../../../../src/app/(app)/_lib/shared-library';
 import { parseGuestLayouts } from '../../../../src/features/guest/guest-layouts';
 import { guestLists } from '../../../../src/features/guest/guest-library';
@@ -171,6 +173,77 @@ function unreadOf(name: string) {
 function readState(id: string) {
     return screen.getByText(`Story ${id}`).closest('li')?.getAttribute('data-read');
 }
+
+describe('a guest who signed in in another tab', () => {
+    const PAGE_KEY = pageKeyCookie();
+
+    // The next page comes as the reader's, which needs the reader's shell: here, one that fails without it.
+    function ReadersPage(): ReactNode {
+        throw new Error('useSidebar is only for use inside its provider');
+    }
+
+    afterEach(() => {
+        document.cookie = `${PAGE_KEY}=; path=/; max-age=0`;
+        window.history.replaceState(null, '', '/all');
+    });
+
+    async function renderThenOpen(next: ReactNode) {
+        const lists = Promise.resolve(guestLists({ feeds: [FEED_A, FEED_B] }, parseGuestLayouts(undefined)));
+        const tree = (page: ReactNode) => (
+            <Suspense fallback={<p>Loading</p>}>
+                <GuestShell lists={lists} sections={[]} sources={[]} account={null} headerEnd={null}>
+                    {page}
+                </GuestShell>
+            </Suspense>
+        );
+        let rendered!: ReturnType<typeof render>;
+
+        api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
+        await act(async () => {
+            rendered = render(tree(<p>The guest’s page</p>));
+        });
+        expect(fullLoads).toEqual([]);
+
+        return async (pathname = '/category/gaming') => {
+            path.name = pathname;
+            window.history.replaceState(null, '', `${pathname}?sort=new#top`);
+            await act(async () => rendered.rerender(tree(next)));
+        };
+    }
+
+    test('gets the next page in full, as the reader', async () => {
+        const open = await renderThenOpen(<ReadersPage />);
+
+        document.cookie = `${PAGE_KEY}=abc; path=/`;
+        await open();
+
+        // Without the #: the same address with one only scrolls.
+        expect(fullLoads).toEqual(['/category/gaming?sort=new']);
+
+        // Another link pressed before it has loaded.
+        await open('/all');
+        expect(fullLoads).toEqual(['/category/gaming?sort=new', '/all?sort=new']);
+    });
+
+    // Their link to the page they are on brings the reader's page without the address changing: it fails, and comes here.
+    test('the error page gives way to the page in full too', async () => {
+        document.cookie = `${PAGE_KEY}=abc; path=/`;
+        api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
+        render(<ReaderError error={new Error('Boom')} retry={() => {}} />, { wrapper: FeedbackProvider });
+
+        expect(fullLoads).toEqual(['/all']);
+        expect(screen.queryByRole('button', { name: /Try Again/ })).toBeNull();
+    });
+
+    test('nobody signed in: the next page shows as ever', async () => {
+        const open = await renderThenOpen(<p>The next page</p>);
+
+        await open();
+
+        expect(screen.getByText('The next page')).toBeTruthy();
+        expect(fullLoads).toEqual([]);
+    });
+});
 
 describe('GuestShell', () => {
     test('shows each category\'s unread count and All Items\', asked for once per cut-off', async () => {

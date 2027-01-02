@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from 'bun:test';
 import type { z } from 'zod';
-import { HINTS, MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, MAX_PINS, MAX_READ_BATCH, MAX_SUBSCRIPTION_BATCH, MAX_UNDO_ENTRIES } from '../src/api';
+import { HINTS, MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, MAX_PINS, MAX_READ_BATCH, MAX_SUBSCRIPTION_BATCH, MAX_SUBSCRIPTIONS, MAX_UNDO_ENTRIES } from '../src/api';
 import {
     categoriesUndoBody,
     categoryIdsBody,
@@ -262,6 +262,12 @@ describe('categoriesUndoBody', () => {
         expect(categoriesUndoBody.parse({ deleted: [{ ...UNDO, feedIds: [feedId.toUpperCase()] }] })).toEqual({ deleted: [{ ...UNDO, feedIds: [feedId] }] });
     });
 
+    test('accepts the undos of several deletes together, which can hold every feed a reader follows', () => {
+        const deleted = Array.from({ length: 4 }, () => ({ category: { ...UNDO.category, id: crypto.randomUUID() }, feedIds: uuids(MAX_SUBSCRIPTIONS / 4) }));
+
+        expect(categoriesUndoBody.parse({ deleted }).deleted.flatMap((entry) => entry.feedIds)).toHaveLength(MAX_SUBSCRIPTIONS);
+    });
+
     test('accepts the largest undo a delete can answer with: MAX_UNDO_ENTRIES feeds across its categories', () => {
         const half = MAX_UNDO_ENTRIES / 2;
         const deleted = [
@@ -277,10 +283,9 @@ describe('categoriesUndoBody', () => {
         ['an empty list', { deleted: [] }],
         ['more than MAX_CATEGORIES entries', { deleted: uuids(MAX_CATEGORIES + 1).map((id) => ({ ...UNDO, category: { ...UNDO.category, id } })) }],
         ['the same category twice', { deleted: [UNDO, UNDO] }],
-        ['more than MAX_UNDO_ENTRIES feeds in total', { deleted: [
-            { ...UNDO, feedIds: uuids(MAX_UNDO_ENTRIES) },
-            { category: { ...UNDO.category, id: crypto.randomUUID() }, feedIds: uuids(1) },
-        ] }],
+        ['more than MAX_SUBSCRIPTIONS feeds in total', { deleted: Array.from({ length: MAX_SUBSCRIPTIONS / MAX_UNDO_ENTRIES + 1 }, () => (
+            { category: { ...UNDO.category, id: crypto.randomUUID() }, feedIds: uuids(MAX_UNDO_ENTRIES) }
+        )) }],
         ['an entry that is not an object', { deleted: ['design'] }],
         ['a missing entry', { deleted: [null] }],
         ['no category', { deleted: [{ feedIds: [] }] }],

@@ -13,7 +13,7 @@ import { pinnedOrder, type PinEntry } from '@/features/pins/pins';
 import type { FeedDestination } from '@/features/subscriptions/reader-subscriptions';
 import { readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { attentionLabel, feedStatus, needsAttention } from './feed-status';
-import type { SavedFlash } from './sidebar-store';
+import type { ShownFlash } from './sidebar-store';
 
 export interface ShellRows {
     categories: ShellCategory[];
@@ -131,14 +131,14 @@ export function openedCategory(pathname: string, feeds: Subscription[]): string 
 
 // The row just saved says so, wherever it shows (a pinned feed's row under its category too, and so that category's
 // row), with a drop's Undo; `end` takes the flash away. Every other row stays the same object, so it doesn't redraw.
-export function markSaved(rows: ShellCategory[], saved: SavedFlash | null, end: (id: string) => void): ShellCategory[] {
+export function markSaved(rows: ShellCategory[], saved: ShownFlash | null, end: (id: string) => void): ShellCategory[] {
     return rows.map((row) => {
         const feeds = row.feeds && markSaved(row.feeds, saved, end);
         const id = rowId(row);
         const isSaved = id === saved?.id || Boolean(saved?.others?.includes(id));
         const hasSavedFeed = feeds?.some((feed, index) => feed !== row.feeds?.[index]);
         const undo = isSaved && saved?.undo;
-        const rowUndo = undo ? { onUndo: () => (undo(), end(id)), onEnd: () => end(id) } : undefined;
+        const rowUndo = undo ? { onUndo: () => (undo(), end(id)), onEnd: () => end(id), since: saved.since } : undefined;
 
         return isSaved || hasSavedFeed ? { ...row, saved: isSaved ? saved?.word : undefined, undo: rowUndo, feeds } : row;
     });

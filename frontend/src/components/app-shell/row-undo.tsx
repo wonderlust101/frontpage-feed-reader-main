@@ -3,18 +3,28 @@
 // A dropped feed's Undo on the row it landed on, in the count's place: the 20px undo sticker and a real Undo button
 // (beside the row's link, never in it), for the toast's undo window, paused while the row is pointed at or focused.
 
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect } from 'react';
 import { UNDO_WINDOW_MS } from '@/components/feedback/toast-queue';
 import { Icon } from '@/components/ui/icon';
 import { isTypingTarget } from '@/lib/typing-target';
 
 interface RowUndoProps {
     label: string;
+    // When the feed was dropped (ms).
+    since: number;
     onUndo: () => void;
     onEnd: () => void;
 }
 
-export function RowUndo({ label, onUndo, onEnd }: RowUndoProps) {
+export function RowUndo({ label, since, onUndo, onEnd }: RowUndoProps) {
+    const endIfOver = useEffectEvent(() => {
+        if (Date.now() - since >= UNDO_WINDOW_MS)
+            onEnd();
+    });
+
+    // The row was gone as its window ended (the menu was closed): drawn again, its timer would start over.
+    useLayoutEffect(() => endIfOver(), []);
+
     useEffect(() => {
         // shortcut: caught first and kept, so one press undoes the drop and not also a toast's action shown meanwhile;
         // if both can show together often, give Ctrl+Z to whichever came last.

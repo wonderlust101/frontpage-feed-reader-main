@@ -216,11 +216,37 @@ describe('markAll', () => {
         expect(countsSinces(next).every((since) => Date.parse(since) <= NOW.getTime())).toBeTrue();
     });
 
-    test('gives back the state before it as the undo snapshot', () => {
-        const { undo } = markAll(marked, { kind: 'all' }, NOW, FEEDS, []);
+    test.each([
+        ['All Items', { kind: 'all' }],
+        ['a category', { kind: 'category', id: 'world-news' }],
+        ['a feed', { kind: 'feed', id: FEED_A }],
+    ] as const)('undone, %s is as it was before', (_name, scope) => {
+        const { state: next, undo } = markAll(marked, scope, NOW, FEEDS, [item('gap', FEED_A, '2026-12-18T15:37:20.000Z')]);
 
-        expect(undo).toBe(marked);
-        expect(marked.start).toBe(START);
+        expect(next).not.toEqual(marked);
+        expect(undo(next)).toEqual(marked);
+    });
+
+    test('its undo leaves what changed since, in its list and in others', () => {
+        const { state: next, undo } = markAll(marked, { kind: 'feed', id: FEED_A }, NOW, FEEDS, [item('gap', FEED_A, '2026-12-18T15:37:20.000Z')]);
+        const since = markItems(markItems(next, [item('d', FEED_C, '2026-12-18T10:00:00.000Z'), item('b', FEED_B, '2026-12-18T09:00:00.000Z')], true), [item('gap', FEED_A, '2026-12-18T15:37:20.000Z')], false);
+
+        expect(undo(since).marks).toEqual({
+            ...marked.marks,
+            d: mark(FEED_C, '2026-12-18T10:00:00.000Z'),
+            gap: mark(FEED_A, '2026-12-18T15:37:20.000Z', false),
+        });
+        expect(undo(since).cutoffs).toEqual(marked.cutoffs);
+    });
+
+    test('its undo leaves a later mark of another list, or of everything, in place', () => {
+        const { state: next, undo } = markAll(marked, { kind: 'feed', id: FEED_A }, NOW, FEEDS, []);
+        const later = new Date('2026-12-18T16:00:00.000Z');
+        const science = markAll(next, { kind: 'category', id: 'science' }, later, FEEDS, []).state;
+
+        expect(undo(science).cutoffs).toEqual({ [`f/${FEED_A}`]: '2026-12-18T08:00:00.000Z', 'c/science': '2026-12-18T16:00:00.000Z' });
+        expect(undo(science).marks).not.toHaveProperty('c');
+        expect(undo(markAll(next, { kind: 'all' }, later, FEEDS, []).state).start).toBe('2026-12-18T16:00:00.000Z');
     });
 });
 

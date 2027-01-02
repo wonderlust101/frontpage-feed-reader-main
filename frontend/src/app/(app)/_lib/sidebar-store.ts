@@ -21,6 +21,9 @@ export interface SavedFlash {
     others?: string[];
 }
 
+// Since when it shows (ms).
+export type ShownFlash = SavedFlash & { since: number };
+
 // The row being renamed (by its rowId), in which group (a pinned feed has a second row under its category), what is typed, the colour
 // picked for a category (none until one is), and why the server refused it when the field reopened after a refusal.
 export interface RenameState {
@@ -69,7 +72,7 @@ export interface SidebarState {
     deleting: ReaderCategory | null;
     unsubscribing: Subscription | null;
     askedFrom: HTMLElement | undefined;
-    saved: SavedFlash | null;
+    saved: ShownFlash | null;
     actions: SidebarActions;
 }
 
@@ -119,7 +122,7 @@ export function createSidebarStore({ sort, pathname, openCategory }: { sort: Sid
                 confirmUnsubscribe: (feed, askedFrom) => set({ unsubscribing: feed, askedFrom }),
                 showOnRow: (flash) => {
                     clearTimeout(savedTimer);
-                    set({ saved: flash });
+                    set({ saved: { ...flash, since: Date.now() } });
 
                     if (!flash.undo)
                         savedTimer = setTimeout(() => set({ saved: null }), SAVED_MS);

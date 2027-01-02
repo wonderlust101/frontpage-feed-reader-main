@@ -39,6 +39,10 @@ export function itemsKey(scope: ScopeIds, unreadOnly = false) {
     return unreadOnly ? [...key, 'unread'] : key;
 }
 
+export function isUnreadOnlyKey(key: readonly unknown[]): boolean {
+    return key.at(-1) === 'unread';
+}
+
 export const NEW_ITEMS_KEY = ['new-items'] as const;
 
 // A later read of a list's first page, to tell what the list is missing. Apart from the lists, so what walks them never

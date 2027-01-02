@@ -10,6 +10,9 @@ import { forgetEmailChange, forgetPendingEmail, forgetSignInEmail } from './forg
 
 const PAGE_KEY = pageKeyCookie(process.env.AUTH_COOKIE_PREFIX);
 
+// Whether this browser was signed in as the page loaded.
+const wasSignedIn = hasPageKey();
+
 let isSignedOut = false;
 let otherTabs: BroadcastChannel | null = null;
 const listeners = new Set<() => void>();
@@ -47,6 +50,12 @@ export async function finishSignOut(): Promise<boolean> {
     const { failure } = await apiRequest('POST', '/api/auth/sign-out', {});
 
     return failure?.status !== 0;
+}
+
+// Somebody signed in in another tab since this page loaded. Never true of a page key that was there by then, though the server
+// saw a guest: loading the page again for that one would go on for ever.
+export function hasSignedInSince(): boolean {
+    return !wasSignedIn && hasPageKey();
 }
 
 function hasPageKey(): boolean {

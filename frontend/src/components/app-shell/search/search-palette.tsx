@@ -9,7 +9,7 @@ import { Icon } from '@/components/ui/icon';
 import { useIsApplePlatform } from '@/lib/hooks/use-is-apple-platform';
 import { useSayCount } from '@/lib/hooks/use-say-count';
 import type { ShellCategory, ShellView } from '../nav-entries';
-import { NoResults } from './no-results';
+import { NoResults, nothingWords } from './no-results';
 import { ResultList } from './result-list';
 import { buildResultGroups, type DiscoverSearch, type ResultOption, type SearchFn, type SearchSource, type ShellCommand } from './search-results';
 
@@ -77,11 +77,24 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
     const activePosition = Math.min(activeIndex, options.length - 1);
     const activeOption = options[activePosition];
     const shortcut = isMac ? '⌘K' : 'Ctrl K';
-    // None is said by the words in the list's place (NoResults).
-    const count = trimmedQuery && options.length > 0 ? `${options.length} ${options.length === 1 ? 'result' : 'results'}` : '';
+    // Not before Discover's feeds have come: they may hold the match.
+    const isWaiting = !scopeHref && Boolean(found?.isLoading);
+    const nothing = { query: trimmedQuery, scopeHref, canSearchArticles: Boolean(search), notSearched: notice?.lost, hasDiscover: Boolean(discover) };
+
+    function resultWords(): string {
+        if (!trimmedQuery || (options.length === 0 && isWaiting))
+            return '';
+
+        if (options.length > 0)
+            return `${options.length} ${options.length === 1 ? 'result' : 'results'}`;
+
+        const { title, hint } = nothingWords(nothing);
+
+        return `${title}. ${hint}`;
+    }
 
     // The marked result keeps its id as the list under it changes, so a screen reader hears nothing by itself.
-    useSayCount(`${trimmedQuery}|${scopeHref}`, count, setSaidCount);
+    useSayCount(`${trimmedQuery}|${scopeHref}|${isWaiting}|${notice?.lost}`, resultWords(), setSaidCount);
 
     // Selects the last query, so typing starts a new search.
     function openPalette() {
@@ -241,16 +254,8 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
                                 ))}
                             </ul>
                         ) : (
-                            // Not before Discover's feeds have come: they may hold the match.
-                            (scopeHref || !found?.isLoading) && (
-                                <NoResults
-                                    query={trimmedQuery}
-                                    scopeHref={scopeHref}
-                                    canSearchArticles={Boolean(search)}
-                                    notSearched={notice?.lost}
-                                    onSearchEverywhere={() => setScopeHref(null)}
-                                    onBrowseDiscover={discover ? () => dialogRef.current?.close() : undefined}
-                                />
+                            !isWaiting && (
+                                <NoResults {...nothing} onSearchEverywhere={() => setScopeHref(null)} onBrowseDiscover={() => dialogRef.current?.close()} />
                             )
                         )}
                     </div>

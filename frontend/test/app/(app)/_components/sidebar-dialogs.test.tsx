@@ -138,6 +138,27 @@ describe('SidebarDialogs undo routing', () => {
         await waitFor(() => expect(navigations).toEqual(['/all', '/feed/f-css']));
     });
 
+    test('unsubscribing while reading one of its articles goes home too, and Undo returns to the article', async () => {
+        answerUnsubscribe();
+        path.name = '/feed/f-css/styling-scrollbars';
+        show();
+
+        await unsubscribeFrom(feed);
+        expect(navigations).toEqual(['/all']);
+
+        await undo();
+        await waitFor(() => expect(navigations).toEqual(['/all', '/feed/f-css/styling-scrollbars']));
+    });
+
+    test('a feed whose address only starts the same is another feed', async () => {
+        answerUnsubscribe();
+        path.name = '/feed/f-css-weekly';
+        show();
+
+        await unsubscribeFrom(feed);
+        expect(navigations).toEqual([]);
+    });
+
     test('unsubscribing another feed does not route, nor does its Undo', async () => {
         answerUnsubscribe();
         path.name = '/feed/f-ux';

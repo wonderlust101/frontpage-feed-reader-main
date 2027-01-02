@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bu
 import type { ReactNode } from 'react';
 import { useGuestLibrary } from '../../../../src/app/(app)/_hooks/use-guest-library';
 import { ReaderNavStoreProvider } from '../../../../src/app/(app)/_lib/reader-nav-store';
-import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
+import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { readMarks } from '../../../../src/features/guest/hooks/use-read-marks';
 import { isUnread } from '../../../../src/features/guest/read-marks';
 import { itemsKey } from '../../../../src/features/items/items-query';
@@ -66,5 +66,19 @@ describe('Mark as Read', () => {
         await act(async () => void (await result.current.readActions.markAllRead({ kind: 'all' }, 'Front Page')));
 
         expect([SHOWN, JUST_IN, LATER].map((item) => isUnread(item, readMarks()))).toEqual([false, false, true]);
+    });
+
+    test('its Undo leaves an article of another list, read since, as it is', async () => {
+        const gaming = { ...article('gaming', '2026-12-20T11:30:00.000Z'), feed: { id: '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32', categoryId: 'gaming', slug: 'ign' } } as unknown as ItemSummary;
+
+        setSystemTime(new Date('2026-12-20T12:01:00.000Z'));
+
+        const { result } = renderHook(() => ({ library: useGuestLibrary(), feedback: useFeedbackStore() }), { wrapper });
+
+        await act(async () => void (await result.current.library.readActions.markAllRead({ kind: 'category', id: 'science' }, 'Science')));
+        await act(async () => void (await result.current.library.readActions.setRead([gaming], true)));
+        await act(async () => result.current.feedback.getState().queue.shown?.onUndo?.());
+
+        expect([SHOWN, gaming].map((item) => isUnread(item, readMarks()))).toEqual([true, false]);
     });
 });
