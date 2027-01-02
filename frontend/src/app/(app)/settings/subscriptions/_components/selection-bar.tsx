@@ -138,7 +138,7 @@ export function SelectionBar(props: SelectionBarProps) {
                             aria-label={filtered.label}
                             title={filtered.label}
                             onClick={onClearFiltered}
-                            className="on-ink-button flex h-7 max-w-[45%] min-w-[6.5rem] flex-none items-center gap-1 rounded-chip border border-ground/50 px-2.5 text-meta font-semibold max-md:hidden pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2 @max-[41rem]:hidden"
+                            className="on-ink-button flex h-7 max-w-[45%] min-w-[6.5rem] flex-none items-center gap-1 rounded-control border border-ground/50 px-2.5 text-meta font-semibold max-md:hidden pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2 @max-[41rem]:hidden"
                         >
                             <span className="truncate">{filtered.text}</span>
                             <Icon name="close" size="inline" className="flex-none" />

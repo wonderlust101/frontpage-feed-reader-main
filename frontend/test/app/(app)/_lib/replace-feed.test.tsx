@@ -70,7 +70,7 @@ describe('replaceFeed', () => {
         expect(document.activeElement).toBe(heading);
     });
 
-    test("Undo can't bring it back (too many read marks): the toast says so and offers none", async () => {
+    test("Undo can't bring it back: the toast says so and offers none", async () => {
         api.answer('POST', '/api/subscriptions/delete', { body: { undo: null } });
 
         await replace();

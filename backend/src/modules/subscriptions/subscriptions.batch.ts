@@ -80,7 +80,7 @@ export async function setLayouts(db: Database, userId: string, { ids, layout }: 
  * @param ids - The subscription ids.
  * @param emptyCategoryIds - Categories to delete as well, for undoing a follow that made them: only those that are the
  * reader's and hold no feed afterwards; any other id is skipped.
- * @returns What {@link restoreSubscriptions} needs to undo it (null past MAX_UNDO_ENTRIES feeds or marks).
+ * @returns What {@link restoreSubscriptions} needs to undo it: null past MAX_UNDO_ENTRIES feeds, without the marks past as many.
  * @throws {NotFoundError} `subscription_not_found` (404), removing none, unless every id is the reader's.
  */
 export async function removeSubscriptions(db: Database, userId: string, ids: string[], emptyCategoryIds: string[] = []): Promise<RemoveSubscriptionsResponse> {
@@ -116,9 +116,9 @@ export async function removeSubscriptions(db: Database, userId: string, ids: str
             await tx.delete(categories).where(and(named, notExists(feedsInside)));
         }
 
-        const isTooLargeToUndo = removed.length > MAX_UNDO_ENTRIES || marks.length > MAX_UNDO_ENTRIES;
+        const areMarksLost = marks.length > MAX_UNDO_ENTRIES;
 
-        return { undo: isTooLargeToUndo ? null : { subscriptions: removed, marks } };
+        return { undo: removed.length > MAX_UNDO_ENTRIES ? null : { subscriptions: removed, marks: areMarksLost ? [] : marks }, areMarksLost };
     });
 }
 
