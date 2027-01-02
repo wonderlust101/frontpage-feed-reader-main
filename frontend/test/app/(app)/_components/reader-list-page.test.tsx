@@ -21,7 +21,7 @@ import { itemCountsQuery } from '../../../../src/features/items/items-query';
 import { markCachedItems } from '../../../../src/features/items/read-sync';
 import { ARTICLE_CHECK_MS } from '../../../../src/app/(app)/_hooks/use-article-check';
 import { useOpenFresh } from '../../../../src/app/(app)/_hooks/use-open-fresh';
-import { CATEGORIES_KEY } from '../../../../src/lib/query/keys';
+import { CATEGORIES_KEY, itemsKey } from '../../../../src/lib/query/keys';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import type { ShellCommand } from '../../../../src/components/app-shell/search/search-results';
 import { stubApi, type ApiStub } from '../../../helpers/api';
@@ -313,6 +313,33 @@ describe('ReaderListPage', () => {
 
         expect(document.cookie).toContain('frontpage-unread-only=0');
         expect(screen.getByRole('heading', { level: 3, name: 'Unread, Styling scrollbars' }).textContent).toContain('Styling scrollbars');
+    });
+
+    test('the Unread filter switched off and on again reads the list anew: what was read since goes, what was marked unread comes', async () => {
+        const filtered = itemPage('Styling scrollbars', 'Second');
+        const later = itemPage('Second', 'Marked unread');
+
+        api.answer('GET', '/api/items', { body: filtered }, { held: true, body: later });
+        renderPage({ kind: 'all' }, 'Front Page');
+        // Another list's, from when the filter was last on there.
+        client.setQueryData(itemsKey({ kind: 'feed', id: 'f-css' }, true), { pages: [itemPage('Only one')], pageParams: [null] });
+
+        const press = () => act(async () => fireEvent.click(screen.getByRole('button', { name: 'Show unread only' })));
+
+        await press();
+        await waitFor(() => expect(rows()).toEqual(['Styling-scrollbars', 'Second']));
+        act(() => markCachedItems(client, ['Styling scrollbars'], true));
+        // Read while the filter is on, it stays where it is.
+        expect(rows()).toEqual(['Styling-scrollbars', 'Second']);
+
+        await press();
+        await press();
+        // Before the answer: nothing goes away under the reader once it comes.
+        expect(rows()).toEqual(['Second']);
+        expect(client.getQueryState(itemsKey({ kind: 'feed', id: 'f-css' }, true))?.isInvalidated).toBe(true);
+        await act(async () => api.release());
+        await waitFor(() => expect(rows()).toEqual(['Second', 'Marked-unread']));
+        expect(api.requests.filter((request) => request.path === '/api/items')).toHaveLength(2);
     });
 
     test('a list shown again follows the Unread filter as it was last set, on whichever list', async () => {

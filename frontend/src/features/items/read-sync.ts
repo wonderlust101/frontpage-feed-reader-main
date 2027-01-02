@@ -2,8 +2,8 @@
 // or another's, over its cached lists and articles.
 
 import type { FeedItemCount, ItemListResponse, ItemResponse } from '@frontpage/shared';
-import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query';
-import { ITEM_KEY, ITEMS_KEY, itemsKey, NEW_ITEMS_KEY } from '@/lib/query/keys';
+import type { InfiniteData, Query, QueryClient, QueryKey } from '@tanstack/react-query';
+import { isUnreadOnlyKey, ITEM_KEY, ITEMS_KEY, itemsKey, NEW_ITEMS_KEY } from '@/lib/query/keys';
 import type { ScopeIds } from './items-query';
 import { isInScope, withItemRead, withReadMarks, withScopeRead, type ListData } from './read-state';
 
@@ -40,12 +40,38 @@ function changeCached<T>(client: QueryClient, queryKey: QueryKey, change: (data:
     }
 }
 
-// The article's read state in a cached list or page; undefined when none holds it.
-export function cachedIsRead(client: QueryClient, itemId: string): boolean | undefined {
-    const opened = client.getQueriesData<ItemResponse>({ queryKey: ITEM_KEY }).map(([, response]) => response?.item);
-    const listed = client.getQueriesData<ListData>({ queryKey: ITEMS_KEY }).flatMap(([, data]) => data?.pages.flatMap((page) => page.items) ?? []);
+// The article's read state in a cached list or page (of those `predicate` takes); undefined when none holds it.
+export function cachedIsRead(client: QueryClient, itemId: string, predicate?: (query: Query) => boolean): boolean | undefined {
+    const opened = client.getQueriesData<ItemResponse>({ queryKey: ITEM_KEY, predicate }).map(([, response]) => response?.item);
+    const listed = client.getQueriesData<ListData>({ queryKey: ITEMS_KEY, predicate }).flatMap(([, data]) => data?.pages.flatMap((page) => page.items) ?? []);
 
     return [...opened, ...listed].find((item) => item?.id === itemId)?.isRead;
+}
+
+// The server's read of an article and its neighbours, with what this tab knows of them: it can be from before a mark made here,
+// as the next article is read ahead. What is marked out of date here is older than the server's.
+export function withCachedReads(client: QueryClient, response: ItemResponse): ItemResponse {
+    const isUpToDate = (query: Query) => !query.state.isInvalidated;
+    const settled = <T extends { id: string; isRead: boolean }>(item: T): T => ({
+        ...item,
+        isRead: cachedIsRead(client, item.id, isUpToDate) ?? item.isRead,
+    });
+
+    return { item: settled(response.item), newer: response.newer && settled(response.newer), older: response.older && settled(response.older) };
+}
+
+// The Unread filter is switched on again: what was read since it was last on leaves its lists, and each is read again as it
+// shows (useFreshOnReturn), which brings what was marked unread. One with nothing left keeps its rows until then: empty, it
+// would say that everything is read.
+export function renewUnreadLists(client: QueryClient): void {
+    const unreadLists = { queryKey: ITEMS_KEY, predicate: (query: Query) => isUnreadOnlyKey(query.queryKey) };
+
+    client.setQueriesData<ListData>(unreadLists, (data) => {
+        const pages = data?.pages.map((page) => ({ ...page, items: page.items.filter((item) => !item.isRead) }));
+
+        return data && pages?.some((page) => page.items.length > 0) ? { ...data, pages } : data;
+    });
+    void client.invalidateQueries({ ...unreadLists, refetchType: 'none' });
 }
 
 // When the server read this list. The one on screen counts, if this one is: the other side of its Unread filter may still be

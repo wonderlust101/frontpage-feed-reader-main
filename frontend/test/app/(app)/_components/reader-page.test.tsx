@@ -178,6 +178,19 @@ describe('ReaderPage', () => {
         expect(screen.queryByRole('region', { name: 'With an Account' })).toBeNull();
     });
 
+    // The next article is read ahead while this one shows, with this one as it was then.
+    test('an article marked since the server read the page keeps its mark, here and beside its neighbours', async () => {
+        client.setQueryData(itemQuery(DESIGN, 'a').queryKey, { ...A, item: { ...A.item, isRead: false } });
+        client.setQueryData(itemsKey(DESIGN), { pages: [{ items: [{ ...summary('b', 'Article B'), isRead: false }, { ...summary('c', 'Article C'), isRead: true }], nextCursor: null, asOf: new Date(NOW).toISOString(), hasPictures: null }], pageParams: [null] });
+        await show(reader('b', settled({ item: { ...B.item, isRead: true }, newer: { ...B.newer, isRead: true }, older: B.older })));
+
+        const { newer, older } = client.getQueryData<ItemResponse>(itemQuery(DESIGN, 'b').queryKey)!;
+
+        expect([newer?.isRead, older?.isRead]).toEqual([false, true]);
+        // Unread as the reader last left it, so showing it reads it.
+        expect(readActions.marks).toEqual([{ ids: ['b'], isRead: true }]);
+    });
+
     // As the guest's route passes it: after "Next in …", in the reading column, but no part of the article itself.
     test('the account offer follows "Next in …", outside the <article>', async () => {
         await show(

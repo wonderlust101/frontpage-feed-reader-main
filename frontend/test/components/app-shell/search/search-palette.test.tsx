@@ -59,8 +59,8 @@ function activePosition(): number {
     return results().findIndex((option) => option.id === input().getAttribute('aria-activedescendant'));
 }
 
-// What stands in the list's place when nothing matches; the other status says how many were found.
-const noResults = () => dialog().querySelector<HTMLElement>('[role="status"]:not(.sr-only)');
+// What stands in the list's place when nothing matches.
+const noResults = () => dialog().querySelector('.type-title')?.parentElement ?? null;
 
 function openWithShortcut() {
     act(() => {
@@ -333,7 +333,23 @@ describe('SearchPalette', () => {
             expect(heard()).toBe(`${results().length} results`);
         });
 
-        test('one; none is said by the words in the list’s place', () => {
+        test('nothing found while the feeds were missing is said again once they have come', () => {
+            const palette = (lost?: string) => (
+                <SearchPalette views={VIEWS} categories={CATEGORIES} currentCategoryHref={null} notice={lost ? { lost, bar: null } : undefined} />
+            );
+            const { rerender } = render(palette('feeds'));
+
+            openWithShortcut();
+            type('zzz');
+            act(() => void jest.advanceTimersByTime(700));
+            expect(heard()).toBe('Nothing Matches “zzz” So Far. It could be one of your feeds, which didn’t load.');
+
+            rerender(palette());
+            act(() => void jest.advanceTimersByTime(700));
+            expect(heard()).toBe('Nothing Matches “zzz”. Try fewer letters, or another word.');
+        });
+
+        test('one, and then none, in the words that take the list’s place', () => {
             renderPalette();
             openWithShortcut();
             type('film');
@@ -342,8 +358,10 @@ describe('SearchPalette', () => {
 
             type('knitting');
             act(() => void jest.advanceTimersByTime(700));
-            expect(heard()).toBe('');
+            expect(heard()).toBe('Nothing Matches “knitting”. Try fewer letters, or another word.');
             expect(noResults()?.textContent).toContain('knitting');
+            // One status, there before its words: two would both speak.
+            expect(dialog().querySelectorAll('[role="status"]')).toHaveLength(1);
         });
     });
 

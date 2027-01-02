@@ -11,6 +11,7 @@ import {
     MAX_PINS,
     MAX_READ_BATCH,
     MAX_SUBSCRIPTION_BATCH,
+    MAX_SUBSCRIPTIONS,
     MAX_UNDO_ENTRIES,
     PAGE_LAYOUTS,
     isReadableName,
@@ -163,14 +164,15 @@ const deletedCategory = z.object({
 
 const categoryUndo = z.object({ category: deletedCategory, feedIds: idList(MAX_UNDO_ENTRIES, 0) });
 
-// The feeds across all its categories are capped like the delete capped them.
+// One delete's feeds are capped like the delete capped them. Deletes made close together are undone as one, and can hold every
+// feed the reader follows.
 export const categoriesUndoBody = requestBody({
     deleted: z
         .array(categoryUndo)
         .min(1)
         .max(MAX_CATEGORIES)
         .refine((entries) => isDistinct(entries.map((entry) => entry.category.id)), 'lists a category twice')
-        .refine((entries) => entries.reduce((total, entry) => total + entry.feedIds.length, 0) <= MAX_UNDO_ENTRIES, `holds more than ${MAX_UNDO_ENTRIES} feeds`),
+        .refine((entries) => entries.reduce((total, entry) => total + entry.feedIds.length, 0) <= MAX_SUBSCRIPTIONS, `holds more than ${MAX_SUBSCRIPTIONS} feeds`),
 });
 
 // Trimmed; "" becomes null, so the feed's own title shows again.

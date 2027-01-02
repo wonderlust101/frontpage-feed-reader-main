@@ -63,7 +63,7 @@ export function useGuestLibrary(): { readActions: ReadActions; layoutActions: La
         return true;
     };
 
-    // A cut-off for the scope, saved at once; Undo puts the marks back as they were.
+    // A cut-off for the scope, saved at once; Undo takes back what it changed.
     const markAllRead = async (scope: ScopeIds, name: string, refocus?: () => void): Promise<boolean> => {
         const feeds = client.getQueryData<GuestFeedListResponse>(GUEST_FEEDS_KEY)?.feeds ?? [];
         const { state, undo } = markAll(readMarks(), scope, cutoffFor(client, scope), feeds, cachedItems(client));
@@ -81,7 +81,7 @@ export function useGuestLibrary(): { readActions: ReadActions; layoutActions: La
             if (isFocusLost)
                 refocus?.();
 
-            saveReadMarks(undo);
+            saveReadMarks(undo(readMarks()));
         }
 
         toasts.show(markedToast(`Everything ${inList(name)}`, unmark, refocus));

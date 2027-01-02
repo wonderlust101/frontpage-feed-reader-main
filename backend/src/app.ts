@@ -28,6 +28,8 @@ export interface AppDeps {
 const CORS_PREFLIGHT_CACHE_SECONDS = 2 * 60 * 60;
 const FEED_RESTORE_PATH = '/api/subscriptions/restore';
 const FEED_RESTORE_BODY_LIMIT = '1mb';
+const CATEGORY_RESTORE_PATH = '/api/categories/restore';
+const CATEGORY_RESTORE_BODY_LIMIT = '200kb';
 
 /**
  * Builds the Express app: the request logger, security headers and CORS, Better Auth, the body parsers, the module routers, then the 404
@@ -64,10 +66,11 @@ export function createApp({ db, auth }: AppDeps): Express {
         }),
     );
     app.use(authRouter(auth, requireAuth));
-    // The undo for removing MAX_UNDO_ENTRIES feeds can reach about half a megabyte, and it comes back to this one route; every
-    // other route keeps the default 100 KB, since the body is read before sign-in is checked. It goes first: the app-wide
-    // parser below skips a body that has already been read.
+    // The undo for removing MAX_UNDO_ENTRIES feeds can reach about half a megabyte, and the one for deleting every category of
+    // MAX_SUBSCRIPTIONS feeds about 150 KB. Each comes back to one route; every other keeps the default 100 KB, since the body is
+    // read before sign-in is checked. They go first: the app-wide parser below skips a body that has already been read.
     app.use(FEED_RESTORE_PATH, express.json({ strict: false, limit: FEED_RESTORE_BODY_LIMIT }));
+    app.use(CATEGORY_RESTORE_PATH, express.json({ strict: false, limit: CATEGORY_RESTORE_BODY_LIMIT }));
     // strict: false parses `null` and other bare values too, so a signed-out request still gets its 401 before any 400;
     // every route that reads a body checks its shape with parseInput (lib/validation.ts).
     app.use(express.json({ strict: false }));

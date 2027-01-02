@@ -12,6 +12,7 @@ import { NO_FIELD } from '@/features/categories/fields';
 import { totalFor } from '@/features/items/item-counts';
 import { useIsHydrated } from '@/lib/hooks/use-is-hydrated';
 import type { ItemScope } from '@/features/items/items-query';
+import { withCachedReads } from '@/features/items/read-sync';
 import { RequestError, type RequestFailure } from '@/lib/api/browser';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { HICCUP, StatePage } from '@/components/feedback/state-page';
@@ -70,7 +71,7 @@ export function ReaderPage(props: ReaderPageProps) {
     const cached = client.getQueryData(source.item(scope, shortId).queryKey);
     const first = cached ? null : use(response);
     const goneOnServer = !cached && first === null;
-    const query = useQuery({ ...source.item(scope, shortId, first ?? null), enabled: !goneOnServer });
+    const query = useQuery({ ...source.item(scope, shortId, first ? withCachedReads(client, first) : null), enabled: !goneOnServer });
     // As on the list: a re-read puts the query back to pending, so the failure stays on screen (busy) until it ends.
     const [retrying, setRetrying] = useState<RequestFailure | null>(null);
     const retry = useTryAgain(!query.data && query.isError);

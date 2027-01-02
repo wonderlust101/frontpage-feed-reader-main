@@ -36,13 +36,15 @@ export function SidebarDialogs({ library, rows }: { library: ReaderLibrary; rows
 
         actions.confirmUnsubscribe(null);
 
-        // Its page would show a feed no longer followed.
-        const isOpen = pathname === readerFeedHref(feed.slug);
+        // Its page would show a feed no longer followed, and an article read in it would be missing.
+        const href = readerFeedHref(feed.slug);
+        const isOpen = pathname === href || pathname.startsWith(`${href}/`);
+        const article = pathname.slice(href.length);
 
         if (isOpen)
             router.push(READER_HOME);
 
-        void library.subscriptions.unsubscribe([feed], isOpen ? returnTo : undefined);
+        void library.subscriptions.unsubscribe([feed], isOpen ? (back) => returnTo(`${back}${article}` as Route) : undefined);
 
         // A page the reader left stays in the document, hidden.
         if (askedFrom?.checkVisibility())

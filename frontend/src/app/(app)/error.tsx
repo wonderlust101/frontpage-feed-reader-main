@@ -9,6 +9,7 @@ import { RetryActions } from '@/components/feedback/retry-actions';
 import { TextLink } from '@/components/ui/text-link';
 import type { Route } from 'next';
 import { WELCOME_PAGE } from '@/lib/routes';
+import { useLoadAsReader } from './_hooks/use-load-as-reader';
 import { UNNAMED_LIST, usePathScope, useReaderList } from './_hooks/use-reader-list';
 import { errorKind, errorWayOn } from './_lib/error-way-on';
 
@@ -16,6 +17,8 @@ const WAY_ON = 'text-ui';
 
 export default function ReaderError({ error, retry }: { error: unknown; retry: () => void }) {
     const pathname = usePathname();
+    // A guest's link to the page they are on brings the reader's with the same address, which GuestPage doesn't notice.
+    const isLoading = useLoadAsReader();
     const wayOn = errorWayOn(pathname);
     const actions = (
         <RetryActions error={error} retry={retry}>
@@ -27,6 +30,9 @@ export default function ReaderError({ error, retry }: { error: unknown; retry: (
             {wayOn?.kind === 'list' && <BackToList href={wayOn.href} list={wayOn.list} />}
         </RetryActions>
     );
+
+    if (isLoading)
+        return null;
 
     // The welcome has no shell around it.
     if (pathname === WELCOME_PAGE)

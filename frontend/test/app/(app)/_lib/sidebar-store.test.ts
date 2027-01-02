@@ -81,7 +81,7 @@ describe('sidebar store', () => {
         jest.advanceTimersByTime(1_500);
         actions.showOnRow({ id: 'c-b', word: 'Filed' });
         jest.advanceTimersByTime(1_500);
-        expect(sidebar.getState().saved).toEqual({ id: 'c-b', word: 'Filed' });
+        expect(sidebar.getState().saved).toMatchObject({ id: 'c-b', word: 'Filed' });
 
         jest.advanceTimersByTime(500);
         expect(sidebar.getState().saved).toBeNull();
@@ -97,7 +97,7 @@ describe('sidebar store', () => {
         actions.dispose();
         jest.advanceTimersByTime(2_000);
 
-        expect(sidebar.getState().saved).toEqual({ id: 'c-a', word: 'Saved' });
+        expect(sidebar.getState().saved).toMatchObject({ id: 'c-a', word: 'Saved' });
     });
 
     test("taking back a refused rename's flash leaves another row's alone", () => {

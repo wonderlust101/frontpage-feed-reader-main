@@ -126,6 +126,14 @@ describe('useSignedOutHere', () => {
         expect([readPendingEmail(), readEmailChange('user-1'), readSignInEmail()]).toEqual([null, null, null]);
     });
 
+    // The server had it as a guest's page all the same: another load would end here again, and again.
+    test('a page key that was there as the page loaded is no new sign-in', async () => {
+        const { hasSignedInSince } = (await import('../../../src/features/auth/signed-out-here?key-at-load' as string)) as typeof import('../../../src/features/auth/signed-out-here');
+
+        expect(readBrowserCookie(PAGE_KEY)).toBe('abc');
+        expect(hasSignedInSince()).toBe(false);
+    });
+
     // A copy of its own, as a tab just opened has: the shared one listens since an earlier test.
     test('a page that shows is enough to hear it', async () => {
         const fresh = '../../../src/features/auth/signed-out-here?just-opened';

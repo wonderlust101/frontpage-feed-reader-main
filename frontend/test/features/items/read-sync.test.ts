@@ -1,12 +1,47 @@
 // A read change is laid over every cached list, one still loading included; one from another tab is checked first.
 
-import type { ItemListResponse, ItemSummary } from '@frontpage/shared';
+import type { ItemListResponse, ItemResponse, ItemSummary } from '@frontpage/shared';
 import { InfiniteQueryObserver, QueryClient, type InfiniteData } from '@tanstack/react-query';
 import { describe, expect, test } from 'bun:test';
-import { cachedIsRead, isReadChange, markCachedItems, markCachedScope } from '../../../src/features/items/read-sync';
+import { cachedIsRead, isReadChange, markCachedItems, markCachedScope, renewUnreadLists, withCachedReads } from '../../../src/features/items/read-sync';
 import { itemKey, itemsKey } from '../../../src/lib/query/keys';
 
 const FEED = { feedId: 'f1', categoryId: null, items: 3, unread: 1 };
+
+describe('renewUnreadLists', () => {
+    const lists = (...ids: [string, boolean][]) => ({ pages: [page(ids.map(([id, isRead]) => ({ ...article(id), isRead })), null)], pageParams: [null] });
+
+    function idsIn(client: QueryClient, key: readonly unknown[]) {
+        return client.getQueryData<InfiniteData<ItemListResponse>>(key)?.pages[0]?.items.map((item) => item.id);
+    }
+
+    test('takes what was read out of every filtered list, and marks each out of date', () => {
+        const client = new QueryClient();
+        const [filtered, full, allRead] = [itemsKey(EVERYTHING, true), itemsKey(EVERYTHING), itemsKey({ kind: 'feed', id: 'f1' }, true)];
+
+        client.setQueryData(filtered, lists(['a', true], ['b', false]));
+        client.setQueryData(full, lists(['a', true], ['b', false]));
+        client.setQueryData(allRead, lists(['a', true]));
+        renewUnreadLists(client);
+
+        // An empty list would say that everything is read, which the server may know better.
+        expect([filtered, full, allRead].map((key) => idsIn(client, key))).toEqual([['b'], ['a', 'b'], ['a']]);
+        expect([filtered, full, allRead].map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([true, false, true]);
+    });
+});
+
+describe('withCachedReads', () => {
+    test('a list that is out of date doesn’t count: the server’s read is newer', () => {
+        const client = new QueryClient();
+        const response = { item: { ...article('a'), isRead: false }, newer: null, older: null } as unknown as ItemResponse;
+
+        client.setQueryData(itemsKey(EVERYTHING), { pages: [page([{ ...article('a'), isRead: true }], null)], pageParams: [null] });
+        expect(withCachedReads(client, response).item.isRead).toBe(true);
+
+        void client.invalidateQueries({ queryKey: itemsKey(EVERYTHING) });
+        expect(withCachedReads(client, response).item.isRead).toBe(false);
+    });
+});
 
 describe('isReadChange', () => {
     test('takes the three kinds the app sends', () => {

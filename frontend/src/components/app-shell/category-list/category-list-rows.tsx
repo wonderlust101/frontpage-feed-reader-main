@@ -244,7 +244,7 @@ function Row({ row, group, inset, context, health, toggle, isExpanded, drag, sho
             menu={menu && !row.tile ? <span data-tour="category-menu" className="flex">{menu}</span> : menu}
             onRename={onRowRename && !isBuiltIn ? () => onRowRename(row, group) : undefined}
             saved={row.saved}
-            undo={row.undo && <RowUndo label={`filing under ${row.name}`} onUndo={row.undo.onUndo} onEnd={row.undo.onEnd} />}
+            undo={row.undo && <RowUndo label={`filing under ${row.name}`} {...row.undo} />}
             health={health}
             isTabStop={key === tabStopKey}
             onFocus={() => onRowFocus(key)}

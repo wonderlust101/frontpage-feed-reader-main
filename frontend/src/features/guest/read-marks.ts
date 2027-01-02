@@ -121,14 +121,15 @@ export function markItems(state: ReadMarks, items: readonly MarkableItem[], isRe
     return { ...state, marks };
 }
 
-// Cut-off at `at` floored to the minute, the cached `items` it misses marked read; `undo` is the state before.
+// Cut-off at `at` floored to the minute, the cached `items` it misses marked read. `undo` gives back what this changed, and
+// leaves what has changed since, here or in another tab.
 export function markAll(
     state: ReadMarks,
     scope: ScopeIds,
     at: Date,
     feeds: readonly GuestFeedRef[],
     items: readonly MarkableItem[],
-): { state: ReadMarks; undo: ReadMarks } {
+): { state: ReadMarks; undo: (now: ReadMarks) => ReadMarks } {
     const cutoff = Math.floor(at.getTime() / MINUTE_MS) * MINUTE_MS;
     const feedIds = new Set(feeds.filter((feed) => scope.kind === 'category' && feed.categoryId === scope.id).map((feed) => `f/${feed.id}`));
     const covers = (feedId: string, categoryId: string) => scope.kind === 'all' || (scope.kind === 'category' ? categoryId === scope.id : feedId === scope.id);
@@ -138,14 +139,39 @@ export function markAll(
     const isCovered = (mark: ReadMark) => covers(mark.feedId, mark.categoryId) && Date.parse(mark.firstSeenAt) < cutoff;
     const marks = Object.fromEntries(Object.entries(state.marks).filter(([, mark]) => !isCovered(mark)));
 
-    if (scope.kind === 'all')
-        return { state: markItems({ version: 1, start: iso(cutoff), cutoffs: {}, marks }, gap, true), undo: state };
+    const cutoffs = Object.fromEntries(Object.entries(state.cutoffs).filter(([key]) => scope.kind !== 'all' && !feedIds.has(key)));
 
-    const cutoffs = Object.fromEntries(Object.entries(state.cutoffs).filter(([key]) => !feedIds.has(key)));
+    if (scope.kind !== 'all')
+        cutoffs[scopeKey(scope)] = iso(cutoff);
 
-    cutoffs[scopeKey(scope)] = iso(cutoff);
+    const next = markItems({ version: 1, start: scope.kind === 'all' ? iso(cutoff) : state.start, cutoffs, marks }, gap, true);
 
-    return { state: markItems({ ...state, cutoffs, marks }, gap, true), undo: state };
+    return {
+        state: next,
+        undo: (now) => ({
+            version: 1,
+            start: now.start === next.start ? state.start : now.start,
+            cutoffs: withChangesSince(state.cutoffs, next.cutoffs, now.cutoffs),
+            marks: withChangesSince(state.marks, next.marks, now.marks),
+        }),
+    };
+}
+
+// `before`, with what differs between `after` and `now` laid over it. Compared as stored: another tab's are other objects.
+function withChangesSince<T>(before: Record<string, T>, after: Record<string, T>, now: Record<string, T>): Record<string, T> {
+    const result = { ...before };
+
+    for (const key of Object.keys({ ...after, ...now })) {
+        if (JSON.stringify(now[key]) === JSON.stringify(after[key]))
+            continue;
+
+        if (now[key] === undefined)
+            delete result[key];
+        else
+            result[key] = now[key];
+    }
+
+    return result;
 }
 
 const floorToMinute = (time: string) => iso(Math.floor(Date.parse(time) / MINUTE_MS) * MINUTE_MS);
