@@ -27,6 +27,19 @@ export function useFreshOnReturn(scope: ItemScope, unreadOnly = false): void {
 
         client.setQueryData<InfiniteData<unknown, unknown>>(query.queryKey, (data) =>
             data && { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) });
-        void client.refetchQueries({ queryKey: query.queryKey, exact: true });
+
+        // Out of date until the answer is in: cutting it made it look just read, and so does a row marked meanwhile.
+        const list = { queryKey: query.queryKey, exact: true };
+        let isAnswered = false;
+
+        void client.invalidateQueries({ ...list, refetchType: 'all' }).then(() => {
+            isAnswered = true;
+        });
+
+        // The reader may leave before, which ends the read.
+        return () => {
+            if (!isAnswered)
+                void client.invalidateQueries({ ...list, refetchType: 'none' });
+        };
     }, [client, hash]);
 }

@@ -21,3 +21,17 @@ test('closes when the reader leaves the page it is on', () => {
     fireEvent(sheet, new Event('close'));
     expect(onClose).toHaveBeenCalledTimes(1);
 });
+
+test('text selected in it and let go of outside leaves it open; a tap outside closes it', () => {
+    const onClose = mock();
+    const { container } = render(<BottomSheet open title="View and Sort" onClose={onClose}><p>Feeds</p></BottomSheet>);
+    const sheet = container.querySelector('dialog')!;
+
+    fireEvent.pointerDown(sheet.querySelector('p')!);
+    fireEvent.click(sheet);
+    expect(onClose).toHaveBeenCalledTimes(0);
+
+    fireEvent.pointerDown(sheet);
+    fireEvent.click(sheet);
+    expect(onClose).toHaveBeenCalledTimes(1);
+});

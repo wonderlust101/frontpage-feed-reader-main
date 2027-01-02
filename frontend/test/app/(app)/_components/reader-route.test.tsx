@@ -99,6 +99,27 @@ function Guest({ children }: { children: ReactNode }) {
     );
 }
 
+// The list is refused too then, and may say so first; the sign-in check alone knows where to go.
+test('a reader whose session has ended goes through /signed-out, though their list fails first', async () => {
+    request.cookie = 'better-auth.session_token=abc';
+    api.answer('GET', '/api/auth/get-session', { held: true, status: 401 });
+
+    const route = ReaderRoute({
+        href: `/feed/nasa/${SHORT_ID}` as never,
+        scope: Promise.reject(new Error('Subscriptions could not be read')),
+        shortId: SHORT_ID,
+        response: Promise.resolve(null),
+    }) as ReactElement<{ children: Part }>;
+    const part = route.props.children;
+    const drawn = part.type(part.props).catch((caught: { digest?: string }) => caught);
+
+    await Bun.sleep(5);
+    api.release();
+    request.cookie = '';
+
+    expect((await drawn as { digest?: string }).digest).toContain(`/signed-out?next=%2Ffeed%2Fnasa%2F${SHORT_ID}`);
+});
+
 describe('GuestReaderRoute', () => {
     test('reads the article without a cookie and hands it to the shared reader, with no Reading page link', async () => {
         api.answer('GET', `/api/guest/items/${SHORT_ID}`, { body: ARTICLE });

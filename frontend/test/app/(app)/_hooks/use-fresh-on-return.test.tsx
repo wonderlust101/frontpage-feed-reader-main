@@ -129,6 +129,47 @@ describe('useFreshOnReturn', () => {
         expect(pages()).toBe(1);
     });
 
+    test.each([
+        ['an old one', 6, false],
+        ['one marked out of date', 0, true],
+    ])('%s, left before its answer: it is read again the next time too', async (_, minutesAgo, isOutOfDate) => {
+        seed(minutesAgo);
+
+        if (isOutOfDate)
+            await client.invalidateQueries({ queryKey: itemsKey(SCOPE), refetchType: 'none' });
+
+        api.answer('GET', '/api/items', { held: true, body: page('late', null) }, { body: page('fresh', null) });
+
+        const { rerender } = render(<Shown shown />);
+
+        await settle();
+        rerender(<Shown shown={false} />);
+        await act(() => client.cancelQueries({ queryKey: itemsKey(SCOPE) }));
+        rerender(<Shown shown />);
+        await settle();
+
+        expect(api.requests).toHaveLength(2);
+        expect(client.getQueryData<InfiniteData<ItemListResponse>>(itemsKey(SCOPE))?.pages[0]?.items[0]?.id).toBe('fresh');
+        api.release();
+    });
+
+    // Writing to a list makes it count as just read, and leaving it takes back only the read.
+    test('so is one where a row was marked before the reader left', async () => {
+        seed(6);
+        api.answer('GET', '/api/items', { held: true, body: page('late', null) }, { body: page('fresh', null) });
+
+        const { rerender } = render(<Shown shown />);
+
+        await settle();
+        act(() => void client.setQueryData<InfiniteData<ItemListResponse>>(itemsKey(SCOPE), (data) => data && { ...data, pages: [...data.pages] }));
+        rerender(<Shown shown={false} />);
+        rerender(<Shown shown />);
+        await settle();
+
+        expect(api.requests).toHaveLength(2);
+        api.release();
+    });
+
     test('a remount reads an old list again', async () => {
         seed(0);
 

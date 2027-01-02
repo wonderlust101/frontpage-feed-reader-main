@@ -68,16 +68,24 @@ export function parseReadMarks(raw: string | null, now: Date): ReadMarks {
 
     const windowStart = now.getTime() - WINDOW_MS;
     const inWindow = (time: string) => Date.parse(time) >= windowStart;
+    // Saved while the device's clock was days ahead: all that comes until then would count as read. Not one that is hours ahead,
+    // which is the server's time on a device whose clock is slow (cutoffFor).
+    const isToCome = (time: string) => Date.parse(time) > now.getTime() + 24 * HOUR_MS;
 
     const cutoffs = Object.entries(parsed.cutoffs).filter(
-        (entry): entry is [string, string] => entry[0] !== 'all' && parseScopeKey(entry[0]) !== null && isTime(entry[1]) && inWindow(entry[1]),
+        (entry): entry is [string, string] => entry[0] !== 'all' && parseScopeKey(entry[0]) !== null && isTime(entry[1]) && inWindow(entry[1]) && !isToCome(entry[1]),
     );
 
     const marks = Object.entries(parsed.marks)
         .filter((entry): entry is [string, ReadMark] => isMark(entry[1]) && inWindow(entry[1].firstSeenAt))
         .map(([id, mark]) => [id, pickMark(mark)]);
 
-    return { version: 1, start: parsed.start, cutoffs: Object.fromEntries(cutoffs), marks: Object.fromEntries(marks) };
+    return {
+        version: 1,
+        start: isToCome(parsed.start) ? firstVisitState(now).start : parsed.start,
+        cutoffs: Object.fromEntries(cutoffs),
+        marks: Object.fromEntries(marks),
+    };
 }
 
 function isMark(value: unknown): value is ReadMark {

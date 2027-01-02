@@ -106,6 +106,19 @@ describe('feed page, for a reader', () => {
         expect((error as { digest: string }).digest).toContain('/signed-out?next=%2Ffeed%2Ff1');
     });
 
+    // The sign-in check alone knows where to go; the feeds, refused too, may answer first.
+    test('with an ended session it does so too when the feeds are refused first', async () => {
+        api.answer('GET', '/api/auth/get-session', { held: true, status: 401 });
+        api.answer('GET', /.*/, ...Array.from({ length: 6 }, () => ({ status: 401 })));
+
+        const opened = open('f1').catch((caught: { digest?: string }) => caught);
+
+        await Bun.sleep(5);
+        api.release();
+
+        expect((await opened as { digest?: string }).digest).toContain('/signed-out?next=%2Ffeed%2Ff1');
+    });
+
     const SESSION = { body: { session: {}, user: { id: 'reader-a', name: 'Ada', email: 'ada@example.com', emailVerified: true } } };
 
     // The address holds the slug; the articles are asked for by the feed's id, not the subscription's.

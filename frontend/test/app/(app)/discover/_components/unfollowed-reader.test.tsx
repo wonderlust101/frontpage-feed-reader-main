@@ -215,6 +215,21 @@ describe('UnfollowedReader', () => {
         expect(reader?.getQueryData<typeof CATEGORY_LIST>(['categories'])?.categories[0]?.unread).toBe(3);
     });
 
+    test('two marks that are both refused leave it as the reader has it', async () => {
+        const refused = { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } };
+
+        api.answer('PUT', '/api/items/read', { held: true, ...refused }, refused);
+        await show(<><InReadersList isRead={false} />{article()}</>, [FOLLOWED]);
+        await waitFor(() => expect(api.requests).toHaveLength(1));
+        await menuItems();
+        await act(async () => screen.getByRole('menuitem', { name: 'Mark as Unread' }).click());
+        await act(async () => api.release());
+
+        await waitFor(() => expect(api.requests).toHaveLength(2));
+        await waitFor(() => expect(reader?.isMutating()).toBe(0));
+        expect((await menuItems())[0]).toBe('Mark as Read');
+    });
+
     // TanStack would drop an unwatched query after 5 minutes, while Next still keeps the page.
     test('a page shown again long after still has its category in the trail', async () => {
         const page = (mode: 'visible' | 'hidden') => (
