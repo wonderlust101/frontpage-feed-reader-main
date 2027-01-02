@@ -4,8 +4,9 @@
 // out, so the reader goes to sign-in with their email filled in.
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { TextLink } from '@/components/ui/text-link';
+import { useHasLeft } from '@/lib/hooks/use-has-left';
 import { authClient } from '../auth-client';
 import { authRequest, type AuthFailure } from '../auth-request';
 import { RESET_PASSWORD_HEADINGS } from '../headings';
@@ -19,6 +20,8 @@ interface ResetPasswordFormProps {
 export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
     const router = useRouter();
     const [linkExpired, setLinkExpired] = useState(false);
+    const [leaving, setLeaving] = useState(false);
+    const hasLeft = useHasLeft();
 
     useAuthHeading(linkExpired ? RESET_PASSWORD_HEADINGS.expired : null);
 
@@ -26,13 +29,18 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         window.history.replaceState(null, '', '/reset-password');
     }, []);
 
+    // Next keeps a left page alive (hidden), and a busy button would stay busy.
+    useLayoutEffect(() => () => setLeaving(false), []);
+
     async function save(password: string): Promise<AuthFailure | null> {
         const { failure } = await authRequest((fetchOptions) => authClient.resetPassword({ newPassword: password, token }, fetchOptions));
 
         setLinkExpired(failure?.code === 'INVALID_TOKEN');
 
-        if (!failure)
+        if (!failure) {
+            setLeaving(!hasLeft());
             router.replace('/sign-in?reset=1');
+        }
 
         return failure;
     }
@@ -47,6 +55,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
                     Get a New Link
                 </TextLink>
             )}
+            leaving={leaving}
             onSave={save}
         />
     );

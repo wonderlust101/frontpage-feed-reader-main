@@ -11,7 +11,7 @@ import { feedTurn } from '../../../../src/features/subscriptions/reader-subscrip
 import { inTurn } from '../../../../src/lib/in-turn';
 import { SUBSCRIPTIONS_KEY } from '../../../../src/lib/query/keys';
 import { UNDO_WINDOW_MS } from '../../../../src/components/feedback/toast-queue';
-import { CATEGORY_LIST, found, renderReaderLibrary, shownToast, subscription, SUBSCRIPTION_LIST, type ReaderLibrary } from '../../../helpers/reader';
+import { announced, CATEGORY_LIST, found, renderReaderLibrary, shownToast, subscription, SUBSCRIPTION_LIST, type ReaderLibrary } from '../../../helpers/reader';
 
 const SERVER_ERROR = { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } };
 
@@ -241,6 +241,31 @@ describe('focus', () => {
         await act(async () => shownToast()?.onUndo?.());
 
         await waitFor(() => expect(focusCalls).toEqual(['feeds:s-css']));
+    });
+
+    test('an Undo of a move that is refused says nothing is back, and sends focus to the feeds where they still are', async () => {
+        api.answer('PUT', '/api/subscriptions/category', { status: 204 }, SERVER_ERROR);
+
+        const { result, focusCalls } = renderReaderLibrary();
+
+        await act(async () => result.current.subscriptions.move([feed(result.current, 's-css')], 'film'));
+        await act(async () => shownToast()?.onUndo?.());
+
+        await waitFor(() => expect(shownToast()?.lead).toBe('Couldn’t move'));
+        expect(feed(result.current, 's-css').categoryId).toBe('film');
+        expect([announced(), focusCalls]).toEqual(['', ['feeds:s-css']]);
+    });
+
+    test('an Undo of a move that is refused for some names the ones that are back', async () => {
+        api.answer('PUT', '/api/subscriptions/category', { status: 204 }, SERVER_ERROR, { status: 204 });
+
+        const { result, focusCalls } = renderReaderLibrary();
+
+        await act(async () => result.current.subscriptions.move([feed(result.current, 's-css'), feed(result.current, 's-misc')], 'film'));
+        await act(async () => shownToast()?.onUndo?.());
+
+        await waitFor(() => expect(announced()).toBe('Moved back: Misc.'));
+        expect(focusCalls).toEqual(['feeds:s-misc']);
     });
 
     // Closed from inside: Dismiss, or Escape with focus in the toast.

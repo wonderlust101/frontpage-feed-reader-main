@@ -19,7 +19,7 @@ import { DEVICES_KEY } from '../../src/lib/query/keys';
 // Loaded after the stub above, or the rows would hold the real auth client.
 const { AccountLedger } = await import('../../src/app/(app)/settings/account/_components/account-ledger');
 
-export const ADA: SessionUser = { id: 'user-1', name: 'Ada Lovelace', email: 'ada@example.com', emailVerified: true, image: null };
+export const ADA: SessionUser = { id: 'user-1', name: 'Ada Lovelace', email: 'ada@example.com', emailVerified: true, image: null, updatedAt: '2026-12-01T00:00:00.000Z' };
 
 export const THIS_DEVICE: Device = { id: 'here', name: 'Firefox on Linux', kind: 'computer', ipAddress: '203.0.113.7', signedInAt: '2026-12-01T09:00:00.000Z', lastActiveAt: '2026-12-25T09:00:00.000Z', isCurrent: true };
 

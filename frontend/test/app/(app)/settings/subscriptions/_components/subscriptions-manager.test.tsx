@@ -2,7 +2,7 @@
 // focused, the URL is cleaned, and the highlight goes once the reader moves on. Rename from a row's ⋯ saves in place.
 
 import '../../../../../helpers/popover';
-import { navigations, replacements, search, trackNavigations } from '../../../../../helpers/navigation';
+import { followAddress, navigations, replacements, search, trackNavigations } from '../../../../../helpers/navigation';
 import { withDom } from '../../../../../helpers/dom';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
@@ -45,7 +45,9 @@ function open(feed: string, lists: Lists, extra: Record<string, string> = {}, st
             <StartLayoutContext value={startLayout}>
                 <FeedbackProvider>
                     <SharedLibrary>
-                        <SubscriptionsManager />
+                        <main>
+                            <SubscriptionsManager />
+                        </main>
                     </SharedLibrary>
                 </FeedbackProvider>
             </StartLayoutContext>
@@ -276,7 +278,7 @@ describe('?into=', () => {
         afterEach(() => history.replaceState(null, '', '/all'));
 
         test('end the note', async () => {
-            await file(() => history.replaceState(null, '', '/settings/subscriptions'));
+            await file(() => history.replaceState(null, '', `${CLEAN_URL}&into=film`));
 
             await waitFor(() => expect(navigations).toEqual([CLEAN_URL]));
         });
@@ -322,6 +324,148 @@ describe('rename', () => {
 
         expect(screen.queryByRole('textbox', { name: 'Rename CSS-Tricks' })).toBeNull();
         expect(rowOf('s-css').textContent).toContain('Tricks');
+    });
+});
+
+describe('Move To', () => {
+    const LISTS = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES };
+    const NEWS = { id: 'news', slug: 'news', name: 'News', color: null, position: 2, pinPosition: null, layout: null };
+
+    const tick = (title: string) => fireEvent.click(screen.getByRole('checkbox', { name: `Select ${title}` }));
+    const moves = () => api.requests.filter((request) => request.path === '/api/subscriptions/category').map((request) => request.body);
+    const bar = () => screen.queryByRole('button', { name: 'Move To' });
+
+    // From the selection bar, or from a feed's own menu, where the categories are one step further.
+    function moveTo(choice: string, feed?: string) {
+        act(() => screen.getByRole('button', { name: feed ? `Actions for ${feed}` : 'Move To' }).click());
+
+        if (feed)
+            act(() => screen.getByRole('menuitem', { name: 'Move to Category' }).click());
+
+        // A feed's own menu marks the category it is in.
+        act(() => (screen.queryByRole('menuitem', { name: choice }) ?? screen.getByRole('menuitemradio', { name: choice })).click());
+    }
+
+    // The reader filters or sorts: rows that stay aren't drawn again.
+    const goTo = (address: string) => act(() => history.replaceState(null, '', address));
+    const isTicked = (title: string) => screen.getByRole<HTMLInputElement>('checkbox', { name: `Select ${title}` }).checked;
+
+    let stopFollowing: () => void;
+
+    async function create() {
+        fireEvent.change(await screen.findByRole('textbox', { name: /name/i }), { target: { value: 'News' } });
+        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Create' })));
+    }
+
+    beforeEach(() => {
+        api.answer('GET', '/api/categories', ...Array.from({ length: 4 }, () => ({ body: CATEGORY_LIST })));
+        api.answer('PUT', '/api/subscriptions/category', ...Array.from({ length: 4 }, () => ({ status: 204 })));
+        history.replaceState(null, '', CLEAN_URL);
+        stopFollowing = followAddress();
+    });
+
+    afterEach(() => {
+        stopFollowing();
+        history.replaceState(null, '', '/all');
+    });
+
+    test('New Category… takes what is ticked as it is made, not as the form opened', async () => {
+        api.answer('POST', '/api/categories', { body: { category: NEWS } });
+        open('', LISTS);
+        tick('CSS-Tricks');
+        tick('UX Collective');
+        moveTo('New Category…');
+        tick('UX Collective');
+        await create();
+
+        await waitFor(() => expect(moves()).toEqual([{ ids: ['s-css'], categoryId: 'news' }]));
+    });
+
+    test('New Category… from a row’s own menu takes that feed, ticked or not', async () => {
+        api.answer('POST', '/api/categories', { body: { category: NEWS } });
+        open('', LISTS);
+        moveTo('New Category…', 'Misc');
+        await create();
+
+        await waitFor(() => expect(moves()).toEqual([{ ids: ['s-misc'], categoryId: 'news' }]));
+    });
+
+    test('New Category… unticks what it takes, and nothing else', async () => {
+        api.answer('POST', '/api/categories', { body: { category: NEWS } });
+        open('', LISTS);
+        tick('CSS-Tricks');
+        tick('Misc');
+        moveTo('New Category…', 'Misc');
+        await create();
+
+        await waitFor(() => expect(isTicked('Misc')).toBe(false));
+        expect(isTicked('CSS-Tricks')).toBe(true);
+    });
+
+    test('a form given up and opened again is another one: the first category leaves it alone', async () => {
+        api.answer('POST', '/api/categories', { held: true, body: { category: NEWS } });
+        open('', LISTS);
+        tick('CSS-Tricks');
+        moveTo('New Category…');
+        await create();
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        fireEvent.click(screen.getByRole('button', { name: 'New Category' }));
+        fireEvent.change(await screen.findByRole('textbox', { name: /name/i }), { target: { value: 'Other' } });
+        await act(async () => api.release('/api/categories'));
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 30)));
+
+        expect(screen.getByRole<HTMLInputElement>('textbox', { name: /name/i }).value).toBe('Other');
+        expect([moves(), isTicked('CSS-Tricks')]).toEqual([[], true]);
+    });
+
+    test('given up while it is made, a new category takes nothing, and the ticks and the focus stay', async () => {
+        api.answer('POST', '/api/categories', { held: true, body: { category: NEWS } });
+        open('', LISTS);
+        tick('CSS-Tricks');
+        moveTo('New Category…');
+        await create();
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        await waitFor(() => expect(document.activeElement === screen.getByRole('button', { name: 'New Category' })).toBe(true));
+        await act(async () => api.release('/api/categories'));
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 30)));
+
+        expect(moves()).toEqual([]);
+        expect(isTicked('CSS-Tricks')).toBe(true);
+        expect(document.activeElement === screen.getByRole('button', { name: 'New Category' })).toBe(true);
+    });
+
+    test.each([
+        ['the bar', undefined],
+        ['its own menu', 'Misc'],
+    ])('a feed moved out of a filtered list by %s isn’t ticked out of sight', async (_, feed) => {
+        open('', LISTS);
+        tick('Misc');
+        goTo(`${CLEAN_URL}&category=uncategorized`);
+        moveTo('Film', feed);
+
+        // The bar goes with its last feed, and the focus in it goes to the title.
+        await waitFor(() => expect(bar()).toBeNull());
+        await waitFor(() => expect(document.activeElement === screen.getByRole('heading', { level: 1 })).toBe(true));
+    });
+
+    test('a move to Uncategorized leaves the sort as it is', async () => {
+        open('', LISTS);
+        goTo(`${CLEAN_URL}&sort=subscribed`);
+        moveTo('Uncategorized', 'CSS-Tricks');
+        await waitFor(() => expect(moves()).toHaveLength(1));
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 30)));
+
+        expect(navigations).toEqual([]);
+    });
+
+    test('with no filter, a moved feed is still in the list and stays ticked', async () => {
+        open('', LISTS);
+        tick('Misc');
+        moveTo('Film');
+        await waitFor(() => expect(moves()).toHaveLength(1));
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 30)));
+
+        expect(isTicked('Misc')).toBe(true);
     });
 });
 

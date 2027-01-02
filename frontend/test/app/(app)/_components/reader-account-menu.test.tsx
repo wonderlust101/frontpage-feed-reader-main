@@ -13,7 +13,7 @@ import { TourStoreProvider, useTourState } from '../../../../src/app/(app)/_lib/
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { sessionUserKey } from '../../../../src/lib/query/keys';
 
-const ADA: SessionUser = { id: 'user-1', name: 'Ada Lovelace', email: 'ada@example.com', emailVerified: true, image: null };
+const ADA: SessionUser = { id: 'user-1', name: 'Ada Lovelace', email: 'ada@example.com', emailVerified: true, image: null, updatedAt: '2026-12-01T00:00:00.000Z' };
 
 withDom();
 

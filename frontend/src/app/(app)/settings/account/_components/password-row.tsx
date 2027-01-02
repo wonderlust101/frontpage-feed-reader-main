@@ -22,7 +22,7 @@ import { useFormErrors } from '@/features/auth/hooks/use-form-errors';
 import { changePasswordSchema, NEW_PASSWORD_HINT } from '@/features/auth/schemas';
 import { endSession } from '@/lib/full-page-load';
 import { useFocusWhenClosed } from '../_hooks/use-focus-when-closed';
-import { useHasLeft } from '../_hooks/use-has-left';
+import { useHasLeft } from '@/lib/hooks/use-has-left';
 import { useSayError } from '../_hooks/use-say-error';
 import { markSignedOut } from '../_lib/devices-query';
 import { LedgerForm } from './ledger-form';

@@ -5,13 +5,14 @@
 
 import { RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod/mini';
 import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { FormNotice } from '@/components/ui/form-notice';
 import { SubmitButton } from '@/components/ui/submit-button';
+import { useHasLeft } from '@/lib/hooks/use-has-left';
 import { ACCOUNT_PAGE } from '@/lib/routes';
 import { authClient } from '../auth-client';
 import { authRequest } from '../auth-request';
@@ -50,6 +51,7 @@ export function ForgotPasswordForm() {
     const { isSubmitting } = formState;
     const { errors, attempt } = useFormErrors(formState);
     const sayInvalid = useSayInvalid();
+    const hasLeft = useHasLeft();
 
     useAuthHeading(sentTo ? FORGOT_PASSWORD_HEADINGS.sent : null);
     useAuthFrameLinks(session ? SIGNED_IN_LINKS : null);
@@ -66,6 +68,14 @@ export function ForgotPasswordForm() {
             setFocus('email', { shouldSelect: true });
     }, [changingEmail, sentTo, setFocus]);
 
+    // Next keeps a left page alive (hidden), and by the next visit the link it speaks of may be used or over.
+    useLayoutEffect(() => {
+        return function forgetThisVisit() {
+            setSentTo(null);
+            setChangingEmail(false);
+        };
+    }, []);
+
     async function requestLink({ email }: EmailValues) {
         const redirectTo = `${window.location.origin}/reset-password`;
         const { failure } = await authRequest((fetchOptions) => authClient.requestPasswordReset({ email, redirectTo }, fetchOptions));
@@ -77,7 +87,9 @@ export function ForgotPasswordForm() {
         }
 
         rememberSignInEmail(email);
-        setSentTo(email);
+
+        if (!hasLeft())
+            setSentTo(email);
     }
 
     function changeEmail() {

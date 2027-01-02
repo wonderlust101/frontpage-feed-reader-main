@@ -300,7 +300,7 @@ describe('saving', () => {
         resolve({ data: { status: true }, error: null });
 
         await screen.findByText('Saved just now');
-        expect(client.getQueryData<SessionUser>(sessionUserKey(ADA.id))).toEqual({ ...ADA, name: 'Ada King', email: 'new@example.com' });
+        expect(client.getQueryData<SessionUser>(sessionUserKey(ADA.id))).toMatchObject({ name: 'Ada King', email: 'new@example.com' });
     });
 
     test('then the row, its sticker and the header show the new name, said once, with focus back on Edit Name', async () => {

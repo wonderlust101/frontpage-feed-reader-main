@@ -189,14 +189,17 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         async function moveBack(subscriptions: Subscription[], movedTo: string | null) {
             toasts.withdraw(MOVED_GROUP);
 
-            const byCategory = Map.groupBy(subscriptions, (subscription) => subscription.categoryId);
+            const byCategory = [...Map.groupBy(subscriptions, (subscription) => subscription.categoryId)];
+            const saved = await Promise.all(byCategory.map(([cameFrom, group]) => moveTo(group.map((feed) => ({ ...feed, categoryId: movedTo })), cameFrom)));
+            // Those the server refused have a toast of their own.
+            const back = byCategory.flatMap(([, group], index) => (saved[index] ? group : []));
 
-            await Promise.all([...byCategory].map(([cameFrom, group]) => moveTo(group.map((feed) => ({ ...feed, categoryId: movedTo })), cameFrom)));
             // Undo closed the toast that said what happened, so a screen reader hears what it did.
-            toasts.announce(`Moved back: ${feedNames(subscriptions)}.`);
+            if (back.length > 0)
+                toasts.announce(`Moved back: ${feedNames(back)}.`);
 
             if (isFocusInToast())
-                focus.feeds(subscriptions);
+                focus.feeds(back.length > 0 ? back : subscriptions.map((feed) => ({ ...feed, categoryId: movedTo })));
         }
 
         const move = async (subscriptions: Subscription[], categoryId: string | null) => {

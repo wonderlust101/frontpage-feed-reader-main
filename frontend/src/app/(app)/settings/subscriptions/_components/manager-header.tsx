@@ -10,7 +10,7 @@ import { CreateCategoryForm } from '@/features/categories/components/new-categor
 import { leastUsedField } from '@/features/categories/reader-categories';
 import { AddFeedButton } from '../../../_components/add-feed';
 import type { ReaderLibrary } from '../../../_hooks/use-reader-library';
-import { categoryKey, focusLibraryRow } from '../_lib/focus-library-row';
+import { categoryKey, feedKey, focusLibraryRow } from '../_lib/focus-library-row';
 import { librarySummary } from '../../_lib/library-summary';
 import { plural } from '../../_lib/plural';
 import { AttentionLink } from '../../_components/attention-link';
@@ -37,19 +37,23 @@ export function ManagerHeader({ headingRef, library, hasFailed = false, isEmpty 
     const summary = librarySummary(subscriptions.state.subscriptions, allCategories);
 
     async function create(name: string, color: CategoryColor | null) {
-        const moving = settings.getState().moveAfterCreate;
+        const { createTurn, moveAfterCreate, selected } = settings.getState();
+        const moving = moveAfterCreate === 'ticked' ? subscriptions.state.subscriptions.filter((feed) => selected.has(feedKey(feed.id))) : moveAfterCreate;
         const result = await categories.create(name, color);
 
         if ('href' in result) {
-            actions.endCreate();
             actions.announce(`Created ${name}.`);
+
+            // Given up while it was made: the category is there, and nothing else moves.
+            if (settings.getState().createTurn !== createTurn)
+                return result;
+
+            actions.endCreate();
             focusLibraryRow(categoryKey(result.id));
 
             // Move to › New category…: the feeds go into it now; the move says so itself, as any move does.
-            if (moving) {
-                actions.clearSelection();
-                void subscriptions.move(moving, result.id);
-            }
+            if (moving && await subscriptions.move(moving, result.id))
+                actions.dropGone(new Set(moving.map((feed) => feedKey(feed.id))));
         }
 
         return result;

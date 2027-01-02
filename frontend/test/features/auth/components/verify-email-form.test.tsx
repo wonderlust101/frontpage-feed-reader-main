@@ -190,6 +190,17 @@ describe('where the code step leads', () => {
         await waitFor(() => expect(fullLoads).toEqual([place]));
     });
 
+    test.each([
+        ['/verify-email?from=sign-up', true],
+        ['/verify-email?from=settings', false],
+        ['/verify-email', false],
+    ])('%s: “Account created.” only right after a sign-up (%p)', async (address, isNew) => {
+        const view = openAt(address);
+
+        await view.findByLabelText('Code');
+        expect(view.queryByText('Account created.') !== null).toBe(isNew);
+    });
+
     // Next may hold a page it fetched ahead while the reader was a guest, shell and all.
     test('Do This Later leaves with a full page load', async () => {
         const view = openAt('/verify-email?from=sign-up');

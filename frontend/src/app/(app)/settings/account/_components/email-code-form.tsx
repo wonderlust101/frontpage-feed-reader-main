@@ -21,7 +21,7 @@ import { useFormErrors } from '@/features/auth/hooks/use-form-errors';
 import { codeSchema } from '@/features/auth/schemas';
 import { endSession } from '@/lib/full-page-load';
 import { useButtonAboveKeyboard } from '../_hooks/use-button-above-keyboard';
-import { useHasLeft } from '../_hooks/use-has-left';
+import { useHasLeft } from '@/lib/hooks/use-has-left';
 import { useSayError } from '../_hooks/use-say-error';
 import { LedgerForm } from './ledger-form';
 import type { OpenableRowProps } from './ledger-row';

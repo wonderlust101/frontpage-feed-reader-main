@@ -5,7 +5,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod/mini';
 import { FormAlert } from '@/components/ui/form-alert';
@@ -13,6 +13,7 @@ import { PasswordField } from '@/components/ui/password-field';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { TextField } from '@/components/ui/text-field';
 import { TextLink } from '@/components/ui/text-link';
+import { useHasLeft } from '@/lib/hooks/use-has-left';
 import { authClient } from '../auth-client';
 import { authRequest } from '../auth-request';
 import { forgetPendingEmail, rememberPendingEmail, rememberSignInEmail } from '../email-storage';
@@ -29,16 +30,31 @@ const EMAIL_TAKEN_CODES = ['USER_ALREADY_EXISTS', 'USER_ALREADY_EXISTS_USE_ANOTH
 export function SignUpForm() {
     const router = useRouter();
     const [takenEmail, setTakenEmail] = useState<string | null>(null);
+    // Set once the account is made: the button stays busy while the next page loads, so a second press can't say it failed.
+    const [leaving, setLeaving] = useState(false);
 
     const {
         register,
         handleSubmit,
         setError,
+        reset,
         formState,
     } = useForm<SignUpValues>({ resolver: zodResolver(signUpSchema), defaultValues: { name: '', email: '', password: '' }, reValidateMode: 'onChange' });
     const { isSubmitting } = formState;
-    const { errors, attempt } = useFormErrors(formState);
+    const { errors, attempt } = useFormErrors(formState, leaving);
     const sayInvalid = useSayInvalid();
+    const hasLeft = useHasLeft();
+
+    // Next keeps a left page alive (hidden): once the account is made, Back shows an empty form, without the password.
+    useLayoutEffect(() => {
+        if (!leaving)
+            return;
+
+        return function forgetThisVisit() {
+            setLeaving(false);
+            reset();
+        };
+    }, [leaving, reset]);
 
     async function signUp(values: SignUpValues) {
         const { data, failure } = await authRequest((fetchOptions) => authClient.signUp.email(values, fetchOptions));
@@ -57,6 +73,12 @@ export function SignUpForm() {
             forgetPendingEmail();
         else
             rememberPendingEmail(values.email);
+
+        // The reader may have gone on to another page meanwhile.
+        if (hasLeft())
+            reset();
+        else
+            setLeaving(true);
 
         router.push('/verify-email?from=sign-up');
     }
@@ -95,7 +117,7 @@ export function SignUpForm() {
                 {...register('password')}
             />
 
-            <SubmitButton pending={isSubmitting} pendingLabel="Creating Your Account…">
+            <SubmitButton pending={isSubmitting || leaving} pendingLabel="Creating Your Account…">
                 Create Account
             </SubmitButton>
         </form>

@@ -83,7 +83,7 @@ export function ManagerTools(props: ManagerToolsProps) {
                         onClear={onClear}
                         destinations={library.destinations}
                         onMove={(categoryId) => onMove(summary.feeds, categoryId)}
-                        onMoveToNew={() => actions.createFor(summary.feeds)}
+                        onMoveToNew={() => actions.createFor('ticked')}
                         onLayout={setLayouts}
                         filtered={filtered}
                         onClearFiltered={() => {

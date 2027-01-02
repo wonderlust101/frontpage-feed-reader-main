@@ -56,7 +56,7 @@ function FrontPage({ isLoading, hasStories = true, verifyFor }: FakePage) {
 
     return (
         <>
-            {verifyFor ? <ReaderVerifyNotice user={{ id: verifyFor, name: 'Ada', email: 'ada@example.com', emailVerified: false, image: null }} next={note} /> : note}
+            {verifyFor ? <ReaderVerifyNotice user={{ id: verifyFor, name: 'Ada', email: 'ada@example.com', emailVerified: false, image: null, updatedAt: '2026-12-01T00:00:00.000Z' }} next={note} /> : note}
             <h1 tabIndex={-1}>Front Page</h1>
             {isLoading && <p data-skeleton>Loading</p>}
             <div data-layout="list">

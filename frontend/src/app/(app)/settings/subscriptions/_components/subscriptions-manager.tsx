@@ -130,7 +130,11 @@ function Manager() {
     const retry = useTryAgain(hasFailed);
     const { clearSelection, setSelecting } = useSelectMode();
     const { renameForm } = useManagerRename(library);
-    const { categoryMenu, feedMenu, togglePin } = useManagerRowActions({ library, isInOrder });
+    const { categoryMenu, feedMenu, togglePin } = useManagerRowActions({
+        library,
+        isInOrder,
+        onMove: (moving, categoryId) => void moveFeeds(moving, categoryId),
+    });
 
     const groups = query.view === 'all' ? libraryGroups(allCategories, feeds, query, deferredSearch) : [];
     const categoryList = query.view === 'categories' ? categoryRows(allCategories, feeds, query, deferredSearch) : [];
@@ -176,11 +180,24 @@ function Manager() {
         return view === 'all' ? SUBSCRIPTIONS_PAGE : `${SUBSCRIPTIONS_PAGE}?view=${view}`;
     }
 
-    // Feeds filed into the category the note is for end it, as Clear does.
     async function moveFeeds(moving: Subscription[], categoryId: string | null) {
         // The reader may have left the page while it saved.
-        if (await subscriptions.move(moving, categoryId) && categoryId === query.into && window.location.pathname === SUBSCRIPTIONS_PAGE)
-            setQuery(query);
+        if (!(await subscriptions.move(moving, categoryId)) || window.location.pathname !== SUBSCRIPTIONS_PAGE)
+            return;
+
+        // As the reader has it by now: a row that wasn't drawn since still holds the last one.
+        const shown = parseManagerQuery(new URLSearchParams(window.location.search));
+
+        // Their rows left the category the list is filtered by: none stays ticked out of sight.
+        if (shown.category !== null && shown.category !== (categoryId ?? UNCATEGORIZED)) {
+            actions.dropGone(new Set(moving.map((feed) => feedKey(feed.id))));
+            // The reader may be far down the list, with more to move.
+            focusHeadingIfLost({ preventScroll: true });
+        }
+
+        // Feeds filed into the category the note is for end it, as Clear does.
+        if (shown.into !== null && shown.into === categoryId)
+            setQuery(shown);
     }
 
     // Each feed's unread count and every row's layout, read once from the lists the cache holds.

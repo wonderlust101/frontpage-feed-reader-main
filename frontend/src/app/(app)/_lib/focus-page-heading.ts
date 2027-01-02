@@ -8,16 +8,16 @@ const HEADING_WAIT_MS = 5_000;
 const GOING_FRAMES = 10;
 
 // After something the reader pressed has gone (a Try Again that worked): the title, unless focus is somewhere already.
-export function focusHeadingIfLost() {
-    lookFor(GOING_FRAMES);
+export function focusHeadingIfLost({ preventScroll = false } = {}) {
+    lookFor(GOING_FRAMES, preventScroll);
 }
 
-function lookFor(frames: number) {
+function lookFor(frames: number, preventScroll: boolean) {
     requestAnimationFrame(() => {
         if (isFocusLost())
-            focusPageHeading({ href: window.location.pathname, onlyIfLost: true });
+            focusPageHeading({ href: window.location.pathname, onlyIfLost: true, preventScroll });
         else if (frames > 0)
-            lookFor(frames - 1);
+            lookFor(frames - 1, preventScroll);
     });
 }
 

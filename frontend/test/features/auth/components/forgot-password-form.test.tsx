@@ -5,6 +5,7 @@ import { withDom } from '../../../helpers/dom';
 import { authChanges, authServer, authSession } from '../../../helpers/auth-client';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'bun:test';
+import { Activity } from 'react';
 import { AuthGuestLink, AuthStepProvider, AuthSwitchLink } from '../../../../src/features/auth/components/auth-step-frame';
 import { readSignInEmail } from '../../../../src/features/auth/email-storage';
 
@@ -57,6 +58,38 @@ describe('asking for the link', () => {
         expect(screen.getByText(/^If that address has an account/)).toBeTruthy();
         expect(authChanges).toEqual([{ route: 'requestPasswordReset', body: { email: 'ada@example.com', redirectTo: 'http://localhost:3000/reset-password' } }]);
         expect(readSignInEmail()).toBe('ada@example.com');
+    });
+
+    const page = (mode: 'visible' | 'hidden') => <Activity mode={mode}><AuthStepProvider><ForgotPasswordForm /></AuthStepProvider></Activity>;
+
+    // Next keeps the page, hidden: the link it speaks of may be used or over by then.
+    test('a later visit asks for an address again, with the last one filled in', async () => {
+        const { rerender } = render(page('visible'));
+
+        await ask('ada@example.com');
+        await screen.findByText(/Sent to ada@example\.com/);
+        rerender(page('hidden'));
+        rerender(page('visible'));
+
+        expect(screen.queryByText(/Sent to/)).toBeNull();
+        expect(field().value).toBe('ada@example.com');
+    });
+
+    test('sent after the reader has left the page, it is no different', async () => {
+        const answered = Promise.withResolvers<void>();
+
+        authServer.answer = () => answered.promise.then(() => ({ data: { status: true }, error: null }));
+
+        const { rerender } = render(page('visible'));
+
+        await ask('ada@example.com');
+        rerender(page('hidden'));
+        await act(async () => answered.resolve());
+        await waitFor(() => expect(readSignInEmail()).toBe('ada@example.com'));
+        rerender(page('visible'));
+
+        expect(screen.queryByText(/Sent to/)).toBeNull();
+        expect(screen.getByRole('button', { name: 'Send Reset Link' })).toBeTruthy();
     });
 
     test('another address can be tried, starting from the last one', async () => {

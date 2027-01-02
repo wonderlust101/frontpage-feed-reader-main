@@ -17,12 +17,13 @@ import { authClient } from '@/features/auth/auth-client';
 import { authErrorMessage } from '@/features/auth/auth-errors';
 import { authRequest } from '@/features/auth/auth-request';
 import { useFormErrors } from '@/features/auth/hooks/use-form-errors';
+import { savedHere } from '@/features/auth/hooks/use-session-user';
 import { initialsOf } from '@/features/auth/initials';
 import { nameSchema } from '@/features/auth/schemas';
 import { endSession } from '@/lib/full-page-load';
 import { sessionUserKey } from '@/lib/query/keys';
 import { useFocusWhenClosed } from '../_hooks/use-focus-when-closed';
-import { useHasLeft } from '../_hooks/use-has-left';
+import { useHasLeft } from '@/lib/hooks/use-has-left';
 import { useSayError } from '../_hooks/use-say-error';
 import { LedgerForm } from './ledger-form';
 import { LedgerFormRow, LedgerRow, type OpenableRowProps } from './ledger-row';
@@ -150,7 +151,7 @@ function NameForm({ user, startName, onType, onSaved, onClose, onSaving }: NameF
         }
 
         // From the reader as last saved: the email may have changed since this was sent.
-        client.setQueryData<SessionUser>(sessionUserKey(user.id), (saved = user) => ({ ...saved, name }));
+        client.setQueryData<SessionUser>(sessionUserKey(user.id), (saved = user) => savedHere(saved, { name }));
         announce(`Name saved. You’re now ${name}.`);
         onSaved();
     }

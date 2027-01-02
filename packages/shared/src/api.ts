@@ -107,6 +107,8 @@ export interface SessionUser {
     email: string;
     emailVerified: boolean;
     image: string | null;
+    // When any of it last changed.
+    updatedAt: string;
 }
 
 export type SessionResponse = {

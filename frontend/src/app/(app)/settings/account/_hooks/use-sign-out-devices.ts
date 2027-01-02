@@ -10,7 +10,7 @@ import { failureMessage } from '@/lib/failure-message';
 import { useListWrite } from '@/lib/hooks/use-list-write';
 import { DEVICES_ONLY } from '@/lib/query/keys';
 import { devicesPath, isSignedOut, markSignedOut, type SignOutTarget } from '../_lib/devices-query';
-import { useHasLeft } from './use-has-left';
+import { useHasLeft } from '@/lib/hooks/use-has-left';
 import { useSaySlow } from './use-say-slow';
 
 interface SignOutOptions {
