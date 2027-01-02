@@ -74,7 +74,7 @@ export function CategoryPicks() {
                         <li key={category.id} className={`${INSTEAD_ROW} transition-colors hover:bg-ground-2`}>
                             <Link href={readerCategoryHref(category.slug)} className="flex min-h-12 items-center gap-3 font-semibold">
                                 <span aria-hidden="true" className="field-dot fill-edge size-3 flex-none rounded-full" style={{ background: source.categoryColor(category) }} />
-                                <span className="min-w-0 flex-1 truncate">{category.name}</span>
+                                <span dir="auto" className="min-w-0 flex-1 truncate text-left">{category.name}</span>
                                 {count && (
                                     <span className="min-w-11 flex-none rounded-full bg-ink/8 px-2 text-center font-display text-meta leading-6 font-semibold text-ink-2">
                                         {count}

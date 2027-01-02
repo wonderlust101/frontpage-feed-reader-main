@@ -18,7 +18,7 @@ interface PinsOptions {
     // same moment, still pins after the last pin as it is now.
     readEntries: () => PinEntry[];
     place: (placements: PinEntry[]) => void;
-    // Reads the lists again: the pins changed in another tab.
+    // Reads the lists again: the pins changed in another tab, or something pinned is gone.
     reload: () => void;
 }
 
@@ -37,6 +37,9 @@ export function usePins({ readEntries, place, reload }: PinsOptions) {
     }
 
     function showFailure(lead: string, failure: RequestFailure, retry: () => void) {
+        if (failure.status === 404)
+            reload();
+
         toasts.fail(failure, { lead, reason: pinErrorMessage(failure), retry });
     }
 

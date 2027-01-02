@@ -134,7 +134,8 @@ export function NavRow(props: NavRowProps) {
             <span className={NAME_AND_COUNT}>
                 {/* The mark stays beside the name, in a narrow list too, where the count drops under them. */}
                 <span className="flex min-w-0 max-w-full items-start gap-1.5">
-                    <span className={LABEL_CLASSES}>{label}</span>
+                    {/* By its own direction, as every name cut to one line: a Hebrew or Arabic one begins on the right. */}
+                    <span dir="auto" className={LABEL_CLASSES}>{label}</span>
                     {health && (
                         <>
                             <span data-health={health.state} className={`flex h-[max(1.5rem,1.35em)] flex-none items-center ${HEALTH_LOOKS[health.state].tone}`}>

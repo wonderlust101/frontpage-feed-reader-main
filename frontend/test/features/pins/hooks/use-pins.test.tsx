@@ -73,6 +73,21 @@ describe('pins', () => {
         expect(shownToast()).toMatchObject({ tone: 'error', lead: 'Not pinned' });
     });
 
+    test.each(['pin', 'unpin'] as const)('%s, and it was deleted elsewhere: the lists are read again, so its row goes', async (action) => {
+        const without: CategoryListResponse = { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.filter((category) => category.id !== 'film') };
+
+        api.answer('POST', action === 'pin' ? '/api/pins' : '/api/pins/delete', { status: 404, body: { error: { code: 'category_not_found', message: '', retryable: false } } });
+        api.answer('GET', '/api/categories', { body: without });
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+
+        const { result } = renderReaderLibrary({ categories: action === 'pin' ? CATEGORY_LIST : FILM_PINNED, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+
+        await act(async () => void (await result.current.pins[action]([{ type: 'category', id: 'film' }])));
+
+        await waitFor(() => expect(result.current.categories.state.categories.map((category) => category.id)).toEqual(['design']));
+        expect(shownToast()?.message).toBe('Looks like that category was deleted in another tab.');
+    });
+
     describe('pinned at a place', () => {
         const design = { type: 'category' as const, id: 'design' };
         const film = { type: 'category' as const, id: 'film' };

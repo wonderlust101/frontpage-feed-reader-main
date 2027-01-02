@@ -39,10 +39,10 @@ export function ResultList({ group, listId, query, activeIndex, onOpen, onActiva
                     >
                         <ResultLead lead={option.lead} />
                         <span className="min-w-0 flex-1">
-                            <span title={option.title} className="block truncate text-ui font-medium">
+                            <span dir="auto" title={option.title} className="block truncate text-left text-ui font-medium">
                                 <MarkedText text={option.title} query={query} />
                             </span>
-                            {option.detail && <span className="block truncate text-meta text-muted">{option.detail}</span>}
+                            {option.detail && <span dir="auto" className="block truncate text-left text-meta text-muted">{option.detail}</span>}
                         </span>
                         {option.aside && <span className="flex-none text-meta text-muted">{option.aside}</span>}
                         {option.locked && <Icon name="locked" size="inline" className="flex-none text-ink-2" />}

@@ -20,6 +20,8 @@ describe('Toast', () => {
 
         expect(name.className).toContain('truncate');
         expect(name.title).toBe(title);
+        // By the name's own direction: a Hebrew or Arabic one is cut at its end too.
+        expect(name.dir).toBe('auto');
         expect(name.getAttribute('aria-hidden')).toBeNull();
     });
 

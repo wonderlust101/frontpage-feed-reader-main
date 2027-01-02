@@ -9,6 +9,13 @@ import { Trail } from '../../../src/components/ui/trail';
 withDom();
 
 describe('Trail', () => {
+    test('a name is cut by its own direction: a Hebrew or Arabic one at its end too', () => {
+        const category = { name: 'עיצוב', color: 'red', href: readerCategoryHref('design') };
+        const { container } = render(<Trail home="/all" category={category} feed={{ id: 'f1', title: 'חדשות' }} parentOnlyOnPhone />);
+
+        expect([...container.querySelectorAll('.truncate')].map((name) => [name.textContent, name.getAttribute('dir')])).toEqual([['עיצוב', 'auto'], ['עיצוב', 'auto'], ['חדשות', 'auto']]);
+    });
+
     test('is a Breadcrumb navigation whose first crumb links home', () => {
         render(<Trail home="/all" />);
 

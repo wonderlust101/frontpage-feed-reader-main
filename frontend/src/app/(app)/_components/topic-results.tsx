@@ -155,7 +155,7 @@ function TopicRow({ feed, place, lastWeek, isUnseen }: TopicRowProps) {
         >
             <FeedSticker feedId={feed.id} title={feed.title} size="row" iconUrl={feed.iconUrl} />
             <div className="min-w-0 flex-[1_1_7.5em]">
-                <strong title={feed.title} className="block truncate font-semibold">
+                <strong dir="auto" title={feed.title} className="block truncate text-left font-semibold">
                     {feed.title}
                 </strong>
                 {/* Each half has its dot's room on its left, and what stands first in a line loses it to the clip: no dot there. */}

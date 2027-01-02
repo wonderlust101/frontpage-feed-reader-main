@@ -98,7 +98,7 @@ export function Toast({ tone, lead, name, children, icon = 'undo', disc, onUndo,
                         <span className="sr-only">. </span>
                     </b>
                     {name && (
-                        <span title={name} className="relative mt-0.5 line-clamp-2 @min-[28em]:block @min-[28em]:truncate">
+                        <span dir="auto" title={name} className="relative mt-0.5 line-clamp-2 text-left @min-[28em]:block @min-[28em]:truncate">
                             {name}
                             <span className="sr-only">. </span>
                         </span>
