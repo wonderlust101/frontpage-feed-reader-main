@@ -45,6 +45,8 @@ describe('NavRow', () => {
 
         expect(link.getAttribute('title')).toBe(name);
         expect(within(link).getByText(name).className.split(' ')).toContain('truncate');
+        // By the name's own direction: a Hebrew or Arabic one is cut at its end too.
+        expect(within(link).getByText(name).dir).toBe('auto');
     });
 
     test('without health there is no mark, and the tooltip is the name', () => {

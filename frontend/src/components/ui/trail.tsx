@@ -38,7 +38,7 @@ export function Trail({ home, start = FRONT_PAGE, category, feed, landmark = tru
     const categoryLead = (
         <>
             {dot}
-            <span className="truncate max-w-[22rem]" title={feed ? undefined : category?.name}>
+            <span dir="auto" className="truncate max-w-[22rem]" title={feed ? undefined : category?.name}>
                 {category?.name}
             </span>
         </>
@@ -47,7 +47,7 @@ export function Trail({ home, start = FRONT_PAGE, category, feed, landmark = tru
     const feedLead = feed && (
         <>
             <FeedSticker feedId={feed.id} title={feed.title} size="crumb" iconUrl={feed.iconUrl} />
-            <span className="truncate max-w-[22rem]" title={feed.title}>
+            <span dir="auto" className="truncate max-w-[22rem]" title={feed.title}>
                 {feed.title}
             </span>
         </>
@@ -62,7 +62,7 @@ export function Trail({ home, start = FRONT_PAGE, category, feed, landmark = tru
                 <Link href={parent.href} className={`${LINK} sm:hidden`}>
                     <Icon name="back" size="inline" />
                     {parent.lead}
-                    <span className="truncate">{parent.name}</span>
+                    <span dir="auto" className="truncate">{parent.name}</span>
                 </Link>
             )}
             <ol className={`flex min-w-0 flex-wrap items-center gap-x-2 ${parentOnlyOnPhone ? 'max-sm:hidden' : ''}`}>
@@ -79,7 +79,7 @@ export function Trail({ home, start = FRONT_PAGE, category, feed, landmark = tru
                             {category.href ? (
                                 <Link href={category.href} className={LINK}>
                                     {dot}
-                                    <span className="truncate max-w-[22rem]" title={category.name}>
+                                    <span dir="auto" className="truncate max-w-[22rem]" title={category.name}>
                                         {category.name}
                                     </span>
                                 </Link>

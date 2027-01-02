@@ -101,8 +101,11 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         function showFailure(lead: string, name: string, failure: RequestFailure, retry: () => void, refocusTo?: () => void) {
             const refocus = refocusTo ?? focus.home;
 
-            if (failure.status === 404)
+            // A feed or a category may be what is gone.
+            if (failure.status === 404) {
                 void reload();
+                onCountsChanged?.();
+            }
 
             toasts.fail(failure, { lead, name, reason: subscriptionErrorMessage(failure), retry, refocus });
         }

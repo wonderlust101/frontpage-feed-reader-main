@@ -7,7 +7,7 @@ const TAG_CLASSES = 'inline-flex h-7 items-center rounded-tag border border-tran
 export function CategoryTag({ name, field, className = '' }: { name: string; field: { color: string }; className?: string }) {
     return (
         <span className={`${TAG_CLASSES} fill-edge text-on-field ${className}`} style={{ background: field.color }}>
-            <span className="truncate">{name}</span>
+            <span dir="auto" className="truncate">{name}</span>
         </span>
     );
 }

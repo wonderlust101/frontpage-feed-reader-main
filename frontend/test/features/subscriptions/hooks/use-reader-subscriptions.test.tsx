@@ -68,6 +68,21 @@ describe('move', () => {
         await waitFor(() => expect(feed(result.current, 's-css').categoryId).toBe('design'));
     });
 
+    test('into a category deleted elsewhere: that list is read again too, so the category goes', async () => {
+        api.restore();
+        api = stubApi();
+        api.answer('PUT', '/api/subscriptions/category', { status: 404, body: { error: { code: 'category_not_found', message: '', retryable: false } } });
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+        api.answer('GET', '/api/categories', { body: { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.filter((category) => category.id !== 'film') } });
+
+        const { result } = renderReaderLibrary();
+
+        await act(async () => void (await result.current.subscriptions.move([feed(result.current, 's-css')], 'film')));
+
+        await waitFor(() => expect(result.current.categories.state.categories.map((category) => category.id)).toEqual(['design']));
+        expect(shownToast()?.message).toBe('Looks like that category was deleted in another tab.');
+    });
+
     test("the move toast's Undo sends each feed back to its own category", async () => {
         api.answer('PUT', '/api/subscriptions/category', { status: 204 }, { status: 204 }, { status: 204 });
 

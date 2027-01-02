@@ -160,9 +160,13 @@ describe('SearchPalette', () => {
         openWithShortcut();
         fireEvent.change(input(), { target: { value: 'fil' } });
 
-        const name = screen.getAllByRole('option')[0]?.querySelector('[title]');
+        // Not one of the "in" select's.
+        const name = screen.getByRole('listbox').querySelector('[role="option"] [title]');
 
-        expect(name?.getAttribute('title')).toBe(name?.textContent);
+        expect(name?.textContent).toStartWith('Film');
+        expect(name?.getAttribute('title')).toBe(name?.textContent ?? null);
+        // By the name's own direction: a Hebrew or Arabic one is cut at its end too.
+        expect(name?.getAttribute('dir')).toBe('auto');
     });
 
     test('a command (Add feed) runs instead of navigating, after the palette closes', () => {

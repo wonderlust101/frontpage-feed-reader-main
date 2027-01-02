@@ -35,7 +35,7 @@ export function CategoryTag({ name, color, isUncategorized = false, search = '' 
     return (
         <span className="lib-tag" title={name} data-plain={field ? undefined : ''} style={field ? { '--tape': field.color } : undefined}>
             {isUncategorized && <Icon name="empty-inbox" size="inline" />}
-            <span className="min-w-0 truncate">
+            <span dir="auto" className="min-w-0 truncate">
                 <MarkedText text={name} query={search} markClassName={ON_TAPE} />
             </span>
         </span>

@@ -20,7 +20,7 @@ export function AccountTrigger({ avatar, title, subtitle, label, rowLabelSuffix 
         <>
             {avatar}
             <span className="hidden min-w-0 in-data-[account=row]:block">
-                <span className="block truncate text-ui font-semibold">{title}</span>
+                <span dir="auto" className="block truncate text-left text-ui font-semibold">{title}</span>
                 <span className="block truncate text-meta text-muted">{subtitle}</span>
             </span>
             <span className="sr-only in-data-[account=row]:hidden">{label}</span>

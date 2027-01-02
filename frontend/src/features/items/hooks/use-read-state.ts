@@ -12,12 +12,17 @@ import { failureMessage } from '@/lib/failure-message';
 import { inList } from '@/lib/home-name';
 import { createLastSaved } from '@/lib/last-saved';
 import { reloadList } from '@/lib/query/client';
-import { CATEGORIES_ONLY, ITEMS_KEY } from '@/lib/query/keys';
+import { CATEGORIES_KEY, CATEGORIES_ONLY, ITEMS_KEY, SUBSCRIPTIONS_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/hooks/use-list-write';
 import type { ScopeIds } from '../items-query';
 import { isFocusLostToToast, MARKED_GROUP, markedToast, whatWasMarked } from '../marked-toast';
 import { unreadShifts, type UnreadShift } from '../read-state';
 import { firstPageAsOf, markCachedItems, markCachedLooks, markCachedScope, type ReadChange } from '../read-sync';
+
+const MESSAGES = {
+    category_not_found: 'Looks like that category was deleted in another tab.',
+    feed_not_found: 'Looks like a feed was removed in another tab.',
+};
 
 interface ReadStateOptions {
     // The counts moved: by a guess at once, then by the server's count of each feed it changed.
@@ -224,7 +229,13 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
     };
 
     function showFailure(lead: string, name: string, failure: RequestFailure, retry: () => void) {
-        toasts.fail(failure, { lead, name, reason: failureMessage(failure, {}), retry });
+        // The list is gone, and the sidebar still has it.
+        if (failure.status === 404) {
+            void reloadList(client, CATEGORIES_KEY);
+            void reloadList(client, SUBSCRIPTIONS_KEY);
+        }
+
+        toasts.fail(failure, { lead, name, reason: failureMessage(failure, MESSAGES), retry });
     }
 
     return { setRead, markAllRead };

@@ -10,7 +10,7 @@ import { itemsKey } from '../../../../src/features/items/items-query';
 import { newItemsKey } from '../../../../src/lib/query/keys';
 import { stubApi, type ApiStub, type StubAnswer } from '../../../helpers/api';
 import { MESSAGE_WINDOW_MS, UNDO_WINDOW_MS } from '../../../../src/components/feedback/toast-queue';
-import { renderReaderLibrary, shownToast } from '../../../helpers/reader';
+import { CATEGORY_LIST, renderReaderLibrary, shownToast, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
 const MARKED: MarkAllReadResponse = { asOf: '2026-12-03T10:00:00.000Z', undo: { asOf: '2026-12-03T10:00:00.000Z', cutoffs: [], marks: [] } as unknown as ReadUndo, counts: { feeds: [] } };
 
@@ -455,6 +455,22 @@ describe('markAllRead', () => {
 
         expect(shownToast()).toMatchObject({ message: 'This one was too big to undo.', windowMs: MESSAGE_WINDOW_MS });
         expect(shownToast()?.onUndo).toBeUndefined();
+    });
+
+    test.each([
+        [{ kind: 'category', id: 'design' }, 'category_not_found', 'Looks like that category was deleted in another tab.'],
+        [{ kind: 'feed', id: 'f-css' }, 'feed_not_found', 'Looks like a feed was removed in another tab.'],
+    ] as const)('a list that is gone says so, and both lists of the sidebar are read again (%o)', async (scope, code, message) => {
+        api.answer('POST', '/api/items/mark-all-read', { status: 404, body: { error: { code, message: '', retryable: false } } });
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+
+        const { result } = renderReaderLibrary();
+
+        await act(async () => void (await result.current.markAllRead(scope, 'Design')));
+
+        expect(shownToast()?.message).toBe(message);
+        await waitFor(() => expect(api.requests.filter((request) => request.method === 'GET').map((request) => request.path).sort()).toEqual(['/api/categories', '/api/subscriptions']));
     });
 
     test('a failure offers Try again', async () => {

@@ -46,7 +46,7 @@ export function AccountMenu({ user, settingsHref, onTakeTour, signOut }: Account
         >
             {/* The drawer's row already shows the name and email right under its menu, so only the header's menu repeats them. */}
             <div className="in-data-[account=row]:hidden">
-                <p className="truncate font-semibold">{user.name}</p>
+                <p dir="auto" className="truncate text-left font-semibold">{user.name}</p>
                 <p className="truncate text-meta text-muted">{user.email}</p>
             </div>
             {!user.emailVerified && (
